@@ -1,0 +1,75 @@
+// assumes: go_internal_amd64 at 4 calls with inferred arguments
+uint64_t tx2_internal_protocol_ParseMoveStream(uint64_t rax, uint64_t rbx, uint64_t rcx) {
+    extern uint64_t g_da1888, g_da1a50, g_da17b0;
+    uint64_t v14;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    uint64_t v5 = rbx;
+    uint64_t v6 = rcx;
+    uint64_t v7 = mxcsr;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v4;
+        *(uint64_t*)(v1 + 0x10) = v5;
+        *(uint64_t*)(v1 + 0x18) = v6;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_7e25c0 + 8);
+        v5 = *(uint64_t*)(unknown_rsp_7e25c0 + 0x10);
+        v6 = *(uint64_t*)(unknown_rsp_7e25c0 + 0x18);
+        v1 = unknown_rsp_7e25c0;
+        v2 = unknown_r14_7e25c0;
+        v3 = unknown_rbp_7e25c0;
+        v7 = unknown_mxcsr_7e25c0;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    uint64_t v8 = v1 + 8;
+    *(uint64_t*)v8 = v4;
+    if ((int64_t)v5 < 0x15 || *(uint8_t*)v4 != 0xb8 || *(uint8_t*)(v4 + 1) != 0xf) return 0;
+    uint64_t v9 = v1 + 0x10;
+    *(uint64_t*)v9 = v5;
+    *(uint64_t*)v8 = v4;
+    uint64_t v10 = v1 + 0x18;
+    *(uint64_t*)v10 = v6;
+    uint64_t v11 = runtime_newobject(&g_b68620, v5, v6) /* arguments inferred */;
+    uint64_t v12 = *(uint64_t*)v8;
+    uint8_t v13 = *(uint8_t*)(v12 + 8);
+    *(uint8_t*)v11 = v13;
+    if (v13 != 2) {
+        if (v13 != 3) return v11;
+        v14 = 0x11;
+    } else {
+        v14 = 9;
+    }
+    uint64_t v15 = *(uint64_t*)v9;
+    if ((int64_t)v15 < (int64_t)(v14 + 0xc)) return v11;
+    uint64_t v16 = *(uint64_t*)v10;
+    uint64_t v17 = 0;
+    while ((int64_t)v17 < 3) {
+        uint64_t v18 = v14 + v17 * 4;
+        if (v15 < v18) {
+            runtime_panicSliceB(v18, v16, v15, v17, v15, v18) /* arguments inferred */;
+            __no_fallthrough(); /* inferred after call */
+        }
+        uint64_t v19 = v15 - v18;
+        uint64_t v20 = (uint64_t)((int64_t)(v18 - v16) >> 63);
+        uint64_t v21 = v18 & v20;
+        if (v19 <= 3) {
+            runtime_panicIndex(3, v16, v19, v17, v19, v20, v15, v21) /* arguments inferred */;
+            __no_fallthrough(); /* inferred after call */
+        }
+        uint128_t v22 = __x86_float_bits64_widen__xmm0(mxcsr=v7, xmm0=(uint128_t)*(uint32_t*)(v12 + v21), src=(uint32_t)*(uint32_t*)(v12 + v21));
+        *(uint64_t*)(v11 + v17 * 8 + 8) = v22;
+        flags_t v23 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=v22, src=(uint64_t)v22);
+        if (__x86_cond_ne(v23) || __x86_cond_p(v23)) return v11;
+        flags_t v24 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=v22, src=(uint64_t)g_da1888);
+        if (__x86_cond_a(v24)) return v11;
+        flags_t v25 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm2=(uint128_t)g_da1a50, src=(uint64_t)v22);
+        if (__x86_cond_a(v25)) return v11;
+        flags_t v26 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=(uint128_t)((uint64_t)v22 & 0x7fffffffffffffff), src=(uint64_t)g_da17b0);
+        if (!__x86_cond_b(v26)) return v11;
+        v17 = v17 + 1;
+    }
+    *(uint8_t*)(v11 + 0x20) = 1;
+    return v11;
+}

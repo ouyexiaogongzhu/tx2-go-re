@@ -1,0 +1,12 @@
+{"candidate_count":9338,"elapsed_ms":1060,"event":"sweep_progress","in_flight":4223,"pending":9337,"published":1}
+{"candidate_count":9338,"elapsed_ms":2092,"event":"sweep_progress","in_flight":8377,"pending":8377,"published":961}
+{"candidate_count":9338,"elapsed_ms":3179,"event":"sweep_progress","in_flight":7161,"pending":7161,"published":2177}
+{"candidate_count":9338,"elapsed_ms":4204,"event":"sweep_progress","in_flight":6137,"pending":6137,"published":3201}
+{"candidate_count":9338,"elapsed_ms":5209,"event":"sweep_progress","in_flight":5273,"pending":5273,"published":4065}
+{"candidate_count":9338,"elapsed_ms":6230,"event":"sweep_progress","in_flight":4121,"pending":4121,"published":5217}
+{"candidate_count":9338,"elapsed_ms":7293,"event":"sweep_progress","in_flight":3097,"pending":3097,"published":6241}
+{"candidate_count":9338,"elapsed_ms":8331,"event":"sweep_progress","in_flight":2425,"pending":2425,"published":6913}
+{"candidate_count":9338,"elapsed_ms":9368,"event":"sweep_progress","in_flight":1945,"pending":1945,"published":7393}
+{"candidate_count":9338,"elapsed_ms":10438,"event":"sweep_progress","in_flight":697,"pending":697,"published":8641}
+{"candidate_count":9338,"elapsed_ms":11148,"event":"sweep_progress","in_flight":0,"pending":0,"published":9338}
+{"abandoned_workers":0,"deadline_expired":0,"elapsed_ms":11148,"panicked":0,"progress":{"binary_id":"d3e49a1c461e09ec3647c654a35b8fbbd768f6480db0f744c30444cfe4b5709f","candidate_count":9338,"complete":1321,"decoded_bytes":4844544,"decoded_instructions":1052186,"discovery_limits":{"max_candidates":4000000,"max_instructions":134217728,"max_scan_bytes":536870912},"discovery_status":"partial","discovery_warnings":["control flow has unresolved successors","indirect calls have unresolved targets"],"failed":0,"function_limits":{"max_blocks":2048,"max_instructions":8192},"large_pe_x64_function_limits":{"max_blocks":2048,"max_instructions":16384},"partial":8017,"pending":0,"processed_this_call":9338,"scanned_bytes":172694,"status":"partial","sweep_id":"2f5a05efeaffe86d19a1fd64b5a5fc42bf921d4d8f96e3bf09ccd28feecebede","unexplored_bytes":172694,"unexplored_range_count":10934,"unsupported":0},"published":9338,"retries_exhausted":0,"status":"partial","stop_reason":"finished","transient_retries":0,"workers":7}

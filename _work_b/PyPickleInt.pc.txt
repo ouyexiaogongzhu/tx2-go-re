@@ -1,0 +1,78 @@
+// assumes: go_internal_amd64 at 5 calls with inferred arguments; 2 stores overwritten before any read not shown
+uint64_t tx2_internal_protocol_PyPickleInt(uint64_t rax) {
+    uint64_t v6, v8, v16, v21;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v4;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_7f034b + 8);
+        v1 = unknown_rsp_7f034b;
+        v2 = unknown_r14_7f034b;
+        v3 = unknown_rbp_7f034b;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    if (v4 > 0xff) {
+        if (v4 > 0xffff) {
+            uint64_t v5 = v1 - 0x39;
+            *(uint32_t*)v5 = v4;
+            v6 = v1 - 0x35;
+            *(uint32_t*)v6 = 0;
+            uint64_t v7 = v1 - 0x31;
+            *(uint8_t*)v7 = 0;
+            *(uint8_t*)v6 = 0x4a;
+            *(uint8_t*)(v1 - 0x34) = *(uint8_t*)v5;
+            *(uint8_t*)(v1 - 0x33) = *(uint8_t*)(v1 - 0x38);
+            *(uint8_t*)(v1 - 0x32) = *(uint8_t*)(v1 - 0x37);
+            *(uint8_t*)v7 = *(uint8_t*)(v1 - 0x36);
+            v8 = 5;
+        } else {
+            v6 = v1 - 0x3c;
+            *(uint16_t*)v6 = 0;
+            uint64_t v9 = v1 - 0x3a;
+            *(uint8_t*)v6 = 0x4d;
+            *(uint8_t*)(v1 - 0x3b) = v4;
+            *(uint8_t*)v9 = (uint64_t)((int64_t)v4 >> 8);
+            v8 = 3;
+        }
+    } else {
+        v6 = v1 - 0x3e;
+        *(uint16_t*)v6 = 0;
+        *(uint8_t*)v6 = 0x4b;
+        *(uint8_t*)(v1 - 0x3d) = v4;
+        v8 = 2;
+    }
+    uint64_t v10 = v1 - 0x30;
+    *(uint64_t*)v10 = v8;
+    uint64_t v11 = v1 - 0x18;
+    *(uint64_t*)v11 = v6;
+    uint64_t v12 = runtime_newobject(&g_b2ab00) /* arguments inferred */;
+    *(uint16_t*)v12 = 0x280;
+    uint64_t v13 = *(uint64_t*)v10;
+    uint64_t v14 = v13 + 2;
+    uint64_t v15 = v1 - 0x28;
+    *(uint64_t*)v15 = v14;
+    if (v14 > 2) {
+        v12 = runtime_growslice(&g_b27a40, v12, 2, 2, v14, &rcx=v16) /* arguments inferred */;
+        v13 = *(uint64_t*)v10;
+    } else {
+        v16 = 2;
+    }
+    uint64_t v17 = v1 - 0x20;
+    *(uint64_t*)v17 = v16;
+    uint64_t v18 = v1 - 0x10;
+    *(uint64_t*)v18 = v12;
+    runtime_memmove(v12 + 2, *(uint64_t*)v11, v13) /* arguments inferred */;
+    uint64_t v19 = *(uint64_t*)v10;
+    uint64_t v20 = v19 + 3;
+    if (*(uint64_t*)v17 < v20) {
+        v21 = runtime_growslice(&g_b27a40, *(uint64_t*)v18, *(uint64_t*)v15, *(uint64_t*)v17, v20) /* arguments inferred */;
+        v19 = *(uint64_t*)v10;
+    } else {
+        v21 = *(uint64_t*)v18;
+    }
+    *(uint8_t*)(v19 + v21 + 2) = 0x2e;
+    return v21;
+}

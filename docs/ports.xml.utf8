@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<server>
+
+  <public ip="127.0.0.1"/>
+
+  <ports login="32200" baseapp="32201" update="0" gm="8081"/>
+
+  <registry host="127.0.0.1" port="32210"/>
+
+  <db host="127.0.0.1" port="32220"/>
+
+  <maps>
+    <map space="1"  name="姹熷崡"     port="32301"/>
+    <map space="2"  name="涓

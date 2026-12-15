@@ -1,0 +1,513 @@
+package protocol
+
+// builders_a.go — entity-property & avatar builders, batch 1.
+// All reconstructed from zword pseudocode (tw2gate.exe tx2106serverc-v1.1).
+
+import "encoding/binary"
+
+func le32(v uint32) []byte {
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], v)
+	return b[:]
+}
+
+func le16(v uint16) []byte {
+	var b [2]byte
+	binary.LittleEndian.PutUint16(b[:], v)
+	return b[:]
+}
+
+// BuildExpPropUpdate: [u32 LE exp] via BuildAvatarPropUpdate(propType 0x28).
+// Recovered at 0x7ef920.
+func BuildExpPropUpdate(entityID uint32, exp uint32, a5, a6 uint64) []byte {
+	return BuildAvatarPropUpdate(entityID, 0x28, le32(exp), a5, a6, 0)
+}
+
+// BuildSpeedPropUpdate: [u8 3][u16 LE speed][u16 LE maxSpeed][u16 LE regen]
+// (10 bytes) via BuildAvatarPropUpdate(propType 9). Recovered at 0x7ef9c2.
+func BuildSpeedPropUpdate(entityID uint32, speed, maxSpeed, regen uint16, a5, a6 uint64) []byte {
+	body := []byte{3}
+	body = append(body, le16(speed)...)
+	body = append(body, le16(maxSpeed)...)
+	body = append(body, le16(regen)...)
+	return BuildAvatarPropUpdate(entityID, 9, body, a5, a6, 0)
+}
+
+// BuildCashPropUpdate: [u32 LE amount][u32 LE currencyID] (8 bytes),
+// BuildClientInterface(msgID 0xffffffd8). Recovered at 0x7ef722.
+func BuildCashPropUpdate(amount, currencyID uint32, a5, a6 uint64) []byte {
+	body := append(le32(amount), le32(currencyID)...)
+	return BuildClientInterface(0xffffffd8, body, len(body), len(body), a5, a6)
+}
+
+// BuildSummonedBeastPropUpdate: [u32 LE value] via
+// BuildAvatarPropUpdate(propType 0x2e). Recovered near 0x7ef87a family.
+func BuildSummonedBeastPropUpdate(entityID uint32, value uint32, a5, a6 uint64) []byte {
+	return BuildAvatarPropUpdate(entityID, 0x2e, le32(value), a5, a6, 0)
+}
+
+// BuildMonsterProtectID: [u32 LE protectID] via BuildEntityProperty(0x1b).
+// Recovered in the 0x7f6xxx family.
+func BuildMonsterProtectID(entityID uint32, protectID uint32, a5, a6 uint64) []byte {
+	return BuildEntityProperty(entityID, 0x1b, le32(protectID), a5, a6, 0)
+}
+
+// BuildMonsterProtectTeam: [u64 LE teamDBID] (8 bytes) via
+// BuildEntityProperty(0x1c).
+func BuildMonsterProtectTeam(entityID uint32, teamDBID uint64, a5, a6 uint64) []byte {
+	var b [8]byte
+	binary.LittleEndian.PutUint64(b[:], teamDBID)
+	return BuildEntityProperty(entityID, 0x1c, b[:], a5, a6, 0)
+}
+
+// BuildShapeshiftProperty: [u8 2][u16 LE formID][u16 LE flags] (8 bytes)
+// via BuildEntityProperty(0x2d). Recovered at 0x7e04ee.
+func BuildShapeshiftProperty(entityID uint32, formID, flags uint16, a5, a6 uint64) []byte {
+	body := []byte{2}
+	body = append(body, le16(formID)...)
+	body = append(body, le16(flags)...)
+	return BuildEntityProperty(entityID, 0x2d, body, a5, a6, 0)
+}
+
+// BuildRoleNameProperty: [u8 len][GBK name bytes] via
+// BuildEntityProperty(0x13). Name length must be < 0xff. Recovered at
+// 0x7e044c.
+func BuildRoleNameProperty(entityID uint32, name string, a5, a6 uint64) []byte {
+	nb := NameBytes("", 0, name, len(name))
+	if len(nb) >= 0xff {
+		return nil
+	}
+	body := make([]byte, 0, len(nb)+1)
+	body = append(body, byte(len(nb)))
+	body = append(body, nb...)
+	return BuildEntityProperty(entityID, 0x13, body, a5, a6, 0)
+}
+
+// BuildMonsterSoulsProperty: souls value blob via BuildEntityProperty(0x2c).
+// Recovered at 0x7f64a0.
+func BuildMonsterSoulsProperty(entityID uint32, souls []byte, a5, a6 uint64) []byte {
+	return BuildEntityProperty(entityID, 0x2c, souls, a5, a6, 0)
+}
+
+// BuildEmoteProperty: [u32 LE emoteID packed][u32 LE param] — two
+// PyPickleInt/packedShort segments concatenated (4-byte prefix + payload).
+// Recovered at 0x7f056e.
+func BuildEmoteProperty(entityID uint32, emoteID uint32, param uint32, a5, a6 uint64) []byte {
+	seg1 := packedShort(pickleIntBytes(emoteID))
+	seg2 := packedShort(pickleIntBytes(param))
+	body := make([]byte, 0, len(seg1)+len(seg2)+4)
+	body = append(body, le32(uint32(len(seg1)))...)
+	body = append(body, seg1...)
+	body = append(body, le32(uint32(len(seg2)))...)
+	body = append(body, seg2...)
+	return BuildEntityProperty(entityID, 0x2f, body, a5, a6, 0)
+}
+
+// pickleIntBytes encodes one u32 as Python-2 pickle int ops:
+// <=0xff: [0x4b][u8]; <=0xffff: [0x4d][u16 LE]; else [0x4a][u32 LE].
+// Recovered from PyPickleInt at 0x7f034b.
+func pickleIntBytes(v uint32) []byte {
+	switch {
+	case v > 0xffff:
+		return append([]byte{0x4a}, le32(v)...)
+	case v > 0xff:
+		return append([]byte{0x4d}, le16(uint16(v))...)
+	default:
+		return []byte{0x4b, byte(v)}
+	}
+}
+
+// BuildAvatarUpdateRel: relative avatar update — [u32 LE entityID]
+// [u32 axisX packed][u32 axisY][u32 axisZ][u16 y][u16 pitch][u16 roll]
+// packed via avupEncAxis/avupEncY/avupEncPR into a bitfield, then
+// BuildClientInterfaceFixed. Recovered at 0x7e4743.
+func BuildAvatarUpdateRel(entityID uint32, x, y, z float64, yaw, pitch, roll float64, a5, a6 uint64) []byte {
+	_ = yaw
+	ax := avupEncAxis(x)
+	ay := avupEncAxis(y)
+	az := avupEncAxis(z)
+	ye := avupEncY(y)
+	pe := uint32(avupEncPR(pitch)) & 0xff
+	re := uint32(avupEncPR(roll)) & 0xff
+	body := make([]byte, 0, 16)
+	body = append(body, le32(entityID)...)
+	// packed: axisX(11b) | axisY(11b)<<11 | axisZ(11b)<<22 spans u32s
+	p0 := (ax & 0x7ff) | ((ay & 0x7ff) << 11) | ((az & 0x7ff) << 22)
+	body = append(body, le32(p0)...)
+	body = append(body, le16(uint16(ye))...)
+	body = append(body, le16(uint16(pe|re<<8))...)
+	methodID := uint8(entityID)
+	_ = methodID
+	return BuildClientInterfaceFixed(0, body, len(body), len(body), a5, a6)
+}
+
+// BuildAvatarStateAdd: [u16 LE stateID][u8 count][u8 payloadLen][payload]
+// — state kind must be 2 or 4, count > 0. Recovered at 0x7f4bc0.
+func BuildAvatarStateAdd(entityID uint32, stateID uint16, count int64, payload []byte, kind uint64, a5, a6 uint64) []byte {
+	if kind != 2 && kind != 4 {
+		return nil
+	}
+	if count <= 0 {
+		return nil
+	}
+	body := make([]byte, 0, len(payload)+3)
+	body = append(body, le16(stateID)...)
+	body = append(body, byte(count))
+	body = append(body, payload...)
+	return BuildEntityClientMethodSub(mthAvatarStateAdd, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildAvatarStoneBind: avatar stone bind payload via avatarStoneNameSpacePos
+// then entity client method. Recovered at 0x7f6f16.
+func BuildAvatarStoneBind(entityID uint32, stoneData []byte, nsPos uint32, a5, a6 uint64) []byte {
+	body := avatarStoneNameSpacePos(stoneData, nsPos, 0, 0, 0)
+	return BuildEntityClientMethod(mthAvatarStoneBind, entityID, body, a5, a6, 0)
+}
+
+// avatarStoneNameSpacePos builds [u8 flag][stone bytes][u32 LE nsPos]
+// [3 x f32 pos]. Recovered at 0x7f718e region.
+func avatarStoneNameSpacePos(stone []byte, nsPos uint32, x, y, z float64) []byte {
+	body := make([]byte, 0, len(stone)+1+4+12)
+	body = append(body, 1) // namespace flag byte
+	body = append(body, stone...)
+	body = append(body, le32(nsPos)...)
+	body = append(body, f32bits(float32(x))...)
+	body = append(body, f32bits(float32(y))...)
+	body = append(body, f32bits(float32(z))...)
+	return body
+}
+
+func f32bits(f float32) []byte {
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], math_Float32bits(f))
+	return b[:]
+}
+
+// BuildItemDurUpdate: [u8 slot][u16 LE itemID][u16 LE durability][u32 LE maxDur]
+// (9 bytes) via entity client method sub. Recovered at 0x7ebd2a.
+func BuildItemDurUpdate(entityID uint32, slot uint8, itemID, durability uint16, maxDur uint32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 9)
+	body = append(body, slot)
+	body = append(body, le16(itemID)...)
+	body = append(body, le16(durability)...)
+	body = append(body, le32(maxDur)...)
+	return BuildEntityClientMethodSub(mthItemDurUpdate, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildProgressBegin: [f32 LE progress][u16 LE stage][u32 LE total]
+// (10 bytes) via entity client method sub. Recovered at 0x7efaa0.
+func BuildProgressBegin(entityID uint32, progress float32, stage uint16, total uint32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 10)
+	body = append(body, f32bits(progress)...)
+	body = append(body, le16(stage)...)
+	body = append(body, le32(total)...)
+	return BuildEntityClientMethodSub(mthProgressBegin, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildReliveQuest: [u32 LE questID][u16 LE flag] (6 bytes) via entity
+// client method sub. Recovered at 0x7f3680.
+func BuildReliveQuest(entityID uint32, questID uint32, flag uint16, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 6)
+	body = append(body, le32(questID)...)
+	body = append(body, le16(flag)...)
+	return BuildEntityClientMethodSub(mthReliveQuest, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildQuestDataUpdate: [u16 LE questID][u16 LE state][pickle int map blob]
+// via entity client method sub. Recovered at 0x7e5472.
+func BuildQuestDataUpdate(entityID uint32, questID, state uint16, dataMap map[uint64]int64, a5, a6 uint64) []byte {
+	blob := PyPickleIntMap(dataMap)
+	seg := packedShort(blob)
+	body := make([]byte, 0, len(seg)+4)
+	body = append(body, le16(questID)...)
+	body = append(body, le16(state)...)
+	body = append(body, le32(uint32(len(seg)))...)
+	body = append(body, seg...)
+	return BuildEntityClientMethodSub(mthQuestDataUpdate, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildServerTime: [u32 LE sec][u32 LE frac] (8 bytes) via entity client
+// method. Recovered at 0x7f2048.
+func BuildServerTime(entityID uint32, sec, frac uint32, a5, a6 uint64) []byte {
+	body := append(le32(sec), le32(frac)...)
+	return BuildEntityClientMethod(mthServerTime, entityID, body, a5, a6, 0)
+}
+
+// BuildSkillsUpdate: [u16 LE skillCount][u8 flags][pickle int list blob].
+// Recovered at 0x7f2f28.
+func BuildSkillsUpdate(entityID uint32, skillCount uint16, flags uint8, skills []uint32, a5, a6 uint64) []byte {
+	blob := PyPickleIntList(skills)
+	seg := packedShort(blob)
+	body := make([]byte, 0, len(seg)+3)
+	body = append(body, le16(skillCount)...)
+	body = append(body, flags)
+	body = append(body, seg...)
+	return BuildEntityClientMethodSub(mthSkillsUpdate, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildDispatchClient: [u16 LE dispatchID][packedShort payload]. Recovered
+// at 0x7f2xxx (g_1725603 method).
+func BuildDispatchClient(entityID uint32, dispatchID uint16, payload []byte, a5, a6 uint64) []byte {
+	seg := packedShort(payload)
+	body := make([]byte, 0, len(seg)+2)
+	body = append(body, le16(dispatchID)...)
+	body = append(body, seg...)
+	return BuildEntityClientMethod(mthDispatchClient, entityID, body, a5, a6, 0)
+}
+
+// BuildIntonateStart: [u32 LE skillID][u8 castBar][u8 unknown][u32 LE duration]
+// (11 bytes) via entity client method 0xffffff80. Recovered at 0x7f37c1.
+func BuildIntonateStart(entityID uint32, skillID uint32, castBar uint8, unknown uint8, duration uint32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 11)
+	body = append(body, le32(skillID)...)
+	body = append(body, castBar)
+	body = append(body, unknown)
+	body = append(body, le32(duration)...)
+	return BuildEntityClientMethod(0xffffff80, entityID, body, a5, a6, 0)
+}
+
+// BuildAcceptQuest: [u16 LE questID][30 zero bytes] via entity client
+// method sub. Recovered at 0x7eef10.
+func BuildAcceptQuest(entityID uint32, questID uint16, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 32)
+	body = append(body, le16(questID)...)
+	body = append(body, make([]byte, 30)...)
+	return BuildEntityClientMethodSub(mthAcceptQuest, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildFinishQuest: same 32-byte layout as BuildAcceptQuest. Recovered at
+// 0x7ef050.
+func BuildFinishQuest(entityID uint32, questID uint16, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 32)
+	body = append(body, le16(questID)...)
+	body = append(body, make([]byte, 30)...)
+	return BuildEntityClientMethodSub(mthFinishQuest, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildAcceptQuestProbe: test hook — [u8 kind][u32 LE questID][u16 LE sub]
+// [30 zeros]. Recovered at 0x7ef1b3.
+func BuildAcceptQuestProbe(kind uint8, questID uint32, sub uint16, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 36)
+	body = append(body, kind)
+	body = append(body, le32(questID)...)
+	body = append(body, le16(sub)...)
+	body = append(body, make([]byte, 30)...)
+	return BuildEntityClientMethodSub(uint32(kind), questID, uint8(sub), body, a5, a6, 0)
+}
+
+// BuildOnMonsterKill: [u32 LE killerID][u32 LE victimID] via entity client
+// method sub with method id from g_1725b28. Recovered in 0x7f3xxx family.
+func BuildOnMonsterKill(entityID uint32, killerID, victimID uint32, a5, a6 uint64) []byte {
+	body := append(le32(killerID), le32(victimID)...)
+	return BuildEntityClientMethodSub(mthOnMonsterKill, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildSightAlterPos: [u32 LE entityID][f32 x][f32 y][f32 z][f32 tx][f32 ty][tz]
+// (0x1c=28 byte body + 0x28 cap) via entity client method sub. Recovered
+// at 0x7f2ca0.
+func BuildSightAlterPos(entityID uint32, x, y, z, tx, ty, tz float32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 28)
+	body = append(body, le32(entityID)...)
+	body = append(body, f32bits(x)...)
+	body = append(body, f32bits(y)...)
+	body = append(body, f32bits(z)...)
+	body = append(body, f32bits(tx)...)
+	body = append(body, f32bits(ty)...)
+	body = append(body, f32bits(tz)...)
+	return BuildEntityClientMethodSub(mthSightAlterPos, entityID, 0, body, a5, a6, 0)
+}
+
+// BuildMonsterRemoveItem: [u8 slotCount clamped 0xff] via entity client
+// method. Recovered at 0x7eddb9.
+func BuildMonsterRemoveItem(entityID uint32, slotCount int64, a5, a6 uint64) []byte {
+	var v int64 = slotCount
+	if v < 0 {
+		v = 0
+	}
+	if v > 0xff {
+		v = 0xff
+	}
+	body := []byte{byte(v)}
+	return BuildEntityClientMethod(mthMonsterRemoveItem, entityID, body, a5, a6, 0)
+}
+
+// BuildMonsterSay: [u16 LE sayID] via entity client method. Recovered at
+// 0x7e5262.
+func BuildMonsterSay(entityID uint32, sayID uint16, a5, a6 uint64) []byte {
+	body := le16(sayID)
+	return BuildEntityClientMethod(mthMonsterSay, entityID, body, a5, a6, 0)
+}
+
+// BuildMonsterShowItem: ShowItemArgs blob via entity client method.
+// Recovered at 0x7edd01.
+func BuildMonsterShowItem(entityID uint32, args []byte, a5, a6 uint64) []byte {
+	return BuildEntityClientMethod(mthMonsterShowItem, entityID, args, a5, a6, 0)
+}
+
+// BuildShowItemArgs: [u8 itemCount][item blobs...]. Inferred-from-docs:
+// the decompile delegates to an inlined helper; layout follows the
+// inventory wire format (count-prefixed item records).
+func BuildShowItemArgs(items [][]byte) []byte {
+	if len(items) > 0xff {
+		items = items[:0xff]
+	}
+	body := make([]byte, 0, 64)
+	body = append(body, byte(len(items)))
+	for _, it := range items {
+		body = append(body, le32(uint32(len(it)))...)
+		body = append(body, it...)
+	}
+	return body
+}
+
+// BuildResInsert: [u32 LE resID][args blob] via entity client method
+// 0xffffffbb. Recovered at 0x7ecb54.
+func BuildResInsert(entityID uint32, resID uint32, args []byte, a5, a6 uint64) []byte {
+	body := append(le32(resID), args...)
+	return BuildEntityClientMethod(0xffffffbb, entityID, body, a5, a6, 0)
+}
+
+// BuildResInsertKind: [u32 LE resID][kind args]. Recovered at 0x7ecce3.
+func BuildResInsertKind(entityID uint32, resID uint32, kindArgs []byte, a5, a6 uint64) []byte {
+	body := append(le32(resID), kindArgs...)
+	return BuildEntityClientMethod(0xffffffbb, entityID, body, a5, a6, 0)
+}
+
+// BuildResInsertItemArgsKind: builds the item-args kind segment:
+// [u8 kind][payload]. Inferred-from-docs (helper inlined in binary).
+func BuildResInsertItemArgsKind(kind uint8, payload []byte) []byte {
+	body := make([]byte, 0, len(payload)+1)
+	body = append(body, kind)
+	body = append(body, payload...)
+	return body
+}
+
+// BuildResInsertItemArgs: [u32 LE itemDBID][u8 count][args]. Inferred
+// (symbol had no decompile; layout follows BuildResInsert family).
+func BuildResInsertItemArgs(itemDBID uint32, count uint8, args []byte) []byte {
+	body := make([]byte, 0, len(args)+5)
+	body = append(body, le32(itemDBID)...)
+	body = append(body, count)
+	body = append(body, args...)
+	return body
+}
+
+// BuildResRemove: [u32 LE resID] removal args. Inferred (no decompile).
+func BuildResRemove(entityID uint32, resID uint32, a5, a6 uint64) []byte {
+	body := le32(resID)
+	return BuildEntityClientMethod(0xffffffbb, entityID, body, a5, a6, 0)
+}
+
+// BuildLeaveAoIBatch: [u32 LE count][u32 LE entityIDs...] via
+// BuildClientInterface. Recovered at 0x7dd6c4.
+func BuildLeaveAoIBatch(entityIDs []uint32, methodOverride int64, a5, a6 uint64) []byte {
+	msgID := uint8(0x82)
+	if methodOverride >= 0 {
+		msgID = uint8(methodOverride)
+	} else {
+		msgID = uint8(ciID("leave_aoi_batch", 0x82))
+	}
+	if len(entityIDs) == 0 {
+		body := make([]byte, 4)
+		return BuildClientInterface(uint32(msgID), body, 4, 4, a5, a6)
+	}
+	body := make([]byte, 0, len(entityIDs)*4+4)
+	body = append(body, le32(uint32(len(entityIDs)))...)
+	for _, id := range entityIDs {
+		body = append(body, le32(id)...)
+	}
+	return BuildClientInterface(uint32(msgID), body, len(body), len(body), a5, a6)
+}
+
+// BuildEnterAoI: [u32 LE entityID][u8 flags] (5 bytes) via
+// BuildClientInterfaceFixed; suppressed when the AoI-disabled global is
+// set. Recovered at 0x7deaf2.
+func BuildEnterAoI(entityID uint32, flags uint8, a5, a6 uint64) []byte {
+	if aoiDisabled != 0 {
+		return nil
+	}
+	body := make([]byte, 0, 5)
+	body = append(body, le32(entityID)...)
+	body = append(body, flags)
+	methodID := uint8(a5)
+	if int64(a5) < 0 {
+		methodID = uint8(ciID("enter_aoi", enterAIDef))
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}
+
+// aoiDisabled mirrors g_16c2e60 (set when AoI is off).
+var aoiDisabled uint64
+
+// enterAIDef mirrors g_1726118 default (12).
+var enterAIDef = uint64(12)
+
+// BuildEnterAoIOnVehicle: [u32 LE entityID][u16 LE vehicleID][u8 seat]
+// (9 bytes) via BuildClientInterfaceFixed. Recovered at 0x7debd0.
+func BuildEnterAoIOnVehicle(entityID, vehicleID uint32, seat uint8, a5, a6 uint64) []byte {
+	if aoiDisabled != 0 {
+		return nil
+	}
+	body := make([]byte, 0, 9)
+	body = append(body, le32(entityID)...)
+	body = append(body, le16(uint16(vehicleID))...)
+	body = append(body, seat)
+	methodID := ciID("enter_aoi_vehicle", 0xe)
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}
+
+// BuildLeaveAoI: single-entity AoI leave. Inferred (no decompile; mirrors
+// BuildEnterAoI with the leave method id).
+func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
+	if aoiDisabled != 0 {
+		return nil
+	}
+	body := le32(entityID)
+	methodID := uint8(a5)
+	if int64(a5) < 0 {
+		methodID = uint8(ciID("leave_aoi", 0x83))
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}
+
+// BuildForcedPosition: [u32 LE entityID][u32 LE x][u32 LE y][f32 z]
+// [3 x f32 forced pos] (0x24=36 bytes) via BuildClientInterfaceFixed.
+// Recovered at 0x7dd857.
+func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 36)
+	body = append(body, le32(entityID)...)
+	body = append(body, le32(x)...)
+	body = append(body, le32(y)...)
+	body = append(body, f32bits(z)...)
+	body = append(body, f32bits(fx)...)
+	body = append(body, f32bits(fy)...)
+	body = append(body, f32bits(fz)...)
+	methodID := uint8(a5)
+	if int64(a5) < 0 {
+		methodID = uint8(ciID("forced_position", 0x2c))
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}
+
+// BuildDetailedPosition: [u32 LE entityID][f32 x][f32 y][f32 z][f32 hx]
+// [f32 hy][f32 hz][f32 tx][f32 ty][f32 tz] (0x1c=28 bytes) via
+// BuildClientInterfaceFixed. client_interface.hpp:182 detailedPosition =
+// Position3D+Direction3D. Recovered at 0x7dd9e0.
+func BuildDetailedPosition(entityID uint32, pos [3]float32, dir [3]float32, target [3]float32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 28)
+	body = append(body, le32(entityID)...)
+	for i := 0; i < 3; i++ {
+		body = append(body, f32bits(pos[i])...)
+	}
+	for i := 0; i < 3; i++ {
+		body = append(body, f32bits(dir[i])...)
+	}
+	for i := 0; i < 3; i++ {
+		body = append(body, f32bits(target[i])...)
+	}
+	methodID := uint8(a5)
+	if int64(a5) < 0 {
+		methodID = uint8(ciID("detailed_position", 0x33))
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}

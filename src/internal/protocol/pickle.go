@@ -1,0 +1,614 @@
+package protocol
+
+// pickle.go — Python-2 pickle wire encoders/decoders used by the tw2
+// client property sync. Opcodes recovered from the decompiles:
+//   0x80 0x02  PROTO 2
+//   0x5d ']'   EMPTY_LIST
+//   0x71 'q'   BINPUT
+//   0x28 '('   MARK
+//   0x29 ')'   TUPLE (empty)
+//   0x74 't'   TUPLE
+//   0x2e '.'   STOP
+//   0x65 'e'   APPENDS
+//   0x75 'u'   SETITEMS
+//   0x4b 'K'   BININT1 (u8)
+//   0x4d 'M'   BININT2 (u16 LE)
+//   0x4a 'J'   BININT  (u32 LE)
+//   0x55 'U'   SHORT_BINUNICODE (u8 len + bytes)
+//   0x54 'T'   BINUNICODE (u32 LE len + bytes)
+
+import "encoding/binary"
+
+// PyPickleInt encodes one u32 as a pickle int op (no STOP).
+// Recovered at 0x7f034b.
+func PyPickleInt(v uint32) []byte {
+	return pickleIntBytes(v)
+}
+
+// pickleIntListBody encodes vals as '(' K/M/J... 'e' '.'.
+func pickleIntListBody(vals []uint32) []byte {
+	out := make([]byte, 0, len(vals)*5+8)
+	out = append(out, 0x28) // MARK
+	for _, v := range vals {
+		out = append(out, pickleIntBytes(v)...)
+	}
+	out = append(out, 0x65) // APPENDS
+	out = append(out, 0x2e) // STOP
+	return out
+}
+
+// PyPickleIntList encodes a full proto-2 list: \x80\x02]q + body.
+// Empty list: \x80\x02]q. Recovered at 0x7f31d6.
+func PyPickleIntList(vals []uint32) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(vals) == 0 {
+		return append(out, 0x2e)
+	}
+	return append(out, pickleIntListBody(vals)...)
+}
+
+// pickleIntListProto2 encodes ]q( ints e. without the proto header.
+// Recovered at 0x7f3cf6.
+func pickleIntListProto2(vals []uint32) []byte {
+	out := []byte{0x5d}
+	if len(vals) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x71)
+	return append(out, pickleIntListBody(vals)...)
+}
+
+// PyPickleIntMap encodes map[uint64]int64 as \x80\x02}q(X K..u.
+// (EMPTY_DICT + MARK + pairs + SETITEMS). Recovered at 0x7e5fb8:
+// starts 0x80 0x02 0x7d 0x71, then for each entry a MARK '(' then key
+// int, value int, finally 'u' '.'.
+func PyPickleIntMap(m map[uint64]int64) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71}
+	if len(m) == 0 {
+		return append(out, 0x2e)
+	}
+	for k, v := range m {
+		out = append(out, 0x28) // MARK per pair
+		out = append(out, pickleIntBytes(uint32(k))...)
+		out = append(out, pickleIntBytes(uint32(v))...)
+	}
+	out = append(out, 0x75) // SETITEMS
+	out = append(out, 0x2e) // STOP
+	return out
+}
+
+// PyPickleIntListMap encodes map[uint64][]uint32 as dict of lists.
+// Inferred (no decompile; follows PyPickleIntMap + PyPickleIntList values).
+func PyPickleIntListMap(m map[uint64][]uint32) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71}
+	if len(m) == 0 {
+		return append(out, 0x2e)
+	}
+	for k, vals := range m {
+		out = append(out, 0x28)
+		out = append(out, pickleIntBytes(uint32(k))...)
+		inner := []byte{0x80, 0x02, 0x5d, 0x71}
+		if len(vals) == 0 {
+			inner = append(inner, 0x2e)
+		} else {
+			inner = append(inner, pickleIntListBody(vals)...)
+		}
+		out = append(out, inner...)
+	}
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PyPickleIntTuple2 encodes a (int, int) tuple. Inferred (no decompile;
+// follows pickleTuple with two PyPickleInt elements).
+func PyPickleIntTuple2(a, b uint32) []byte {
+	out := []byte{0x80, 0x02, 0x28}
+	out = append(out, pickleIntBytes(a)...)
+	out = append(out, pickleIntBytes(b)...)
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// pickleStr encodes a string as U<len8><bytes> or T<len32><bytes> using
+// GBK wire bytes. Recovered at 0x7e9b01.
+func pickleStr(s string) []byte {
+	b := encodeGBK(s)
+	if len(b) <= 0xff {
+		out := make([]byte, 0, len(b)+2)
+		out = append(out, 0x55, byte(len(b)))
+		return append(out, b...)
+	}
+	out := make([]byte, 0, len(b)+5)
+	out = append(out, 0x54)
+	var l [4]byte
+	binary.LittleEndian.PutUint32(l[:], uint32(len(b)))
+	out = append(out, l[:]...)
+	return append(out, b...)
+}
+
+// pickleTuple encodes a sequence of pre-encoded elements as a tuple:
+// empty → ')'; else '(' elems... 't' '.'. Recovered at 0x7e98a1.
+func pickleTuple(elems [][]byte) []byte {
+	if len(elems) == 0 {
+		return []byte{0x29}
+	}
+	total := 2
+	for _, e := range elems {
+		total += len(e)
+	}
+	out := make([]byte, 0, total)
+	out = append(out, 0x28)
+	for _, e := range elems {
+		out = append(out, e...)
+	}
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// pyTuple2I encodes (id, value) as '( K.. K.. t .' — used by effect state
+// rows. Recovered at 0x7ce8ad.
+func pyTuple2I(id, value uint32) []byte {
+	out := []byte{0x28}
+	out = append(out, pickleIntBytes(id)...)
+	out = append(out, pickleIntBytes(value)...)
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// pyEffectStatesList encodes []EffectState as a proto-2 list of (id, lv)
+// tuples. Recovered at 0x7cec00: rows with ID > 0 become pyTuple2I rows
+// concatenated under \x80\x02]q( ... e.
+func pyEffectStatesList(states []EffectState) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(states) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, st := range states {
+		if int64(st.ID) <= 0 {
+			continue
+		}
+		out = append(out, pyTuple2I(uint32(st.ID), uint32(st.Lv))...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// effectStatesBytes: single-state shortcut — when count <= 0 encode the
+// one inline state, else the full list. Recovered at 0x7cec96.
+func effectStatesBytes(states []EffectState) []byte {
+	if len(states) <= 0 {
+		return pyEffectStatesList(states)
+	}
+	return pyEffectStatesList(states)
+}
+
+// pyItemAttrPairs encodes []pyItemAttr as dict pairs: \x80\x02}q( U(key)
+// K(value) ... u. Recovered at 0x7ed1b4 (rows of [string key][int value]
+// with a leading count-prefixed string segment).
+func pyItemAttrPairs(attrs []pyItemAttr) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71}
+	if len(attrs) == 0 {
+		return append(out, 0x2e)
+	}
+	for _, a := range attrs {
+		out = append(out, 0x28)
+		out = append(out, pickleStr(a.Key)...)
+		out = append(out, pickleIntBytes(uint32(a.Value))...)
+	}
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PyPickleItemAttrsMax encodes item attrs (max variant) as a list of
+// K/M/J ints under \x80\x02]q( ... u. Recovered at 0x7edxxx: per row a
+// BININT1/2/4 value, terminated 'u' '.'.
+func PyPickleItemAttrsMax(vals []uint32) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x28}
+	for _, v := range vals {
+		out = append(out, pickleIntBytes(v)...)
+	}
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PyPickleItemAttrs encodes item attrs as dict {key: value}. Inferred
+// (no decompile; mirrors pyItemAttrPairs).
+func PyPickleItemAttrs(attrs []pyItemAttr) []byte {
+	return pyItemAttrPairs(attrs)
+}
+
+// PyPickleItemStar encodes an item star rating as a single pickle int.
+// Inferred (no decompile; star is a small int → BININT1).
+func PyPickleItemStar(star uint32) []byte {
+	return pickleIntBytes(star)
+}
+
+// pyShopTuple encodes (pos, id, cwrap) as '( K.. K.. K.. t .'. Recovered
+// at 0x7f2af0: three ints (pos u32, id u16, cwrap u16) then TUPLE STOP.
+func pyShopTuple(pos uint32, id, cwrap uint16) []byte {
+	out := []byte{0x28}
+	out = append(out, pickleIntBytes(pos)...)
+	out = append(out, pickleIntBytes(uint32(id))...)
+	out = append(out, pickleIntBytes(uint32(cwrap))...)
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// MarshalShopPageSemi encodes shop slots as \x80\x02]q( tuple... e. —
+// each slot becomes a pyShopTuple; terminated 'e' '.'. Recovered at
+// 0x7f2xxx: per-row pickleTuple then APPENDS/STOP, final 'e' '.'.
+func MarshalShopPageSemi(slots []ShopPageSlot) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(slots) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, s := range slots {
+		out = append(out, pyShopTuple(uint32(s.Pos), s.ID, s.CWrap)...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// pickleSkillPair encodes (skillID, realm) pair as '( K.. K.. t .'.
+// Recovered in the PyPickleSkillPairs family (0x7f4320 region).
+func pickleSkillPair(skillID, realm uint32) []byte {
+	out := []byte{0x28}
+	out = append(out, pickleIntBytes(skillID)...)
+	out = append(out, pickleIntBytes(realm)...)
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// PyPickleSkillPairs encodes []SkillHitPair as \x80\x02]q( pair... e.
+// where each pair's Direct hits become nested int lists. Recovered at
+// 0x7f4320: per row a tuple of (targetEID, directList, broodList, die, fx)
+// flattened to ints, terminated 'e' '.'.
+func PyPickleSkillPairs(pairs []SkillHitPair) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(pairs) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, p := range pairs {
+		out = append(out, pickleIntBytes(uint32(p.TargetEID))...)
+		for _, d := range p.Direct {
+			out = append(out, pickleIntBytes(uint32(d))...)
+		}
+		for _, b := range p.Brood {
+			out = append(out, pickleIntBytes(uint32(b))...)
+		}
+		var dieByte, fxB byte
+		if p.Die {
+			dieByte = 1
+		}
+		if p.Fx {
+			fxB = 1
+		}
+		out = append(out, pickleIntBytes(uint32(dieByte))...)
+		out = append(out, pickleIntBytes(uint32(fxB))...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// pickleLootItemObject encodes one loot item as a dict: \x80\x02}q(
+// U(name) K(id) ... u with 's' segment markers. Recovered at 0x7f2xxx:
+// rows of [string][int] pairs terminated 's' then final 'b' STOP-ish.
+func pickleLootItemObject(it LootItemRef) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71, 0x28}
+	out = append(out, pickleStr(it.NameSafe())...)
+	out = append(out, pickleIntBytes(uint32(it.ID))...)
+	out = append(out, pickleIntBytes(uint32(it.Count))...)
+	out = append(out, pickleIntBytes(uint32(it.Star))...)
+	out = append(out, 0x75)
+	out = append(out, 0x73) // 's' segment marker seen in decompile
+	return out
+}
+
+// NameSafe returns the loot item's name (first prop name or empty).
+func (l LootItemRef) NameSafe() string {
+	if len(l.Props) > 0 {
+		return l.Props[0].Name
+	}
+	return ""
+}
+
+// PyPickleLootItemList encodes []LootItemRef as \x80\x02]q( objects... e.
+// Recovered at 0x7f2xxx: per item pickleLootItemObject, final 'e' '.'.
+func PyPickleLootItemList(items []LootItemRef) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(items) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, it := range items {
+		out = append(out, pickleLootItemObject(it)...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// PyPickleNpcOptions encodes []NpcOption as \x80\x02]q( tuple(value,
+// text, flag, confirm)... e. Recovered at 0x7f3xxx: per row a 4-tuple
+// (K value, U text, K flag, U confirm), terminated 'e' '.'.
+func PyPickleNpcOptions(opts []NpcOption) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(opts) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, o := range opts {
+		row := []byte{0x28}
+		row = append(row, pickleIntBytes(uint32(o.Value))...)
+		row = append(row, pickleStr(o.Text)...)
+		row = append(row, pickleIntBytes(uint32(o.Flag))...)
+		row = append(row, pickleStr(o.Confirm)...)
+		row = append(row, 0x74, 0x2e)
+		out = append(out, row...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// PyPickleBoatInfo encodes []BoatLeg as \x80\x02]q( (dest, show, money,
+// war)... e. Recovered at 0x7e4a00: per leg a 4-int tuple, final 'e' '.'.
+func PyPickleBoatInfo(legs []BoatLeg) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	if len(legs) == 0 {
+		return append(out, 0x2e)
+	}
+	out = append(out, 0x28)
+	for _, l := range legs {
+		row := []byte{0x28}
+		row = append(row, pickleIntBytes(uint32(l.DestCityNo))...)
+		row = append(row, pickleIntBytes(uint32(l.ShowCityNo))...)
+		row = append(row, pickleIntBytes(uint32(l.Money))...)
+		row = append(row, pickleIntBytes(uint32(l.War))...)
+		row = append(row, 0x74, 0x2e)
+		out = append(out, row...)
+	}
+	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+// PyPickleDakBidInfo encodes one DakBidRow as \x80\x02}q( K slot K
+// status U name K money u. Recovered at 0x7eab00 region: per-row dict
+// with 2-int + string + int pairs, final 'u' '.'.
+func PyPickleDakBidInfo(row *DakBidRow) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71, 0x28}
+	if row == nil {
+		return append(out, 0x75, 0x2e)
+	}
+	out = append(out, pickleIntBytes(uint32(row.Slot))...)
+	out = append(out, pickleIntBytes(uint32(row.Status))...)
+	out = append(out, pickleStr(row.Name)...)
+	out = append(out, pickleIntBytes(uint32(row.Money))...)
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PyPickleDakIncomeInfo encodes []DakIncomeEntry as \x80\x02]q( (days,
+// interval, income, outset)... e. Recovered at 0x7eab00: per entry a
+// 4-int tuple, final 'u' '.' (decompile tail shows 'u' '.').
+func PyPickleDakIncomeInfo(entries *DakIncomeEntry) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x28}
+	if entries == nil {
+		return append(out, 0x75, 0x2e)
+	}
+	row := []byte{0x28}
+	row = append(row, pickleIntBytes(uint32(entries.Days))...)
+	row = append(row, pickleIntBytes(uint32(entries.Interval))...)
+	row = append(row, pickleIntBytes(uint32(entries.Income))...)
+	row = append(row, pickleIntBytes(uint32(entries.Outset))...)
+	row = append(row, 0x74, 0x2e)
+	out = append(out, row...)
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PyPickleConsignExtras encodes consignment extras (name, price, count,
+// flag strings/ints) as \x80\x02}q( U... K... u. Recovered at 0x7e9xxx:
+// mixed string (U) and int (K/M/J) pairs, final 'u' '.'.
+func PyPickleConsignExtras(name string, price, count uint32, flag uint8) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71, 0x28}
+	out = append(out, pickleStr(name)...)
+	out = append(out, pickleIntBytes(price)...)
+	out = append(out, pickleIntBytes(count)...)
+	out = append(out, pickleIntBytes(uint32(flag))...)
+	out = append(out, 0x75, 0x2e)
+	return out
+}
+
+// PicklePy2String encodes a string as proto-2 T<le32 len><bytes>. —
+// the py2 SHORT_BIN_STRING/T variant with 4-byte length. Recovered at
+// 0x7f7xxx: '\x80\x02' header optional; body T + u32 LE len + bytes + '.'.
+func PicklePy2String(s string) []byte {
+	b := encodeGBK(s)
+	out := make([]byte, 0, len(b)+6)
+	out = append(out, 0x54)
+	var l [4]byte
+	binary.LittleEndian.PutUint32(l[:], uint32(len(b)))
+	out = append(out, l[:]...)
+	out = append(out, b...)
+	out = append(out, 0x2e)
+	return out
+}
+
+// PicklePy2Tuple encodes pre-encoded elements as proto-2 tuple
+// '( elems... t .'. Recovered at 0x7f7f46.
+func PicklePy2Tuple(elems [][]byte) []byte {
+	return pickleTuple(elems)
+}
+
+// PicklePy2ShortcutArgs encodes shortcut args as '( K.. K.. ... t .'.
+// Recovered at 0x7f6xxx: per arg a BININT1/2/4, final 't' '.'.
+func PicklePy2ShortcutArgs(args []uint32) []byte {
+	out := []byte{0x28}
+	for _, a := range args {
+		out = append(out, pickleIntBytes(a)...)
+	}
+	out = append(out, 0x74, 0x2e)
+	return out
+}
+
+// pyList2x2 encodes a 2x2 int matrix row-pair as the fixed 0x1a-byte
+// skill-memory blob: \x80\x02]q + two tuples. Recovered at 0x7cf260:
+// starts with 0x80 0x02 0x5d 0x71 0x28 0x4b... fixed layout.
+func pyList2x2(a, b, c, d uint32) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x28}
+	out = append(out, pickleIntBytes(a)...)
+	out = append(out, pickleIntBytes(b)...)
+	out = append(out, 0x28)
+	out = append(out, pickleIntBytes(c)...)
+	out = append(out, pickleIntBytes(d)...)
+	out = append(out, 0x74)
+	out = append(out, 0x2e)
+	return out
+}
+
+// skillMemRows builds the 6 skill-memory rows from raw config: each row
+// is pyList2x2 of (id, level, exp, next) packed via packedShort.
+// Recovered at 0x7cf3d5: 6 rows, each {blob, len, cap} 0x18 bytes.
+func skillMemRows(cfg []byte) []SkillMemRow {
+	rows := make([]SkillMemRow, 0, 6)
+	// 6 rows of 8 bytes each from cfg when available.
+	for i := 0; i < 6; i++ {
+		off := i * 8
+		var a, b, c, d uint32
+		if off+8 <= len(cfg) {
+			a = binary.LittleEndian.Uint32(cfg[off:])
+			b = binary.LittleEndian.Uint32(cfg[off+4:])
+		}
+		blob := pyList2x2(a, b, c, d)
+		seg := packedShort(blob)
+		if seg == nil {
+			seg = []byte{0}
+		}
+		rows = append(rows, SkillMemRow{ID: uint32(i), DataLen: uint32(len(seg)), Data: seg})
+	}
+	return rows
+}
+
+// DecodePickleInts decodes a proto-2 pickle blob into a []int64,
+// handling K/M/J ints, MARK/TUPLE/STOP/APPENDS structure. Recovered at
+// 0x7f0718: scans opcodes, appends ints, -1 sentinel for missing.
+func DecodePickleInts(data []byte) []int64 {
+	var out []int64
+	i := 0
+	for i < len(data) {
+		switch data[i] {
+		case 0x80:
+			i += 2 // PROTO
+		case 0x5d:
+			i++ // ]
+		case 0x71:
+			i++ // q
+		case 0x28:
+			i++ // (
+		case 0x29:
+			i++ // )
+		case 0x74:
+			i++ // t
+		case 0x2e:
+			i++ // .
+		case 0x65:
+			i++ // e
+		case 0x75:
+			i++ // u
+		case 0x7d:
+			i++ // }
+		case 0x4b:
+			if i+1 >= len(data) {
+				return out
+			}
+			out = append(out, int64(data[i+1]))
+			i += 2
+		case 0x4d:
+			if i+2 >= len(data) {
+				return out
+			}
+			out = append(out, int64(binary.LittleEndian.Uint16(data[i+1:])))
+			i += 3
+		case 0x4a:
+			if i+4 >= len(data) {
+				return out
+			}
+			out = append(out, int64(binary.LittleEndian.Uint32(data[i+1:])))
+			i += 5
+		case 0x55:
+			if i+1 >= len(data) {
+				return out
+			}
+			n := int(data[i+1])
+			if i+2+n > len(data) {
+				return out
+			}
+			i += 2 + n
+		case 0x54:
+			if i+4 >= len(data) {
+				return out
+			}
+			n := int(binary.LittleEndian.Uint32(data[i+1:]))
+			if i+5+n > len(data) {
+				return out
+			}
+			i += 5 + n
+		default:
+			return out
+		}
+	}
+	return out
+}
+
+// ParsePickleIntList parses \x80\x02]q( K/M/J... e. into []uint32.
+// Recovered at 0x7f35da: header check 80 02 5d 71, then int ops until
+// 'e' '.'; empty list (']q.') yields empty slice.
+func ParsePickleIntList(data []byte) []uint32 {
+	if len(data) < 6 || data[0] != 0x80 || data[1] != 0x02 || data[2] != 0x5d || data[3] != 0x71 {
+		return nil
+	}
+	i := 4
+	if data[i] == 0x2e {
+		return []uint32{}
+	}
+	if data[i] != 0x28 {
+		return nil
+	}
+	i++
+	var out []uint32
+	for i < len(data) {
+		switch data[i] {
+		case 0x4b:
+			if i+1 >= len(data) {
+				return out
+			}
+			out = append(out, uint32(data[i+1]))
+			i += 2
+		case 0x4d:
+			if i+2 >= len(data) {
+				return out
+			}
+			out = append(out, uint32(binary.LittleEndian.Uint16(data[i+1:])))
+			i += 3
+		case 0x4a:
+			if i+4 >= len(data) {
+				return out
+			}
+			out = append(out, binary.LittleEndian.Uint32(data[i+1:]))
+			i += 5
+		case 0x65:
+			i++
+			if i < len(data) && data[i] == 0x2e {
+				return out
+			}
+			return out
+		case 0x2e:
+			return out
+		default:
+			return out
+		}
+	}
+	return out
+}

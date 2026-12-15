@@ -1,0 +1,11 @@
+{"candidate_count":8888,"elapsed_ms":1016,"event":"sweep_progress","in_flight":8318,"pending":8886,"published":2}
+{"candidate_count":8888,"elapsed_ms":2118,"event":"sweep_progress","in_flight":7766,"pending":7766,"published":1122}
+{"candidate_count":8888,"elapsed_ms":3144,"event":"sweep_progress","in_flight":6806,"pending":6806,"published":2082}
+{"candidate_count":8888,"elapsed_ms":4211,"event":"sweep_progress","in_flight":5782,"pending":5782,"published":3106}
+{"candidate_count":8888,"elapsed_ms":5303,"event":"sweep_progress","in_flight":4822,"pending":4822,"published":4066}
+{"candidate_count":8888,"elapsed_ms":6361,"event":"sweep_progress","in_flight":3542,"pending":3542,"published":5346}
+{"candidate_count":8888,"elapsed_ms":7374,"event":"sweep_progress","in_flight":2454,"pending":2454,"published":6434}
+{"candidate_count":8888,"elapsed_ms":8454,"event":"sweep_progress","in_flight":1590,"pending":1590,"published":7298}
+{"candidate_count":8888,"elapsed_ms":9534,"event":"sweep_progress","in_flight":118,"pending":118,"published":8770}
+{"candidate_count":8888,"elapsed_ms":9751,"event":"sweep_progress","in_flight":0,"pending":0,"published":8888}
+{"abandoned_workers":0,"deadline_expired":0,"elapsed_ms":9751,"panicked":0,"progress":{"binary_id":"4f96ff563d89cd5f4d1ecb72ee23117c3573405afc8344d87d7b1dba6f84f9f7","candidate_count":8888,"complete":1276,"decoded_bytes":4558569,"decoded_instructions":993998,"discovery_limits":{"max_candidates":4000000,"max_instructions":134217728,"max_scan_bytes":536870912},"discovery_status":"partial","discovery_warnings":["control flow has unresolved successors","indirect calls have unresolved targets"],"failed":0,"function_limits":{"max_blocks":2048,"max_instructions":8192},"large_pe_x64_function_limits":{"max_blocks":2048,"max_instructions":16384},"partial":7612,"pending":0,"processed_this_call":8888,"scanned_bytes":164700,"status":"partial","sweep_id":"2f5a05efeaffe86d19a1fd64b5a5fc42bf921d4d8f96e3bf09ccd28feecebede","unexplored_bytes":164700,"unexplored_range_count":10420,"unsupported":0},"published":8888,"retries_exhausted":0,"status":"partial","stop_reason":"finished","transient_retries":0,"workers":7}

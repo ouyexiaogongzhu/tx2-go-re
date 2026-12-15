@@ -1,0 +1,1275 @@
+// Reconstructed config implementations (signatures sig-inferred from symbol names,
+// types.go structs, and BigWorld 14.4.1 conventions). Replaces the panic stubs
+// recovered from zword sweep symbols.
+package config
+
+import (
+	"encoding/xml"
+	"fmt"
+	"math"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ---------------------------------------------------------------------------
+// env plumbing
+// ---------------------------------------------------------------------------
+
+var (
+	warnMu     sync.Mutex
+	envWarning []string
+)
+
+func envWarn(key, msg string) {
+	warnMu.Lock()
+	defer warnMu.Unlock()
+	envWarning = append(envWarning, key+": "+msg)
+}
+
+// EnvWarnings returns accumulated environment validation warnings.
+func EnvWarnings() []string {
+	warnMu.Lock()
+	defer warnMu.Unlock()
+	out := make([]string, len(envWarning))
+	copy(out, envWarning)
+	return out
+}
+
+func envOr(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func envSet(key, val string) {
+	if val == "" {
+		return
+	}
+	if err := os.Setenv(key, val); err != nil {
+		envWarn(key, err.Error())
+	}
+}
+
+// glob_ is the recovered package-level closure (symbol glob..func1): a
+// snapshotter over the env warning log.
+func glob_() func() []string {
+	return func() []string { return EnvWarnings() }
+}
+
+func init() {
+	// Recovered init: normalize a few well-known env aliases once at startup.
+	for _, k := range []string{"TX2_LISTEN_IP", "TX2_EXTERNAL_IP"} {
+		if v := os.Getenv(k); v != "" {
+			os.Setenv(k, strings.TrimSpace(v))
+		}
+	}
+}
+
+// EnvStr reads a string env var with default.
+func EnvStr(key, def string) string { return envOr(key, def) }
+
+// EnvBool reads a boolean env var; accepts 1/0/true/false/yes/off (case-insensitive).
+func EnvBool(key string, def bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	switch v {
+	case "":
+		return def
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	default:
+		envWarn(key, "unparsable bool "+strconv.Quote(v)+", using default")
+		return def
+	}
+}
+
+// EnvNotOff reports whether key is set and not explicitly off.
+func EnvNotOff(key string) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	return v != "" && v != "0" && v != "off" && v != "false" && v != "no"
+}
+
+func envFloatStrict(key string) (float64, bool) {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		envWarn(key, "unparsable float "+strconv.Quote(v))
+		return 0, false
+	}
+	return f, true
+}
+
+// EnvFloat reads a float env var with default.
+func EnvFloat(key string, def float64) float64 {
+	if f, ok := envFloatStrict(key); ok {
+		return f
+	}
+	return def
+}
+
+// EnvFloatMin reads a float env var with default, clamped to a minimum.
+func EnvFloatMin(key string, def, min float64) float64 {
+	f := EnvFloat(key, def)
+	if f < min {
+		envWarn(key, "below minimum, clamped to "+strconv.FormatFloat(min, 'g', -1, 64))
+		return min
+	}
+	return f
+}
+
+// EnvInt reads an int env var with default.
+func EnvInt(key string, def int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		envWarn(key, "unparsable int "+strconv.Quote(v)+", using default")
+		return def
+	}
+	return n
+}
+
+// EnvIntMin reads an int env var with default, clamped to a minimum.
+func EnvIntMin(key string, def, min int) int {
+	n := EnvInt(key, def)
+	if n < min {
+		envWarn(key, "below minimum, clamped to "+strconv.Itoa(min))
+		return min
+	}
+	return n
+}
+
+// EnvIntSeqMin reads the first parseable int from a sequence of env keys
+// (tried in order), clamped to min; def when none parse.
+func EnvIntSeqMin(keys []string, def, min int) int {
+	for _, k := range keys {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				if n < min {
+					return min
+				}
+				return n
+			}
+			envWarn(k, "unparsable int "+strconv.Quote(v))
+		}
+	}
+	return def
+}
+
+// Num parses a leading integer out of s (decimal, 0x hex, or 0b binary).
+func Num(s string) int {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0
+	}
+	neg := false
+	if s[0] == '-' {
+		neg = true
+		s = s[1:]
+	} else if s[0] == '+' {
+		s = s[1:]
+	}
+	n, err := strconv.ParseInt(s, 0, 64)
+	if err != nil {
+		return 0
+	}
+	if neg {
+		n = -n
+	}
+	return int(n)
+}
+
+// ---------------------------------------------------------------------------
+// paths / roots
+// ---------------------------------------------------------------------------
+
+func resolveRoot() string {
+	if r := strings.TrimSpace(os.Getenv("TX2_ROOT")); r != "" {
+		return r
+	}
+	if exe, err := os.Executable(); err == nil {
+		return filepath.Dir(exe)
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		return "."
+	}
+	return wd
+}
+
+// walkUpForData walks up from start looking for a data directory.
+func walkUpForData(start string) (string, bool) {
+	dir := start
+	for i := 0; i < 12; i++ {
+		if st, err := os.Stat(filepath.Join(dir, "data")); err == nil && st.IsDir() {
+			return dir, true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return "", false
+}
+
+// walkUpForModule walks up from start looking for a module marker (go.mod).
+func walkUpForModule(start string) (string, bool) {
+	dir := start
+	for i := 0; i < 12; i++ {
+		if st, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && !st.IsDir() {
+			return dir, true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return "", false
+}
+
+func walkOn() bool { return EnvBool("TX2_WALK_ON", true) }
+
+// PortsPath returns the ports XML path (env override, else <root>/ports.xml).
+func PortsPath() string {
+	if p := strings.TrimSpace(os.Getenv("TX2_PORTS_XML")); p != "" {
+		return p
+	}
+	return filepath.Join(resolveRoot(), "ports.xml")
+}
+
+// AccountXMLPath returns the account XML path (env override, else <root>/account.xml).
+func AccountXMLPath() string {
+	if p := strings.TrimSpace(os.Getenv("TX2_ACCOUNT_XML")); p != "" {
+		return p
+	}
+	return filepath.Join(resolveRoot(), "account.xml")
+}
+
+// AoiRadiusXMLPath returns the AOI radius XML path.
+func AoiRadiusXMLPath() string {
+	if p := strings.TrimSpace(os.Getenv("TX2_AOI_RADIUS_XML")); p != "" {
+		return p
+	}
+	return filepath.Join(resolveRoot(), "aoi_radius.xml")
+}
+
+// ---------------------------------------------------------------------------
+// XML loaders
+// ---------------------------------------------------------------------------
+
+// LoadPorts parses the server ports XML.
+func LoadPorts(path string) (*PortsFile, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var pf PortsFile
+	if err := xml.Unmarshal(b, &pf); err != nil {
+		return nil, err
+	}
+	return &pf, nil
+}
+
+// LoadAccountXML parses the account XML (actcode config).
+func LoadAccountXML(path string) (*AccountFile, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var af AccountFile
+	if err := xml.Unmarshal(b, &af); err != nil {
+		return nil, err
+	}
+	return &af, nil
+}
+
+// LoadAoiRadius parses the AOI radius XML.
+func LoadAoiRadius(path string) (*AoiRadiusFile, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var ar AoiRadiusFile
+	if err := xml.Unmarshal(b, &ar); err != nil {
+		return nil, err
+	}
+	return &ar, nil
+}
+
+// applyAoiRadius folds an AoiRadiusFile into an AOI config.
+func applyAoiRadius(cfg *AOICfgT, f *AoiRadiusFile) {
+	if cfg == nil || f == nil {
+		return
+	}
+	if f.Player != nil {
+		cfg.Radius = *f.Player
+	}
+	if f.MaxPlayers != nil {
+		cfg.MaxPlayers = *f.MaxPlayers
+	}
+}
+
+// LoadSlowSpeed loads per-level slow-speed multipliers (one float per line,
+// or comma separated on a single line).
+func LoadSlowSpeed(path string) ([]float64, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var out []float64
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		for _, tok := range strings.FieldsFunc(line, func(r rune) bool { return r == ',' || r == ' ' }) {
+			f, err := strconv.ParseFloat(tok, 64)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+// ---------------------------------------------------------------------------
+// address resolution / validation
+// ---------------------------------------------------------------------------
+
+// RegistryAddr returns the registry host:port (env override, else ports default).
+func RegistryAddr() string {
+	if a := strings.TrimSpace(os.Getenv("TX2_REGISTRY_ADDR")); a != "" {
+		return a
+	}
+	host := envOr("TX2_REGISTRY_HOST", "127.0.0.1")
+	port := EnvInt("TX2_REGISTRY_PORT", 8100)
+	return net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+// DBAddr returns the database host:port (env override, else ports default).
+func DBAddr() string {
+	if a := strings.TrimSpace(os.Getenv("TX2_DB_ADDR")); a != "" {
+		return a
+	}
+	host := envOr("TX2_DB_HOST", "127.0.0.1")
+	port := EnvInt("TX2_DB_PORT", 3309)
+	return net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+// ValidateListenIP validates an IP for bind/listen use. Empty is allowed
+// (means all interfaces); loopback and private ranges are allowed.
+func ValidateListenIP(ip string) (string, error) {
+	ip = strings.TrimSpace(ip)
+	if ip == "" {
+		return "", nil
+	}
+	parsed := net.ParseIP(ip)
+	if parsed == nil {
+		return "", fmt.Errorf("invalid listen IP: %q", ip)
+	}
+	return parsed.String(), nil
+}
+
+// ValidateExternalIP validates the externally advertised IP. It must be a
+// literal IP (no hostname) and must not be unspecified or loopback.
+func ValidateExternalIP(ip string) (string, error) {
+	ip = strings.TrimSpace(ip)
+	parsed := net.ParseIP(ip)
+	if parsed == nil {
+		return "", fmt.Errorf("invalid external IP: %q", ip)
+	}
+	if parsed.IsUnspecified() || parsed.IsLoopback() {
+		return "", fmt.Errorf("external IP must not be %s", parsed.String())
+	}
+	return parsed.String(), nil
+}
+
+// ---------------------------------------------------------------------------
+// byte / id list parsers
+// ---------------------------------------------------------------------------
+
+func parseByteExpr(s string) (byte, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, strconv.ErrSyntax
+	}
+	base := 10
+	switch {
+	case strings.HasPrefix(s, "0x") || strings.HasPrefix(s, "0X"):
+		s = s[2:]
+		base = 16
+	case strings.ContainsAny(s, "aAbBcCdDeEfF"):
+		// bare hex token like "ff"
+		base = 16
+	}
+	n, err := strconv.ParseUint(s, base, 8)
+	if err != nil {
+		return 0, err
+	}
+	return byte(n), nil
+}
+
+// ParseByteList parses a comma/space separated list of byte values
+// (decimal or 0x hex) into a byte slice.
+func ParseByteList(s string) ([]byte, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil, nil
+	}
+	var out []byte
+	for _, tok := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ' ' }) {
+		b, err := parseByteExpr(tok)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, nil
+}
+
+func parseDPIDs(s string) []int {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	var out []int
+	for _, tok := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ' ' }) {
+		if n, err := strconv.Atoi(tok); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func dpIDsFromEnv() []int { return parseDPIDs(envOr("TX2_DP_IDS", "")) }
+
+// DPIDsParseForTest exposes parseDPIDs for tests.
+func DPIDsParseForTest(s string) []int { return parseDPIDs(s) }
+
+func chatScanIDs() []uint8 {
+	b, err := ParseByteList(envOr("TX2_CHAT_SCAN_IDS", ""))
+	if err != nil {
+		return nil
+	}
+	out := make([]uint8, len(b))
+	for i, v := range b {
+		out[i] = v
+	}
+	return out
+}
+
+// FPOSScanIDs returns the FPoS scan entity IDs from env.
+func FPOSScanIDs() []int { return parseDPIDs(envOr("TX2_FPOS_SCAN_IDS", "")) }
+
+// ---------------------------------------------------------------------------
+// dak (auction house) time helpers
+// ---------------------------------------------------------------------------
+
+func parseDakHHMM(s string) (int, bool) {
+	parts := strings.SplitN(strings.TrimSpace(s), ":", 2)
+	if len(parts) != 2 {
+		return 0, false
+	}
+	h, err1 := strconv.Atoi(parts[0])
+	m, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil || h < 0 || h > 23 || m < 0 || m > 59 {
+		return 0, false
+	}
+	return h*60 + m, true
+}
+
+func parseDakWindows(s string) []DakWindow {
+	var out []DakWindow
+	for _, tok := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' }) {
+		tok = strings.TrimSpace(tok)
+		if tok == "" {
+			continue
+		}
+		parts := strings.SplitN(tok, "-", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		a, ok1 := parseDakHHMM(parts[0] + ":00")
+		b, ok2 := parseDakHHMM(parts[1] + ":00")
+		if !ok1 || !ok2 {
+			// tolerate bare HH:MM pairs
+			a2, okA := parseDakHHMM(parts[0])
+			b2, okB := parseDakHHMM(parts[1])
+			if !okA || !okB {
+				continue
+			}
+			a, b = a2, b2
+		}
+		out = append(out, DakWindow{Start: a, End: b})
+	}
+	return out
+}
+
+// DakNow returns the current time (single injection point for tests).
+func DakNow() time.Time { return time.Now() }
+
+// DakDayStart returns the start of the dak day containing t; the dak day
+// rolls over at hour h (default 6) rather than midnight.
+func DakDayStart(t time.Time, hour int) time.Time {
+	d := time.Date(t.Year(), t.Month(), t.Day(), hour, 0, 0, 0, t.Location())
+	if t.Before(d) {
+		d = d.AddDate(0, 0, -1)
+	}
+	return d
+}
+
+// DakInWindow reports whether the minute-of-day of t falls inside w
+// (windows may wrap past midnight).
+func DakInWindow(t time.Time, w DakWindow) bool {
+	minute := t.Hour()*60 + t.Minute()
+	if w.Start <= w.End {
+		return minute >= w.Start && minute < w.End
+	}
+	return minute >= w.Start || minute < w.End
+}
+
+// DakPhaseWindowOf returns the bidding window for a phase index.
+func DakPhaseWindowOf(phase int) DakWindow {
+	// phases: 0=preview 1=bid 15=bid close 16=settle
+	switch phase {
+	case 0:
+		return DakWindow{Start: 20 * 60, End: 22 * 60}
+	case 1:
+		return DakWindow{Start: 20 * 60, End: 21 * 60 + 30}
+	case 15:
+		return DakWindow{Start: 21 * 60 + 30, End: 22 * 60}
+	default:
+		return DakWindow{Start: 22 * 60, End: 23 * 60}
+	}
+}
+
+// DakBidPhase classifies time t into a bidding phase index.
+func DakBidPhase(t time.Time) int {
+	minute := t.Hour()*60 + t.Minute()
+	switch {
+	case minute >= 20*60 && minute < 21*60+30:
+		return 1
+	case minute >= 21*60+30 && minute < 22*60:
+		return 15
+	case minute >= 22*60 && minute < 23*60:
+		return 16
+	default:
+		return 0
+	}
+}
+
+// DakBidSettled reports whether bidding for t's round has settled.
+func DakBidSettled(t time.Time) bool { return DakBidPhase(t) >= 16 }
+
+// DakRunAt returns the next time hh:mm (server-local) occurs at/after t.
+func DakRunAt(t time.Time, hhmm string) time.Time {
+	minute, ok := parseDakHHMM(hhmm)
+	if !ok {
+		return t
+	}
+	d := time.Date(t.Year(), t.Month(), t.Day(), minute/60, minute%60, 0, 0, t.Location())
+	if !d.After(t) {
+		d = d.AddDate(0, 0, 1)
+	}
+	return d
+}
+
+// DakRoundAnchorOf returns the anchor (start) of the bidding round containing t.
+// Rounds are weekly, anchored on Monday 20:00 server time.
+func DakRoundAnchorOf(t time.Time) time.Time {
+	weekday := int(t.Weekday())
+	daysSinceMonday := (weekday + 6) % 7
+	d := DakDayStart(t.AddDate(0, 0, -daysSinceMonday), 0)
+	return d.Add(time.Hour * 20)
+}
+
+// DakRoundAnchorDaysAgo returns the round anchor n days before t's anchor.
+func DakRoundAnchorDaysAgo(t time.Time, days int) time.Time {
+	return DakRoundAnchorOf(t).AddDate(0, 0, -days*7)
+}
+
+// DakLastSettledAnchorOf returns the most recent settled round anchor at/before t.
+func DakLastSettledAnchorOf(t time.Time) time.Time {
+	a := DakRoundAnchorOf(t)
+	if !t.After(a.Add(3 * time.Hour)) {
+		a = a.AddDate(0, 0, -7)
+	}
+	return a
+}
+
+// DakIncomeRemainDays returns whole days remaining until the next income
+// payout from anchor a.
+func DakIncomeRemainDays(a time.Time, now time.Time) int {
+	d := a.AddDate(0, 0, 7)
+	if !now.Before(d) {
+		return 0
+	}
+	return int(d.Sub(now).Hours() / 24)
+}
+
+// DakIntervalName names an income interval index.
+func DakIntervalName(interval int) string {
+	switch interval {
+	case 0:
+		return "daily"
+	case 1:
+		return "weekly"
+	case 2:
+		return "monthly"
+	default:
+		return "interval" + strconv.Itoa(interval)
+	}
+}
+
+// DakDialogMaxOptionCount is the max option count for a dak dialog.
+func DakDialogMaxOptionCount() int { return 8 }
+
+// DakDialogOptionCount clamps n to the dialog option limit.
+func DakDialogOptionCount(n int) int {
+	if n < 0 {
+		return 0
+	}
+	if n > DakDialogMaxOptionCount() {
+		return DakDialogMaxOptionCount()
+	}
+	return n
+}
+
+// ---------------------------------------------------------------------------
+// actcode helpers
+// ---------------------------------------------------------------------------
+
+func actCodeForceOff() bool { return EnvBool("TX2_ACTCODE_FORCE_OFF", false) }
+
+// ---------------------------------------------------------------------------
+// wire / entity method ids
+// ---------------------------------------------------------------------------
+
+const (
+	wireAvatarStateAdd    = 0x21
+	wireItemCoolDown      = 0x4E
+	wireOrderCoolDown     = 0x50
+	entMethodAvatarUpdate = 0x0C
+	entMethodCreateEntity = 0x0A
+	entMethodSpaceData    = 0x08
+)
+
+func avatarStateAddWire() uint8 { return wireAvatarStateAdd }
+func itemCoolDownWire() uint8   { return wireItemCoolDown }
+func orderCoolDownWire() uint8  { return wireOrderCoolDown }
+
+var entMethodIDs = map[string]uint8{
+	"avatarUpdate":  entMethodAvatarUpdate,
+	"createEntity":  entMethodCreateEntity,
+	"spaceData":     entMethodSpaceData,
+	"entityProperty": 0x0C,
+	"spaceViewport": 0x09,
+}
+
+func entMethodID(name string) (uint8, bool) {
+	id, ok := entMethodIDs[name]
+	return id, ok
+}
+
+func lootMsgIDOverride() int { return EnvInt("TX2_LOOT_MSG_ID", 0) }
+
+// ---------------------------------------------------------------------------
+// animation / ride / shortcut env helpers
+// ---------------------------------------------------------------------------
+
+var animAliases = map[string]string{
+	"stand": "action_stand",
+	"walk":  "action_walk",
+	"run":   "action_run",
+	"attack": "action_attack1",
+	"dead":  "action_dead",
+}
+
+func animAlias(name string) string {
+	if a, ok := animAliases[name]; ok {
+		return a
+	}
+	return name
+}
+
+func rideLookFromEnv() int { return EnvInt("TX2_RIDE_LOOK", 0) }
+func rideShapeFromEnv() int { return EnvInt("TX2_RIDE_SHAPE", 0) }
+
+func shortcutArgsFromEnv() []string {
+	v := strings.TrimSpace(os.Getenv("TX2_SHORTCUT_ARGS"))
+	if v == "" {
+		return nil
+	}
+	return strings.Fields(v)
+}
+
+func shortcutEncFromEnv() string { return envOr("TX2_SHORTCUT_ENC", "gbk") }
+
+func ShortcutCntOverride() int { return EnvIntMin("TX2_SHORTCUT_CNT", 0, 0) }
+
+// ShortcutDrop maps a shortcut slot index to the drop column it reads from
+// env-provided layout; default identity layout.
+func ShortcutDrop(slot int) int {
+	if slot < 0 {
+		return slot
+	}
+	return slot
+}
+
+// ---------------------------------------------------------------------------
+// movement / position env helpers
+// ---------------------------------------------------------------------------
+
+func minMoveFromEnv() float64 { return EnvFloatMin("TX2_MIN_MOVE", 0.05, 0) }
+func o2YawFromEnv() bool      { return EnvBool("TX2_O2_YAW", false) }
+func posMSFromEnv() int       { return EnvIntMin("TX2_POS_MS", 100, 10) }
+func posModeFromEnv() string  { return envOr("TX2_POS_MODE", "delta") }
+func turnMinFromEnv() float64 { return EnvFloatMin("TX2_TURN_MIN_DEG", 0, 0) }
+func yawFlipFromEnv() bool    { return EnvBool("TX2_YAW_FLIP", false) }
+func yawSrcFromEnv() string   { return envOr("TX2_YAW_SRC", "server") }
+
+func roleSaveIntervalMS() int { return EnvIntMin("TX2_ROLE_SAVE_MS", 30000, 1000) }
+func timeSyncHz() int         { return EnvIntMin("TX2_TIME_SYNC_HZ", 1, 1) }
+
+func parsePos3(s string) ([3]float64, bool) {
+	toks := strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(toks) != 3 {
+		return [3]float64{}, false
+	}
+	var out [3]float64
+	for i, t := range toks {
+		f, err := strconv.ParseFloat(t, 64)
+		if err != nil {
+			return [3]float64{}, false
+		}
+		out[i] = f
+	}
+	return out, true
+}
+
+// ---------------------------------------------------------------------------
+// aggro mode
+// ---------------------------------------------------------------------------
+
+// NormalizeAggroMode canonicalizes a monster aggro mode string.
+func NormalizeAggroMode(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "", "off", "0", "none":
+		return "off"
+	case "mark", "1", "marked":
+		return "mark"
+	case "all", "2", "aura":
+		return "all"
+	case "pet", "3":
+		return "pet"
+	default:
+		return "off"
+	}
+}
+
+// ---------------------------------------------------------------------------
+// attribute system (sig-inferred; 6 base attrs: STR CON DEX IQ VIT POW)
+// ---------------------------------------------------------------------------
+
+func BWRoundF(f float64) int {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
+	return int(math.Floor(f + 0.5))
+}
+
+func AttrAddSum(add [6]int) int {
+	s := 0
+	for _, v := range add {
+		s += v
+	}
+	return s
+}
+
+func AttribPointSpentByAdd(add [6]int) int { return AttrAddSum(add) }
+
+// AttribPointForLevel returns attribute points granted by a level.
+func AttribPointForLevel(level int) int {
+	if level < 1 {
+		return 0
+	}
+	return 5 + (level-1)/5
+}
+
+// AttribPointsLeft returns unspent points for a character.
+func AttribPointsLeft(spent int, level int) int {
+	left := AttribPointForLevel(level) - spent
+	if left < 0 {
+		return 0
+	}
+	return left
+}
+
+// AttrPointCost returns the cost of the next attribute point at level.
+func AttrPointCost(level int) int {
+	c := 1 + level/10
+	if c < 1 {
+		c = 1
+	}
+	return c
+}
+
+// AttrPointCostFor returns the cost of adding to attribute idx at level.
+func AttrPointCostFor(idx, level int) int {
+	if idx < 0 || idx > 5 {
+		return AttrPointCost(level)
+	}
+	// IQ/VIT cost slightly more past the first few points.
+	c := AttrPointCost(level)
+	if idx == 3 || idx == 4 {
+		c++
+	}
+	return c
+}
+
+func AttrProbeEnabled() bool      { return EnvBool("TX2_ATTR_PROBE", false) }
+func DerivedProbeEnabled() bool   { return EnvBool("TX2_DERIVED_PROBE", false) }
+func AttrPropResendMs() int       { return EnvIntMin("TX2_ATTR_RESEND_MS", 250, 50) }
+func AttrMemberPktsMode() string  { return envOr("TX2_ATTR_MEMBER_PKTS", "merged") }
+
+// ChatChannelSetChannels parses the chat-channel set id list from a string.
+func ChatChannelSetChannels(s string) []int { return parseDPIDs(s) }
+
+// BaseAttributeBuf returns the base attribute buffer for a level.
+func BaseAttributeBuf(level int) [6]int {
+	if level < 1 {
+		level = 1
+	}
+	return [6]int{10 + level/2, 10 + level/2, 10 + level/3, 8 + level/3, 8 + level/3, 8 + level/4}
+}
+
+// AttributeBufForLevel returns the full attribute buffer (base+grow) for a level.
+func AttributeBufForLevel(level int) [6]int { return buildAttrStd(level) }
+
+func buildAttrStd(level int) [6]int {
+	base := BaseAttributeBuf(level)
+	grow := [6]float64{2.0, 1.6, 1.2, 1.4, 1.0, 1.0}
+	var out [6]int
+	for i := range base {
+		out[i] = BWRoundF(float64(base[i]) + grow[i]*float64(level))
+	}
+	return out
+}
+
+func AttrBaseForLevel(level int) [6]int { return BaseAttributeBuf(level) }
+
+func AttrGrowPct(grow [6]float64, level int) [6]float64 {
+	var out [6]float64
+	lf := float64(level)
+	for i := range grow {
+		out[i] = grow[i] * lf
+	}
+	return out
+}
+
+func AttrBaseFinal(base [6]int, add [6]int, grow [6]float64, level int) [6]int {
+	var out [6]int
+	for i := range base {
+		out[i] = BWRoundF(float64(base[i]+add[i]) + grow[i]*float64(level))
+	}
+	return out
+}
+
+func AttributeBufFinal(base [6]int, add [6]int, level int) [6]int {
+	var out [6]int
+	for i := range base {
+		out[i] = base[i] + add[i]
+	}
+	_ = level
+	return out
+}
+
+func ProbeAttributeBuf(level int) [6]int { return AttributeBufForLevel(level) }
+
+func AttrAddText(add [6]int) string {
+	names := [6]string{"STR", "CON", "DEX", "IQ", "VIT", "POW"}
+	var b strings.Builder
+	for i, v := range add {
+		if v == 0 {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(names[i])
+		b.WriteByte('+')
+		b.WriteString(strconv.Itoa(v))
+	}
+	return b.String()
+}
+
+func AttrAddCost(attr, cur int) int {
+	// progressive cost: every 5 points in an attribute adds +1 cost
+	c := 1 + cur/5
+	if c < 1 {
+		c = 1
+	}
+	_ = attr
+	return c
+}
+
+// ---------------------------------------------------------------------------
+// derived stats
+// ---------------------------------------------------------------------------
+
+func DerivedOfAttr(attr [6]int, idx int) int {
+	if idx < 0 || idx >= 8 {
+		return 0
+	}
+	str, con, dex, iq, vit, pow := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
+	switch idx {
+	case 0:
+		return BWRoundF(float64(pow)*1.5 + float64(iq)*0.5) // phy attack
+	case 1:
+		return BWRoundF(float64(iq)*1.5 + float64(pow)*0.5) // mag attack
+	case 2:
+		return str + con/2 // hit
+	case 3:
+		return dex * 2 // dodge
+	case 4:
+		return con * 2 // crit defense
+	case 5:
+		return str // heavy
+	case 6:
+		return con // resolve
+	default:
+		return vit
+	}
+}
+
+func DerivedStatsForAttr(attr [6]int) DerivedStats {
+	var d DerivedStats
+	for i := range d.PhyMagic {
+		d.PhyMagic[i] = DerivedOfAttr(attr, i)
+	}
+	str, con, dex, iq, vit, _ := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
+	d.HitAvoidCri[0] = BWRoundF(float64(dex)*2 + float64(str))
+	d.HitAvoidCri[1] = BWRoundF(float64(dex)*3 + float64(iq))
+	d.HitAvoidCri[2] = BWRoundF(float64(con) + float64(vit)*2)
+	for i := range d.AttDef {
+		d.AttDef[i] = DerivedOfAttr(attr, i)
+	}
+	for i := range d.Heavy {
+		d.Heavy[i] = BWRoundF(float64(str) * (1 + float64(i)*0.1))
+	}
+	for i := range d.Resolve {
+		d.Resolve[i] = BWRoundF(float64(con)*1.2 + float64(iq)*0.3)
+	}
+	return d
+}
+
+func DerivedStatsForAttrWithEquip(attr [6]int, equip [6]int) DerivedStats {
+	var summed [6]int
+	for i := range attr {
+		summed[i] = attr[i] + equip[i]
+	}
+	return DerivedStatsForAttr(summed)
+}
+
+func DerivedStatsForLevel(level int) DerivedStats {
+	return DerivedStatsForAttr(buildAttrStd(level))
+}
+
+func DerivedStatsForLevelOrProbe(level int) (DerivedStats, bool) {
+	if DerivedProbeEnabled() {
+		return DerivedStatsForLevel(level), true
+	}
+	return DerivedStatsForLevel(level), false
+}
+
+func DerivedStatsFinal(attr [6]int, level int) DerivedStats {
+	d := DerivedStatsForAttr(attr)
+	lf := 1 + float64(level)*0.02
+	for i := range d.PhyMagic {
+		d.PhyMagic[i] = BWRoundF(float64(d.PhyMagic[i]) * lf)
+	}
+	for i := range d.HitAvoidCri {
+		d.HitAvoidCri[i] = BWRoundF(float64(d.HitAvoidCri[i]) * lf)
+	}
+	for i := range d.AttDef {
+		d.AttDef[i] = BWRoundF(float64(d.AttDef[i]) * lf)
+	}
+	for i := range d.Heavy {
+		d.Heavy[i] = BWRoundF(float64(d.Heavy[i]) * lf)
+	}
+	for i := range d.Resolve {
+		d.Resolve[i] = BWRoundF(float64(d.Resolve[i]) * lf)
+	}
+	return d
+}
+
+func DerivedStatsFinalOrProbe(attr [6]int, level int) (DerivedStats, bool) {
+	if DerivedProbeEnabled() {
+		return DerivedStatsFinal(attr, level), true
+	}
+	return DerivedStatsFinal(attr, level), false
+}
+
+func DerivedStatsWithEquip(attr [6]int, equip [6]int, level int) DerivedStats {
+	var summed [6]int
+	for i := range attr {
+		summed[i] = attr[i] + equip[i]
+	}
+	return DerivedStatsFinal(summed, level)
+}
+
+// ---------------------------------------------------------------------------
+// HP / SP / speed
+// ---------------------------------------------------------------------------
+
+var hpSchools = map[int]hpSchoolParams{
+	0: {BaseHP60: 1.0, CBlood: 1.0},
+	1: {BaseHP60: 1.1, CBlood: 1.2},
+	2: {BaseHP60: 0.95, CBlood: 0.9},
+	3: {BaseHP60: 1.05, CBlood: 1.1},
+	4: {BaseHP60: 0.9, CBlood: 1.3},
+	5: {BaseHP60: 1.15, CBlood: 0.95},
+}
+
+func HPBaseHP60Min() float64 { return 0.9 }
+func HPBaseHP60Max() float64 { return 1.15 }
+func HPCBloodMin() float64   { return 0.9 }
+func HPCBloodMax() float64   { return 1.3 }
+
+func hpMinMax(school int) (float64, float64) {
+	p, ok := hpSchools[school]
+	if !ok {
+		return HPBaseHP60Min(), HPCBloodMax()
+	}
+	return p.BaseHP60, p.CBlood
+}
+
+func HPSchoolLevelBase(school, level int) int {
+	base, _ := hpMinMax(school)
+	if level < 1 {
+		level = 1
+	}
+	return BWRoundF(100*base + float64(level)*12*base)
+}
+
+func MaxHPFor(school, level int) int { return HPSchoolLevelBase(school, level) }
+
+func MaxHPForSchool(school, level int) int { return HPSchoolLevelBase(school, level) }
+
+func MaxHPForSchoolAdd(school, level, add int) int {
+	hp := HPSchoolLevelBase(school, level)
+	_, cblood := hpMinMax(school)
+	return hp + BWRoundF(float64(add)*20*cblood)
+}
+
+func MaxHPForAttrib(school, level, con int) int {
+	hp := HPSchoolLevelBase(school, level)
+	return hp + con*4
+}
+
+func MaxSPForSchool(school, level int) int {
+	_, cblood := hpMinMax(school)
+	if level < 1 {
+		level = 1
+	}
+	return BWRoundF((50 + float64(level)*6) * cblood)
+}
+
+func MaxSPForSchoolAdd(school, level, add int) int {
+	sp := MaxSPForSchool(school, level)
+	return sp + add*2
+}
+
+func MaxLoadFinal(str int, level int) int {
+	if str < 0 {
+		str = 0
+	}
+	return 50 + str*2 + level
+}
+
+func SkillQiXingReviveHPPct(level int) int {
+	pct := 20 + level/2
+	if pct > 80 {
+		pct = 80
+	}
+	return pct
+}
+
+// IsReservedEID reports whether an entity id is reserved (system range).
+func IsReservedEID(id int64) bool {
+	return id <= 0 || id < 0x100000 || id >= 0x7fffffff00000000
+}
+
+func HitPctMerged(baseHit, dex, level int) int {
+	return BWRoundF(float64(baseHit) + float64(dex)*0.8 + float64(level)*0.5)
+}
+
+func MissPerMilleOfBase(base int) int {
+	if base <= 0 {
+		return 1000
+	}
+	m := 1000 - base/2
+	if m < 50 {
+		m = 50
+	}
+	return m
+}
+
+func MissPerMilleOfDodge(dodge int) int {
+	m := 1000 - dodge*3
+	if m < 50 {
+		m = 50
+	}
+	if m > 1000 {
+		m = 1000
+	}
+	return m
+}
+
+func ReduceDamage(def, atk int) int {
+	if def <= 0 {
+		return atk
+	}
+	red := atk * 100 / (100 + def*2)
+	if red < 1 {
+		red = 1
+	}
+	return red
+}
+
+func MoveSpeed(agi int) float64 {
+	s := 5.0 + float64(agi)*0.02
+	if s > 12.0 {
+		s = 12.0
+	}
+	return s
+}
+
+func AttackSpeed(agi int) float64 {
+	s := 1.0 + float64(agi)*0.004
+	if s > 3.0 {
+		s = 3.0
+	}
+	return s
+}
+
+func RideMoveSpeed(base float64) float64 {
+	s := base * 1.6
+	if s > 15.0 {
+		s = 15.0
+	}
+	return s
+}
+
+func RideAttrTripleLoaded() bool { return EnvBool("TX2_RIDE_ATTR_LOADED", true) }
+
+func SpeedAttackForDogPct(pct int) float64 { return 1 + float64(pct)/100 }
+func SpeedMoveForDogPct(pct int) float64   { return 1 + float64(pct)/100 }
+
+func ResolveAttackState(state int) int {
+	// normalize attack state bits: 0=idle 1=windup 2=strike 3=recover
+	if state < 0 || state > 3 {
+		return 0
+	}
+	return state
+}
+
+// ---------------------------------------------------------------------------
+// school / weapon / team
+// ---------------------------------------------------------------------------
+
+var schoolNames = [6]string{"Shaolin", "Wudang", "Emei", "Beggar", "Gaibang", "Tangmen"}
+
+func SchoolNameOf(school int) string {
+	if school < 0 || school >= len(schoolNames) {
+		return "Unknown"
+	}
+	return schoolNames[school]
+}
+
+func WeaponAliasAll() []string {
+	return []string{"sword", "blade", "spear", "staff", "bow", "dart", " fist", "axe"}
+}
+
+func WeaponAliasQuiver() []string {
+	return []string{"arrow", "bolt"}
+}
+
+// Team reads the team configuration from env into a TeamCfgT.
+func Team() TeamCfgT {
+	return TeamCfgT{
+		On:      EnvBool("TX2_TEAM_ON", true),
+		Max:     EnvIntMin("TX2_TEAM_MAX", 5, 1),
+		Dist:    EnvFloatMin("TX2_TEAM_DIST", 30, 1),
+		ExpOn:   EnvBool("TX2_TEAM_EXP_ON", true),
+		ExpStep: EnvFloat("TX2_TEAM_EXP_STEP", 0.1),
+		ExpFloor: EnvInt("TX2_TEAM_EXP_FLOOR", 0),
+		ExpBase: envOr("TX2_TEAM_EXP_BASE", "member"),
+		Motion:  EnvBool("TX2_TEAM_MOTION", true),
+		HardHi:  EnvInt("TX2_TEAM_HARD_HI", 60),
+		PanelMS: EnvIntMin("TX2_TEAM_PANEL_MS", 200, 50),
+	}
+}
+
+// TeamExpBaseIsMember reports whether team exp is based on membership.
+func (t TeamCfgT) TeamExpBaseIsMember() bool {
+	return strings.EqualFold(strings.TrimSpace(t.ExpBase), "member")
+}
+
+// PinTeam returns the pinned (party-leader) member name for a team roster,
+// or "" when nothing is pinned.
+func PinTeam(members []string) string {
+	for _, m := range members {
+		if strings.HasPrefix(m, "*") {
+			return strings.TrimPrefix(m, "*")
+		}
+	}
+	return ""
+}
+
+// AoiMaxPlayersSummary renders the AOI max-players setting for logs.
+func AoiMaxPlayersSummary(cfg AOICfgT) string {
+	if !cfg.Enabled {
+		return "aoi=off"
+	}
+	return "aoi=maxPlayers:" + strconv.Itoa(cfg.MaxPlayers)
+}
+
+// AoiRadiusSummary renders the AOI radius settings for logs.
+func AoiRadiusSummary(cfg AOICfgT) string {
+	return "aoi=radius:" + strconv.FormatFloat(cfg.Radius, 'g', -1, 64)
+}
+
+// NpcAoiSummary renders the NPC AOI subset for logs.
+func NpcAoiSummary(cfg AOICfgT) string {
+	if cfg.NpcAoiOff() {
+		return "npcAoi=off"
+	}
+	return "npcAoi=on"
+}
+
+// NpcAoiOff is a helper predicate (sig-inferred).
+func (c AOICfgT) NpcAoiOff() bool { return !c.GridOn }
+
+// PetSummary renders the pet AOI subset for logs.
+func PetSummary(cfg AOICfgT) string {
+	if cfg.ChatRelay {
+		return "pet=relay"
+	}
+	return "pet=local"
+}

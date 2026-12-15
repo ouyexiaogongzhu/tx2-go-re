@@ -1,0 +1,286 @@
+// assumes: go_internal_amd64 at 25 calls with inferred arguments
+uint64_t tx2_internal_protocol_BuildSummonedBeastTaggedProps(uint64_t rax, uint64_t rbx, uint64_t rcx, uint64_t rdi, uint64_t rsi, uint64_t r8, uint64_t r9, uint64_t r10, uint64_t r11) {
+    uint64_t v13, v34, v79, v80, v85;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rbx;
+    uint32_t v5 = rax;
+    uint64_t v6 = r8;
+    uint64_t v7 = r9;
+    uint64_t v8 = r10;
+    uint64_t v9 = r11;
+    uint64_t v10 = rsi;
+    uint64_t v11 = rdi;
+    uint64_t v12 = rcx;
+    while (true) {
+        v13 = v1 - 0x18;
+        if (v13 > *(uint64_t*)(v2 + 0x10)) break;
+        *(uint32_t*)(v1 + 0x10) = v5;
+        *(uint64_t*)(v1 + 0x18) = v4;
+        *(uint64_t*)(v1 + 0x20) = v12;
+        *(uint64_t*)(v1 + 0x28) = v11;
+        *(uint64_t*)(v1 + 0x30) = v10;
+        *(uint64_t*)(v1 + 0x38) = v6;
+        *(uint32_t*)(v1 + 0x40) = v7;
+        *(uint32_t*)(v1 + 0x44) = v8;
+        *(uint16_t*)(v1 + 0x48) = v9;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v5 = *(uint32_t*)(unknown_rsp_7f00ea + 0x10);
+        v4 = *(uint64_t*)(unknown_rsp_7f00ea + 0x18);
+        v12 = *(uint64_t*)(unknown_rsp_7f00ea + 0x20);
+        v11 = *(uint64_t*)(unknown_rsp_7f00ea + 0x28);
+        v10 = *(uint64_t*)(unknown_rsp_7f00ea + 0x30);
+        v6 = *(uint64_t*)(unknown_rsp_7f00ea + 0x38);
+        v7 = *(uint32_t*)(unknown_rsp_7f00ea + 0x40);
+        v8 = *(uint32_t*)(unknown_rsp_7f00ea + 0x44);
+        v9 = *(uint16_t*)(unknown_rsp_7f00ea + 0x48);
+        v1 = unknown_rsp_7f00ea;
+        v2 = unknown_r14_7f00ea;
+        v3 = unknown_rbp_7f00ea;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    *(uint64_t*)(v1 + 0x18) = v4;
+    uint64_t v14 = v1 + 0x10;
+    *(uint32_t*)v14 = v5;
+    uint64_t v15 = v1 + 0x38;
+    *(uint64_t*)v15 = v6;
+    uint64_t v16 = v1 + 0x40;
+    *(uint32_t*)v16 = v7;
+    uint64_t v17 = v1 + 0x44;
+    *(uint32_t*)v17 = v8;
+    uint64_t v18 = v1 + 0x48;
+    *(uint16_t*)v18 = v9;
+    uint64_t v19 = v1 + 0x30;
+    *(uint64_t*)v19 = v10;
+    uint64_t v20 = v1 + 0x28;
+    *(uint64_t*)v20 = v11;
+    uint64_t v21;
+    uint64_t v22 = tx2_internal_textenc_EncodeGBK(v4, v12, v12, v11, v10, v6, v7, v8, v9, &rbx=v21) /* arguments inferred */;
+    uint64_t v23 = v1 - 0x20;
+    *(uint64_t*)v23 = v22;
+    uint64_t v24 = v1 - 0x48;
+    *(uint64_t*)v24 = v21;
+    uint64_t v25;
+    uint64_t v26 = tx2_internal_textenc_EncodeGBK(*(uint64_t*)v20, *(uint64_t*)v19, &rbx=v25) /* arguments inferred */;
+    uint64_t v27 = *(uint64_t*)v24;
+    if ((int64_t)v27 > 0xff) v27 = 0xff;
+    *(uint64_t*)v13 = v26;
+    if ((int64_t)v25 > 0xff) v25 = 0xff;
+    *(uint64_t*)v24 = v27;
+    uint64_t v28 = v1 - 0x40;
+    *(uint64_t*)v28 = v25;
+    uint64_t v29 = v27 + v25 + 0x1e;
+    uint64_t v30 = v1 - 0x30;
+    *(uint64_t*)v30 = v29;
+    uint64_t v31 = runtime_makeslice(&g_b27a40, 0, v29) /* arguments inferred */;
+    uint64_t v32 = *(uint64_t*)v30;
+    if (v32 < 1) {
+        uint64_t v33;
+        v31 = runtime_growslice(&g_b27a40, v31, 0, v32, 1, &rbx=v33, &rcx=v32) /* arguments inferred */;
+        v34 = v33 + 1;
+    } else {
+        v34 = 1;
+    }
+    *(uint8_t*)v31 = 0xa;
+    uint64_t v35 = v34 + 2;
+    if (v32 < v35) {
+        uint64_t v36 = v1 - 0x38;
+        *(uint64_t*)v36 = v34;
+        uint64_t v37;
+        v31 = runtime_growslice(&g_b27a40, v31, v34, &rbx=v37, &rcx=v32) /* arguments inferred */;
+        v35 = v37 + 2;
+        v34 = *(uint64_t*)v36;
+    }
+    uint8_t *v38 = (uint8_t *)(v31 + v34);
+    *v38 = 1;
+    v38[1] = *(uint64_t*)v15;
+    uint64_t v39 = v35 + 1;
+    if (v32 < v39) {
+        uint64_t v40 = v1 - 0x38;
+        *(uint64_t*)v40 = v35;
+        uint64_t v41;
+        v31 = runtime_growslice(&g_b27a40, v31, v35, &rbx=v41, &rcx=v32) /* arguments inferred */;
+        v39 = v41 + 1;
+        v35 = *(uint64_t*)v40;
+    }
+    uint64_t v42 = v1 - 0x38;
+    *(uint64_t*)v42 = v39;
+    *(uint8_t*)(v31 + v35) = 3;
+    uint64_t v43 = v1 - 0x4c;
+    *(uint32_t*)v43 = 0;
+    *(uint32_t*)v43 = *(uint32_t*)v17;
+    uint64_t v44 = v39 + 4;
+    if (v32 < v44) {
+        uint64_t v45 = v1 - 0x28;
+        *(uint64_t*)v45 = v44;
+        v31 = runtime_growslice(&g_b27a40, v31, v39, &rcx=v32) /* arguments inferred */;
+        v39 = *(uint64_t*)v42;
+        v44 = *(uint64_t*)v45;
+    }
+    *(uint32_t*)(v31 + v39) = *(uint32_t*)v43;
+    uint64_t v46 = v39 + 5;
+    if (v32 < v46) {
+        uint64_t v47;
+        v31 = runtime_growslice(&g_b27a40, v31, v44, &rbx=v47, &rcx=v32) /* arguments inferred */;
+        v46 = v47 + 1;
+        v39 = *(uint64_t*)v42;
+    }
+    *(uint8_t*)(v39 + v31 + 4) = 0x13;
+    uint64_t v48 = v46 + 2;
+    if (v32 < v48) {
+        *(uint64_t*)v42 = v46;
+        uint64_t v49;
+        v31 = runtime_growslice(&g_b27a40, v31, v46, &rbx=v49, &rcx=v32) /* arguments inferred */;
+        v48 = v49 + 2;
+        v46 = *(uint64_t*)v42;
+    }
+    *(uint16_t*)(v31 + v46) = *(uint16_t*)v18;
+    uint64_t v50 = v48 + 1;
+    if (v32 < v50) {
+        *(uint64_t*)v42 = v48;
+        uint64_t v51;
+        v31 = runtime_growslice(&g_b27a40, v31, v48, &rbx=v51, &rcx=v32) /* arguments inferred */;
+        v50 = v51 + 1;
+        v48 = *(uint64_t*)v42;
+    }
+    *(uint8_t*)(v31 + v48) = 0x14;
+    uint64_t v52 = v50 + 2;
+    if (v32 < v52) {
+        *(uint64_t*)v42 = v50;
+        uint64_t v53;
+        v31 = runtime_growslice(&g_b27a40, v31, v50, &rbx=v53, &rcx=v32) /* arguments inferred */;
+        v52 = v53 + 2;
+        v50 = *(uint64_t*)v42;
+    }
+    *(uint16_t*)(v31 + v50) = *(uint16_t*)(v1 + 8);
+    uint64_t v54 = v52 + 2;
+    if (v32 < v54) {
+        *(uint64_t*)v42 = v52;
+        uint64_t v55;
+        v31 = runtime_growslice(&g_b27a40, v31, v52, &rbx=v55, &rcx=v32) /* arguments inferred */;
+        v54 = v55 + 2;
+        v52 = *(uint64_t*)v42;
+    }
+    uint8_t *v56 = (uint8_t *)(v31 + v52);
+    *v56 = 0x15;
+    v56[1] = 1;
+    uint64_t v57 = v54 + 1;
+    if (v32 < v57) {
+        *(uint64_t*)v42 = v54;
+        uint64_t v58;
+        v31 = runtime_growslice(&g_b27a40, v31, v54, &rbx=v58, &rcx=v32) /* arguments inferred */;
+        v57 = v58 + 1;
+        v54 = *(uint64_t*)v42;
+    }
+    *(uint64_t*)v42 = v57;
+    *(uint8_t*)(v31 + v54) = 0x16;
+    uint64_t v59 = v1 - 0x50;
+    *(uint32_t*)v59 = 0;
+    *(uint32_t*)v59 = *(uint32_t*)v16;
+    uint64_t v60 = v57 + 4;
+    if (v32 < v60) {
+        uint64_t v61 = v1 - 0x28;
+        *(uint64_t*)v61 = v60;
+        v31 = runtime_growslice(&g_b27a40, v31, v57, &rcx=v32) /* arguments inferred */;
+        v57 = *(uint64_t*)v42;
+        v60 = *(uint64_t*)v61;
+    }
+    *(uint32_t*)(v31 + v57) = *(uint32_t*)v59;
+    uint64_t v62 = v57 + 5;
+    if (v32 < v62) {
+        uint64_t v63;
+        v31 = runtime_growslice(&g_b27a40, v31, v60, &rbx=v63, &rcx=v32) /* arguments inferred */;
+        v62 = v63 + 1;
+        v57 = *(uint64_t*)v42;
+    }
+    *(uint64_t*)v42 = v62;
+    *(uint8_t*)(v57 + v31 + 4) = 0x17;
+    uint64_t v64 = v1 - 0x54;
+    *(uint32_t*)v64 = 0;
+    *(uint8_t*)v64 = 0;
+    uint64_t v65 = v62 + 4;
+    if (v32 < v65) {
+        uint64_t v66 = v1 - 0x28;
+        *(uint64_t*)v66 = v65;
+        v31 = runtime_growslice(&g_b27a40, v31, v62, &rcx=v32) /* arguments inferred */;
+        v62 = *(uint64_t*)v42;
+        v65 = *(uint64_t*)v66;
+    }
+    *(uint32_t*)(v31 + v62) = *(uint32_t*)v64;
+    uint64_t v67 = v62 + 5;
+    if (v32 < v67) {
+        uint64_t v68;
+        v31 = runtime_growslice(&g_b27a40, v31, v65, &rbx=v68, &rcx=v32) /* arguments inferred */;
+        v67 = v68 + 1;
+        v62 = *(uint64_t*)v42;
+    }
+    *(uint64_t*)v42 = v67;
+    *(uint8_t*)(v62 + v31 + 4) = 0x18;
+    uint64_t v69 = v1 - 0x58;
+    *(uint32_t*)v69 = 0;
+    *(uint32_t*)v69 = *(uint32_t*)v14;
+    uint64_t v70 = v67 + 4;
+    if (v32 < v70) {
+        uint64_t v71 = v1 - 0x28;
+        *(uint64_t*)v71 = v70;
+        v31 = runtime_growslice(&g_b27a40, v31, v67, &rcx=v32) /* arguments inferred */;
+        v67 = *(uint64_t*)v42;
+        v70 = *(uint64_t*)v71;
+    }
+    *(uint32_t*)(v31 + v67) = *(uint32_t*)v69;
+    uint64_t v72 = v67 + 6;
+    if (v32 < v72) {
+        uint64_t v73;
+        uint64_t v75;
+        uint64_t v74 = runtime_growslice(&g_b27a40, v31, v70, &rbx=v73, &rcx=v75) /* arguments inferred */;
+        v72 = v73 + 2;
+        v67 = *(uint64_t*)v42;
+        v31 = v74;
+        v32 = v75;
+    }
+    *(uint64_t*)v42 = v72;
+    uint8_t *v76 = (uint8_t *)(v67 + v31);
+    v76[4] = 0x19;
+    uint64_t v77 = *(uint64_t*)v24;
+    v76[5] = v77;
+    uint64_t v78 = v77 + v72;
+    *(uint64_t*)(v1 - 0x28) = v78;
+    if (v32 >= v78) {
+        v79 = v31;
+        v80 = v32;
+    } else {
+        v79 = runtime_growslice(&g_b27a40, v31, v72, &rcx=v80) /* arguments inferred */;
+        v72 = *(uint64_t*)v42;
+        v77 = *(uint64_t*)v24;
+    }
+    *(uint64_t*)v30 = v80;
+    uint64_t v81 = v1 - 0x10;
+    *(uint64_t*)v81 = v79;
+    runtime_memmove(v72 + v79, *(uint64_t*)v23, v77) /* arguments inferred */;
+    uint64_t v82 = *(uint64_t*)v24 + *(uint64_t*)v42 + 2;
+    uint64_t v83 = *(uint64_t*)v30;
+    if (v83 < v82) {
+        uint64_t v84;
+        v85 = runtime_growslice(&g_b27a40, *(uint64_t*)v81, *(uint64_t*)(v1 - 0x28), v83, v82, &rbx=v84, &rcx=v83) /* arguments inferred */;
+        v82 = v84 + 2;
+    } else {
+        v85 = *(uint64_t*)v81;
+    }
+    uint64_t v86 = v85 + *(uint64_t*)(v1 - 0x28);
+    *(uint8_t*)v86 = 0x1a;
+    uint64_t v87 = *(uint64_t*)v28;
+    *(uint8_t*)(v86 + 1) = v87;
+    uint64_t v88 = v87 + v82;
+    *(uint64_t*)v42 = v88;
+    if (v83 < v88) {
+        *(uint64_t*)(v1 - 0x28) = v82;
+        v85 = runtime_growslice(&g_b27a40, v85, v82, &rcx=v83) /* arguments inferred */;
+        v82 = *(uint64_t*)(v1 - 0x28);
+        v87 = *(uint64_t*)v28;
+    }
+    *(uint64_t*)v30 = v83;
+    *(uint64_t*)v81 = v85;
+    runtime_memmove(v82 + v85, *(uint64_t*)v13, v87) /* arguments inferred */;
+    return *(uint64_t*)v81;
+}

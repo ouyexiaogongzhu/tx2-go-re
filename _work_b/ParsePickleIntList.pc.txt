@@ -1,0 +1,154 @@
+// assumes: go_internal_amd64 at 13 calls with inferred arguments
+uint64_t tx2_internal_protocol_ParsePickleIntList(uint64_t rax, uint64_t rbx, uint64_t rcx) {
+    uint64_t v21, v22, v26, v27, v34, v35;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    uint64_t v5 = rbx;
+    uint64_t v6 = rcx;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v4;
+        *(uint64_t*)(v1 + 0x10) = v5;
+        *(uint64_t*)(v1 + 0x18) = v6;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_7f35da + 8);
+        v5 = *(uint64_t*)(unknown_rsp_7f35da + 0x10);
+        v6 = *(uint64_t*)(unknown_rsp_7f35da + 0x18);
+        v1 = unknown_rsp_7f35da;
+        v2 = unknown_r14_7f35da;
+        v3 = unknown_rbp_7f35da;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    uint64_t v7 = v1 + 8;
+    *(uint64_t*)v7 = v4;
+    if ((int64_t)v5 < 6 || *(uint8_t*)v4 != 0x80 || *(uint8_t*)(v4 + 1) != 2 || *(uint8_t*)(v4 + 2) != 0x5d || *(uint8_t*)(v4 + 3) != 0x71 || *(uint8_t*)(v4 + 4) != 0) return 0;
+    uint8_t v8 = *(uint8_t*)(v4 + 5);
+    if (v8 == 0x2e) return (uint64_t)&g_1725a78;
+    if (v8 != 0x28) return 0;
+    uint64_t v9 = v1 + 0x10;
+    *(uint64_t*)v9 = v5;
+    *(uint64_t*)v7 = v4;
+    uint64_t v10 = 0;
+    uint64_t v11 = 6;
+    uint64_t v12 = 0;
+    uint64_t v13 = 0;
+    while ((int64_t)v5 > (int64_t)v11) {
+        if (v5 <= v11) {
+            runtime_panicIndex(v11, v5, v5, v13, v12) /* arguments inferred */;
+            __no_fallthrough(); /* inferred after call */
+        }
+        uint64_t v14 = v1 - 0x20;
+        *(uint64_t*)v14 = v11;
+        uint64_t v15 = v1 - 0x10;
+        *(uint64_t*)v15 = v12;
+        uint8_t *v16 = (uint8_t *)(v4 + v11);
+        uint8_t v17 = *v16;
+        if (v17 > 0x4b) {
+            if (v17 != 0x4d) {
+                if (v17 != 0x65) return (uint32_t)v4 ^ (uint32_t)v4;
+                uint64_t v18 = v11 + 1;
+                if ((int64_t)v5 <= (int64_t)v18) return 0;
+                if (v5 <= v18) {
+                    runtime_panicIndex(v18, v5, v5, v13, v12, v18) /* arguments inferred */;
+                    __no_fallthrough(); /* inferred after call */
+                }
+                if (v16[1] != 0x2e) return 0;
+                return v13;
+            }
+            uint64_t v19 = v11 + 2;
+            if ((int64_t)v5 <= (int64_t)v19) return 0;
+            uint64_t v20 = v11 + 1;
+            if (v5 <= v20) {
+                runtime_panicIndex(v20, v5, v5, v13, v12, v19, v20) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            if (v5 <= v19) {
+                runtime_panicIndex(v19, v5, v5, v13, v12, v19, v20) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            v21 = v12 + 1;
+            v22 = *(uint16_t*)(v16 + 1);
+            if (v10 < v21) {
+                uint64_t v23 = v1 - 0x22;
+                *(uint16_t*)v23 = *(uint16_t*)(v16 + 1);
+                uint64_t v24;
+                v13 = runtime_growslice(&g_b26f40, v13, v12, &rbx=v24, &rcx=v10) /* arguments inferred */;
+                v21 = v24 + 1;
+                v5 = *(uint64_t*)v9;
+                v12 = *(uint64_t*)v15;
+                v22 = *(uint16_t*)v23;
+                v4 = *(uint64_t*)v7;
+                v11 = *(uint64_t*)v14;
+            }
+            *(uint64_t*)(v13 + v12 * 8) = v22;
+            v11 = v11 + 3;
+            v12 = v21;
+        } else if (v17 != 0x4a) {
+            if (v17 != 0x4b) return (uint32_t)v4 ^ (uint32_t)v4;
+            uint64_t v25 = v11 + 1;
+            if ((int64_t)v5 <= (int64_t)v25) return 0;
+            if (v5 <= v25) {
+                runtime_panicIndex(v25, v5, v5, v13, v12, v25) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            v26 = v12 + 1;
+            v27 = v16[1];
+            if (v10 < v26) {
+                uint64_t v28 = v1 - 0x18;
+                *(uint64_t*)v28 = v27;
+                uint64_t v29;
+                v13 = runtime_growslice(&g_b26f40, v13, v12, &rbx=v29, &rcx=v10) /* arguments inferred */;
+                v26 = v29 + 1;
+                v5 = *(uint64_t*)v9;
+                v12 = *(uint64_t*)v15;
+                v27 = *(uint64_t*)v28;
+                v4 = *(uint64_t*)v7;
+                v11 = *(uint64_t*)v14;
+            }
+            *(uint64_t*)(v13 + v12 * 8) = v27;
+            v11 = v11 + 2;
+            v12 = v26;
+        } else {
+            uint64_t v30 = v11 + 4;
+            if ((int64_t)v5 <= (int64_t)v30) return 0;
+            uint64_t v31 = v11 + 1;
+            if (v5 <= v31) {
+                runtime_panicIndex(v31, v5, v5, v13, v12, v30, v31) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            uint64_t v32 = v11 + 2;
+            if (v5 <= v32) {
+                runtime_panicIndex(v32, v5, v5, v13, v12, v30, v16 + 1, v32) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            uint64_t v33 = v11 + 3;
+            if (v5 <= v33) {
+                runtime_panicIndex(v33, v5, v5, v13, v12, v30, v16 + 1, v33) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            if (v5 <= v30) {
+                runtime_panicIndex(v30, v5, v5, v13, v12, v30, v16 + 1, v33) /* arguments inferred */;
+                __no_fallthrough(); /* inferred after call */
+            }
+            v34 = (int32_t)*(uint32_t*)(v16 + 1);
+            v35 = v12 + 1;
+            if (v10 < v35) {
+                uint64_t v36 = v1 - 0x18;
+                *(uint64_t*)v36 = v34;
+                uint64_t v37;
+                v13 = runtime_growslice(&g_b26f40, v13, v12, &rbx=v37, &rcx=v10) /* arguments inferred */;
+                v35 = v37 + 1;
+                v5 = *(uint64_t*)v9;
+                v12 = *(uint64_t*)v15;
+                v34 = *(uint64_t*)v36;
+                v4 = *(uint64_t*)v7;
+                v11 = *(uint64_t*)v14;
+            }
+            *(uint64_t*)(v13 + v12 * 8) = v34;
+            v11 = v11 + 5;
+            v12 = v35;
+        }
+    }
+    return (uint32_t)v4 ^ (uint32_t)v4;
+}

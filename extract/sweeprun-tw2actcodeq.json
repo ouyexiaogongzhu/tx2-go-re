@@ -1,0 +1,10 @@
+{"candidate_count":4577,"elapsed_ms":1182,"event":"sweep_progress","in_flight":4223,"pending":4576,"published":1}
+{"candidate_count":4577,"elapsed_ms":2264,"event":"sweep_progress","in_flight":3552,"pending":3552,"published":1025}
+{"candidate_count":4577,"elapsed_ms":3332,"event":"sweep_progress","in_flight":3040,"pending":3040,"published":1537}
+{"candidate_count":4577,"elapsed_ms":4523,"event":"sweep_progress","in_flight":2592,"pending":2592,"published":1985}
+{"candidate_count":4577,"elapsed_ms":5574,"event":"sweep_progress","in_flight":2208,"pending":2208,"published":2369}
+{"candidate_count":4577,"elapsed_ms":6594,"event":"sweep_progress","in_flight":1632,"pending":1632,"published":2945}
+{"candidate_count":4577,"elapsed_ms":7611,"event":"sweep_progress","in_flight":928,"pending":928,"published":3649}
+{"candidate_count":4577,"elapsed_ms":8761,"event":"sweep_progress","in_flight":416,"pending":416,"published":4161}
+{"candidate_count":4577,"elapsed_ms":9501,"event":"sweep_progress","in_flight":0,"pending":0,"published":4577}
+{"abandoned_workers":0,"deadline_expired":0,"elapsed_ms":9501,"panicked":0,"progress":{"binary_id":"6bbfb329c0be4fbabc4ccb842d23a8fe60e316f5051b9269985203e6dc36b3d6","candidate_count":4577,"complete":871,"decoded_bytes":2220826,"decoded_instructions":483968,"discovery_limits":{"max_candidates":4000000,"max_instructions":134217728,"max_scan_bytes":536870912},"discovery_status":"partial","discovery_warnings":["control flow has unresolved successors","indirect calls have unresolved targets"],"failed":0,"function_limits":{"max_blocks":2048,"max_instructions":8192},"large_pe_x64_function_limits":{"max_blocks":2048,"max_instructions":16384},"partial":3706,"pending":0,"processed_this_call":4577,"scanned_bytes":77384,"status":"partial","sweep_id":"2f5a05efeaffe86d19a1fd64b5a5fc42bf921d4d8f96e3bf09ccd28feecebede","unexplored_bytes":77384,"unexplored_range_count":5094,"unsupported":0},"published":4577,"retries_exhausted":0,"status":"partial","stop_reason":"finished","transient_retries":0,"workers":7}

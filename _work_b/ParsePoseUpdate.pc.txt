@@ -1,0 +1,122 @@
+struct s_7e21e0_1 {
+    uint8_t pad_0[0x14];
+    uint32_t field_14;
+    uint32_t field_18;
+};
+struct s_7e21e0_2 {
+    uint8_t pad_0[0x30];
+    uint64_t field_30;
+    uint64_t field_38;
+    uint32_t field_40;
+    uint32_t field_44;
+};
+// assumes: go_internal_amd64 at 8 calls with inferred arguments
+struct s_7e21e0_2 *tx2_internal_protocol_ParsePoseUpdate(uint64_t rax, uint64_t rbx, uint64_t rcx) {
+    extern uint64_t g_da1888, g_da1a50, g_da17b0;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    uint64_t v5 = rbx;
+    uint64_t v6 = rcx;
+    uint64_t v7 = mxcsr;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v4;
+        *(uint64_t*)(v1 + 0x10) = v5;
+        *(uint64_t*)(v1 + 0x18) = v6;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_7e240d + 8);
+        v5 = *(uint64_t*)(unknown_rsp_7e240d + 0x10);
+        v6 = *(uint64_t*)(unknown_rsp_7e240d + 0x18);
+        v1 = unknown_rsp_7e240d;
+        v2 = unknown_r14_7e240d;
+        v3 = unknown_rbp_7e240d;
+        v7 = unknown_mxcsr_7e240d;
+    }
+    uint64_t v8 = v1 - 0x40;
+    *(uint64_t*)(v1 - 8) = v3;
+    uint64_t v9 = v1 + 8;
+    *(uint64_t*)v9 = v4;
+    if ((int64_t)v5 < 0x1c) return 0;
+    uint64_t v10 = v1 + 0x10;
+    *(uint64_t*)v10 = v5;
+    *(uint64_t*)v9 = v4;
+    uint64_t v11 = v1 + 0x18;
+    *(uint64_t*)v11 = v6;
+    uint64_t v12 = runtime_newobject(&g_b8ffe0, v5, v6) /* arguments inferred */;
+    *(uint64_t*)(v12 + 8) = 0xa;
+    *(uint64_t*)v12 = (uint64_t)&g_bb8878;
+    uint8_t *v13 = *(uint8_t **)v9;
+    *(uint32_t*)(v12 + 0x10) = *(uint32_t*)v13;
+    uint64_t v14 = *(uint64_t*)v10;
+    if (v14 - 4 <= 3) {
+        runtime_panicIndex(3, v14 - 4, v14 - 4) /* arguments inferred */;
+        __no_fallthrough(); /* inferred after call */
+    }
+    *(uint32_t*)(v12 + 0x14) = *(uint32_t*)(v13 + 4);
+    uint64_t v15 = *(uint64_t*)v11;
+    uint64_t v16 = 0;
+    while ((int64_t)v16 < 3) {
+        uint64_t v17 = v16 << 2;
+        if (v14 < v17 + 8) {
+            runtime_panicSliceB(v17 + 8, v17, v14, v16, v15, v17 + 8) /* arguments inferred */;
+            __no_fallthrough(); /* inferred after call */
+        }
+        uint64_t v18 = (uint64_t)((int64_t)(0 - (v15 - v17 - 8)) >> 63) & (v17 + 8);
+        uint64_t v19 = v14 - v17 - 8;
+        if (v19 <= 3) {
+            runtime_panicIndex(3, v17, v19, v16, v18, v14, v15) /* arguments inferred */;
+            __no_fallthrough(); /* inferred after call */
+        }
+        uint128_t v20 = __x86_float_bits64_widen__xmm0(mxcsr=v7, xmm0=(uint128_t)*(uint32_t*)((uint64_t)v13 + v18), src=(uint32_t)*(uint32_t*)((uint64_t)v13 + v18));
+        *(uint64_t*)(v12 + v16 * 8 + 0x18) = v20;
+        v16 = v16 + 1;
+    }
+    uint64_t v21 = v1 - 0x10;
+    *(uint64_t*)v21 = v12;
+    *(uint8_t*)(v12 + 0x48) = v13[0x14];
+    *(uint8_t*)(v12 + 0x49) = v13[0x15];
+    runtime_memmove(v1 - 0x28, v12 + 0x18, 0x18) /* arguments inferred */;
+    uint64_t v22 = 0;
+    bool v23 = 1;
+    while ((int64_t)v22 < 3) {
+        uint64_t v24 = *(uint64_t*)(v8 + v22 * 8 + 0x18);
+        flags_t v25 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=(uint128_t)v24, src=(uint64_t)v24);
+        if (__x86_cond_ne(v25) || __x86_cond_p(v25)) {
+            v23 = 0;
+        } else {
+            flags_t v26 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=(uint128_t)v24, src=(uint64_t)g_da1888);
+            if (__x86_cond_a(v26)) {
+                v23 = 0;
+            } else {
+                flags_t v27 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm2=(uint128_t)g_da1a50, src=(uint64_t)v24);
+                if (__x86_cond_a(v27)) {
+                    v23 = 0;
+                } else {
+                    flags_t v28 = __x86_float_bits64_compare_unordered__flags(mxcsr=v7, xmm0=(uint128_t)(v24 & 0x7fffffffffffffff), src=(uint64_t)g_da17b0);
+                    if (!__x86_cond_b(v28)) v23 = 0;
+                }
+            }
+        }
+        v22 = v22 + 1;
+    }
+    if ((uint8_t)v23 == 0) return 0;
+    uint64_t v29 = *(uint64_t*)v10;
+    if (v29 - 0x14 <= 3) {
+        runtime_panicIndex(3) /* arguments inferred */;
+        __no_fallthrough(); /* inferred after call */
+    }
+    struct s_7e21e0_1 *v30 = (struct s_7e21e0_1 *)*(uint64_t*)v9;
+    uint128_t v31 = __x86_float_bits64_widen__xmm0(mxcsr=v7, xmm0=(uint128_t)v30->field_14, src=(uint32_t)v30->field_14);
+    struct s_7e21e0_2 *v32 = (struct s_7e21e0_2 *)*(uint64_t*)v21;
+    v32->field_30 = v31;
+    if (v29 - 0x18 <= 3) {
+        runtime_panicIndex(3, v30, v29 - 0x18) /* arguments inferred */;
+        __no_fallthrough(); /* inferred after call */
+    }
+    uint128_t v33 = __x86_float_bits64_widen__xmm0(mxcsr=v7, xmm0=(uint128_t)v30->field_18, src=(uint32_t)v30->field_18);
+    v32->field_38 = v33;
+    v32->field_40 = v30->field_14;
+    v32->field_44 = v30->field_18;
+    return v32;
+}

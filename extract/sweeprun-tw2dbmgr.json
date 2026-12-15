@@ -1,0 +1,9 @@
+{"candidate_count":7066,"elapsed_ms":881,"event":"sweep_progress","in_flight":6970,"pending":6970,"published":96}
+{"candidate_count":7066,"elapsed_ms":1891,"event":"sweep_progress","in_flight":5722,"pending":5722,"published":1344}
+{"candidate_count":7066,"elapsed_ms":2928,"event":"sweep_progress","in_flight":4410,"pending":4410,"published":2656}
+{"candidate_count":7066,"elapsed_ms":3979,"event":"sweep_progress","in_flight":3194,"pending":3194,"published":3872}
+{"candidate_count":7066,"elapsed_ms":5040,"event":"sweep_progress","in_flight":2330,"pending":2330,"published":4736}
+{"candidate_count":7066,"elapsed_ms":6043,"event":"sweep_progress","in_flight":1114,"pending":1114,"published":5952}
+{"candidate_count":7066,"elapsed_ms":7093,"event":"sweep_progress","in_flight":90,"pending":90,"published":6976}
+{"candidate_count":7066,"elapsed_ms":7282,"event":"sweep_progress","in_flight":0,"pending":0,"published":7066}
+{"abandoned_workers":0,"deadline_expired":0,"elapsed_ms":7282,"panicked":0,"progress":{"binary_id":"dc674ec4f7d9195c193798fdc56943a89c09fe7646e7093a868087de68845a3f","candidate_count":7066,"complete":967,"decoded_bytes":3526883,"decoded_instructions":775750,"discovery_limits":{"max_candidates":4000000,"max_instructions":134217728,"max_scan_bytes":536870912},"discovery_status":"partial","discovery_warnings":["control flow has unresolved successors","indirect calls have unresolved targets"],"failed":0,"function_limits":{"max_blocks":2048,"max_instructions":8192},"large_pe_x64_function_limits":{"max_blocks":2048,"max_instructions":16384},"partial":6099,"pending":0,"processed_this_call":7066,"scanned_bytes":135241,"status":"partial","sweep_id":"2f5a05efeaffe86d19a1fd64b5a5fc42bf921d4d8f96e3bf09ccd28feecebede","unexplored_bytes":135241,"unexplored_range_count":8449,"unsupported":0},"published":7066,"retries_exhausted":0,"status":"partial","stop_reason":"finished","transient_retries":0,"workers":7}

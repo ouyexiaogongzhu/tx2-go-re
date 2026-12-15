@@ -1,0 +1,134 @@
+// Code generated from GoReSym type recovery (tw2106serverc-v1.1).
+package session
+import (
+	"net"
+	"time"
+)
+import (
+	"tx2/internal/logg"
+)
+type Session struct {
+    Log        *logg.Logger
+    RequestID  uint32
+    State      State
+    LoginPeer  *net.UDPAddr
+    BasePeer   *net.UDPAddr
+    LoginSessionKey uint32
+    BaseSessionKey uint32
+    Account    string
+    Selected   string
+    ServerSeq  uint32
+    LastAckedClientSeq int64
+    CreatedAt  time.Time
+    LastSeen   time.Time
+    EnterPos   [3]float64
+    HasEnterPos bool
+    AvatarID   int
+    Tag        string
+    CharDBID   int64
+    Rejected   bool
+    ActCodeRejected bool
+    ActCodeOK  bool
+    PwdOK      bool
+    PwdGateDeferred bool
+    PwdGateAtMs int64
+    InWorldAt  time.Time
+    SentAccountEntity bool
+    SentCharList bool
+    SentLoginStatus2 bool
+    SentAvatar bool
+    SentAttrs  bool
+    ChatChannelSetSent bool
+    ChatChannelSetArmed bool
+    ChatChannelSetArmAt time.Time
+    LoadRepushArmed bool
+    PreEntryDone bool
+    AvatarDbid int64
+    BundleSeen int
+    PoseUpdates int
+    AvatarUpdates int
+    ReqEntityUpdates int
+    FirstPoseAt time.Time
+    LastPoseLogAt time.Time
+    PlayerPos  [3]float64
+    HasPlayerPos bool
+    RefPos     [256][3]float64
+    RefValid   [256]bool
+    RefSeq     uint8
+    RefHave    bool
+    RefMonoOK  int
+    RefMonoNG  int
+    AoiReenterAt time.Time
+    C0LogoutAt time.Time
+    EnterArmAt time.Time
+    EnterArmID int
+    EnterResendUntil time.Time
+    LastEnterSentAt time.Time
+    FPOSScanUntil time.Time
+    FPOSScanSent int
+    DPSentAt   map[int]time.Time
+    LeaveScannedAt time.Time
+}
+
+// --- placeholders (defs lost in reconstruction) ---
+type Account int // placeholder: session.Account def missing (empty reconstruction)
+type ActCodeOK int // placeholder: session.ActCodeOK def missing (empty reconstruction)
+type ActCodeRejected int // placeholder: session.ActCodeRejected def missing (empty reconstruction)
+type AoiReenterAt int // placeholder: session.AoiReenterAt def missing (empty reconstruction)
+type AvatarDbid int // placeholder: session.AvatarDbid def missing (empty reconstruction)
+type AvatarID int // placeholder: session.AvatarID def missing (empty reconstruction)
+type AvatarUpdates int // placeholder: session.AvatarUpdates def missing (empty reconstruction)
+type BasePeer int // placeholder: session.BasePeer def missing (empty reconstruction)
+type BaseSessionKey int // placeholder: session.BaseSessionKey def missing (empty reconstruction)
+type BundleSeen int // placeholder: session.BundleSeen def missing (empty reconstruction)
+type C0LogoutAt int // placeholder: session.C0LogoutAt def missing (empty reconstruction)
+type CharDBID int // placeholder: session.CharDBID def missing (empty reconstruction)
+type ChatChannelSetArmAt int // placeholder: session.ChatChannelSetArmAt def missing (empty reconstruction)
+type ChatChannelSetArmed int // placeholder: session.ChatChannelSetArmed def missing (empty reconstruction)
+type ChatChannelSetSent int // placeholder: session.ChatChannelSetSent def missing (empty reconstruction)
+type CreatedAt int // placeholder: session.CreatedAt def missing (empty reconstruction)
+type DPSentAt int // placeholder: session.DPSentAt def missing (empty reconstruction)
+type EnterArmAt int // placeholder: session.EnterArmAt def missing (empty reconstruction)
+type EnterArmID int // placeholder: session.EnterArmID def missing (empty reconstruction)
+type EnterPos int // placeholder: session.EnterPos def missing (empty reconstruction)
+type EnterResendUntil int // placeholder: session.EnterResendUntil def missing (empty reconstruction)
+type FPOSScanSent int // placeholder: session.FPOSScanSent def missing (empty reconstruction)
+type FPOSScanUntil int // placeholder: session.FPOSScanUntil def missing (empty reconstruction)
+type FirstPoseAt int // placeholder: session.FirstPoseAt def missing (empty reconstruction)
+type HasEnterPos int // placeholder: session.HasEnterPos def missing (empty reconstruction)
+type HasPlayerPos int // placeholder: session.HasPlayerPos def missing (empty reconstruction)
+type InWorldAt int // placeholder: session.InWorldAt def missing (empty reconstruction)
+type LastAckedClientSeq int // placeholder: session.LastAckedClientSeq def missing (empty reconstruction)
+type LastEnterSentAt int // placeholder: session.LastEnterSentAt def missing (empty reconstruction)
+type LastPoseLogAt int // placeholder: session.LastPoseLogAt def missing (empty reconstruction)
+type LastSeen int // placeholder: session.LastSeen def missing (empty reconstruction)
+type LeaveScannedAt int // placeholder: session.LeaveScannedAt def missing (empty reconstruction)
+type LoadRepushArmed int // placeholder: session.LoadRepushArmed def missing (empty reconstruction)
+type Log int // placeholder: session.Log def missing (empty reconstruction)
+type Logger int // placeholder: session.Logger def missing (empty reconstruction)
+type LoginPeer int // placeholder: session.LoginPeer def missing (empty reconstruction)
+type LoginSessionKey int // placeholder: session.LoginSessionKey def missing (empty reconstruction)
+type PlayerPos int // placeholder: session.PlayerPos def missing (empty reconstruction)
+type PoseUpdates int // placeholder: session.PoseUpdates def missing (empty reconstruction)
+type PreEntryDone int // placeholder: session.PreEntryDone def missing (empty reconstruction)
+type PwdGateAtMs int // placeholder: session.PwdGateAtMs def missing (empty reconstruction)
+type PwdGateDeferred int // placeholder: session.PwdGateDeferred def missing (empty reconstruction)
+type PwdOK int // placeholder: session.PwdOK def missing (empty reconstruction)
+type RefHave int // placeholder: session.RefHave def missing (empty reconstruction)
+type RefMonoNG int // placeholder: session.RefMonoNG def missing (empty reconstruction)
+type RefMonoOK int // placeholder: session.RefMonoOK def missing (empty reconstruction)
+type RefPos int // placeholder: session.RefPos def missing (empty reconstruction)
+type RefSeq int // placeholder: session.RefSeq def missing (empty reconstruction)
+type RefValid int // placeholder: session.RefValid def missing (empty reconstruction)
+type Rejected int // placeholder: session.Rejected def missing (empty reconstruction)
+type ReqEntityUpdates int // placeholder: session.ReqEntityUpdates def missing (empty reconstruction)
+type RequestID int // placeholder: session.RequestID def missing (empty reconstruction)
+type Selected int // placeholder: session.Selected def missing (empty reconstruction)
+type SentAccountEntity int // placeholder: session.SentAccountEntity def missing (empty reconstruction)
+type SentAttrs int // placeholder: session.SentAttrs def missing (empty reconstruction)
+type SentAvatar int // placeholder: session.SentAvatar def missing (empty reconstruction)
+type SentCharList int // placeholder: session.SentCharList def missing (empty reconstruction)
+type SentLoginStatus2 int // placeholder: session.SentLoginStatus2 def missing (empty reconstruction)
+type ServerSeq int // placeholder: session.ServerSeq def missing (empty reconstruction)
+type State int // placeholder: session.State def missing (empty reconstruction)
+type Tag int // placeholder: session.Tag def missing (empty reconstruction)
