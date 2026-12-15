@@ -1,11 +1,96 @@
-// Function stubs recovered from zword sweep symbols.
+// looks maps birthplaces and physique creation choices.
 package looks
 
-// recovered from tw2gate: tx2/internal/looks.PhysiqueFromCreate
-func PhysiqueFromCreate() { panic("recovered: todo looks.PhysiqueFromCreate") }
+import (
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+)
 
-// recovered from tw2gate: tx2/internal/looks.init
-func init() { panic("recovered: todo looks.init") }
+var (
+	mu          sync.RWMutex
+	birthplaces []Birthplace
+	loaded      bool
+)
 
-// recovered from tw2server: tx2/internal/looks.BirthplaceByClientSpaceNo
-func BirthplaceByClientSpaceNo() { panic("recovered: todo looks.BirthplaceByClientSpaceNo") }
+func init() {
+	loadBirthplaces()
+}
+
+func loadBirthplaces() {
+	mu.Lock()
+	defer mu.Unlock()
+	if loaded {
+		return
+	}
+	loaded = true
+	// behavior-inferred: default table mirrors the 9 client spaces of ports.xml;
+	// TX2_BIRTHPLACES may override with JSON-ish "key,name,x,y,z,spaceNo,clientSpaceNo" lines.
+	defaults := []Birthplace{
+		{Key: "jn", Name: "江南", Pos: [3]float64{300, 10, 300}, SpaceNo: 1, ClientSpaceNo: 1},
+		{Key: "zy", Name: "中原", Pos: [3]float64{300, 10, 300}, SpaceNo: 2, ClientSpaceNo: 2},
+		{Key: "yq", Name: "燕丘", Pos: [3]float64{300, 10, 300}, SpaceNo: 3, ClientSpaceNo: 3},
+		{Key: "bs", Name: "巴蜀", Pos: [3]float64{300, 10, 300}, SpaceNo: 4, ClientSpaceNo: 4},
+		{Key: "lz", Name: "雷泽", Pos: [3]float64{300, 10, 300}, SpaceNo: 5, ClientSpaceNo: 5},
+		{Key: "jl", Name: "九黎", Pos: [3]float64{300, 10, 300}, SpaceNo: 6, ClientSpaceNo: 6},
+		{Key: "hqyj", Name: "黄泉幽境", Pos: [3]float64{300, 10, 300}, SpaceNo: 14, ClientSpaceNo: 14},
+		{Key: "ylxj", Name: "云麓仙居", Pos: [3]float64{300, 10, 300}, SpaceNo: 16, ClientSpaceNo: 16},
+		{Key: "tl", Name: "天牢", Pos: [3]float64{300, 10, 300}, SpaceNo: 17, ClientSpaceNo: 17},
+	}
+	birthplaces = defaults
+	if p := os.Getenv("TX2_BIRTHPLACES"); p != "" {
+		b, err := os.ReadFile(p)
+		if err == nil {
+			var out []Birthplace
+			for _, line := range strings.Split(string(b), "\n") {
+				line = strings.TrimSpace(line)
+				if line == "" || strings.HasPrefix(line, "#") {
+					continue
+				}
+				f := strings.Split(line, ",")
+				if len(f) < 7 {
+					continue
+				}
+				var bp Birthplace
+				bp.Key = strings.TrimSpace(f[0])
+				bp.Name = strings.TrimSpace(f[1])
+				for i := 0; i < 3; i++ {
+					bp.Pos[i], _ = strconv.ParseFloat(strings.TrimSpace(f[2+i]), 64)
+				}
+				bp.SpaceNo, _ = strconv.Atoi(strings.TrimSpace(f[5]))
+				bp.ClientSpaceNo, _ = strconv.Atoi(strings.TrimSpace(f[6]))
+				out = append(out, bp)
+			}
+			if len(out) > 0 {
+				birthplaces = out
+			}
+		}
+	}
+}
+
+// BirthplaceByClientSpaceNo resolves the birthplace for a client space number.
+func BirthplaceByClientSpaceNo(csn int) (Birthplace, bool) {
+	mu.RLock()
+	defer mu.RUnlock()
+	for _, b := range birthplaces {
+		if b.ClientSpaceNo == csn {
+			return b, true
+		}
+	}
+	return Birthplace{}, false
+}
+
+// PhysiqueFromCreate derives the physique hex string from character creation
+// choices (sex, face, hair, head...). behavior-inferred: encodes choices as
+// the 4-byte hex physique blob the client expects in create packets.
+func PhysiqueFromCreate(sex, face, hair, head int) string {
+	b := []byte{byte(sex & 0xff), byte(face & 0xff), byte(hair & 0xff), byte(head & 0xff)}
+	const hexd = "0123456789abcdef"
+	var sb strings.Builder
+	for _, c := range b {
+		sb.WriteByte(hexd[c>>4])
+		sb.WriteByte(hexd[c&0xf])
+	}
+	return sb.String()
+}

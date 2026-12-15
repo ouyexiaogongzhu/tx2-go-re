@@ -29,6 +29,7 @@ type Session struct {
     refNum     uint8
     monEIDs    map[uint32]bool
     tagFail    int
+    pwd        string
     diagN      int
     traceN     int
     chars      []charBrief

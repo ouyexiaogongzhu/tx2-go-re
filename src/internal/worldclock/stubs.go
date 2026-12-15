@@ -1,41 +1,126 @@
-// Function stubs recovered from zword sweep symbols.
+// worldclock is the shared game-time clock (tw2game authoritative, others follow).
 package worldclock
 
-// recovered from tw2game: tx2/internal/worldclock.Authoritative
-func Authoritative() { panic("recovered: todo worldclock.Authoritative") }
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+)
 
-// recovered from tw2game: tx2/internal/worldclock.ClockFile
-func ClockFile() { panic("recovered: todo worldclock.ClockFile") }
+var (
+	mu      sync.Mutex
+	startMs int64
+	authori bool
+	rate    float64 = 1.0
+	file    string
+)
 
-// recovered from tw2game: tx2/internal/worldclock.Describe
-func Describe() { panic("recovered: todo worldclock.Describe") }
+func nowMs() int64 { return time.Now().UnixMilli() }
 
-// recovered from tw2game: tx2/internal/worldclock.ElapsedGameSeconds
-func ElapsedGameSeconds() { panic("recovered: todo worldclock.ElapsedGameSeconds") }
+func ClockFile() string {
+	if file != "" {
+		return file
+	}
+	root := os.Getenv("TX2_ROOT")
+	if root == "" {
+		root = "."
+	}
+	return filepath.Join(root, "data", "worldclock.json")
+}
 
-// recovered from tw2game: tx2/internal/worldclock.LogLine
-func LogLine() { panic("recovered: todo worldclock.LogLine") }
+func effectiveRate() float64 {
+	if rate <= 0 {
+		return 1.0
+	}
+	return rate
+}
 
-// recovered from tw2game: tx2/internal/worldclock.StartMs
-func StartMs() { panic("recovered: todo worldclock.StartMs") }
+func loadPersisted() {
+	b, err := os.ReadFile(ClockFile())
+	if err != nil {
+		return
+	}
+	var doc struct {
+		StartMs int64   `json:"startMs"`
+		Rate    float64 `json:"rate"`
+	}
+	if json.Unmarshal(b, &doc) == nil {
+		if doc.StartMs > 0 {
+			startMs = doc.StartMs
+		}
+		if doc.Rate > 0 {
+			rate = doc.Rate
+		}
+	}
+}
 
-// recovered from tw2game: tx2/internal/worldclock.effectiveRate
-func effectiveRate() { panic("recovered: todo worldclock.effectiveRate") }
+func savePersisted() {
+	doc := map[string]interface{}{"startMs": startMs, "rate": rate}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(ClockFile()), 0o755)
+	_ = os.WriteFile(ClockFile(), b, 0o644)
+}
 
-// recovered from tw2game: tx2/internal/worldclock.loadPersisted
-func loadPersisted() { panic("recovered: todo worldclock.loadPersisted") }
+func init() {
+	loadPersisted()
+	if startMs == 0 {
+		startMs = nowMs()
+	}
+}
 
-// recovered from tw2game: tx2/internal/worldclock.nowMs
-func nowMs() { panic("recovered: todo worldclock.nowMs") }
+// Authoritative reports whether this process owns the clock (tw2game does).
+func Authoritative() bool { return authori }
 
-// recovered from tw2game: tx2/internal/worldclock.savePersisted
-func savePersisted() { panic("recovered: todo worldclock.savePersisted") }
+// SetAuthoritative marks this process as the clock owner.
+func SetAuthoritative(on bool) {
+	mu.Lock()
+	authori = on
+	mu.Unlock()
+}
 
-// recovered from tw2map: tx2/internal/worldclock.SetAuthoritative
-func SetAuthoritative() { panic("recovered: todo worldclock.SetAuthoritative") }
+// StartMs returns the epoch (ms) the clock started at.
+func StartMs() int64 {
+	mu.Lock()
+	defer mu.Unlock()
+	return startMs
+}
 
-// recovered from tw2server: tx2/internal/worldclock.Reset
-func Reset() { panic("recovered: todo worldclock.Reset") }
+// SetStartMs overrides the start epoch and persists it.
+func SetStartMs(ms int64) {
+	mu.Lock()
+	startMs = ms
+	savePersisted()
+	mu.Unlock()
+}
 
-// recovered from tw2server: tx2/internal/worldclock.SetStartMs
-func SetStartMs() { panic("recovered: todo worldclock.SetStartMs") }
+// Reset restarts the clock at now.
+func Reset() {
+	mu.Lock()
+	startMs = nowMs()
+	savePersisted()
+	mu.Unlock()
+}
+
+// ElapsedGameSeconds returns scaled game seconds since StartMs.
+func ElapsedGameSeconds() float64 {
+	mu.Lock()
+	defer mu.Unlock()
+	return float64(nowMs()-startMs) / 1000.0 * effectiveRate()
+}
+
+// Describe renders the clock state for logs.
+func Describe() string {
+	mu.Lock()
+	defer mu.Unlock()
+	return fmt.Sprintf("worldclock start=%d rate=%.2f authoritative=%v elapsed=%.0fs",
+		startMs, effectiveRate(), authori, ElapsedGameSeconds())
+}
+
+// LogLine returns a one-line clock status.
+func LogLine() string { return Describe() }

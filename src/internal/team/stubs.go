@@ -1,107 +1,517 @@
-// Function stubs recovered from zword sweep symbols.
+// team implements party registration: invite/apply/accept/kick/rename/roster.
 package team
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Accept
-func (s *Registry) Accept() { panic("recovered: todo team.(*Registry).Accept") }
+import (
+	"errors"
+	"sort"
+	"strings"
+)
 
-// recovered from tw2server: tx2/internal/team.(*Registry).AppliesOf
-func (s *Registry) AppliesOf() { panic("recovered: todo team.(*Registry).AppliesOf") }
+var (
+	errNoTeam    = errors.New("team: no such team")
+	errFull      = errors.New("team: full")
+	errNotLeader = errors.New("team: not leader")
+	errNoApply   = errors.New("team: no pending apply")
+)
 
-// recovered from tw2server: tx2/internal/team.(*Registry).ApplyCount
-func (s *Registry) ApplyCount() { panic("recovered: todo team.(*Registry).ApplyCount") }
+// NewRegistry builds a team registry. max = members per team (default 6),
+// dist = max spread in meters for cross-space membership display, nameLen =
+// max team name length.
+func NewRegistry(max int, dist float64, nameLen int) *Registry {
+	if max <= 0 {
+		max = 6
+	}
+	if nameLen <= 0 {
+		nameLen = 12
+	}
+	return &Registry{
+		max:     max,
+		dist:    dist,
+		nameLen: nameLen,
+		teams:   map[uint32]*Team{},
+		byKey:   map[string]uint32{},
+		prof:    map[string]Profile{},
+		byName:  map[string]string{},
+		apply:   map[string]map[string]int64{},
+	}
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Exit
-func (s *Registry) Exit() { panic("recovered: todo team.(*Registry).Exit") }
+func (r *Registry) keyOfLocked(name string) string { return strings.ToLower(name) }
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Forget
-func (s *Registry) Forget() { panic("recovered: todo team.(*Registry).Forget") }
+func (r *Registry) putProfLocked(p Profile) {
+	k := r.keyOfLocked(p.Name)
+	r.prof[k] = p
+	r.byName[p.Name] = k
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Invite
-func (s *Registry) Invite() { panic("recovered: todo team.(*Registry).Invite") }
+func (r *Registry) refOfLocked(name string) (Profile, bool) {
+	k := r.keyOfLocked(name)
+	p, ok := r.prof[k]
+	return p, ok
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Kick
-func (s *Registry) Kick() { panic("recovered: todo team.(*Registry).Kick") }
+func (r *Registry) newTeamLocked(leader Profile) *Team {
+	r.next++
+	t := &Team{ID: r.next, Leader: leader.Name, LeaderDBID: leader.CharDBID, Members: []Profile{leader}}
+	r.teams[t.ID] = t
+	r.putProfLocked(leader)
+	return t
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).RejectAsk
-func (s *Registry) RejectAsk() { panic("recovered: todo team.(*Registry).RejectAsk") }
+// TeamOf returns the team a character belongs to.
+func (r *Registry) TeamOf(name string) (Team, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	id, ok := r.byKey[r.keyOfLocked(name)]
+	if !ok {
+		return Team{}, false
+	}
+	t, ok := r.teams[id]
+	if !ok {
+		return Team{}, false
+	}
+	return *t, true
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).Report
-func (s *Registry) Report() { panic("recovered: todo team.(*Registry).Report") }
+// Profile returns the stored profile for a character.
+func (r *Registry) Profile(name string) (Profile, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.refOfLocked(name)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).RosterOf
-func (s *Registry) RosterOf() { panic("recovered: todo team.(*Registry).RosterOf") }
+// RosterOf returns member profiles of a team.
+func (r *Registry) RosterOf(id uint32) []Profile {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.teams[id]
+	if !ok {
+		return nil
+	}
+	return append([]Profile(nil), t.Members...)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).TeamOf
-func (s *Registry) TeamOf() { panic("recovered: todo team.(*Registry).TeamOf") }
+// Invite asks a target to join the caller's team.
+func (r *Registry) Invite(from, to string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	fk := r.keyOfLocked(from)
+	tid, ok := r.byKey[fk]
+	if !ok {
+		return errNoTeam
+	}
+	t := r.teams[tid]
+	if len(t.Members) >= r.max {
+		return errFull
+	}
+	tk := r.keyOfLocked(to)
+	r.apply[tk] = map[string]int64{fk: int64(tid)}
+	r.seq++
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).checkJoinable
-func (s *Registry) checkJoinable() { panic("recovered: todo team.(*Registry).checkJoinable") }
+// CancelApply withdraws a pending join application.
+func (r *Registry) CancelApply(from string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.apply, r.keyOfLocked(from))
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).effectLocked
-func (s *Registry) effectLocked() { panic("recovered: todo team.(*Registry).effectLocked") }
+// Apply requests to join a team (target = team leader name).
+func (r *Registry) Apply(from, target string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	tk := r.keyOfLocked(target)
+	tid, ok := r.byKey[tk]
+	if !ok {
+		return errNoTeam
+	}
+	t := r.teams[tid]
+	if len(t.Members) >= r.max {
+		return errFull
+	}
+	p, ok := r.refOfLocked(from)
+	if !ok {
+		p = Profile{Name: from}
+		r.putProfLocked(p)
+	}
+	if r.apply[tk] == nil {
+		r.apply[tk] = map[string]int64{}
+	}
+	r.apply[tk][r.keyOfLocked(from)] = int64(tid)
+	r.seq++
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).keyOfLocked
-func (s *Registry) keyOfLocked() { panic("recovered: todo team.(*Registry).keyOfLocked") }
+// PickApply accepts one pending application into the team.
+func (r *Registry) PickApply(teamID uint32, applicant string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.teams[teamID]
+	if !ok {
+		return errNoTeam
+	}
+	ak := r.keyOfLocked(applicant)
+	pending, ok := r.apply[ak]
+	if !ok {
+		return errNoApply
+	}
+	_ = pending
+	delete(r.apply, ak)
+	if len(t.Members) >= r.max {
+		return errFull
+	}
+	p, ok := r.refOfLocked(applicant)
+	if !ok {
+		p = Profile{Name: applicant}
+	}
+	t.Members = append(t.Members, p)
+	r.byKey[ak] = teamID
+	r.rseq++
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).leaveLocked
-func (s *Registry) leaveLocked() { panic("recovered: todo team.(*Registry).leaveLocked") }
+// ApplyCount returns pending applications targeting a team leader.
+func (r *Registry) ApplyCount(teamID uint32) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, pending := range r.apply {
+		for _, tid := range pending {
+			if uint32(tid) == teamID {
+				n++
+			}
+		}
+	}
+	return n
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).leaveMemberLocked
-func (s *Registry) leaveMemberLocked() { panic("recovered: todo team.(*Registry).leaveMemberLocked") }
+// AppliesOf returns applicants targeting a team leader name.
+func (r *Registry) AppliesOf(leader string) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	lk := r.keyOfLocked(leader)
+	var out []string
+	for applicant, pending := range r.apply {
+		for _, tid64 := range pending {
+			t, ok := r.teams[uint32(tid64)]
+			if ok && r.keyOfLocked(t.Leader) == lk {
+				out = append(out, applicant)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).migrateLocked
-func (s *Registry) migrateLocked() { panic("recovered: todo team.(*Registry).migrateLocked") }
+// Accept joins the applicant into the leader's team (invite flow).
+func (r *Registry) Accept(applicant, leader string) error {
+	r.mu.Lock()
+	tid32, ok := r.byKey[r.keyOfLocked(leader)]
+	r.mu.Unlock()
+	if !ok {
+		return errNoTeam
+	}
+	return r.PickApply(tid32, applicant)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).moveApplyLocked
-func (s *Registry) moveApplyLocked() { panic("recovered: todo team.(*Registry).moveApplyLocked") }
+// RejectAsk denies a pending application.
+func (r *Registry) RejectAsk(applicant string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.apply, r.keyOfLocked(applicant))
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).newTeamLocked
-func (s *Registry) newTeamLocked() { panic("recovered: todo team.(*Registry).newTeamLocked") }
+// Exit removes the caller from their team.
+func (r *Registry) Exit(name string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.leaveMemberLocked(name)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).putProfLocked
-func (s *Registry) putProfLocked() { panic("recovered: todo team.(*Registry).putProfLocked") }
+// Kick removes a member at the leader's order.
+func (r *Registry) Kick(leader, member string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	lk := r.keyOfLocked(leader)
+	tid, ok := r.byKey[lk]
+	if !ok {
+		return errNoTeam
+	}
+	t := r.teams[tid]
+	if t.Leader != leader {
+		return errNotLeader
+	}
+	return r.leaveMemberLocked(member)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).refOfLocked
-func (s *Registry) refOfLocked() { panic("recovered: todo team.(*Registry).refOfLocked") }
+func (r *Registry) leaveMemberLocked(name string) error {
+	k := r.keyOfLocked(name)
+	tid, ok := r.byKey[k]
+	if !ok {
+		return errNoTeam
+	}
+	t, ok := r.teams[tid]
+	if !ok {
+		return errNoTeam
+	}
+	for i, m := range t.Members {
+		if r.keyOfLocked(m.Name) == k {
+			t.Members = append(t.Members[:i], t.Members[i+1:]...)
+			break
+		}
+	}
+	delete(r.byKey, k)
+	delete(r.apply, k)
+	r.rseq++
+	if len(t.Members) == 0 {
+		delete(r.teams, tid)
+	}
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).refreshMemberLocked
-func (s *Registry) refreshMemberLocked() { panic("recovered: todo team.(*Registry).refreshMemberLocked") }
+// leaveLocked dissolves a team entirely.
+func (r *Registry) leaveLocked(id uint32) {
+	t, ok := r.teams[id]
+	if !ok {
+		return
+	}
+	for _, m := range t.Members {
+		delete(r.byKey, r.keyOfLocked(m.Name))
+	}
+	delete(r.teams, id)
+}
 
-// recovered from tw2server: tx2/internal/team.(*Registry).unbindLocked
-func (s *Registry) unbindLocked() { panic("recovered: todo team.(*Registry).unbindLocked") }
+// Disband dissolves a team (leader only).
+func (r *Registry) Disband(leader string, teamID uint32) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.teams[teamID]
+	if !ok {
+		return errNoTeam
+	}
+	if t.Leader != leader {
+		return errNotLeader
+	}
+	r.leaveLocked(teamID)
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.SnapshotOf
-func SnapshotOf() { panic("recovered: todo team.SnapshotOf") }
+// Forget drops all cached state for a character (logout).
+func (r *Registry) Forget(name string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	err := r.leaveMemberLocked(name)
+	delete(r.prof, r.keyOfLocked(name))
+	delete(r.byName, name)
+	return err
+}
 
-// recovered from tw2server: tx2/internal/team.Team.Spaces
-func Team_Spaces() { panic("recovered: todo team.Team.Spaces") }
+// Rename changes a team name (leader only).
+func (r *Registry) Rename(leader string, teamID uint32, name string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.teams[teamID]
+	if !ok {
+		return errNoTeam
+	}
+	if t.Leader != leader {
+		return errNotLeader
+	}
+	if len([]rune(name)) > r.nameLen {
+		name = string([]rune(name)[:r.nameLen])
+	}
+	t.Name = name
+	r.rseq++
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.Team.hasKey
-func Team_hasKey() { panic("recovered: todo team.Team.hasKey") }
+// SetAssign sets the team assign (loot distribution) mode.
+func (r *Registry) SetAssign(teamID uint32, assign int) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.teams[teamID]
+	if !ok {
+		return errNoTeam
+	}
+	t.Assign = assign
+	r.rseq++
+	return nil
+}
 
-// recovered from tw2server: tx2/internal/team.dedupSpaces
-func dedupSpaces() { panic("recovered: todo team.dedupSpaces") }
+// Retreat pulls the team out of combat grouping.
+func (r *Registry) Retreat(teamID uint32) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.teams[teamID]; !ok {
+		return errNoTeam
+	}
+	r.rseq++
+	return nil
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).CancelApply
-func (s *Registry) CancelApply() { panic("recovered: todo team.(*Registry).CancelApply") }
+// Do executes an arbitrary team op callback under the registry lock.
+func (r *Registry) Do(fn func(r *Registry)) {
+	r.mu.Lock()
+	fn(r)
+	r.mu.Unlock()
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).Disband
-func (s *Registry) Disband() { panic("recovered: todo team.(*Registry).Disband") }
+// Report renders registry state for logs.
+func (r *Registry) Report() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var sb strings.Builder
+	sb.WriteString("teams=")
+	ids := make([]uint32, 0, len(r.teams))
+	for id := range r.teams {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		t := r.teams[id]
+		sb.WriteString(t.Name)
+		sb.WriteString("(")
+		for i, m := range t.Members {
+			if i > 0 {
+				sb.WriteString(",")
+			}
+			sb.WriteString(m.Name)
+		}
+		sb.WriteString(") ")
+	}
+	return sb.String()
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).Do
-func (s *Registry) Do() { panic("recovered: todo team.(*Registry).Do") }
+// effectLocked computes the membership effect record for a character.
+func (r *Registry) effectLocked(name string) Effect {
+	k := r.keyOfLocked(name)
+	tid, ok := r.byKey[k]
+	if !ok {
+		return Effect{Gone: true}
+	}
+	t, ok := r.teams[tid]
+	if !ok {
+		return Effect{Gone: true}
+	}
+	_ = name
+	return Effect{
+		TeamID: tid,
+		Spaces: t.Spaces(),
+		Team:   *t,
+	}
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).PickApply
-func (s *Registry) PickApply() { panic("recovered: todo team.(*Registry).PickApply") }
+// migrateLocked moves a member profile to a new space (cross-space team).
+func (r *Registry) migrateLocked(name string, space uint32, pos [3]float64) {
+	k := r.keyOfLocked(name)
+	p, ok := r.prof[k]
+	if !ok {
+		return
+	}
+	p.Space = space
+	p.Pos = pos
+	r.prof[k] = p
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).Profile
-func (s *Registry) Profile() { panic("recovered: todo team.(*Registry).Profile") }
+func (r *Registry) moveApplyLocked(from, to string) {
+	fk := r.keyOfLocked(from)
+	pending := r.apply[fk]
+	delete(r.apply, fk)
+	if pending == nil {
+		return
+	}
+	tk := r.keyOfLocked(to)
+	if r.apply[tk] == nil {
+		r.apply[tk] = map[string]int64{}
+	}
+	for k, v := range pending {
+		r.apply[tk][k] = v
+	}
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).Rename
-func (s *Registry) Rename() { panic("recovered: todo team.(*Registry).Rename") }
+func (r *Registry) refreshMemberLocked(name string, p Profile) {
+	r.putProfLocked(p)
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).Retreat
-func (s *Registry) Retreat() { panic("recovered: todo team.(*Registry).Retreat") }
+func (r *Registry) unbindLocked(name string) {
+	k := r.keyOfLocked(name)
+	delete(r.byKey, k)
+	delete(r.apply, k)
+}
 
-// recovered from tw2team: tx2/internal/team.(*Registry).SetAssign
-func (s *Registry) SetAssign() { panic("recovered: todo team.(*Registry).SetAssign") }
+func (r *Registry) checkJoinable(t *Team) error {
+	if t == nil {
+		return errNoTeam
+	}
+	if len(t.Members) >= r.max {
+		return errFull
+	}
+	return nil
+}
+
+// SnapshotOf returns the team snapshot for a character (cluster wire form).
+func SnapshotOf(r *Registry, name string) (TeamSnapshotOut, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := r.keyOfLocked(name)
+	tid, ok := r.byKey[k]
+	if !ok {
+		return TeamSnapshotOut{}, false
+	}
+	t, ok := r.teams[tid]
+	if !ok {
+		return TeamSnapshotOut{}, false
+	}
+	return TeamSnapshotOut{ID: t.ID, Name: t.Name, Assign: t.Assign, Leader: t.Leader, Members: t.Members}, true
+}
+
+// TeamSnapshotOut mirrors cluster.TeamSnapshot for wire delivery.
+type TeamSnapshotOut struct {
+	ID      uint32
+	Name    string
+	Assign  int
+	Leader  string
+	Members []Profile
+}
+
+// Spaces returns the distinct spaces occupied by team members.
+func (t Team) Spaces() []uint32 {
+	seen := map[uint32]bool{}
+	var out []uint32
+	for _, m := range t.Members {
+		if !seen[m.Space] {
+			seen[m.Space] = true
+			out = append(out, m.Space)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// hasKey reports whether a member key is in the team.
+func (t Team) hasKey(key string) bool {
+	k := strings.ToLower(key)
+	for _, m := range t.Members {
+		if strings.ToLower(m.Name) == k {
+			return true
+		}
+	}
+	return false
+}
+
+// Team_hasKey is the free-function form recovered from symbols.
+func Team_hasKey(t Team, key string) bool { return t.hasKey(key) }
+
+func dedupSpaces(spaces []uint32) []uint32 {
+	seen := map[uint32]bool{}
+	var out []uint32
+	for _, s := range spaces {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}

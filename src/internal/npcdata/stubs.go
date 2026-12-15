@@ -1,26 +1,147 @@
-// Function stubs recovered from zword sweep symbols.
+// npcdata loads the NPC spawn tables (data/npc/*.json mapFile docs).
 package npcdata
 
-// recovered from tw2gate: tx2/internal/npcdata.BySpawnID
-func BySpawnID() { panic("recovered: todo npcdata.BySpawnID") }
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
 
-// recovered from tw2gate: tx2/internal/npcdata.Spaces
-func Spaces() { panic("recovered: todo npcdata.Spaces") }
+var (
+	mu      sync.RWMutex
+	byID    = map[int]Spawn{}
+	spaces  = map[uint32][]int{}
+	baseTot int
+	hellTot int
+	loaded  bool
+)
 
-// recovered from tw2gate: tx2/internal/npcdata.load
-func load() { panic("recovered: todo npcdata.load") }
+func load() {
+	mu.Lock()
+	defer mu.Unlock()
+	if loaded {
+		return
+	}
+	loaded = true
+	root := os.Getenv("TX2_ROOT")
+	if root == "" {
+		root = "."
+	}
+	dirs := []string{
+		filepath.Join(root, "npc"),
+		filepath.Join(root, "data", "npc"),
+		"data/npc",
+		"../data/npc",
+	}
+	for _, dir := range dirs {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+				continue
+			}
+			if e.Name() == "_index.json" || e.Name() == "balance_warnings.json" {
+				continue
+			}
+			b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+			if err != nil {
+				continue
+			}
+			loadInto(b, e.Name())
+		}
+		if len(byID) > 0 {
+			break
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/npcdata.loadInto
-func loadInto() { panic("recovered: todo npcdata.loadInto") }
+func loadInto(b []byte, name string) {
+	var doc struct {
+		Map     string  `json:"map"`
+		SpaceNo int     `json:"spaceNo"`
+		Count   int     `json:"count"`
+		Npc     []Spawn `json:"npc"`
+	}
+	if json.Unmarshal(b, &doc) != nil || len(doc.Npc) == 0 {
+		// tolerate bare array
+		var rows []Spawn
+		if json.Unmarshal(b, &rows) != nil {
+			return
+		}
+		doc.Npc = rows
+	}
+	for i := range doc.Npc {
+		s := doc.Npc[i]
+		if !validateEntity(s.Entity) {
+			continue
+		}
+		byID[s.ID] = s
+		if doc.SpaceNo > 0 {
+			spaces[uint32(doc.SpaceNo)] = append(spaces[uint32(doc.SpaceNo)], s.ID)
+		}
+		// behavior-inferred: space 17 (天牢) counts as hell spawns.
+		if doc.SpaceNo == 17 {
+			hellTot++
+		} else {
+			baseTot++
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/npcdata.validateEntity
-func validateEntity() { panic("recovered: todo npcdata.validateEntity") }
+func validateEntity(entity string) bool {
+	// behavior-inferred: only entity types the client knows render.
+	switch entity {
+	case "", "Npc", "npc", "SpanWare", "Boat", "Stall", "QuestNpc", "SystemTrader":
+		return true
+	}
+	return !strings.HasPrefix(entity, "Unknown")
+}
 
-// recovered from tw2server: tx2/internal/npcdata.BaseTotal
-func BaseTotal() { panic("recovered: todo npcdata.BaseTotal") }
+// BySpawnID returns the spawn row for id.
+func BySpawnID(id int) (Spawn, bool) {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	s, ok := byID[id]
+	return s, ok
+}
 
-// recovered from tw2server: tx2/internal/npcdata.HellTotal
-func HellTotal() { panic("recovered: todo npcdata.HellTotal") }
+// Spaces returns spawn ids grouped per server space number.
+func Spaces() map[uint32][]int {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	out := map[uint32][]int{}
+	for k, v := range spaces {
+		out[k] = append([]int(nil), v...)
+	}
+	return out
+}
 
-// recovered from tw2server: tx2/internal/npcdata.Total
-func Total() { panic("recovered: todo npcdata.Total") }
+// BaseTotal returns the number of non-hell NPC spawns loaded.
+func BaseTotal() int {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	return baseTot
+}
+
+// HellTotal returns the number of hell-space (17) NPC spawns loaded.
+func HellTotal() int {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	return hellTot
+}
+
+// Total returns all loaded NPC spawns.
+func Total() int {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	return len(byID)
+}

@@ -1,11 +1,26 @@
-// Function stubs recovered from zword sweep symbols.
+// cellmap splits a space into cells along X/Z for AOI grid bucketing.
 package cellmap
 
-// recovered from tw2gate: tx2/internal/cellmap.Layout.CellOf
-func Layout_CellOf() { panic("recovered: todo cellmap.Layout.CellOf") }
+import (
+	"fmt"
+	"sort"
+)
 
-// recovered from tw2gate: tx2/internal/cellmap.Layout.Describe
-func Layout_Describe() { panic("recovered: todo cellmap.Layout.Describe") }
+// New builds a Layout for space with split coordinates (world units).
+func New(space uint32, splits []float64) *Layout {
+	s := append([]float64(nil), splits...)
+	sort.Float64s(s)
+	return &Layout{Space: space, Splits: s}
+}
 
-// recovered from tw2gate: tx2/internal/cellmap.New
-func New() { panic("recovered: todo cellmap.New") }
+// CellOf returns the cell index containing x (binary search over splits).
+func (l *Layout) CellOf(x float64) int {
+	// behavior-inferred: cell index = number of splits <= x.
+	i := sort.SearchFloat64s(l.Splits, x)
+	return i
+}
+
+// Describe renders the layout for logs / selfcheck.
+func (l *Layout) Describe() string {
+	return fmt.Sprintf("cellmap space=%d cells=%d splits=%v", l.Space, len(l.Splits)+1, l.Splits)
+}

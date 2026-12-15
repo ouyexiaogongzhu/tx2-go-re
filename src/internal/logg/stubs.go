@@ -1,32 +1,161 @@
-// Function stubs recovered from zword sweep symbols.
+// logg implements the shared rotating logger recovered from tw2 service symbols.
 package logg
 
-// recovered from tw2actcode: tx2/internal/logg.(*Logger).Error
-func (s *Logger) Error() { panic("recovered: todo logg.(*Logger).Error") }
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
 
-// recovered from tw2actcode: tx2/internal/logg.(*Logger).Info
-func (s *Logger) Info() { panic("recovered: todo logg.(*Logger).Info") }
+// New builds a Logger. prefix tags every line; echo mirrors to stdout.
+// file "" disables file logging. maxMB/keep control rotation (env TW2_LOG_MAX_MB / TW2_LOG_KEEP).
+func New(prefix string, echo bool, file string) *Logger {
+	l := &Logger{
+		echo:   envBoolDefault("TW2_LOG_ECHO", echo),
+		prefix: prefix,
+		maxB:   int64(envIntDefault("TW2_LOG_MAX_MB", 24)) * 1024 * 1024,
+	}
+	if l.maxB <= 0 {
+		l.maxB = 24 * 1024 * 1024
+	}
+	l.hexOn = envBoolDefault("TW2_LOG_HEX", false)
+	if file != "" {
+		_ = os.MkdirAll(filepath.Dir(file), 0o755)
+		f, err := os.OpenFile(file, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			l.fileErr = err
+		} else {
+			l.f = f
+			l.file = file
+			l.fileOK = true
+			if st, err := f.Stat(); err == nil {
+				l.size = st.Size()
+			}
+		}
+	}
+	return l
+}
 
-// recovered from tw2actcode: tx2/internal/logg.(*Logger).rollLocked
-func (s *Logger) rollLocked() { panic("recovered: todo logg.(*Logger).rollLocked") }
+// Info satisfies the cluster.Logger / store.Logger interface shape.
+func (s *Logger) Info(msg string) { s.write("INFO", msg) }
 
-// recovered from tw2actcode: tx2/internal/logg.(*Logger).rotate
-func (s *Logger) rotate() { panic("recovered: todo logg.(*Logger).rotate") }
+// Error satisfies the cluster.Logger / store.Logger interface shape.
+func (s *Logger) Error(msg string, err error) {
+	if err != nil {
+		s.write("ERROR", msg+": "+err.Error())
+		return
+	}
+	s.write("ERROR", msg)
+}
 
-// recovered from tw2actcode: tx2/internal/logg.(*Logger).write
-func (s *Logger) write() { panic("recovered: todo logg.(*Logger).write") }
+// Infof logs a formatted line.
+func (s *Logger) Infof(format string, args ...interface{}) {
+	s.write("INFO", fmt.Sprintf(format, args...))
+}
 
-// recovered from tw2actcode: tx2/internal/logg.New
-func New() { panic("recovered: todo logg.New") }
+// Errorf logs a formatted line.
+func (s *Logger) Errorf(format string, args ...interface{}) {
+	s.write("ERROR", fmt.Sprintf(format, args...))
+}
 
-// recovered from tw2actcode: tx2/internal/logg.envIntDefault
-func envIntDefault() { panic("recovered: todo logg.envIntDefault") }
+// Hex toggles hex-dump mode for write payloads.
+func (s *Logger) Hex(on bool) {
+	s.mu.Lock()
+	s.hexOn = on
+	s.mu.Unlock()
+}
 
-// recovered from tw2actcode: tx2/internal/logg.parseInt
-func parseInt() { panic("recovered: todo logg.parseInt") }
+// Close flushes and closes the underlying log file.
+func (s *Logger) Close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.f != nil {
+		_ = s.f.Close()
+		s.f = nil
+		s.fileOK = false
+	}
+}
 
-// recovered from tw2chat: tx2/internal/logg.(*Logger).Close
-func (s *Logger) Close() { panic("recovered: todo logg.(*Logger).Close") }
+func (s *Logger) write(level, msg string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	line := fmt.Sprintf("%s %s %s %s\n", time.Now().Format("2006-01-02T15:04:05.000"), level, s.prefix, msg)
+	if s.echo {
+		fmt.Fprint(os.Stdout, line)
+	}
+	if !s.fileOK || s.f == nil {
+		return
+	}
+	if s.size+s.maxB > 0 && s.size > s.maxB {
+		s.rollLocked()
+	}
+	n, err := s.f.WriteString(line)
+	if err != nil {
+		s.fileErr = err
+		s.fileOK = false
+		return
+	}
+	s.size += int64(n)
+}
 
-// recovered from tw2gate: tx2/internal/logg.(*Logger).Hex
-func (s *Logger) Hex() { panic("recovered: todo logg.(*Logger).Hex") }
+// rollLocked renames the active log to .1 and starts a fresh file. keep = TW2_LOG_KEEP generations.
+func (s *Logger) rollLocked() {
+	keep := envIntDefault("TW2_LOG_KEEP", 4)
+	if keep < 1 {
+		keep = 1
+	}
+	if s.f != nil {
+		_ = s.f.Close()
+		s.f = nil
+	}
+	// shift .N-1 -> .N
+	for i := keep - 1; i >= 1; i-- {
+		_ = os.Rename(fmt.Sprintf("%s.%d", s.file, i), fmt.Sprintf("%s.%d", s.file, i+1))
+	}
+	_ = os.Rename(s.file, s.file+".1")
+	f, err := os.OpenFile(s.file, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		s.fileErr = err
+		return
+	}
+	s.f = f
+	s.fileOK = true
+	s.size = 0
+}
+
+// rotate forces a rotation (exported for admin commands).
+func (s *Logger) rotate() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.fileOK {
+		s.rollLocked()
+	}
+}
+
+func envIntDefault(key string, def int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return def
+	}
+	return n
+}
+
+func envBoolDefault(key string, def bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	switch v {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return def
+}
+
+func parseInt(s string) (int, error) { return strconv.Atoi(strings.TrimSpace(s)) }

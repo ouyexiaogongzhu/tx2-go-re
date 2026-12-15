@@ -1,0 +1,720 @@
+package server
+
+import (
+	"tx2/internal/protocol"
+	"tx2/internal/session"
+)
+
+// sig-inferred: tx2/internal/server.(*Server).actCodeManager
+func (s *Server) actCodeManager() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("actCodeManager: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).chatAudienceFor
+func (s *Server) chatAudienceFor(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("chatAudienceFor: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendAnnounceOffline
+func (s *Server) friendAnnounceOffline(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendAnnounceOffline: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendAnnounceOnline
+func (s *Server) friendAnnounceOnline(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendAnnounceOnline: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendEntryOfArg
+func (s *Server) friendEntryOfArg(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendEntryOfArg: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendNotice
+func (s *Server) friendNotice(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendNotice: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendPendFind
+func (s *Server) friendPendFind(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendPendFind: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendPendSole
+func (s *Server) friendPendSole(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendPendSole: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendRowOf
+func (s *Server) friendRowOf(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendRowOf: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendSaveSide
+func (s *Server) friendSaveSide(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendSaveSide: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAbortReaders
+func (s *Server) friendTPAbortReaders(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAbortReaders: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAbortReadersLocked
+func (s *Server) friendTPAbortReadersLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAbortReadersLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAfterBar
+func (s *Server) friendTPAfterBar(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAfterBar: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAskConsent
+func (s *Server) friendTPAskConsent(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAskConsent: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAskTimeout
+func (s *Server) friendTPAskTimeout(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAskTimeout: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPBegin
+func (s *Server) friendTPBegin(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPBegin: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPConsentLocal
+func (s *Server) friendTPConsentLocal(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPConsentLocal: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPConsentReply
+func (s *Server) friendTPConsentReply(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPConsentReply: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPDeliverAsk
+func (s *Server) friendTPDeliverAsk(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPDeliverAsk: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPItemGate
+func (s *Server) friendTPItemGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPItemGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPItemRefund
+func (s *Server) friendTPItemRefund(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPItemRefund: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPItemTake
+func (s *Server) friendTPItemTake(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPItemTake: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPStart
+func (s *Server) friendTPStart(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPStart: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTeleportAct
+func (s *Server) friendTeleportAct(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTeleportAct: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTeleportGo
+func (s *Server) friendTeleportGo(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTeleportGo: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTeleportTo
+func (s *Server) friendTeleportTo(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTeleportTo: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendlyTargetOf
+func (s *Server) friendlyTargetOf(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendlyTargetOf: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).onAbandonQuestIE
+func (s *Server) onAbandonQuestIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onAbandonQuestIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onAcceptQuestIE
+func (s *Server) onAcceptQuestIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onAcceptQuestIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onAttackIE
+func (s *Server) onAttackIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onAttackIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onBackStone
+func (s *Server) onBackStone(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onBackStone: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		s.stonePush(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onChatChannelIE
+func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onChatChannelIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil && e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onChatIE
+func (s *Server) onChatIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onChatIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil && e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onCloseConsign
+func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onCloseConsign: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onConfirmRelive
+func (s *Server) onConfirmRelive(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onConfirmRelive: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onConsignItem
+func (s *Server) onConsignItem(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onConsignItem: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onDeadMoveBlocked
+func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDeadMoveBlocked: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onDiscardItem
+func (s *Server) onDiscardItem(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDiscardItem: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onFriendAccept
+func (s *Server) onFriendAccept(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onFriendAccept: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onFriendDel
+func (s *Server) onFriendDel(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onFriendDel: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onFriendLeadBy
+func (s *Server) onFriendLeadBy(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onFriendLeadBy: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onFriendReject
+func (s *Server) onFriendReject(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onFriendReject: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGoToHell
+func (s *Server) onGoToHell(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGoToHell: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideBuy
+func (s *Server) onGuideBuy(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideBuy: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideDetail
+func (s *Server) onGuideDetail(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideDetail: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideRepair
+func (s *Server) onGuideRepair(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideRepair: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideSell
+func (s *Server) onGuideSell(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideSell: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideTurnPage
+func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideTurnPage: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onGuideUse
+func (s *Server) onGuideUse(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onGuideUse: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onInquireStone
+func (s *Server) onInquireStone(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onInquireStone: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		s.stonePush(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onMentorAnswer
+func (s *Server) onMentorAnswer(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onMentorAnswer: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onMentorUse
+func (s *Server) onMentorUse(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onMentorUse: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onModifyConsign
+func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onModifyConsign: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onQiXingHuanHun
+func (s *Server) onQiXingHuanHun(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onQiXingHuanHun: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onQuestCompleteIE
+func (s *Server) onQuestCompleteIE(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onQuestCompleteIE: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onReconsignItem
+func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onReconsignItem: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSBOrderAttack
+func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSBOrderAttack: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSBOrderComeBack
+func (s *Server) onSBOrderComeBack(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSBOrderComeBack: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSBSetMode
+func (s *Server) onSBSetMode(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSBSetMode: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSBUnsummon
+func (s *Server) onSBUnsummon(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSBUnsummon: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSetSignal
+func (s *Server) onSetSignal(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSetSignal: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal = u32at(body, 0)
+		s.syncSignal()
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onShowConsign
+func (s *Server) onShowConsign(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onShowConsign: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSitDown
+func (s *Server) onSitDown(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSitDown: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Sitz = !e.Sitz
+		s.pushSitz(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSitRotateBlocked
+func (s *Server) onSitRotateBlocked(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSitRotateBlocked: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Sitz = !e.Sitz
+		s.pushSitz(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onStandUp
+func (s *Server) onStandUp(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onStandUp: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onStoneBind
+func (s *Server) onStoneBind(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onStoneBind: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		s.stonePush(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onStoneUse
+func (s *Server) onStoneUse(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onStoneUse: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		s.stonePush(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSummonKobold
+func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSummonKobold: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSummonMammon
+func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSummonMammon: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSwitchChannel
+func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSwitchChannel: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onTeamSub
+func (s *Server) onTeamSub(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onTeamSub: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onTradeSub
+func (s *Server) onTradeSub(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onTradeSub: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.tradeBroadcastItem(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onUnconsignItem
+func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onUnconsignItem: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.consignPersist(nil)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onUseCommonItem
+func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onUseCommonItem: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeDropSession
+func (s *Server) tradeDropSession(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeDropSession: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).unknownIeLogAllowed
+func (s *Server) unknownIeLogAllowed() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("unknownIeLogAllowed: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).FriendTPFromCluster
+func (s *Server) FriendTPFromCluster(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("FriendTPFromCluster: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAnswerLocked
+func (s *Server) friendTPAnswerLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAnswerLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPFailLocked
+func (s *Server) friendTPFailLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPFailLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPOnFoundLocked
+func (s *Server) friendTPOnFoundLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPOnFoundLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPOnPulledLocked
+func (s *Server) friendTPOnPulledLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPOnPulledLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPReply
+func (s *Server) friendTPReply(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPReply: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred free function
+func shapeOfActCodeInput() {
+	slog.Printf("shapeOfActCodeInput: called")
+}

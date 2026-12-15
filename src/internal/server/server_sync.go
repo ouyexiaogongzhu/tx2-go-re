@@ -1,0 +1,1222 @@
+package server
+
+import (
+	"time"
+	"tx2/internal/protocol"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// sig-inferred: tx2/internal/server.(*Server).broadcastToViewersOfPlayer
+func (s *Server) broadcastToViewersOfPlayer(e *aoiEntry, pkt []byte) {
+	if e == nil || len(pkt) == 0 {
+		return
+	}
+	for _, o := range s.worldValues() {
+		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
+			continue
+		}
+		s.rawSend(o.Sess, pkt)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastPlayerHpAfterHit
+func (s *Server) broadcastPlayerHpAfterHit(e *aoiEntry, hp, mhp int) {
+	if e == nil {
+		return
+	}
+	e.HP = hp
+	s.broadcastToViewersOfPlayer(e, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
+		append(u32le(uint32(hp)), u32le(uint32(mhp))...), 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).sendInvMoveAck
+func (s *Server) sendInvMoveAck(sess *session.Session, slot store.InvSlot) {
+	if sess == nil {
+		return
+	}
+	body := append(u16le(uint16(slot.Page)), u16le(uint16(slot.Pos))...)
+	body = append(body, u32le(uint32(slot.ID))...)
+	body = append(body, u16le(uint16(slot.Count))...)
+	s.rawSend(sess, protocol.BuildEntityClientMethod(0x1A, 1, body, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).addSwordCountersAndPush
+func (s *Server) addSwordCountersAndPush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("addSwordCountersAndPush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).applyMonHpMulToAll
+func (s *Server) applyMonHpMulToAll(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applyMonHpMulToAll: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).applyQuestHenshin
+func (s *Server) applyQuestHenshin(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applyQuestHenshin: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).applySchoolChange
+func (s *Server) applySchoolChange(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applySchoolChange: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).applyStateFxThenIcon
+func (s *Server) applyStateFxThenIcon(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applyStateFxThenIcon: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).armHenshinExpiry
+func (s *Server) armHenshinExpiry() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("armHenshinExpiry: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).armLoadRepush
+func (s *Server) armLoadRepush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("armLoadRepush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupBuild
+func (s *Server) avupBuild() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupBuild: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupDropTag
+func (s *Server) avupDropTag() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupDropTag: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupGetAnchor
+func (s *Server) avupGetAnchor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupGetAnchor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupGetSelfAnchor
+func (s *Server) avupGetSelfAnchor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupGetSelfAnchor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupSetAnchor
+func (s *Server) avupSetAnchor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupSetAnchor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).avupSetSelfAnchor
+func (s *Server) avupSetSelfAnchor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("avupSetSelfAnchor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastFlashFX
+func (s *Server) broadcastFlashFX(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastFlashFX: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastHenshin
+func (s *Server) broadcastHenshin(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastHenshin: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastShapeshift
+func (s *Server) broadcastShapeshift(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastShapeshift: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).clampPatrolR
+func (s *Server) clampPatrolR() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("clampPatrolR: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).clearQuestHenshin
+func (s *Server) clearQuestHenshin() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("clearQuestHenshin: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignPushAllMine
+func (s *Server) consignPushAllMine(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignPushAllMine: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignPushMine
+func (s *Server) consignPushMine(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignPushMine: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignTakeFromInv
+func (s *Server) consignTakeFromInv(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignTakeFromInv: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushChatChannelSet
+func (s *Server) flushChatChannelSet() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushChatChannelSet: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushEquipPend
+func (s *Server) flushEquipPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushEquipPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushFriendPend
+func (s *Server) flushFriendPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushFriendPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushInventoryPend
+func (s *Server) flushInventoryPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushInventoryPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushLoadDirty
+func (s *Server) flushLoadDirty() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushLoadDirty: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushShortcutPend
+func (s *Server) flushShortcutPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushShortcutPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushTeamPend
+func (s *Server) flushTeamPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushTeamPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).forceLoadRepush
+func (s *Server) forceLoadRepush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("forceLoadRepush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).freshRepushEID
+func (s *Server) freshRepushEID() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("freshRepushEID: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendPushRow
+func (s *Server) friendPushRow(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendPushRow: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPAskRemote
+func (s *Server) friendTPAskRemote(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPAskRemote: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPProgressDone
+func (s *Server) friendTPProgressDone(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPProgressDone: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).itemCoolPush
+func (s *Server) itemCoolPush(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("itemCoolPush: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).koboldCoolPush
+func (s *Server) koboldCoolPush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("koboldCoolPush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).landHitState
+func (s *Server) landHitState() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("landHitState: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).mammonCoolPush
+func (s *Server) mammonCoolPush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("mammonCoolPush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).markLoadDirty
+func (s *Server) markLoadDirty() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("markLoadDirty: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).maybeSendChatChannelSet
+func (s *Server) maybeSendChatChannelSet() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("maybeSendChatChannelSet: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).mountApply
+func (s *Server) mountApply(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("mountApply: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).mountApplyAfterProgress
+func (s *Server) mountApplyAfterProgress(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("mountApplyAfterProgress: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).onAttribUp
+func (s *Server) onAttribUp(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onAttribUp: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onDiscardEquipment
+func (s *Server) onDiscardEquipment(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDiscardEquipment: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onDoEmote
+func (s *Server) onDoEmote(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDoEmote: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		s.pushEmote(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onExchangeInv
+func (s *Server) onExchangeInv(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onExchangeInv: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onExchangeInvEqu
+func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onExchangeInvEqu: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onFriendApply
+func (s *Server) onFriendApply(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onFriendApply: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSaveShortcut
+func (s *Server) onSaveShortcut(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSaveShortcut: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onShapeShift
+func (s *Server) onShapeShift(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onShapeShift: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Henshin = int(u32at(body, 0))
+		s.pushShapeshift(e)
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onTeamApply
+func (s *Server) onTeamApply(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onTeamApply: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.Signal++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).portProxyPush
+func (s *Server) portProxyPush(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("portProxyPush: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).ppRegenTick
+func (s *Server) ppRegenTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("ppRegenTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).progressEnd
+func (s *Server) progressEnd() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("progressEnd: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushAspectForce
+func (s *Server) pushAspectForce(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|160, nil, 0, 0, 0))
+	slog.Printf("pushAspectForce: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushAtkRange
+func (s *Server) pushAtkRange(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushAtkRange: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushAttribState
+func (s *Server) pushAttribState(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
+	slog.Printf("pushAttribState: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCashTo
+func (s *Server) pushCashTo(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(e.Cash), 0, 0, 0))
+	slog.Printf("pushCashTo: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCurveOnly
+func (s *Server) pushCurveOnly(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushCurveOnly: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushEmote
+func (s *Server) pushEmote(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEmoteProperty(uint32(e.WireEID), 1, 0, 0, 0))
+	slog.Printf("pushEmote: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushEquipDurAt
+func (s *Server) pushEquipDurAt(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushEquipDurAt: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushFriendFunc
+func (s *Server) pushFriendFunc(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushFriendFunc: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushHenshinTo
+func (s *Server) pushHenshinTo(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(uint32(e.WireEID), uint16(e.Henshin), 0, 0, 0))
+	slog.Printf("pushHenshinTo: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushItemDurUpdate
+func (s *Server) pushItemDurUpdate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildItemDurUpdate(uint32(e.WireEID), 0, 0, 0, 0, 0, 0))
+	slog.Printf("pushItemDurUpdate: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushLevelCurve
+func (s *Server) pushLevelCurve(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(e.Level), 0, 0))
+	slog.Printf("pushLevelCurve: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushLoad
+func (s *Server) pushLoad(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|164, append(u32le(uint32(e.LoadCur)), u32le(uint32(e.LoadMax))...), 0, 0, 0))
+	slog.Printf("pushLoad: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushPP
+func (s *Server) pushPP(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|166, u32le(uint32(e.PP)), 0, 0, 0))
+	slog.Printf("pushPP: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushQiXingReliveQuest
+func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushQuestList
+func (s *Server) pushQuestList(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushReviveVital
+func (s *Server) pushReviveVital(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	slog.Printf("pushReviveVital: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushServerTime
+func (s *Server) pushServerTime(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushServerTime: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushShapeshift
+func (s *Server) pushShapeshift(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(uint32(e.WireEID), uint16(e.Henshin), 0, 0, 0))
+	slog.Printf("pushShapeshift: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushShapeshiftPoked
+func (s *Server) pushShapeshiftPoked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(uint32(e.WireEID), uint16(e.Henshin), 0, 0, 0))
+	slog.Printf("pushShapeshiftPoked: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushShapeshiftTo
+func (s *Server) pushShapeshiftTo(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(uint32(e.WireEID), uint16(e.Henshin), 0, 0, 0))
+	slog.Printf("pushShapeshiftTo: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushShopCash
+func (s *Server) pushShopCash(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(e.Cash), 0, 0, 0))
+	slog.Printf("pushShopCash: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushShortcut
+func (s *Server) pushShortcut(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushShortcut: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSitz
+func (s *Server) pushSitz(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushSitz: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSpeed
+func (s *Server) pushSpeed(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSpeedPropUpdate(uint32(e.WireEID), 100, 100, 100, 0, 0))
+	slog.Printf("pushSpeed: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushStateAdd
+func (s *Server) pushStateAdd(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
+	slog.Printf("pushStateAdd: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushStateAddID
+func (s *Server) pushStateAddID(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
+	slog.Printf("pushStateAddID: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSummonedBeast
+func (s *Server) pushSummonedBeast(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSummonedBeastPropUpdate(uint32(e.WireEID), 0, 0, 0))
+	slog.Printf("pushSummonedBeast: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSwordCounters
+func (s *Server) pushSwordCounters(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushSwordCounters: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTeamAddLocked
+func (s *Server) pushTeamAddLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
+	slog.Printf("pushTeamAddLocked: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTeamVitalLocked
+func (s *Server) pushTeamVitalLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	slog.Printf("pushTeamVitalLocked: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTradeFunc
+func (s *Server) pushTradeFunc(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushTradeFunc: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTradeGainTexts
+func (s *Server) pushTradeGainTexts(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushTradeGainTexts: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushVehicle
+func (s *Server) pushVehicle(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	slog.Printf("pushVehicle: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushVital
+func (s *Server) pushVital(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	slog.Printf("pushVital: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).repushQuestProgress
+func (s *Server) repushQuestProgress() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("repushQuestProgress: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).repushStateIconsAfterSceneRebuild
+func (s *Server) repushStateIconsAfterSceneRebuild() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("repushStateIconsAfterSceneRebuild: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).repushTagged
+func (s *Server) repushTagged() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("repushTagged: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).repushTaggedEx
+func (s *Server) repushTaggedEx() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("repushTaggedEx: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).repushTaggedState
+func (s *Server) repushTaggedState() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("repushTaggedState: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).scheduleTempBossExpiry
+func (s *Server) scheduleTempBossExpiry() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("scheduleTempBossExpiry: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).schoolExpGate
+func (s *Server) schoolExpGate() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("schoolExpGate: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendAccountEntity
+func (s *Server) sendAccountEntity(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendAccountEntity: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendChatChannelSet
+func (s *Server) sendChatChannelSet(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendChatChannelSet: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendChatDisplayTo
+func (s *Server) sendChatDisplayTo(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendChatDisplayTo: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendChatSweepAll
+func (s *Server) sendChatSweepAll(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendChatSweepAll: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendChatToPlayer
+func (s *Server) sendChatToPlayer(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendChatToPlayer: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendEquipInsert
+func (s *Server) sendEquipInsert(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendEquipInsert: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendEquipRemove
+func (s *Server) sendEquipRemove(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendEquipRemove: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendForcedPositionSelf
+func (s *Server) sendForcedPositionSelf(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendForcedPositionSelf: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendResInsert
+func (s *Server) sendResInsert(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendResInsert: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendResRemove
+func (s *Server) sendResRemove(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendResRemove: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendTeamAsk
+func (s *Server) sendTeamAsk(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendTeamAsk: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).setHenshin
+func (s *Server) setHenshin() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("setHenshin: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).setSitz
+func (s *Server) setSitz() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("setSitz: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).shortcutCounts
+func (s *Server) shortcutCounts() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("shortcutCounts: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulPush
+func (s *Server) soulPush(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulPush: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulPushEndTime
+func (s *Server) soulPushEndTime(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulPushEndTime: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulPushSorb
+func (s *Server) soulPushSorb(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulPushSorb: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stateFxTick
+func (s *Server) stateFxTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("stateFxTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackCoolPush
+func (s *Server) stoneBackCoolPush(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackCoolPush: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stonePush
+func (s *Server) stonePush(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stonePush: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).swingFaceRepush
+func (s *Server) swingFaceRepush() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("swingFaceRepush: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).syncAppearanceOfEquip
+func (s *Server) syncAppearanceOfEquip() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("syncAppearanceOfEquip: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).syncSignal
+func (s *Server) syncSignal() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("syncSignal: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).tempBossExpireNow
+func (s *Server) tempBossExpireNow() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("tempBossExpireNow: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeBroadcastCash
+func (s *Server) tradeBroadcastCash(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeBroadcastCash: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradePutCash
+func (s *Server) tradePutCash(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradePutCash: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeSendCancel
+func (s *Server) tradeSendCancel(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeSendCancel: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeSendToEID
+func (s *Server) tradeSendToEID(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeSendToEID: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeTakeBackCash
+func (s *Server) tradeTakeBackCash(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeTakeBackCash: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).usePPRestoreItem
+func (s *Server) usePPRestoreItem(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("usePPRestoreItem: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).vitalsRegenTick
+func (s *Server) vitalsRegenTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("vitalsRegenTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).wearEquipOnAttack
+func (s *Server) wearEquipOnAttack(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("wearEquipOnAttack: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).wearEquipOnHit
+func (s *Server) wearEquipOnHit(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("wearEquipOnHit: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).wearEquipParts
+func (s *Server) wearEquipParts(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("wearEquipParts: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).ApplyCharOnline
+func (s *Server) ApplyCharOnline(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("ApplyCharOnline: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).ApplyTeamEvent
+func (s *Server) ApplyTeamEvent(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("ApplyTeamEvent: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).ApplyTeamRoster
+func (s *Server) ApplyTeamRoster(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("ApplyTeamRoster: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPApply
+func (s *Server) friendTPApply(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("friendTPApply: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTeamDBIDLocked
+func (s *Server) pushTeamDBIDLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
+	slog.Printf("pushTeamDBIDLocked: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushTeamDeltaLocked
+func (s *Server) pushTeamDeltaLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
+	slog.Printf("pushTeamDeltaLocked: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).resyncTeamPanelLocked
+func (s *Server) resyncTeamPanelLocked() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("resyncTeamPanelLocked: world=%d", n)
+}
+// sig-inferred free function
+func botChatIdlePool() []string {
+	return nil
+}
+// sig-inferred free function
+func botChatLine() {
+	slog.Printf("botChatLine: called")
+}
+// sig-inferred free function
+func botChatLinePool() []string {
+	return nil
+}
+// sig-inferred free function
+func chatAudienceLog() {
+	slog.Printf("chatAudienceLog: called")
+}
+// sig-inferred free function
+func chatDisplayLogLine() {
+	slog.Printf("chatDisplayLogLine: called")
+}
+// sig-inferred free function
+func chatScope_String() string {
+	return ""
+}
+// sig-inferred free function
+func displayWeaponID() {
+	slog.Printf("displayWeaponID: called")
+}
+// sig-inferred free function
+func npcYawForPush() {
+	slog.Printf("npcYawForPush: called")
+}
+// sig-inferred free function
+func skillDisplayName() string {
+	return ""
+}

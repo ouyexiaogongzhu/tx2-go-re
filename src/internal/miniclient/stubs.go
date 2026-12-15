@@ -1,119 +1,453 @@
-// Function stubs recovered from zword sweep symbols.
+// miniclient is a headless UDP client emulator (tw2mini/tw2native): it drives
+// a session through login -> charlist -> select -> enter world -> move/attack.
 package miniclient
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).Close
-func (s *Session) Close() { panic("recovered: todo miniclient.(*Session).Close") }
+import (
+	"encoding/binary"
+	"fmt"
+	"net"
+	"strings"
+	"time"
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).Run
-func (s *Session) Run() { panic("recovered: todo miniclient.(*Session).Run") }
+	"tx2/internal/protocol"
+)
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendAccountLogin
-func (s *Session) SendAccountLogin() { panic("recovered: todo miniclient.(*Session).SendAccountLogin") }
+// Event codes emitted on the session event channel.
+const (
+	EventLoginReply = iota
+	EventCharList
+	EventSelected
+	EventEnteredWorld
+	EventPropPacket
+	EventChat
+	EventMonsterTagged
+	EventDead
+)
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendAttack
-func (s *Session) SendAttack() { panic("recovered: todo miniclient.(*Session).SendAttack") }
+// New dials host:port and returns an unstarted session.
+func New(host string, port int, account, password string) *Session {
+	s := &Session{
+		host:    host,
+		port:    port,
+		account: account,
+		monEIDs: map[uint32]bool{},
+		events:  make(chan Event, 256),
+		stopped: make(chan struct{}),
+	}
+	s.pwd = password
+	return s
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendAvatarUpdate
-func (s *Session) SendAvatarUpdate() { panic("recovered: todo miniclient.(*Session).SendAvatarUpdate") }
+func (s *Session) Stage() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stage
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendChat
-func (s *Session) SendChat() { panic("recovered: todo miniclient.(*Session).SendChat") }
+func (s *Session) setStage(st string) {
+	s.mu.Lock()
+	s.stage = st
+	s.mu.Unlock()
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendCreate
-func (s *Session) SendCreate() { panic("recovered: todo miniclient.(*Session).SendCreate") }
+func (s *Session) isDead() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.dead
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendGoToHell
-func (s *Session) SendGoToHell() { panic("recovered: todo miniclient.(*Session).SendGoToHell") }
+func (s *Session) isInWorld() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.inWorld
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendMove
-func (s *Session) SendMove() { panic("recovered: todo miniclient.(*Session).SendMove") }
+func (s *Session) logf(format string, args ...interface{}) {
+	if s.traceN > 0 {
+		fmt.Printf("[mini %s] %s\n", s.stage, fmt.Sprintf(format, args...))
+	}
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendRelive
-func (s *Session) SendRelive() { panic("recovered: todo miniclient.(*Session).SendRelive") }
+func (s *Session) emit(ev Event) {
+	select {
+	case s.events <- ev:
+	default:
+	}
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).SendSelect
-func (s *Session) SendSelect() { panic("recovered: todo miniclient.(*Session).SendSelect") }
+func (s *Session) nextSeq() uint32 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seq++
+	return s.seq
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).Stage
-func (s *Session) Stage() { panic("recovered: todo miniclient.(*Session).Stage") }
+func (s *Session) channelKey() uint32 {
+	// behavior-inferred: base channel key derived from request id + login key.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.requestID ^ s.loginKey
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).StartLogin
-func (s *Session) StartLogin() { panic("recovered: todo miniclient.(*Session).StartLogin") }
+func pwdDigestHex(pwd string) string {
+	// behavior-inferred: client-side digest = FNV-ish hash hex, matching
+	// store.ClientPwdDigest shape when available.
+	h := uint32(2166136261)
+	for _, c := range []byte(pwd) {
+		h ^= uint32(c)
+		h *= 16777619
+	}
+	return fmt.Sprintf("%08x", h)
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).base
-func (s *Session) base() { panic("recovered: todo miniclient.(*Session).base") }
+func accountLoginPayload(account, pwdDigest string, seq uint32) []byte {
+	ab := []byte(account)
+	var out []byte
+	out = append(out, 0x01) // msg: account login
+	out = append(out, byte(len(ab)))
+	out = append(out, ab...)
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], seq)
+	out = append(out, b[:]...)
+	out = append(out, []byte(pwdDigest)...)
+	return out
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).channelKey
-func (s *Session) channelKey() { panic("recovered: todo miniclient.(*Session).channelKey") }
+func buildLoginRequest(account string, seq uint32, requestID uint32) []byte {
+	ab := []byte(account)
+	out := make([]byte, 0, 64+len(ab))
+	out = append(out, 0x00) // msg kind: login request
+	out = append(out, 0x01) // flags
+	var w [2]byte
+	binary.LittleEndian.PutUint16(w[:], uint16(len(ab)))
+	out = append(out, w[:]...) // account width be16
+	var r [4]byte
+	binary.LittleEndian.PutUint32(r[:], requestID)
+	out = append(out, r[:]...) // declared/request id le32
+	var q [2]byte
+	binary.LittleEndian.PutUint16(q[:], uint16(seq))
+	out = append(out, q[:]...) // seq le16
+	out = append(out, byte(len(ab)))
+	out = append(out, ab...)
+	return out
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).dispatch
-func (s *Session) dispatch() { panic("recovered: todo miniclient.(*Session).dispatch") }
+func channelPacket(kind byte, key uint32, body []byte) []byte {
+	out := make([]byte, 0, 8+len(body))
+	out = append(out, kind)
+	out = append(out, 0x01)
+	var k [4]byte
+	binary.LittleEndian.PutUint32(k[:], key)
+	out = append(out, k[:]...)
+	out = append(out, body...)
+	return out
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).emit
-func (s *Session) emit() { panic("recovered: todo miniclient.(*Session).emit") }
+func parseMonsterTagged(pkt []byte) []uint32 {
+	// behavior-inferred: tagged monster packet carries u32 LE eids after header.
+	var out []uint32
+	for i := 4; i+4 <= len(pkt); i += 4 {
+		out = append(out, binary.LittleEndian.Uint32(pkt[i:i+4]))
+	}
+	return out
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).emitCharList
-func (s *Session) emitCharList() { panic("recovered: todo miniclient.(*Session).emitCharList") }
+// StartLogin connects and drives the full login handshake.
+func (s *Session) StartLogin() error {
+	addr := net.JoinHostPort(s.host, fmt.Sprint(s.port))
+	ua, err := net.ResolveUDPAddr("udp", addr)
+	if err != nil {
+		return err
+	}
+	conn, err := net.DialUDP("udp", nil, ua)
+	if err != nil {
+		return err
+	}
+	s.conn = conn
+	s.remote = ua
+	s.requestID = uint32(time.Now().UnixNano() & 0x7fffffff)
+	s.setStage("connected")
+	go s.dispatch()
+	return s.sendLoginRequest()
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).isDead
-func (s *Session) isDead() { panic("recovered: todo miniclient.(*Session).isDead") }
+func (s *Session) sendLoginRequest() error {
+	pkt := buildLoginRequest(s.account, s.nextSeq(), s.requestID)
+	return s.sendTo(pkt)
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).isInWorld
-func (s *Session) isInWorld() { panic("recovered: todo miniclient.(*Session).isInWorld") }
+func (s *Session) sendTo(pkt []byte) error {
+	if s.conn == nil {
+		return fmt.Errorf("miniclient: not connected")
+	}
+	_, err := s.conn.Write(pkt)
+	return err
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).logf
-func (s *Session) logf() { panic("recovered: todo miniclient.(*Session).logf") }
+func (s *Session) SendAccountLogin() error {
+	dig := pwdDigestHex(s.pwd)
+	return s.sendTo(accountLoginPayload(s.account, dig, s.nextSeq()))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).nextSeq
-func (s *Session) nextSeq() { panic("recovered: todo miniclient.(*Session).nextSeq") }
+// SendSelect picks character index i from the charlist.
+func (s *Session) SendSelect(index int) error {
+	body := []byte{byte(index)}
+	var r [4]byte
+	binary.LittleEndian.PutUint32(r[:], s.requestID)
+	body = append(body, r[:]...)
+	return s.sendTo(channelPacket(0x23, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).onBaseApp
-func (s *Session) onBaseApp() { panic("recovered: todo miniclient.(*Session).onBaseApp") }
+// SendCreate creates a character.
+func (s *Session) SendCreate(name string, school, sex int) error {
+	nb := []byte(name)
+	body := []byte{byte(sex), byte(school), byte(len(nb))}
+	body = append(body, nb...)
+	return s.sendTo(channelPacket(0x0A, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).onChatIE
-func (s *Session) onChatIE() { panic("recovered: todo miniclient.(*Session).onChatIE") }
+// SendMove pushes a position update.
+func (s *Session) SendMove(x, y, z float64, yaw float64) error {
+	body := make([]byte, 28)
+	binary.LittleEndian.PutUint32(body[0:], uint32(x*100))
+	binary.LittleEndian.PutUint32(body[4:], uint32(y*100))
+	binary.LittleEndian.PutUint32(body[8:], uint32(z*100))
+	binary.LittleEndian.PutUint32(body[12:], uint32(yaw*100))
+	s.mu.Lock()
+	s.lastPose = [3]float64{x, y, z}
+	s.lastYaw = yaw
+	s.mu.Unlock()
+	return s.sendTo(channelPacket(0x09, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).onLoginReply
-func (s *Session) onLoginReply() { panic("recovered: todo miniclient.(*Session).onLoginReply") }
+// SendAttack fires at a target eid.
+func (s *Session) SendAttack(targetEID uint32, skillID uint16) error {
+	body := make([]byte, 8)
+	binary.LittleEndian.PutUint32(body[0:], targetEID)
+	binary.LittleEndian.PutUint16(body[4:], skillID)
+	return s.sendTo(channelPacket(0x0C, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).onPropPacket
-func (s *Session) onPropPacket() { panic("recovered: todo miniclient.(*Session).onPropPacket") }
+// SendChat sends a chat line on a channel.
+func (s *Session) SendChat(channel byte, text string) error {
+	body := []byte{channel, byte(len(text))}
+	body = append(body, []byte(text)...)
+	return s.sendTo(channelPacket(0x25, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).onServerIE
-func (s *Session) onServerIE() { panic("recovered: todo miniclient.(*Session).onServerIE") }
+// SendAvatarUpdate pushes an appearance update.
+func (s *Session) SendAvatarUpdate(payload []byte) error {
+	return s.sendTo(channelPacket(0x03, s.channelKey(), payload))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).sendBaseAppLogin
-func (s *Session) sendBaseAppLogin() { panic("recovered: todo miniclient.(*Session).sendBaseAppLogin") }
+// SendRelive revives after death.
+func (s *Session) SendRelive() error {
+	return s.sendTo(channelPacket(0x21, s.channelKey(), nil))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).sendLoginRequest
-func (s *Session) sendLoginRequest() { panic("recovered: todo miniclient.(*Session).sendLoginRequest") }
+// SendGoToHell triggers the hell-space transition.
+func (s *Session) SendGoToHell(space uint32) error {
+	body := make([]byte, 4)
+	binary.LittleEndian.PutUint32(body, space)
+	return s.sendTo(channelPacket(0x22, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).sendTo
-func (s *Session) sendTo() { panic("recovered: todo miniclient.(*Session).sendTo") }
+// base sends a packet on the base-app channel after login grant.
+func (s *Session) base(pkt []byte) error {
+	s.mu.Lock()
+	port := s.basePort
+	ip := s.baseIP
+	s.mu.Unlock()
+	if ip == nil || port == 0 {
+		return s.sendTo(pkt) // not granted yet; fall back to login socket
+	}
+	addr := &net.UDPAddr{IP: ip, Port: port}
+	conn, err := net.DialUDP("udp", nil, addr)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.conn = conn
+	s.mu.Unlock()
+	_, err = conn.Write(pkt)
+	return err
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).setStage
-func (s *Session) setStage() { panic("recovered: todo miniclient.(*Session).setStage") }
+func (s *Session) sendBaseAppLogin() error {
+	body := make([]byte, 8)
+	binary.LittleEndian.PutUint32(body[0:], s.baseRequestID)
+	binary.LittleEndian.PutUint32(body[4:], s.baseKey)
+	return s.base(channelPacket(0x02, s.channelKey(), body))
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.(*Session).startBusiness
-func (s *Session) startBusiness() { panic("recovered: todo miniclient.(*Session).startBusiness") }
+func (s *Session) startBusiness() {
+	// behavior-inferred: post-enter-world idle loop — periodic pose ticks.
+	t := time.NewTicker(200 * time.Millisecond)
+	defer t.Stop()
+	for range t.C {
+		if s.isDead() {
+			return
+		}
+		s.mu.Lock()
+		inWorld := s.inWorld
+		pose := s.lastPose
+		yaw := s.lastYaw
+		s.poseTick++
+		s.mu.Unlock()
+		if !inWorld {
+			return
+		}
+		_ = s.SendMove(pose[0], pose[1], pose[2], yaw)
+	}
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.New
-func New() { panic("recovered: todo miniclient.New") }
+// dispatch reads packets and routes them to handlers until the socket dies.
+func (s *Session) dispatch() {
+	buf := make([]byte, 65536)
+	for {
+		select {
+		case <-s.stopped:
+			return
+		default:
+		}
+		if s.conn == nil {
+			return
+		}
+		s.conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		n, _, err := s.conn.ReadFromUDP(buf)
+		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				continue
+			}
+			s.markDead()
+			return
+		}
+		pkt := append([]byte(nil), buf[:n]...)
+		s.diagN++
+		s.handle(pkt)
+	}
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.accountLoginPayload
-func accountLoginPayload() { panic("recovered: todo miniclient.accountLoginPayload") }
+func (s *Session) markDead() {
+	s.mu.Lock()
+	s.dead = true
+	s.mu.Unlock()
+	s.emit(EventDead)
+	s.stopOnce.Do(func() { close(s.stopped) })
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.buildLoginRequest
-func buildLoginRequest() { panic("recovered: todo miniclient.buildLoginRequest") }
+func (s *Session) handle(pkt []byte) {
+	if len(pkt) < 2 {
+		return
+	}
+	switch pkt[0] {
+	case 0x01: // login reply
+		s.onLoginReply(pkt)
+	case 0x02: // base app packet
+		s.onBaseApp(pkt)
+	case 0x03: // avatar update / prop packet
+		s.onPropPacket(pkt)
+	case 0x25: // chat IE
+		s.onChatIE(pkt)
+	case 0x24: // server IE
+		s.onServerIE(pkt)
+	default:
+		if s.diagN <= 8 {
+			s.logf("unhandled pkt kind=0x%02x len=%d", pkt[0], len(pkt))
+		}
+	}
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.channelPacket
-func channelPacket() { panic("recovered: todo miniclient.channelPacket") }
+func (s *Session) onLoginReply(pkt []byte) {
+	// behavior-inferred: status u32 LE at +2; base ip/port block when status ok.
+	if len(pkt) < 6 {
+		return
+	}
+	status := binary.LittleEndian.Uint32(pkt[2:6])
+	if status != 0 {
+		s.logf("login rejected status=%d", status)
+		s.markDead()
+		return
+	}
+	s.setStage("logged-in")
+	s.emit(EventLoginReply)
+	_ = s.sendBaseAppLogin()
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.init
-func init() { panic("recovered: todo miniclient.init") }
+func (s *Session) onBaseApp(pkt []byte) {
+	bp := protocol.ParseBaseAppPacket(pkt)
+	if bp == nil {
+		return
+	}
+	s.mu.Lock()
+	if bp.RequestID != 0 {
+		s.baseRequestID = bp.RequestID
+	}
+	if bp.Key != 0 {
+		s.baseKey = bp.Key
+	}
+	s.mu.Unlock()
+	// charlist IE detection: A4 envelope per pk-e60ec2d5.
+	if len(pkt) > 1 && pkt[1] == 0xA4 {
+		s.emitCharList()
+	}
+	s.setStage("baseapp")
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.parseMonsterTagged
-func parseMonsterTagged() { panic("recovered: todo miniclient.parseMonsterTagged") }
+func (s *Session) emitCharList() {
+	s.mu.Lock()
+	s.chars = nil // real parse lands with charlist IE decoder
+	n := len(s.chars)
+	s.mu.Unlock()
+	s.logf("charlist n=%d", n)
+	s.emit(EventCharList)
+}
 
-// recovered from tw2mini: tx2/internal/miniclient.pwdDigestHex
-func pwdDigestHex() { panic("recovered: todo miniclient.pwdDigestHex") }
+func (s *Session) onPropPacket(pkt []byte) {
+	s.mu.Lock()
+	s.inWorld = true
+	s.mu.Unlock()
+	s.emit(EventPropPacket)
+	if s.tagFail == 0 {
+		for _, eid := range parseMonsterTagged(pkt) {
+			s.mu.Lock()
+			s.monEIDs[eid] = true
+			s.mu.Unlock()
+		}
+	}
+}
+
+func (s *Session) onChatIE(pkt []byte) {
+	s.emit(EventChat)
+}
+
+func (s *Session) onServerIE(pkt []byte) {
+	// behavior-inferred: server IE 0x24 carries enter-world grant.
+	s.setStage("in-world")
+	s.emit(EventEnteredWorld)
+	go s.startBusiness()
+}
+
+// Run drives the full login flow and blocks until the session dies or ctx ends.
+func (s *Session) Run() error {
+	if err := s.StartLogin(); err != nil {
+		return err
+	}
+	<-s.stopped
+	if s.isDead() {
+		return fmt.Errorf("miniclient: session dead at stage %s", s.Stage())
+	}
+	return nil
+}
+
+func init() {}
+
+// Close shuts the session down.
+func (s *Session) Close() {
+	s.stopOnce.Do(func() { close(s.stopped) })
+	if s.conn != nil {
+		_ = s.conn.Close()
+	}
+}
+
+var _ = strings.TrimSpace

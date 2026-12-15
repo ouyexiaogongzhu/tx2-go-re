@@ -152,8 +152,9 @@ type TeamSnapshot struct {
 }
 
 type reader struct {
-    b          []uint8
-    err        error
+	b   []byte
+	pos int
+	err error
 }
 
 type regEntry struct {

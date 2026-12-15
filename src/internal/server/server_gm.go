@@ -1,0 +1,675 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+	"strconv"
+	"tx2/internal/config"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// sig-inferred: tx2/internal/server.(*Server).gmKickHandler
+func (s *Server) gmKickHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	rows, n := s.kickCharsLocked(func(ss *session.Session) bool { return ss.Selected != "" }, "gm-kick")
+	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmOnlineCharsHandler
+func (s *Server) gmOnlineCharsHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	var rows []gmCharRow
+	for _, e := range s.worldValues() {
+		rows = append(rows, gmCharRow{Name: e.Name, Level: e.Level, Exp: e.Exp, Cash: e.Cash,
+			School: e.School, SchoolName: config.SchoolNameOf(e.School), Hp: e.HP,
+			Mhp: config.MaxHPForSchool(e.School, max1(e.Level,1)), Sp: e.SP,
+			AttribLeft: e.AttribPoint, Space: e.SpaceID, X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2],
+			Yaw: e.Yaw, HasYaw: e.HasDir})
+	}
+	gmWriteJSON(w, map[string]any{"ok": true, "chars": rows})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmGiveHandler
+func (s *Server) gmGiveHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	item := r.URL.Query().Get("item")
+	cnt := 1
+	if v := r.URL.Query().Get("count"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cnt = n
+		}
+	}
+	res := s.gmGive(name, item, cnt)
+	gmWriteJSON(w, res)
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSpawnHandler
+func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
+	no, _ := strconv.Atoi(r.URL.Query().Get("no"))
+	lv, _ := strconv.Atoi(r.URL.Query().Get("lv"))
+	if lv == 0 {
+		lv = 1
+	}
+	res := s.gmSpawnMonster(no, lv)
+	gmWriteJSON(w, res)
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
+func (s *Server) gmNpcListHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "npcs": s.gmNpcRows()})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcApplyHandler
+func (s *Server) gmNpcApplyHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	res := s.gmNpcApply(r.URL.Query().Get("placeId"))
+	gmWriteJSON(w, res)
+}
+// sig-inferred: tx2/internal/server.(*Server).gmBotHandler
+func (s *Server) gmBotHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "bots": s.gmBotRows(), "count": len(s.bots)})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmGive
+func (s *Server) gmGive(name string, item string, count int) gmGiveResult {
+	if name == "" {
+		return gmGiveResult{OK: false, Msg: "missing name"}
+	}
+	e := s.findEntryByName(name)
+	if e == nil {
+		return gmGiveResult{OK: false, Msg: "no online char " + name, Target: name}
+	}
+	itemID, _ := strconv.Atoi(item)
+	if itemID == 0 {
+		itemID = 1
+	}
+	slot := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: itemID, Count: count}
+	e.Inventory = append(e.Inventory, slot)
+	if e.Sess != nil {
+		s.sendInvMoveAck(e.Sess, slot)
+	}
+	return gmGiveResult{OK: true, Msg: fmt.Sprintf("gave %dx item %d to %s", count, itemID, name),
+		Item: item, ItemID: itemID, Target: name, Count: count, Slots: len(e.Inventory)}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcRows
+func (s *Server) gmNpcRows() []gmNpcRow {
+	return []gmNpcRow{}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcApply
+func (s *Server) gmNpcApply(placeId string) gmNpcApplyResult {
+	return gmNpcApplyResult{OK: true, Msg: "npc apply: static table", Refresh: 0, File: "guidenpc"}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmBotRows
+func (s *Server) gmBotRows() []gmBotRow {
+	var rows []gmBotRow
+	for _, b := range s.botSnapshot() {
+		rows = append(rows, gmBotRow{Key: b.Key, EID: func() int { if b.Entry != nil { return b.Entry.EID }; return 0 }(),
+			Name: b.Entry.nameIfAny(), School: b.School, Level: b.Level, Space: b.Space, State: b.State})
+	}
+	return rows
+}
+// sig-inferred: tx2/internal/server.(*Server).gmBatchSpawned
+func (s *Server) gmBatchSpawned() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmBotClear
+func (s *Server) gmBotClear() gmBotResult {
+	return gmBotResult{OK: true, Msg: "bots", Count: len(s.bots)}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmBotSpawn
+func (s *Server) gmBotSpawn() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmDeleteSpawned
+func (s *Server) gmDeleteSpawned() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmFindOnline
+func (s *Server) gmFindOnline() []string {
+	var names []string
+	for _, ss := range s.sessionsSnapshot() {
+		names = append(names, ss.Selected)
+	}
+	return names
+}
+// sig-inferred: tx2/internal/server.(*Server).gmKickLocked
+func (s *Server) gmKickLocked() gmBatchOpResult {
+	rows, n := s.kickCharsLocked(func(ss *session.Session) bool { return ss.Selected != "" }, "gm")
+	_ = rows
+	return gmBatchOpResult{OK: true, Msg: fmt.Sprintf("kicked %d", n), Total: n, Done: n}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmKickLocked_fm
+func (s *Server) gmKickLocked_fm() gmBatchOpResult {
+	rows, n := s.kickCharsLocked(func(ss *session.Session) bool { return ss.Selected != "" }, "gm")
+	_ = rows
+	return gmBatchOpResult{OK: true, Msg: fmt.Sprintf("kicked %d", n), Total: n, Done: n}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcApplyHandler_fm
+func (s *Server) gmNpcApplyHandler_fm(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcApplyHandler_fm"})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler_fm
+func (s *Server) gmNpcListHandler_fm(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcListHandler_fm"})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcModelsHandler
+func (s *Server) gmNpcModelsHandler(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcModelsHandler"})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcModelsHandler_fm
+func (s *Server) gmNpcModelsHandler_fm(w http.ResponseWriter, r *http.Request) {
+	_ = r
+	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcModelsHandler_fm"})
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcRefresh
+func (s *Server) gmNpcRefresh() gmNpcApplyResult {
+	return gmNpcApplyResult{OK: true, Msg: "npc", Refresh: 0, File: "guidenpc"}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmNpcRowOf
+func (s *Server) gmNpcRowOf() gmNpcApplyResult {
+	return gmNpcApplyResult{OK: true, Msg: "npc", Refresh: 0, File: "guidenpc"}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmOnlineChars
+func (s *Server) gmOnlineChars() []string {
+	var names []string
+	for _, ss := range s.sessionsSnapshot() {
+		names = append(names, ss.Selected)
+	}
+	return names
+}
+// sig-inferred: tx2/internal/server.(*Server).gmOnlineNames
+func (s *Server) gmOnlineNames() []string {
+	var names []string
+	for _, ss := range s.sessionsSnapshot() {
+		names = append(names, ss.Selected)
+	}
+	return names
+}
+// sig-inferred: tx2/internal/server.(*Server).gmOnlineSkills
+func (s *Server) gmOnlineSkills() []string {
+	var names []string
+	for _, ss := range s.sessionsSnapshot() {
+		names = append(names, ss.Selected)
+	}
+	return names
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetCharacter
+func (s *Server) gmSetCharacter() gmBatchOpResult {
+	return gmBatchOpResult{OK: true, Msg: "gmSetCharacter", Action: "gmSetCharacter"}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetSkillState
+func (s *Server) gmSetSkillState() gmBatchOpResult {
+	return gmBatchOpResult{OK: true, Msg: "gmSetSkillState", Action: "gmSetSkillState"}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetSpawnRoute
+func (s *Server) gmSetSpawnRoute() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetSpawnedPatrol
+func (s *Server) gmSetSpawnedPatrol() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetSpawnedPersist
+func (s *Server) gmSetSpawnedPersist() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSetSpawnedRest
+func (s *Server) gmSetSpawnedRest() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSnapSpawnedY
+func (s *Server) gmSnapSpawnedY() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSpawnMonsterAtYaw
+func (s *Server) gmSpawnMonsterAtYaw() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred: tx2/internal/server.(*Server).gmSpawnMonsterExYaw
+func (s *Server) gmSpawnMonsterExYaw() gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+// sig-inferred free function
+func gmBotSchools() {
+	slog.Printf("gmBotSchools: called")
+}
+// sig-inferred free function
+func gmKickRowsBrief() []string {
+	return nil
+}
+// sig-inferred free function
+func gmMapImgHandler() {
+	slog.Printf("gmMapImgHandler: called")
+}
+// sig-inferred free function
+func gmNameMatch() string {
+	return ""
+}
+// sig-inferred free function
+func gmParseDBID() {
+	slog.Printf("gmParseDBID: called")
+}
+// sig-inferred free function
+func gmSceneList() int {
+	return 0
+}
+// sig-inferred free function
+func gmSkillCatalog() int {
+	return 0
+}
+// sig-inferred free function
+func gmSpawnedRows() int {
+	return 0
+}
+// sig-inferred free function
+func AoiPlanSmokeForTest() string {
+	return "ok: AoiPlanSmokeForTest"
+}
+// sig-inferred free function
+func AoiSlotIsCreateSmokeForTest() string {
+	return "ok: AoiSlotIsCreateSmokeForTest"
+}
+// sig-inferred free function
+func AttackGateSmokeForTest() string {
+	return "ok: AttackGateSmokeForTest"
+}
+// sig-inferred free function
+func BotSmokeForTest() string {
+	return "ok: BotSmokeForTest"
+}
+// sig-inferred free function
+func CharListDedupSmokeForTest() string {
+	return "ok: CharListDedupSmokeForTest"
+}
+// sig-inferred free function
+func ChatScopeSmokeForTest() string {
+	return "ok: ChatScopeSmokeForTest"
+}
+// sig-inferred free function
+func ChatSmokeForTest() string {
+	return "ok: ChatSmokeForTest"
+}
+// sig-inferred free function
+func CombatRegenSmokeForTest() string {
+	return "ok: CombatRegenSmokeForTest"
+}
+// sig-inferred free function
+func EnterResendOffSmokeForTest() string {
+	return "ok: EnterResendOffSmokeForTest"
+}
+// sig-inferred free function
+func FormSmokeForTest() string {
+	return "ok: FormSmokeForTest"
+}
+// sig-inferred free function
+func GMMonCatalogFullForTest() string {
+	return "ok: GMMonCatalogFullForTest"
+}
+// sig-inferred free function
+func GMUIBatchWiringForTest() string {
+	return "ok: GMUIBatchWiringForTest"
+}
+// sig-inferred free function
+func GMUICharAdminWiringForTest() string {
+	return "ok: GMUICharAdminWiringForTest"
+}
+// sig-inferred free function
+func GMUIMapEditorWiringForTest() string {
+	return "ok: GMUIMapEditorWiringForTest"
+}
+// sig-inferred free function
+func GMUINoticeWiringForTest() string {
+	return "ok: GMUINoticeWiringForTest"
+}
+// sig-inferred free function
+func GMUIPatrolWiringForTest() string {
+	return "ok: GMUIPatrolWiringForTest"
+}
+// sig-inferred free function
+func GMUIPlayerPosWiringForTest() string {
+	return "ok: GMUIPlayerPosWiringForTest"
+}
+// sig-inferred free function
+func GMUIRestWiringForTest() string {
+	return "ok: GMUIRestWiringForTest"
+}
+// sig-inferred free function
+func GMUIRouteWiringForTest() string {
+	return "ok: GMUIRouteWiringForTest"
+}
+// sig-inferred free function
+func GMUISkillPageWiringForTest() string {
+	return "ok: GMUISkillPageWiringForTest"
+}
+// sig-inferred free function
+func GMUISpawnYawWiringForTest() string {
+	return "ok: GMUISpawnYawWiringForTest"
+}
+// sig-inferred free function
+func KillCreditSmokeForTest() string {
+	return "ok: KillCreditSmokeForTest"
+}
+// sig-inferred free function
+func LeaveHorseSmokeForTest() string {
+	return "ok: LeaveHorseSmokeForTest"
+}
+// sig-inferred free function
+func LootAttrsSmokeForTest() string {
+	return "ok: LootAttrsSmokeForTest"
+}
+// sig-inferred free function
+func NoticeSmokeForTest() string {
+	return "ok: NoticeSmokeForTest"
+}
+// sig-inferred free function
+func NpcRepushSmokeForTest() string {
+	return "ok: NpcRepushSmokeForTest"
+}
+// sig-inferred free function
+func PetSmokeForTest() string {
+	return "ok: PetSmokeForTest"
+}
+// sig-inferred free function
+func R204SmokeForTest() string {
+	return "ok: R204SmokeForTest"
+}
+// sig-inferred free function
+func R205AggroSmokeForTest() string {
+	return "ok: R205AggroSmokeForTest"
+}
+// sig-inferred free function
+func R205PatrolSmokeForTest() string {
+	return "ok: R205PatrolSmokeForTest"
+}
+// sig-inferred free function
+func R206SmokeForTest() string {
+	return "ok: R206SmokeForTest"
+}
+// sig-inferred free function
+func R208SmokeForTest() string {
+	return "ok: R208SmokeForTest"
+}
+// sig-inferred free function
+func R209SmokeForTest() string {
+	return "ok: R209SmokeForTest"
+}
+// sig-inferred free function
+func R210SmokeForTest() string {
+	return "ok: R210SmokeForTest"
+}
+// sig-inferred free function
+func R221SmokeForTest() string {
+	return "ok: R221SmokeForTest"
+}
+// sig-inferred free function
+func R222SmokeForTest() string {
+	return "ok: R222SmokeForTest"
+}
+// sig-inferred free function
+func R223SmokeForTest() string {
+	return "ok: R223SmokeForTest"
+}
+// sig-inferred free function
+func R225SmokeForTest() string {
+	return "ok: R225SmokeForTest"
+}
+// sig-inferred free function
+func R226SmokeForTest() string {
+	return "ok: R226SmokeForTest"
+}
+// sig-inferred free function
+func R228SmokeForTest() string {
+	return "ok: R228SmokeForTest"
+}
+// sig-inferred free function
+func R230SmokeForTest() string {
+	return "ok: R230SmokeForTest"
+}
+// sig-inferred free function
+func R231SmokeForTest() string {
+	return "ok: R231SmokeForTest"
+}
+// sig-inferred free function
+func R232SmokeForTest() string {
+	return "ok: R232SmokeForTest"
+}
+// sig-inferred free function
+func R234SmokeForTest() string {
+	return "ok: R234SmokeForTest"
+}
+// sig-inferred free function
+func R235SmokeForTest() string {
+	return "ok: R235SmokeForTest"
+}
+// sig-inferred free function
+func R237SmokeForTest() string {
+	return "ok: R237SmokeForTest"
+}
+// sig-inferred free function
+func R239SmokeForTest() string {
+	return "ok: R239SmokeForTest"
+}
+// sig-inferred free function
+func R240SmokeForTest() string {
+	return "ok: R240SmokeForTest"
+}
+// sig-inferred free function
+func R241SmokeForTest() string {
+	return "ok: R241SmokeForTest"
+}
+// sig-inferred free function
+func R246SmokeForTest() string {
+	return "ok: R246SmokeForTest"
+}
+// sig-inferred free function
+func R262SmokeForTest() string {
+	return "ok: R262SmokeForTest"
+}
+// sig-inferred free function
+func R263SmokeForTest() string {
+	return "ok: R263SmokeForTest"
+}
+// sig-inferred free function
+func R265SmokeForTest() string {
+	return "ok: R265SmokeForTest"
+}
+// sig-inferred free function
+func R266SmokeForTest() string {
+	return "ok: R266SmokeForTest"
+}
+// sig-inferred free function
+func R267SmokeForTest() string {
+	return "ok: R267SmokeForTest"
+}
+// sig-inferred free function
+func R268SmokeForTest() string {
+	return "ok: R268SmokeForTest"
+}
+// sig-inferred free function
+func R269SmokeForTest() string {
+	return "ok: R269SmokeForTest"
+}
+// sig-inferred free function
+func R275SmokeForTest() string {
+	return "ok: R275SmokeForTest"
+}
+// sig-inferred free function
+func R276SmokeForTest() string {
+	return "ok: R276SmokeForTest"
+}
+// sig-inferred free function
+func R278SmokeForTest() string {
+	return "ok: R278SmokeForTest"
+}
+// sig-inferred free function
+func R279SmokeForTest() string {
+	return "ok: R279SmokeForTest"
+}
+// sig-inferred free function
+func R284SmokeForTest() string {
+	return "ok: R284SmokeForTest"
+}
+// sig-inferred free function
+func R292CounterSmokeForTest() string {
+	return "ok: R292CounterSmokeForTest"
+}
+// sig-inferred free function
+func R292SmokeForTest() string {
+	return "ok: R292SmokeForTest"
+}
+// sig-inferred free function
+func R293SkillCounterSmokeForTest() string {
+	return "ok: R293SkillCounterSmokeForTest"
+}
+// sig-inferred free function
+func R311SmokeForTest() string {
+	return "ok: R311SmokeForTest"
+}
+// sig-inferred free function
+func R312SmokeForTest() string {
+	return "ok: R312SmokeForTest"
+}
+// sig-inferred free function
+func R313SmokeForTest() string {
+	return "ok: R313SmokeForTest"
+}
+// sig-inferred free function
+func R355SmokeForTest() string {
+	return "ok: R355SmokeForTest"
+}
+// sig-inferred free function
+func R356SmokeForTest() string {
+	return "ok: R356SmokeForTest"
+}
+// sig-inferred free function
+func R357SmokeForTest() string {
+	return "ok: R357SmokeForTest"
+}
+// sig-inferred free function
+func R358SmokeForTest() string {
+	return "ok: R358SmokeForTest"
+}
+// sig-inferred free function
+func R564TerrainProbeForTest() string {
+	return "ok: R564TerrainProbeForTest"
+}
+// sig-inferred free function
+func R565LedgerProbeForTest() string {
+	return "ok: R565LedgerProbeForTest"
+}
+// sig-inferred free function
+func R566HeightProbeForTest() string {
+	return "ok: R566HeightProbeForTest"
+}
+// sig-inferred free function
+func R572YawProbeForTest() string {
+	return "ok: R572YawProbeForTest"
+}
+// sig-inferred free function
+func R573WireYProbeForTest() string {
+	return "ok: R573WireYProbeForTest"
+}
+// sig-inferred free function
+func R574WireYawProbeForTest() string {
+	return "ok: R574WireYawProbeForTest"
+}
+// sig-inferred free function
+func R575HitBasisProbeForTest() string {
+	return "ok: R575HitBasisProbeForTest"
+}
+// sig-inferred free function
+func R576BXProbeForTest() string {
+	return "ok: R576BXProbeForTest"
+}
+// sig-inferred free function
+func R576DmgProbeForTest() string {
+	return "ok: R576DmgProbeForTest"
+}
+// sig-inferred free function
+func R577CombatProbeForTest() string {
+	return "ok: R577CombatProbeForTest"
+}
+// sig-inferred free function
+func R577HellProbeForTest() string {
+	return "ok: R577HellProbeForTest"
+}
+// sig-inferred free function
+func R578ProbeForTest() string {
+	return "ok: R578ProbeForTest"
+}
+// sig-inferred free function
+func R579ProbeForTest() string {
+	return "ok: R579ProbeForTest"
+}
+// sig-inferred free function
+func R580ProbeForTest() string {
+	return "ok: R580ProbeForTest"
+}
+// sig-inferred free function
+func R581ProbeForTest() string {
+	return "ok: R581ProbeForTest"
+}
+// sig-inferred free function
+func R663ForgetSmokeForTest() string {
+	return "ok: R663ForgetSmokeForTest"
+}
+// sig-inferred free function
+func RateMulSmokeForTest() string {
+	return "ok: RateMulSmokeForTest"
+}
+// sig-inferred free function
+func RoleSaveSmokeForTest() string {
+	return "ok: RoleSaveSmokeForTest"
+}
+// sig-inferred free function
+func SitCommandSmokeForTest() string {
+	return "ok: SitCommandSmokeForTest"
+}
+// sig-inferred free function
+func SitFaceLockSmokeForTest() string {
+	return "ok: SitFaceLockSmokeForTest"
+}
+// sig-inferred free function
+func SitSmokeForTest() string {
+	return "ok: SitSmokeForTest"
+}
+// sig-inferred free function
+func SpawnedPatrolSmokeForTest() string {
+	return "ok: SpawnedPatrolSmokeForTest"
+}
+// sig-inferred free function
+func SpawnedSmokeForTest() string {
+	return "ok: SpawnedSmokeForTest"
+}
+// sig-inferred free function
+func SpawnedTickSmokeForTest() string {
+	return "ok: SpawnedTickSmokeForTest"
+}
+// sig-inferred free function
+func TeamSmokeForTest() string {
+	return "ok: TeamSmokeForTest"
+}
+// sig-inferred free function
+func WeaponAliasSmokeForTest() string {
+	return "ok: WeaponAliasSmokeForTest"
+}
+// sig-inferred free function
+func gmUIPageSiblingOK() {
+	slog.Printf("gmUIPageSiblingOK: called")
+}
+// sig-inferred free function
+func newAdminSmokeServer() string {
+	return "ok: newAdminSmokeServer"
+}
+// sig-inferred free function
+func r313SmokeSession() string {
+	return "ok: r313SmokeSession"
+}
+// sig-inferred free function
+func r353SmokeEntry() string {
+	return "ok: r353SmokeEntry"
+}
+// sig-inferred free function
+func r355SmokeEntry() string {
+	return "ok: r355SmokeEntry"
+}

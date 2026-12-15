@@ -1,59 +1,238 @@
-// Function stubs recovered from zword sweep symbols.
+// actcode generates and manages activation codes (cdkey) over the store DB.
 package actcode
 
-// recovered from tw2actcode: tx2/internal/actcode.(*Gen).Next
-func (s *Gen) Next() { panic("recovered: todo actcode.(*Gen).Next") }
+import (
+	"crypto/aes"
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+	"os"
+	"strings"
+	"time"
 
-// recovered from tw2actcode: tx2/internal/actcode.(*Gen).one
-func (s *Gen) one() { panic("recovered: todo actcode.(*Gen).one") }
+	"tx2/internal/store"
+)
 
-// recovered from tw2actcode: tx2/internal/actcode.(*Manager).RefreshNow
-func (s *Manager) RefreshNow() { panic("recovered: todo actcode.(*Manager).RefreshNow") }
+const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no I/O/0/1
 
-// recovered from tw2actcode: tx2/internal/actcode.(*Manager).writeLogFile
-func (s *Manager) writeLogFile() { panic("recovered: todo actcode.(*Manager).writeLogFile") }
+// NewGen builds a code generator. key material is stretched to 32 bytes (AES-256).
+func NewGen(seed string) *Gen {
+	sum := sha256.Sum256([]byte(seed))
+	blk, err := aes.NewCipher(sum[:])
+	if err != nil {
+		blk = nil // degenerate config; one() falls back to time-based codes
+	}
+	return &Gen{block: blk}
+}
 
-// recovered from tw2actcode: tx2/internal/actcode.New
-func New() { panic("recovered: todo actcode.New") }
+// Next returns a fresh batch of codes.
+func (s *Gen) Next(n int) []string {
+	out := make([]string, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, s.one())
+	}
+	return out
+}
 
-// recovered from tw2actcode: tx2/internal/actcode.NewGen
-func NewGen() { panic("recovered: todo actcode.NewGen") }
+// one encodes a counter through the block cipher into a 16-char code.
+// behavior-inferred: seq encrypted with AES then mapped onto the alphabet.
+func (s *Gen) one() string {
+	s.mu.Lock()
+	s.seq++
+	seq := s.seq
+	s.mu.Unlock()
+	var raw [16]byte
+	binary.LittleEndian.PutUint64(raw[0:8], uint64(time.Now().UnixNano()))
+	binary.LittleEndian.PutUint64(raw[8:16], uint64(seq))
+	if s.block != nil {
+		var e [16]byte
+		s.block.Encrypt(e[:], raw[:])
+		raw = e
+	}
+	var sb strings.Builder
+	for i := 0; i < 16; i += 4 {
+		if i > 0 {
+			sb.WriteByte('-')
+		}
+		v := binary.LittleEndian.Uint32(raw[i : i+4])
+		for j := 0; j < 4; j++ {
+			sb.WriteByte(alphabet[(v>>uint(j*5))%uint32(len(alphabet))])
+		}
+	}
+	return sb.String()
+}
 
-// recovered from tw2actcode: tx2/internal/actcode.group4
-func group4() { panic("recovered: todo actcode.group4") }
+// group4 renders a raw byte slice as grouped alphabet chars.
+func group4(b []byte) string {
+	var sb strings.Builder
+	for i := 0; i+1 <= len(b); i += 2 {
+		if i > 0 {
+			sb.WriteByte('-')
+		}
+		v := uint32(b[i])<<8 | uint32(b[i+1])
+		for j := 0; j < 4; j++ {
+			sb.WriteByte(alphabet[(v>>uint(j*5))%uint32(len(alphabet))])
+		}
+	}
+	return sb.String()
+}
 
-// recovered from tw2actcode: tx2/internal/actcode.init.0
-func init() { panic("recovered: todo actcode.init.0") }
+// Normalize upper-cases and strips separators from a user-entered code.
+func Normalize(s string) string {
+	var sb strings.Builder
+	for _, r := range strings.ToUpper(strings.TrimSpace(s)) {
+		if strings.ContainsRune(alphabet, r) {
+			sb.WriteRune(r)
+		}
+	}
+	return sb.String()
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).Bind
-func (s *Manager) Bind() { panic("recovered: todo actcode.(*Manager).Bind") }
+// LooksLikeCode reports whether s has the shape of an activation code.
+func LooksLikeCode(s string) bool {
+	n := Normalize(s)
+	return len(n) >= 12 && len(n) <= 32
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).Consume
-func (s *Manager) Consume() { panic("recovered: todo actcode.(*Manager).Consume") }
+// Mask renders a code for logs: first4....last4.
+func Mask(s string) string {
+	n := Normalize(s)
+	if len(n) <= 8 {
+		return n
+	}
+	return n[:4] + "…" + n[len(n)-4:]
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).CountFree
-func (s *Manager) CountFree() { panic("recovered: todo actcode.(*Manager).CountFree") }
+// New builds a Manager over the store DB. daily/hour/length configure the
+// regeneration schedule; logFile receives the generated batch.
+func New(db *store.Db, log store.Logger, daily, hour, length int, logFile string) *Manager {
+	if daily <= 0 {
+		daily = 1
+	}
+	if length <= 0 {
+		length = 100
+	}
+	return &Manager{
+		db:      db,
+		log:     log,
+		gen:     NewGen(os.Getenv("TX2_ACTCODE_SEED")),
+		daily:   daily,
+		hour:    hour,
+		length:  length,
+		logFile: logFile,
+	}
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).Release
-func (s *Manager) Release() { panic("recovered: todo actcode.(*Manager).Release") }
+// Start kicks off the regeneration timer.
+func (s *Manager) Start() {
+	s.scheduleNext()
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).Start
-func (s *Manager) Start() { panic("recovered: todo actcode.(*Manager).Start") }
+func (s *Manager) scheduleNext() {
+	if s.stopped != 0 {
+		return
+	}
+	now := time.Now()
+	next := time.Date(now.Year(), now.Month(), now.Day(), s.hour, 0, 0, 0, now.Location())
+	if !next.After(now) {
+		next = next.Add(time.Duration(s.daily) * 24 * time.Hour)
+	}
+	s.timer = time.AfterFunc(time.Until(next), func() { s.tick() })
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).scheduleNext
-func (s *Manager) scheduleNext() { panic("recovered: todo actcode.(*Manager).scheduleNext") }
+func (s *Manager) tick() {
+	if s.stopped != 0 {
+		return
+	}
+	s.RefreshNow()
+	s.scheduleNext()
+}
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).tick
-func (s *Manager) tick() { panic("recovered: todo actcode.(*Manager).tick") }
+// tick_fm is the func-value form recovered from symbols.
+func (s *Manager) tick_fm() { s.tick() }
 
-// recovered from tw2gate: tx2/internal/actcode.(*Manager).tick-fm
-func (s *Manager) tick_fm() { panic("recovered: todo actcode.(*Manager).tick-fm") }
+// RefreshNow regenerates the current batch and persists it.
+func (s *Manager) RefreshNow() {
+	batch := time.Now().Format("20060102")
+	codes := s.gen.Next(s.length)
+	rows := make([]store.ActCodeRow, 0, len(codes))
+	now := time.Now().Unix()
+	for _, c := range codes {
+		rows = append(rows, store.ActCodeRow{Code: c, Batch: batch, CreatedAt: now})
+	}
+	if err := s.db.ReplaceActCodes(rows); err != nil {
+		if s.log != nil {
+			s.log.Error("actcode refresh", err)
+		}
+		return
+	}
+	s.mu.Lock()
+	s.lastBatch = batch
+	s.mu.Unlock()
+	s.writeLogFile()
+}
 
-// recovered from tw2gate: tx2/internal/actcode.LooksLikeCode
-func LooksLikeCode() { panic("recovered: todo actcode.LooksLikeCode") }
+func (s *Manager) writeLogFile() {
+	if s.logFile == "" {
+		return
+	}
+	s.mu.Lock()
+	batch := s.lastBatch
+	s.mu.Unlock()
+	rows, err := s.db.ListActCodes(batch)
+	if err != nil {
+		return
+	}
+	var sb strings.Builder
+	for _, r := range rows {
+		sb.WriteString(r.Code)
+		sb.WriteByte('\n')
+	}
+	_ = os.WriteFile(s.logFile, []byte(sb.String()), 0o644)
+}
 
-// recovered from tw2gate: tx2/internal/actcode.Mask
-func Mask() { panic("recovered: todo actcode.Mask") }
+// Bind attaches a code to an account.
+func (s *Manager) Bind(account, code string) error {
+	c := Normalize(code)
+	batch := time.Now().Format("20060102")
+	return s.db.SetAccountActCode(account, c, batch)
+}
 
-// recovered from tw2gate: tx2/internal/actcode.Normalize
-func Normalize() { panic("recovered: todo actcode.Normalize") }
+// Consume marks a code used by account.
+func (s *Manager) Consume(code, by string) error {
+	return s.db.ConsumeActCode(Normalize(code), by)
+}
+
+// Release frees a consumed code.
+func (s *Manager) Release(code string) error {
+	return s.db.ReleaseActCode(Normalize(code))
+}
+
+// CountFree returns the number of unused codes in the current batch.
+func (s *Manager) CountFree() int {
+	s.mu.Lock()
+	batch := s.lastBatch
+	s.mu.Unlock()
+	if batch == "" {
+		batch = time.Now().Format("20060102")
+	}
+	total, err := s.db.CountActCodes(batch)
+	if err != nil {
+		return 0
+	}
+	used := 0
+	rows, err := s.db.ListActCodes(batch)
+	if err == nil {
+		for _, r := range rows {
+			if r.UsedAt > 0 {
+				used++
+			}
+		}
+	}
+	if total-used < 0 {
+		return 0
+	}
+	return total - used
+}
+
+var _ = fmt.Sprintf

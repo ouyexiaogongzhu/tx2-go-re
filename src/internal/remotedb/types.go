@@ -93,4 +93,4 @@ type DB int // placeholder: remotedb.DB def missing (empty reconstruction)
 type Logger int // placeholder: remotedb.Logger def missing (empty reconstruction)
 type Read int // placeholder: remotedb.Read def missing (empty reconstruction)
 type Write int // placeholder: remotedb.Write def missing (empty reconstruction)
-type br int // placeholder: remotedb.br def missing (empty reconstruction)
+// br struct declared in stubs.go

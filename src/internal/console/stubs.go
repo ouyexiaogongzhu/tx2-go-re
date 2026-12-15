@@ -1,29 +1,90 @@
-// Function stubs recovered from zword sweep symbols.
+// console provides the interactive admin console for tw2 services.
 package console
 
-// recovered from tw2actcode: tx2/internal/console.Enable
-func Enable() { panic("recovered: todo console.Enable") }
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+)
 
-// recovered from tw2actcode: tx2/internal/console.Exit
-func Exit() { panic("recovered: todo console.Exit") }
+var disclaimerOn bool
 
-// recovered from tw2actcode: tx2/internal/console.PrintDisclaimer
-func PrintDisclaimer() { panic("recovered: todo console.PrintDisclaimer") }
+func init() {
+	disclaimerOn = disclaimerEnabled()
+}
 
-// recovered from tw2actcode: tx2/internal/console.StartDisclaimer
-func StartDisclaimer() { panic("recovered: todo console.StartDisclaimer") }
+func disclaimerEnabled() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("TW2_CONSOLE_DISCLAIMER")))
+	return v == "" || v == "1" || v == "true" || v == "on"
+}
 
-// recovered from tw2actcode: tx2/internal/console.disclaimerEnabled
-func disclaimerEnabled() { panic("recovered: todo console.disclaimerEnabled") }
+func disclaimerInterval() time.Duration {
+	return 5 * time.Minute
+}
 
-// recovered from tw2actcode: tx2/internal/console.disclaimerInterval
-func disclaimerInterval() { panic("recovered: todo console.disclaimerInterval") }
+func stdoutIsTerminal() bool {
+	st, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return st.Mode()&os.ModeCharDevice != 0
+}
 
-// recovered from tw2actcode: tx2/internal/console.glob..func1
-func glob_() { panic("recovered: todo console.glob..func1") }
+// PrintDisclaimer prints the service banner once.
+func PrintDisclaimer(svc string) {
+	if !disclaimerOn || !stdoutIsTerminal() {
+		return
+	}
+	fmt.Fprintf(os.Stdout, "[console] %s attached — type 'help' for commands, 'quit' to exit\n", svc)
+}
 
-// recovered from tw2actcode: tx2/internal/console.init
-func init() { panic("recovered: todo console.init") }
+// StartDisclaimer reprints the banner on a ticker until the process exits.
+func StartDisclaimer(svc string) {
+	if !disclaimerOn || !stdoutIsTerminal() {
+		return
+	}
+	go func() {
+		t := time.NewTicker(disclaimerInterval())
+		defer t.Stop()
+		for range t.C {
+			PrintDisclaimer(svc)
+		}
+	}()
+}
 
-// recovered from tw2actcode: tx2/internal/console.stdoutIsTerminal
-func stdoutIsTerminal() { panic("recovered: todo console.stdoutIsTerminal") }
+// Enable starts the command loop on stdin; the goroutine ends when stdin closes.
+// Commands: help, quit/exit, echo <msg>.
+func Enable(svc string) {
+	PrintDisclaimer(svc)
+	StartDisclaimer(svc)
+	go func() {
+		sc := bufio.NewScanner(os.Stdin)
+		for sc.Scan() {
+			line := strings.TrimSpace(sc.Text())
+			if line == "" {
+				continue
+			}
+			switch {
+			case line == "quit", line == "exit":
+				Exit()
+				return
+			case line == "help":
+				fmt.Fprintln(os.Stdout, "commands: help | quit | echo <msg>")
+			case strings.HasPrefix(line, "echo "):
+				fmt.Fprintln(os.Stdout, strings.TrimPrefix(line, "echo "))
+			default:
+				fmt.Fprintf(os.Stdout, "unknown command: %s\n", line)
+			}
+		}
+	}()
+}
+
+// Exit terminates the process (console quit).
+func Exit() {
+	os.Exit(0)
+}
+
+// glob_ stands in for the recovered console.glob..func1 anonymous initializer.
+func glob_() {}

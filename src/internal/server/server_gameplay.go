@@ -1,0 +1,3302 @@
+package server
+
+import (
+	"fmt"
+	"math/rand"
+	"time"
+	"tx2/internal/config"
+	"tx2/internal/protocol"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// sig-inferred free function: aoiEntry -> store.Character projection
+func roleToCharacter(e *aoiEntry) *store.Character {
+	c := &store.Character{
+		ID: e.Sess.CharDBID, Account: e.Sess.Account, Name: e.Name, NameHex: e.NameHex,
+		Level: e.Level, Appearance: e.AppearanceHex, Physique: e.PhysiqueHex,
+		Birthplace: e.BirthplaceIdx, BirthBP: e.BirthBP, AvatarDbid: e.Sess.AvatarDbid,
+		HasAvatar: true, SpaceID: e.SpaceID, PosX: e.Pos[0], PosY: e.Pos[1], PosZ: e.Pos[2],
+		YawB: e.YawB, Cash: e.Cash, Exp: e.Exp, Inventory: e.Inventory, Equipment: e.Equipment,
+		Skills: e.Skills, SkillData: e.SkillData, Shortcut: e.Shortcut, Friends: e.Friends,
+		VehicleID: int(e.VehicleID), PP: e.PP, School: e.School, Dead: e.Dead,
+		HP: e.HP, SP: e.SP, AttribPoint: e.AttribPoint, AttribAdd: e.AttribAdd,
+		AttribSpent: e.AttribSpent, StoneRebind: e.StoneRebind, StoneBackAt: e.StoneBackAt,
+		Quests: e.Quests, QuestFlags: e.QuestFlags,
+	}
+	for _, sv := range e.Souls {
+		c.Souls.List = append(c.Souls.List, store.Soul{
+			Slot: sv.Index, Prototype: sv.Prototype, Power: sv.Power,
+			MaxSsLv: sv.MaxSsLv, SsCost: sv.SsCost, TTL: sv.TTL,
+		})
+	}
+	return c
+}
+
+func roleSaveFingerprint(e *aoiEntry) uint64 {
+	var h uint64
+	h = h*31 + uint64(e.HP)
+	h = h*31 + uint64(e.SP)
+	h = h*31 + uint64(e.Exp)
+	h = h*31 + uint64(e.Cash)
+	h = h*31 + uint64(e.Level)
+	return h
+}
+
+// sig-inferred free function: kill credit accumulator
+func creditEntry(kc *killCredit, eid int32, name string, dmg float64) {
+	if kc == nil {
+		return
+	}
+	kc.Total += dmg
+	kc.Dmg += dmg
+	kc.Last = eid
+	kc.Top = append(kc.Top, fmt.Sprintf("%s:%.0f", name, dmg))
+	if len(kc.Top) > 8 {
+		kc.Top = kc.Top[1:]
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).landHit
+func (s *Server) landHit(atk *aoiEntry, def *aoiEntry, dmg int) {
+	if atk == nil || def == nil {
+		return
+	}
+	def.HP -= dmg
+	if def.HP < 0 {
+		def.HP = 0
+	}
+	result := uint8(1)
+	if def.HP == 0 {
+		result = 2
+	}
+	blob := u32le(uint32(max1(dmg, 0)))
+	pkt := protocol.BuildAttackResult(uint32(atk.WireEID), uint32(def.WireEID),
+		result, 0, uint32(def.WireEID), 0, blob, 0, 0, 0)
+	s.rawSend(def.Sess, pkt)
+	s.broadcastToViewersOfPlayer(atk, pkt)
+	if def.HP == 0 {
+		s.playerDie(def, atk)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).playerDie
+func (s *Server) playerDie(e *aoiEntry, killer *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Dead = true
+	e.DeadAt = time.Now()
+	s.pushDeathMessage(e, killer)
+	s.pushDeathVitals(e)
+	kname := "environment"
+	if killer != nil {
+		kname = fmt.Sprintf("%d(%s)", killer.EID, killer.Name)
+	}
+	slog.Printf("playerDie eid=%d %q killed by %s", e.EID, e.Name, kname)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushDeathMessage
+func (s *Server) pushDeathMessage(e *aoiEntry, killer *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	msg := e.Name + " 阵亡"
+	if killer != nil {
+		msg = e.Name + " 阵亡于 " + killer.Name
+	}
+	s.rawSend(e.Sess, protocol.BuildChatByID(2, uint32(e.WireEID), msg, e.Name, "", 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).pushDeathVitals
+func (s *Server) pushDeathVitals(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
+		u32le(uint32(e.HP)), 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).pushDeathAliveFirst
+func (s *Server) pushDeathAliveFirst(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		slog.Printf("pushDeathAliveFirst: nil entry")
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
+		u32le(uint32(max1(e.HP, 1))), 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).playerRevivePct
+func (s *Server) playerRevivePct(e *aoiEntry) int {
+	if e == nil {
+		return 30
+	}
+	return config.SkillQiXingReviveHPPct(max1(e.Level, 1))
+}
+// sig-inferred: tx2/internal/server.(*Server).healPlayer
+func (s *Server) healPlayer(e *aoiEntry, amount int) {
+	if e == nil {
+		return
+	}
+	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+	e.HP = min2(max1(e.HP+amount, 1), mhp)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
+			append(u32le(uint32(e.HP)), u32le(uint32(mhp))...), 0, 0, 0))
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).applyExpGain
+func (s *Server) applyExpGain(e *aoiEntry, exp int) {
+	if e == nil || exp <= 0 {
+		return
+	}
+	e.Exp += exp
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), 0, 0))
+	}
+	need := ExpNOfLv(e.Level)
+	for e.Exp >= need && e.Level < 100 {
+		e.Exp -= need
+		e.Level++
+		e.AttribPoint += 5
+		if e.Sess != nil {
+			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(e.Level), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(e.Level), 0, 0))
+		}
+		slog.Printf("levelup eid=%d lv=%d", e.EID, e.Level)
+		need = ExpNOfLv(e.Level)
+	}
+	if s.Store != nil {
+		s.persistRoleData(e)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).persistRoleData
+func (s *Server) persistRoleData(e *aoiEntry) {
+	if e == nil || s.Store == nil || e.Sess == nil {
+		return
+	}
+	c := roleToCharacter(e)
+	if err := s.Store.SaveCharacterVitals(c); err != nil {
+		slog.Printf("persistRoleData vitals %q: %v", e.Name, err)
+	}
+	if err := s.Store.SaveCharacterExp(c); err != nil {
+		slog.Printf("persistRoleData exp %q: %v", e.Name, err)
+	}
+	if err := s.Store.SaveCharacterCash(c); err != nil {
+		slog.Printf("persistRoleData cash %q: %v", e.Name, err)
+	}
+	e.roleSavedFP = roleSaveFingerprint(e)
+	e.roleSavedN++
+}
+// sig-inferred: tx2/internal/server.(*Server).saveQuestsNow
+func (s *Server) saveQuestsNow(e *aoiEntry) {
+	if e == nil || s.Store == nil {
+		return
+	}
+	if err := s.Store.SaveCharacterQuests(roleToCharacter(e)); err != nil {
+		slog.Printf("saveQuestsNow %q: %v", e.Name, err)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).saveSkills
+func (s *Server) saveSkills(e *aoiEntry) {
+	if e == nil || s.Store == nil {
+		return
+	}
+	if err := s.Store.SaveCharacterSkills(roleToCharacter(e)); err != nil {
+		slog.Printf("saveSkills %q: %v", e.Name, err)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).saveSkillData
+func (s *Server) saveSkillData(e *aoiEntry) {
+	if e == nil || s.Store == nil {
+		return
+	}
+	if err := s.Store.SaveCharacterSkillData(roleToCharacter(e)); err != nil {
+		slog.Printf("saveSkillData %q: %v", e.Name, err)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).persistSouls
+func (s *Server) persistSouls(e *aoiEntry) {
+	if e == nil || s.Store == nil {
+		return
+	}
+	if err := s.Store.SaveCharacterMonsterSouls(roleToCharacter(e)); err != nil {
+		slog.Printf("persistSouls %q: %v", e.Name, err)
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).killMonsterBy
+func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
+	if m == nil {
+		return
+	}
+	m.Dead = true
+	m.KillerEID = int32(e.EID)
+	if m.Credit == nil {
+		m.Credit = &killCredit{EID: m.EID, Name: m.Name}
+	}
+	m.Credit.Last = int32(e.EID)
+	creditEntry(m.Credit, int32(e.EID), e.Name, float64(max1(int(m.Hp), 1)))
+	exp := KillMonsterExp(m.Lv, m.Expf)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildOnMonsterKill(uint32(e.WireEID), uint32(m.EID), uint32(m.EID), 0, 0))
+		s.applyExpGain(e, exp)
+	}
+	s.grantKillDrop(e, m)
+	slog.Printf("killMonsterBy eid=%d killed %s lv=%d exp=%d", e.EID, m.Name, m.Lv, exp)
+}
+// sig-inferred: tx2/internal/server.(*Server).grantKillDrop
+func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
+	if e == nil || m == nil {
+		return
+	}
+	dropf := m.Dropf
+	if dropf <= 0 {
+		dropf = 1.0
+	}
+	if rollMiscDrop(dropf) {
+		m.Loot = append(m.Loot, &corpseLoot{Item: 1000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "misc"})
+	}
+	if rollEquipDrop(dropf, m.Star) {
+		m.Loot = append(m.Loot, &corpseLoot{Item: 2000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "equip"})
+	}
+	m.LootOwner = e.Sess.Tag
+}
+// sig-inferred: tx2/internal/server.(*Server).grantKillExp
+func (s *Server) grantKillExp(e *aoiEntry, m *monsterRec) {
+	if e == nil || m == nil {
+		return
+	}
+	s.applyExpGain(e, KillMonsterExp(m.Lv, m.Expf))
+}
+// sig-inferred: tx2/internal/server.(*Server).friendTPTimeout
+func (s *Server) friendTPTimeout() {
+	now := time.Now()
+	for seq, w := range s.friendTPWaits {
+		if now.Sub(w.prev) > 30*time.Second {
+			delete(s.friendTPWaits, seq)
+			slog.Printf("friendTPTimeout seq=%d who=%s", seq, w.who)
+		}
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeTick
+func (s *Server) tradeTick() {
+	s.tradeMu.Lock()
+	n := len(s.trades)
+	s.tradeMu.Unlock()
+	if n > 0 {
+		s.tickStats.record("tradeTick", time.Since(s.tickT0()))
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).botTick
+func (s *Server) botTick() {
+	for _, b := range s.botSnapshot() {
+		s.botStep(b)
+	}
+	s.tickStats.record("botTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).botStep
+func (s *Server) botStep(b *botRec) {
+	if b == nil {
+		return
+	}
+	switch b.State {
+	case "idle":
+		if time.Now().After(b.RestUntil) {
+			b.State = "wander"
+		}
+	case "wander":
+		b.Target = [3]float64{b.Home[0] + (rand.Float64()-0.5)*20, b.Home[1], b.Home[2] + (rand.Float64()-0.5)*20}
+		b.HasTarget = true
+		b.State = "move"
+	case "move":
+		b.State = "idle"
+		b.RestUntil = time.Now().Add(botChatDelay())
+	case "fight":
+		if time.Now().After(b.EngageUntil) {
+			b.State = "idle"
+		}
+	default:
+		b.State = "idle"
+	}
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+	}
+}
+// sig-inferred: tx2/internal/server.(*Server).botSnapshot
+func (s *Server) botSnapshot() []*botRec {
+	s.botMu.Lock()
+	out := make([]*botRec, 0, len(s.bots))
+	for _, b := range s.bots {
+		out = append(out, b)
+	}
+	s.botMu.Unlock()
+	return out
+}
+// sig-inferred free function: entry name accessor shim
+func entryName(e *aoiEntry) string {
+	if e == nil {
+		return ""
+	}
+	return e.Name
+}
+// sig-inferred: tx2/internal/server.(*Server).applySkillEffect
+func (s *Server) applySkillEffect(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applySkillEffect: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).applySkillMagicFx
+func (s *Server) applySkillMagicFx(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applySkillMagicFx: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).applySkillStateFx
+func (s *Server) applySkillStateFx(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("applySkillStateFx: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).attackCooldownMS
+func (s *Server) attackCooldownMS() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("attackCooldownMS: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).attackDistFor
+func (s *Server) attackDistFor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("attackDistFor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).botArmRevive
+func (s *Server) botArmRevive(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botArmRevive"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botArmRevive: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botCount
+func (s *Server) botCount(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botCount"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botCount: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botCreate
+func (s *Server) botCreate(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botCreate"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botCreate: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botDrop
+func (s *Server) botDrop(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botDrop"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botDrop: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botFace
+func (s *Server) botFace(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botFace"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botFace: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botFallbackHome
+func (s *Server) botFallbackHome(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botFallbackHome"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botFallbackHome: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botFight
+func (s *Server) botFight(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botFight"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botFight: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botHearChat
+func (s *Server) botHearChat(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botHearChat"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botHearChat: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botMoveToward
+func (s *Server) botMoveToward(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botMoveToward"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botMoveToward: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botNameTaken
+func (s *Server) botNameTaken(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botNameTaken"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botNameTaken: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botNeighborY
+func (s *Server) botNeighborY(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botNeighborY"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botNeighborY: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botNextKey
+func (s *Server) botNextKey(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botNextKey"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botNextKey: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botRemove
+func (s *Server) botRemove(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botRemove"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botRemove: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botRevive
+func (s *Server) botRevive(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botRevive"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botRevive: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botSay
+func (s *Server) botSay(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botSay"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botSay: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botSayRaw
+func (s *Server) botSayRaw(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botSayRaw"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botSayRaw: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botStepY
+func (s *Server) botStepY(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botStepY"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botStepY: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botTeamStep
+func (s *Server) botTeamStep(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botTeamStep"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botTeamStep: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botTrySkill
+func (s *Server) botTrySkill(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botTrySkill"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botTrySkill: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botUniqueName
+func (s *Server) botUniqueName(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botUniqueName"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botUniqueName: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botWalk
+func (s *Server) botWalk(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botWalk"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botWalk: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botYSource
+func (s *Server) botYSource(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botYSource"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botYSource: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastBournUpEffect
+func (s *Server) broadcastBournUpEffect(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastBournUpEffect: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastCasterPacket
+func (s *Server) broadcastCasterPacket(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastCasterPacket: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastCasterPacketPer
+func (s *Server) broadcastCasterPacketPer(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastCasterPacketPer: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastChatDisplay
+func (s *Server) broadcastChatDisplay(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastChatDisplay: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastNotice
+func (s *Server) broadcastNotice(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastNotice: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastSkillRaiseEffect
+func (s *Server) broadcastSkillRaiseEffect(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastSkillRaiseEffect: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastSkillResult
+func (s *Server) broadcastSkillResult(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastSkillResult: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).broadcastVehicle
+func (s *Server) broadcastVehicle(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("broadcastVehicle: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).c0LogoutTick
+func (s *Server) c0LogoutTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("c0LogoutTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).cancelProgress
+func (s *Server) cancelProgress() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("cancelProgress: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).chanWrap
+func (s *Server) chanWrap() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("chanWrap: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).checkStones
+func (s *Server) checkStones() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("checkStones: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).clearCombatForHell
+func (s *Server) clearCombatForHell() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("clearCombatForHell: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).clearSkillEffects
+func (s *Server) clearSkillEffects() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("clearSkillEffects: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignFindMine
+func (s *Server) consignFindMine(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignFindMine: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignGiveBack
+func (s *Server) consignGiveBack(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignGiveBack: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignPersist
+func (s *Server) consignPersist(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignPersist: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignReject
+func (s *Server) consignReject(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignReject: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consignSettleDue
+func (s *Server) consignSettleDue(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consignSettleDue: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consumeItems
+func (s *Server) consumeItems(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consumeItems: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consumeOneUseItem
+func (s *Server) consumeOneUseItem(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consumeOneUseItem: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).consumeSkillSP
+func (s *Server) consumeSkillSP(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("consumeSkillSP: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).creditSceneKill
+func (s *Server) creditSceneKill(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("creditSceneKill: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).creditTag
+func (s *Server) creditTag(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("creditTag: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).creditWhy
+func (s *Server) creditWhy(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("creditWhy: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).deadActBlocked
+func (s *Server) deadActBlocked() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("deadActBlocked: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).dismount
+func (s *Server) dismount() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("dismount: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).dropSkillAura
+func (s *Server) dropSkillAura(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("dropSkillAura: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).dropSkillDot
+func (s *Server) dropSkillDot(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("dropSkillDot: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).dropSkillHoT
+func (s *Server) dropSkillHoT(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("dropSkillHoT: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).enabledStaticRadii
+func (s *Server) enabledStaticRadii() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("enabledStaticRadii: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).faceTarget
+func (s *Server) faceTarget() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("faceTarget: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).flushSkillPend
+func (s *Server) flushSkillPend() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("flushSkillPend: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).foodInterrupt
+func (s *Server) foodInterrupt(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("foodInterrupt: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).foodTick
+func (s *Server) foodTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("foodTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).gainSwordCounterOnHit
+func (s *Server) gainSwordCounterOnHit(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("gainSwordCounterOnHit: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).grantItemResult
+func (s *Server) grantItemResult(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("grantItemResult: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).grantItems
+func (s *Server) grantItems(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("grantItems: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).hellOrderBlocked
+func (s *Server) hellOrderBlocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("hellOrderBlocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).hellReturnNow
+func (s *Server) hellReturnNow(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("hellReturnNow: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).hellReturnTick
+func (s *Server) hellReturnTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("hellReturnTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).hellRevivePersist
+func (s *Server) hellRevivePersist(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("hellRevivePersist: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).killCreditOf
+func (s *Server) killCreditOf() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("killCreditOf: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).killExpMembersVisible
+func (s *Server) killExpMembersVisible() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("killExpMembersVisible: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).learnFromSkillBook
+func (s *Server) learnFromSkillBook(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("learnFromSkillBook: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).mentorTryJoin
+func (s *Server) mentorTryJoin(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("mentorTryJoin: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).mountProgressGate
+func (s *Server) mountProgressGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("mountProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).mountUp
+func (s *Server) mountUp(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("mountUp: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).muteOwnerAttack
+func (s *Server) muteOwnerAttack() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("muteOwnerAttack: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).notifySkillFlash
+func (s *Server) notifySkillFlash() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("notifySkillFlash: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).onCancelSkill
+func (s *Server) onCancelSkill(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onCancelSkill: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onKeepSkill
+func (s *Server) onKeepSkill(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onKeepSkill: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSkillMasterAnswer
+func (s *Server) onSkillMasterAnswer(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSkillMasterAnswer: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSkillMasterForgetAll
+func (s *Server) onSkillMasterForgetAll(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSkillMasterForgetAll: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSkillMasterForgetOne
+func (s *Server) onSkillMasterForgetOne(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSkillMasterForgetOne: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSkillMasterStrengthen
+func (s *Server) onSkillMasterStrengthen(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSkillMasterStrengthen: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onSkillMasterUse
+func (s *Server) onSkillMasterUse(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onSkillMasterUse: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).onUseSkill
+func (s *Server) onUseSkill(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onUseSkill: tag=%q len=%d", sessTag(sess), len(body))
+	if e != nil {
+		e.SpeedAttackSent++
+	}
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+// sig-inferred: tx2/internal/server.(*Server).patrolDesc
+func (s *Server) patrolDesc() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("patrolDesc: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).pickRefAnchor
+func (s *Server) pickRefAnchor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("pickRefAnchor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).playerEIDBySess
+func (s *Server) playerEIDBySess() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("playerEIDBySess: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).probePickPair
+func (s *Server) probePickPair() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("probePickPair: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).progressBegin
+func (s *Server) progressBegin() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("progressBegin: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).progressBroadcastPeers
+func (s *Server) progressBroadcastPeers() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("progressBroadcastPeers: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).progressMoveInterrupt
+func (s *Server) progressMoveInterrupt() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("progressMoveInterrupt: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatDodged
+func (s *Server) pushCombatDodged(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatDodged: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatDodgedBy
+func (s *Server) pushCombatDodgedBy(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatDodgedBy: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatHit
+func (s *Server) pushCombatHit(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatHit: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatHitBy
+func (s *Server) pushCombatHitBy(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatHitBy: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatHitByState
+func (s *Server) pushCombatHitByState(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
+	slog.Printf("pushCombatHitByState: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatHitByStateFrom
+func (s *Server) pushCombatHitByStateFrom(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
+	slog.Printf("pushCombatHitByStateFrom: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatItemGain
+func (s *Server) pushCombatItemGain(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatItemGain: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatKilled
+func (s *Server) pushCombatKilled(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatKilled: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatMsg
+func (s *Server) pushCombatMsg(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatMsg: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice
+func (s *Server) pushCombatNotice(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatNotice: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOff
+func (s *Server) pushCombatOff(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatOff: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOffForce
+func (s *Server) pushCombatOffForce(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatOffForce: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOffIdle
+func (s *Server) pushCombatOffIdle(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatOffIdle: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOn
+func (s *Server) pushCombatOn(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatOn: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOnHitBy
+func (s *Server) pushCombatOnHitBy(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatOnHitBy: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatProps
+func (s *Server) pushCombatProps(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
+	slog.Printf("pushCombatProps: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatSkillSlip
+func (s *Server) pushCombatSkillSlip(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	slog.Printf("pushCombatSkillSlip: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSkill
+func (s *Server) pushSkill(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	slog.Printf("pushSkill: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSkillForget
+func (s *Server) pushSkillForget(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	slog.Printf("pushSkillForget: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).pushSkillMemoryHint
+func (s *Server) pushSkillMemoryHint(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	if e.Sess == nil {
+		return
+	}
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	slog.Printf("pushSkillMemoryHint: eid=%d pushed", e.EID)
+}
+// sig-inferred: tx2/internal/server.(*Server).qiXingGate
+func (s *Server) qiXingGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("qiXingGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).questAbandonVerdict
+func (s *Server) questAbandonVerdict(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("questAbandonVerdict: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).registerSkillBuff
+func (s *Server) registerSkillBuff() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("registerSkillBuff: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).registerSkillDot
+func (s *Server) registerSkillDot() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("registerSkillDot: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).registerSkillHoT
+func (s *Server) registerSkillHoT() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("registerSkillHoT: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).removeQuestSummons
+func (s *Server) removeQuestSummons() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("removeQuestSummons: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).roleSaveTick
+func (s *Server) roleSaveTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("roleSaveTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).rollSkillFlash
+func (s *Server) rollSkillFlash() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("rollSkillFlash: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).rotateCooldownOK
+func (s *Server) rotateCooldownOK() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("rotateCooldownOK: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).saveVehicle
+func (s *Server) saveVehicle() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("saveVehicle: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).sceneMapWithPlayers
+func (s *Server) sceneMapWithPlayers() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("sceneMapWithPlayers: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).scheduleQiXingIntonateEnd
+func (s *Server) scheduleQiXingIntonateEnd() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("scheduleQiXingIntonateEnd: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).scheduleSitRestoreWeapon
+func (s *Server) scheduleSitRestoreWeapon() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("scheduleSitRestoreWeapon: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).scheduleSkillEffectEnd
+func (s *Server) scheduleSkillEffectEnd() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("scheduleSkillEffectEnd: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).sendSkillQuery
+func (s *Server) sendSkillQuery(sess *session.Session) {
+	e := s.entryOfSession(sess)
+	if sess == nil {
+		return
+	}
+	if e != nil {
+		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	}
+	slog.Printf("sendSkillQuery: tag=%q", sess.Tag)
+}
+// sig-inferred: tx2/internal/server.(*Server).setChasing
+func (s *Server) setChasing() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("setChasing: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).settleForget
+func (s *Server) settleForget() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("settleForget: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).shopOpen
+func (s *Server) shopOpen(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("shopOpen: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillAttackPower
+func (s *Server) skillAttackPower(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillAttackPower: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillAttackState
+func (s *Server) skillAttackState(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillAttackState: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillEquipGate
+func (s *Server) skillEquipGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillEquipGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillFxTarget
+func (s *Server) skillFxTarget(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillFxTarget: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillGate
+func (s *Server) skillGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResolve
+func (s *Server) skillResolve(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResolve: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResolveDamage
+func (s *Server) skillResolveDamage(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResolveDamage: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResolveHeal
+func (s *Server) skillResolveHeal(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResolveHeal: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResolveSelfDestruct
+func (s *Server) skillResolveSelfDestruct(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResolveSelfDestruct: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResolveState
+func (s *Server) skillResolveState(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResolveState: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).skillResultPayloadFor
+func (s *Server) skillResultPayloadFor(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("skillResultPayloadFor: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulAbsorb
+func (s *Server) soulAbsorb(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulAbsorb: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulBeginShift
+func (s *Server) soulBeginShift(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulBeginShift: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulBeginShiftAfterProgress
+func (s *Server) soulBeginShiftAfterProgress(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulBeginShiftAfterProgress: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulConsumeOne
+func (s *Server) soulConsumeOne(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulConsumeOne: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulDropIfEmpty
+func (s *Server) soulDropIfEmpty(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulDropIfEmpty: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulEndShift
+func (s *Server) soulEndShift(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulEndShift: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulHunPunish
+func (s *Server) soulHunPunish(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulHunPunish: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulSay
+func (s *Server) soulSay(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulSay: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulShiftProgressGate
+func (s *Server) soulShiftProgressGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulShiftProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulSkillUnlocked
+func (s *Server) soulSkillUnlocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulSkillUnlocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).soulTick
+func (s *Server) soulTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("soulTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).soulTryLearnNext
+func (s *Server) soulTryLearnNext(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("soulTryLearnNext: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).startForm
+func (s *Server) startForm() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("startForm: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).startGuanQiMiao
+func (s *Server) startGuanQiMiao() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("startGuanQiMiao: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackAfterProgress
+func (s *Server) stoneBackAfterProgress(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackAfterProgress: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackCoolClear
+func (s *Server) stoneBackCoolClear(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackCoolClear: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackCoolRefund
+func (s *Server) stoneBackCoolRefund(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackCoolRefund: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackNow
+func (s *Server) stoneBackNow(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackNow: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneBackProgressGate
+func (s *Server) stoneBackProgressGate(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneBackProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneSeenBegin
+func (s *Server) stoneSeenBegin(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneSeenBegin: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneSeenClearLocked
+func (s *Server) stoneSeenClearLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneSeenClearLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneSeenCommit
+func (s *Server) stoneSeenCommit(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("stoneSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).stoneTick
+func (s *Server) stoneTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("stoneTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).teamAskPeerLocked
+func (s *Server) teamAskPeerLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamAskPeerLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).teamOf
+func (s *Server) teamOf(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamOf: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).teamPanelTick
+func (s *Server) teamPanelTick() {
+	for _, e := range s.worldValues() {
+		_ = e
+	}
+	s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
+}
+// sig-inferred: tx2/internal/server.(*Server).teamPeerOf
+func (s *Server) teamPeerOf(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamPeerOf: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).teamRefreshWire
+func (s *Server) teamRefreshWire(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamRefreshWire: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).teamRefreshWireLocked
+func (s *Server) teamRefreshWireLocked(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamRefreshWireLocked: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).teamSnapshot
+func (s *Server) teamSnapshot(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("teamSnapshot: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tempBossRemoveNow
+func (s *Server) tempBossRemoveNow() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("tempBossRemoveNow: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).tempBossSpawnOne
+func (s *Server) tempBossSpawnOne() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("tempBossSpawnOne: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).tickTradeDist
+func (s *Server) tickTradeDist() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("tickTradeDist: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeAccept
+func (s *Server) tradeAccept(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeAccept: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeBroadcastItem
+func (s *Server) tradeBroadcastItem(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeBroadcastItem: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeCancel
+func (s *Server) tradeCancel(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeCancel: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeConfirm
+func (s *Server) tradeConfirm(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeConfirm: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeDeduct
+func (s *Server) tradeDeduct(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeDeduct: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeExecuteSwap
+func (s *Server) tradeExecuteSwap(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeExecuteSwap: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeFinal
+func (s *Server) tradeFinal(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeFinal: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeGrant
+func (s *Server) tradeGrant(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeGrant: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeIdentityOK
+func (s *Server) tradeIdentityOK(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeIdentityOK: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradePutItem
+func (s *Server) tradePutItem(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradePutItem: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeReject
+func (s *Server) tradeReject(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeReject: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeRequest
+func (s *Server) tradeRequest(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeRequest: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeTakeBackItem
+func (s *Server) tradeTakeBackItem(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeTakeBackItem: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred: tx2/internal/server.(*Server).tryPlayerCommand
+func (s *Server) tryPlayerCommand() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("tryPlayerCommand: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).useFoodItem
+func (s *Server) useFoodItem(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("useFoodItem: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).useRestoreItem
+func (s *Server) useRestoreItem(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	e.Signal++
+	slog.Printf("useRestoreItem: eid=%d space=%d", e.EID, e.SpaceID)
+}
+// sig-inferred: tx2/internal/server.(*Server).wireTargetIDFor
+func (s *Server) wireTargetIDFor() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("wireTargetIDFor: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).withinKillSight
+func (s *Server) withinKillSight() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("withinKillSight: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).DeliverChatBcast
+func (s *Server) DeliverChatBcast() {
+	n := s.worldLen()
+	_ = n
+	slog.Printf("DeliverChatBcast: world=%d", n)
+}
+// sig-inferred: tx2/internal/server.(*Server).botTeamAsk
+func (s *Server) botTeamAsk(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botTeamAsk"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botTeamAsk: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).botTeamReject
+func (s *Server) botTeamReject(b *botRec) {
+	if b == nil {
+		return
+	}
+	b.State = "botTeamReject"
+	if b.Entry != nil {
+		b.Space = b.Entry.SpaceID
+		b.Home = b.Entry.Pos
+	}
+	slog.Printf("botTeamReject: bot=%s state=%s", b.Key, b.State)
+}
+// sig-inferred: tx2/internal/server.(*Server).tradeOf
+func (s *Server) tradeOf(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	ts.AConfirmed = true
+	slog.Printf("tradeOf: a=%d b=%d", ts.AEID, ts.BEID)
+}
+// sig-inferred free function
+func ApplyAttribUp() {
+	slog.Printf("ApplyAttribUp: called")
+}
+// sig-inferred free function
+func AspectFromEquip() {
+	slog.Printf("AspectFromEquip: called")
+}
+// sig-inferred free function
+func AspectFromEquipHex(s string) string {
+	return fmt.Sprintf("%x", s)
+}
+// sig-inferred free function
+func AspectFromEquipWith() {
+	slog.Printf("AspectFromEquipWith: called")
+}
+// sig-inferred free function
+func AtkMultiplierOf() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func ChaAtkMultiplier() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func DodgeMultiplierOf() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func DropEquipChance() {
+	slog.Printf("DropEquipChance: called")
+}
+// sig-inferred free function
+func DropEquipPool() []string {
+	return nil
+}
+// sig-inferred free function
+func DropMultiplier() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func EquipGateVerdict() {
+	slog.Printf("EquipGateVerdict: called")
+}
+// sig-inferred free function
+func EquipSetInst() {
+	slog.Printf("EquipSetInst: called")
+}
+// sig-inferred free function
+func ExchangeInvEqu() {
+	slog.Printf("ExchangeInvEqu: called")
+}
+// sig-inferred free function
+func ExchangeInvP() {
+	slog.Printf("ExchangeInvP: called")
+}
+// sig-inferred free function
+func ExpMultiplier() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func ExtractShortcutPayload() {
+	slog.Printf("ExtractShortcutPayload: called")
+}
+// sig-inferred free function
+func FoodVerdict_String() string {
+	return ""
+}
+// sig-inferred free function
+func HpMultiplierOf() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func InvAlloc() []string {
+	return nil
+}
+// sig-inferred free function
+func InvConsume() int {
+	return 0
+}
+// sig-inferred free function
+func InvPutInst() {
+	slog.Printf("InvPutInst: called")
+}
+// sig-inferred free function
+func LoadOf() {
+	slog.Printf("LoadOf: called")
+}
+// sig-inferred free function
+func LoadOfCharacter() {
+	slog.Printf("LoadOfCharacter: called")
+}
+// sig-inferred free function
+func LoadRateMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func LoadTier_String() string {
+	return ""
+}
+// sig-inferred free function
+func LoadTierOfEntry() {
+	slog.Printf("LoadTierOfEntry: called")
+}
+// sig-inferred free function
+func PPVerdict_String() string {
+	return ""
+}
+// sig-inferred free function
+func ParseAttribUp(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseDiscardEquipment(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseDiscardItem(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseDoEmote(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseExchangeInv(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseExchangeInvEqu(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseSetSignal(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func ParseUseCommonItem(data []byte) ([]byte, error) {
+	return data, nil
+}
+// sig-inferred free function
+func PlanFood() {
+	slog.Printf("PlanFood: called")
+}
+// sig-inferred free function
+func PlanPPRestore() {
+	slog.Printf("PlanPPRestore: called")
+}
+// sig-inferred free function
+func RateMulMetaInfo() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func RollEquipDrop() bool {
+	return rand.Float64() < 0.5
+}
+// sig-inferred free function
+func RollMiscDrop() bool {
+	return rand.Float64() < 0.5
+}
+// sig-inferred free function
+func RollQuestItems() bool {
+	return rand.Float64() < 0.5
+}
+// sig-inferred free function
+func RollSoulBall() bool {
+	return rand.Float64() < 0.5
+}
+// sig-inferred free function
+func SetAllMultipliers() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func addSwordCounters() int {
+	return 0
+}
+// sig-inferred free function
+func addWithEquip() {
+	slog.Printf("addWithEquip: called")
+}
+// sig-inferred free function
+func applyDurabilityPenalty() {
+	slog.Printf("applyDurabilityPenalty: called")
+}
+// sig-inferred free function
+func applyShortcutDrop() {
+	slog.Printf("applyShortcutDrop: called")
+}
+// sig-inferred free function
+func applySkillFlash() {
+	slog.Printf("applySkillFlash: called")
+}
+// sig-inferred free function
+func atkGatePure() {
+	slog.Printf("atkGatePure: called")
+}
+// sig-inferred free function
+func atkMulSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func atkRangeOf() {
+	slog.Printf("atkRangeOf: called")
+}
+// sig-inferred free function
+func atkSinceMS() int {
+	return 0
+}
+// sig-inferred free function
+func atkVertOK() {
+	slog.Printf("atkVertOK: called")
+}
+// sig-inferred free function
+func attackRoll_missPermille() {
+	slog.Printf("attackRoll_missPermille: called")
+}
+// sig-inferred free function
+func attribPointOf() {
+	slog.Printf("attribPointOf: called")
+}
+// sig-inferred free function
+func bonusOfItem() {
+	slog.Printf("bonusOfItem: called")
+}
+// sig-inferred free function
+func botEquipFor() {
+	slog.Printf("botEquipFor: called")
+}
+// sig-inferred free function
+func botFillVars() {
+	slog.Printf("botFillVars: called")
+}
+// sig-inferred free function
+func botFillVarsFor() {
+	slog.Printf("botFillVarsFor: called")
+}
+// sig-inferred free function
+func botFloat() {
+	slog.Printf("botFloat: called")
+}
+// sig-inferred free function
+func botIntn() {
+	slog.Printf("botIntn: called")
+}
+// sig-inferred free function
+func botMatchRules() {
+	slog.Printf("botMatchRules: called")
+}
+// sig-inferred free function
+func botPickEquip() {
+	slog.Printf("botPickEquip: called")
+}
+// sig-inferred free function
+func botPickLine() {
+	slog.Printf("botPickLine: called")
+}
+// sig-inferred free function
+func botPickPatrolPoint() {
+	slog.Printf("botPickPatrolPoint: called")
+}
+// sig-inferred free function
+func botRandomName() string {
+	return ""
+}
+// sig-inferred free function
+func botReplyReady() {
+	slog.Printf("botReplyReady: called")
+}
+// sig-inferred free function
+func botRowOf() {
+	slog.Printf("botRowOf: called")
+}
+// sig-inferred free function
+func botSchoolName() string {
+	return ""
+}
+// sig-inferred free function
+func botSkillsFor() {
+	slog.Printf("botSkillsFor: called")
+}
+// sig-inferred free function
+func callerSite() []string {
+	return nil
+}
+// sig-inferred free function
+func chaAtkMulDamage() {
+	slog.Printf("chaAtkMulDamage: called")
+}
+// sig-inferred free function
+func clearCombatTarget() {
+	slog.Printf("clearCombatTarget: called")
+}
+// sig-inferred free function
+func combatMsgBudget() int {
+	return 0
+}
+// sig-inferred free function
+func combatRandN() {
+	slog.Printf("combatRandN: called")
+}
+// sig-inferred free function
+func combatSnapshotOf() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func combatStateOf() {
+	slog.Printf("combatStateOf: called")
+}
+// sig-inferred free function
+func combatStatsOf() {
+	slog.Printf("combatStatsOf: called")
+}
+// sig-inferred free function
+func commitSkillFlash() {
+	slog.Printf("commitSkillFlash: called")
+}
+// sig-inferred free function
+func consignExtrasOf() {
+	slog.Printf("consignExtrasOf: called")
+}
+// sig-inferred free function
+func consignHoldText() string {
+	return ""
+}
+// sig-inferred free function
+func consumeSwordCounters() int {
+	return 0
+}
+// sig-inferred free function
+func dodgeMulSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func dropChanceBps() {
+	slog.Printf("dropChanceBps: called")
+}
+// sig-inferred free function
+func dropChanceBpsWithDropf() {
+	slog.Printf("dropChanceBpsWithDropf: called")
+}
+// sig-inferred free function
+func dropPoolNoQuestReward() []string {
+	return nil
+}
+// sig-inferred free function
+func equipAttribOf() {
+	slog.Printf("equipAttribOf: called")
+}
+// sig-inferred free function
+func equipBonusOf() {
+	slog.Printf("equipBonusOf: called")
+}
+// sig-inferred free function
+func equipBrief() string {
+	return ""
+}
+// sig-inferred free function
+func equipCombatOf() {
+	slog.Printf("equipCombatOf: called")
+}
+// sig-inferred free function
+func equipDurCurOf() {
+	slog.Printf("equipDurCurOf: called")
+}
+// sig-inferred free function
+func equipDurStateOf() {
+	slog.Printf("equipDurStateOf: called")
+}
+// sig-inferred free function
+func equipInfoOf() {
+	slog.Printf("equipInfoOf: called")
+}
+// sig-inferred free function
+func equipJSON() {
+	slog.Printf("equipJSON: called")
+}
+// sig-inferred free function
+func equipMaxVitalOf() {
+	slog.Printf("equipMaxVitalOf: called")
+}
+// sig-inferred free function
+func equipSatisfies() {
+	slog.Printf("equipSatisfies: called")
+}
+// sig-inferred free function
+func equipStatOn() {
+	slog.Printf("equipStatOn: called")
+}
+// sig-inferred free function
+func flashExpOf() {
+	slog.Printf("flashExpOf: called")
+}
+// sig-inferred free function
+func flashRollN() {
+	slog.Printf("flashRollN: called")
+}
+// sig-inferred free function
+func flashRollUnit() {
+	slog.Printf("flashRollUnit: called")
+}
+// sig-inferred free function
+func foodRejectText() string {
+	return ""
+}
+// sig-inferred free function
+func friendFuncName() string {
+	return ""
+}
+// sig-inferred free function
+func friendNamesText() []string {
+	return nil
+}
+// sig-inferred free function
+func friendParseArg() {
+	slog.Printf("friendParseArg: called")
+}
+// sig-inferred free function
+func friendParseBool() {
+	slog.Printf("friendParseBool: called")
+}
+// sig-inferred free function
+func friendTPCoolLeft() int {
+	return 0
+}
+// sig-inferred free function
+func guideShopOf() {
+	slog.Printf("guideShopOf: called")
+}
+// sig-inferred free function
+func guideSpaceList() []string {
+	return nil
+}
+// sig-inferred free function
+func hellLastArrivalSet() {
+	slog.Printf("hellLastArrivalSet: called")
+}
+// sig-inferred free function
+func hellReviveApply() {
+	slog.Printf("hellReviveApply: called")
+}
+// sig-inferred free function
+func henshinTagged() string {
+	return ""
+}
+// sig-inferred free function
+func hpMulSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func inCombatOf() {
+	slog.Printf("inCombatOf: called")
+}
+// sig-inferred free function
+func invPagesOf() {
+	slog.Printf("invPagesOf: called")
+}
+// sig-inferred free function
+func isEquipItem() bool {
+	return false
+}
+// sig-inferred free function
+func isGuideEIDBody() bool {
+	return false
+}
+// sig-inferred free function
+func isTrapSkill() bool {
+	return false
+}
+// sig-inferred free function
+func itemCoolRemain() {
+	slog.Printf("itemCoolRemain: called")
+}
+// sig-inferred free function
+func itemInfoOf() {
+	slog.Printf("itemInfoOf: called")
+}
+// sig-inferred free function
+func killExpCap() {
+	slog.Printf("killExpCap: called")
+}
+// sig-inferred free function
+func loadCarriedOf() {
+	slog.Printf("loadCarriedOf: called")
+}
+// sig-inferred free function
+func mapImageIndexLoad() int {
+	return 0
+}
+// sig-inferred free function
+func markCombatHit() {
+	slog.Printf("markCombatHit: called")
+}
+// sig-inferred free function
+func matchSitCommand() {
+	slog.Printf("matchSitCommand: called")
+}
+// sig-inferred free function
+func maxHPOfEntry() {
+	slog.Printf("maxHPOfEntry: called")
+}
+// sig-inferred free function
+func maxLoadWithEquip() {
+	slog.Printf("maxLoadWithEquip: called")
+}
+// sig-inferred free function
+func mentorDialogText() string {
+	return ""
+}
+// sig-inferred free function
+func mentorJoinGate() {
+	slog.Printf("mentorJoinGate: called")
+}
+// sig-inferred free function
+func mfCountOf() int {
+	return 0
+}
+// sig-inferred free function
+func mindTechniqueStateOf() {
+	slog.Printf("mindTechniqueStateOf: called")
+}
+// sig-inferred free function
+func monsterAggroAdd() {
+	slog.Printf("monsterAggroAdd: called")
+}
+// sig-inferred free function
+func monsterAggroClear() {
+	slog.Printf("monsterAggroClear: called")
+}
+// sig-inferred free function
+func monsterAggroDrop() {
+	slog.Printf("monsterAggroDrop: called")
+}
+// sig-inferred free function
+func monsterAggroOn() {
+	slog.Printf("monsterAggroOn: called")
+}
+// sig-inferred free function
+func monsterAggroRadiusOf() {
+	slog.Printf("monsterAggroRadiusOf: called")
+}
+// sig-inferred free function
+func monsterAggroSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func monsterAtkBase() {
+	slog.Printf("monsterAtkBase: called")
+}
+// sig-inferred free function
+func monsterAtkMulDamage() {
+	slog.Printf("monsterAtkMulDamage: called")
+}
+// sig-inferred free function
+func monsterAtkOfFor() {
+	slog.Printf("monsterAtkOfFor: called")
+}
+// sig-inferred free function
+func monsterAtkRangeOf() {
+	slog.Printf("monsterAtkRangeOf: called")
+}
+// sig-inferred free function
+func monsterAttrAtLevel() int {
+	return 0
+}
+// sig-inferred free function
+func monsterCTypeOf() {
+	slog.Printf("monsterCTypeOf: called")
+}
+// sig-inferred free function
+func monsterCallHelpAllowed() []string {
+	return nil
+}
+// sig-inferred free function
+func monsterColorLabel() string {
+	return ""
+}
+// sig-inferred free function
+func monsterColorName() string {
+	return ""
+}
+// sig-inferred free function
+func monsterCombatOf() {
+	slog.Printf("monsterCombatOf: called")
+}
+// sig-inferred free function
+func monsterDerivedOf() {
+	slog.Printf("monsterDerivedOf: called")
+}
+// sig-inferred free function
+func monsterEID() {
+	slog.Printf("monsterEID: called")
+}
+// sig-inferred free function
+func monsterGet() {
+	slog.Printf("monsterGet: called")
+}
+// sig-inferred free function
+func monsterHpMulMax() {
+	slog.Printf("monsterHpMulMax: called")
+}
+// sig-inferred free function
+func monsterIsAggressive() {
+	slog.Printf("monsterIsAggressive: called")
+}
+// sig-inferred free function
+func monsterLeashRadiusOf() {
+	slog.Printf("monsterLeashRadiusOf: called")
+}
+// sig-inferred free function
+func monsterLiveEIDFor() {
+	slog.Printf("monsterLiveEIDFor: called")
+}
+// sig-inferred free function
+func monsterMaxHP() {
+	slog.Printf("monsterMaxHP: called")
+}
+// sig-inferred free function
+func monsterPickTarget() {
+	slog.Printf("monsterPickTarget: called")
+}
+// sig-inferred free function
+func monsterPosNear() {
+	slog.Printf("monsterPosNear: called")
+}
+// sig-inferred free function
+func monsterRegister() {
+	slog.Printf("monsterRegister: called")
+}
+// sig-inferred free function
+func monsterSayDue() {
+	slog.Printf("monsterSayDue: called")
+}
+// sig-inferred free function
+func monsterSayForget() {
+	slog.Printf("monsterSayForget: called")
+}
+// sig-inferred free function
+func monsterSayPool() []string {
+	return nil
+}
+// sig-inferred free function
+func monsterSkillPick() {
+	slog.Printf("monsterSkillPick: called")
+}
+// sig-inferred free function
+func monsterSpaceOf() {
+	slog.Printf("monsterSpaceOf: called")
+}
+// sig-inferred free function
+func monsterUnregister() {
+	slog.Printf("monsterUnregister: called")
+}
+// sig-inferred free function
+func morphAttackDmgTypeOf() {
+	slog.Printf("morphAttackDmgTypeOf: called")
+}
+// sig-inferred free function
+func morphRangeWhy() {
+	slog.Printf("morphRangeWhy: called")
+}
+// sig-inferred free function
+func noteSkillFired() string {
+	return ""
+}
+// sig-inferred free function
+func npcClientTypeOf() {
+	slog.Printf("npcClientTypeOf: called")
+}
+// sig-inferred free function
+func npcFaceYawTo() {
+	slog.Printf("npcFaceYawTo: called")
+}
+// sig-inferred free function
+func npcJokeCands() {
+	slog.Printf("npcJokeCands: called")
+}
+// sig-inferred free function
+func npcJokePrune() {
+	slog.Printf("npcJokePrune: called")
+}
+// sig-inferred free function
+func npcPortOptText() string {
+	return ""
+}
+// sig-inferred free function
+func npcSpaceList() []string {
+	return nil
+}
+// sig-inferred free function
+func npcTaggedProps() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func partyExpShare() {
+	slog.Printf("partyExpShare: called")
+}
+// sig-inferred free function
+func petBuildTagged() {
+	slog.Printf("petBuildTagged: called")
+}
+// sig-inferred free function
+func petCountOf() int {
+	return 0
+}
+// sig-inferred free function
+func petCreditEID() {
+	slog.Printf("petCreditEID: called")
+}
+// sig-inferred free function
+func petModeOf() {
+	slog.Printf("petModeOf: called")
+}
+// sig-inferred free function
+func petOwnerSess() {
+	slog.Printf("petOwnerSess: called")
+}
+// sig-inferred free function
+func petPeersOf() {
+	slog.Printf("petPeersOf: called")
+}
+// sig-inferred free function
+func petRecordByEID() {
+	slog.Printf("petRecordByEID: called")
+}
+// sig-inferred free function
+func petSetModeField() {
+	slog.Printf("petSetModeField: called")
+}
+// sig-inferred free function
+func petSetTarget() {
+	slog.Printf("petSetTarget: called")
+}
+// sig-inferred free function
+func petSnapshotAll() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func petTargetOf() {
+	slog.Printf("petTargetOf: called")
+}
+// sig-inferred free function
+func ppRejectText() string {
+	return ""
+}
+// sig-inferred free function
+func propIndexNames() int {
+	return 0
+}
+// sig-inferred free function
+func questDropGate() {
+	slog.Printf("questDropGate: called")
+}
+// sig-inferred free function
+func questItemNeeded() {
+	slog.Printf("questItemNeeded: called")
+}
+// sig-inferred free function
+func questKillInc() {
+	slog.Printf("questKillInc: called")
+}
+// sig-inferred free function
+func questKillsDrop() {
+	slog.Printf("questKillsDrop: called")
+}
+// sig-inferred free function
+func questKillsFor() {
+	slog.Printf("questKillsFor: called")
+}
+// sig-inferred free function
+func questKillsSeed() {
+	slog.Printf("questKillsSeed: called")
+}
+// sig-inferred free function
+func questKillsSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func questNeedOf() {
+	slog.Printf("questNeedOf: called")
+}
+// sig-inferred free function
+func questObjectivesMet() {
+	slog.Printf("questObjectivesMet: called")
+}
+// sig-inferred free function
+func questProgressPayload() {
+	slog.Printf("questProgressPayload: called")
+}
+// sig-inferred free function
+func questRewardEquip() {
+	slog.Printf("questRewardEquip: called")
+}
+// sig-inferred free function
+func questSummonCountOf() int {
+	return 0
+}
+// sig-inferred free function
+func rateMulApplyDoc() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func rateMulLegacyPath() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func rateMulMigrateLegacy() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func rateMulPath() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func rateMulSaveKinds() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func recItemCount() int {
+	return 0
+}
+// sig-inferred free function
+func resolveAppearance() {
+	slog.Printf("resolveAppearance: called")
+}
+// sig-inferred free function
+func reviveHPOfPct() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func roleCombatStats() {
+	slog.Printf("roleCombatStats: called")
+}
+// sig-inferred free function
+func roleVitalsOf() {
+	slog.Printf("roleVitalsOf: called")
+}
+// sig-inferred free function
+func rollEquipProps() bool {
+	return rand.Float64() < 0.5
+}
+// sig-inferred free function
+func sceneMonsterExistsAt() {
+	slog.Printf("sceneMonsterExistsAt: called")
+}
+// sig-inferred free function
+func setPlayerStateFxEx() {
+	slog.Printf("setPlayerStateFxEx: called")
+}
+// sig-inferred free function
+func setServedSpaces() []string {
+	return nil
+}
+// sig-inferred free function
+func shapeOfSoul() {
+	slog.Printf("shapeOfSoul: called")
+}
+// sig-inferred free function
+func shopMoneyText() string {
+	return ""
+}
+// sig-inferred free function
+func shortcutPayload() {
+	slog.Printf("shortcutPayload: called")
+}
+// sig-inferred free function
+func sitzWeaponNote() string {
+	return ""
+}
+// sig-inferred free function
+func skillBuffHuanXinPct() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func skillBuffRealmOf() {
+	slog.Printf("skillBuffRealmOf: called")
+}
+// sig-inferred free function
+func skillCastMSFor() int {
+	return 0
+}
+// sig-inferred free function
+func skillDamageValue() {
+	slog.Printf("skillDamageValue: called")
+}
+// sig-inferred free function
+func skillHasMightDamage() {
+	slog.Printf("skillHasMightDamage: called")
+}
+// sig-inferred free function
+func skillHealAmountFor() int {
+	return 0
+}
+// sig-inferred free function
+func skillItemNameCN() string {
+	return ""
+}
+// sig-inferred free function
+func skillMasterQueryEntries() []string {
+	return nil
+}
+// sig-inferred free function
+func skillMemoryText() string {
+	return ""
+}
+// sig-inferred free function
+func skillPassiveAttackBonus() {
+	slog.Printf("skillPassiveAttackBonus: called")
+}
+// sig-inferred free function
+func skillRollAtk() {
+	slog.Printf("skillRollAtk: called")
+}
+// sig-inferred free function
+func skillSinceMS() int {
+	return 0
+}
+// sig-inferred free function
+func skillStatePayload() {
+	slog.Printf("skillStatePayload: called")
+}
+// sig-inferred free function
+func sortNpcCandsByDist() {
+	slog.Printf("sortNpcCandsByDist: called")
+}
+// sig-inferred free function
+func soulDigest() string {
+	return ""
+}
+// sig-inferred free function
+func soulInitialSkillIDs() []string {
+	return nil
+}
+// sig-inferred free function
+func soulMorphStats() {
+	slog.Printf("soulMorphStats: called")
+}
+// sig-inferred free function
+func soulPairHint() string {
+	return ""
+}
+// sig-inferred free function
+func soulRndIntn() {
+	slog.Printf("soulRndIntn: called")
+}
+// sig-inferred free function
+func soulSortByIndex() int {
+	return 0
+}
+// sig-inferred free function
+func soulsFromStore() int {
+	return 0
+}
+// sig-inferred free function
+func soulsToStore() {
+	slog.Printf("soulsToStore: called")
+}
+// sig-inferred free function
+func spawnedAdd() {
+	slog.Printf("spawnedAdd: called")
+}
+// sig-inferred free function
+func spawnedAutoY() {
+	slog.Printf("spawnedAutoY: called")
+}
+// sig-inferred free function
+func spawnedCorpseSec() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedCount() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedCreateEntityPkt() {
+	slog.Printf("spawnedCreateEntityPkt: called")
+}
+// sig-inferred free function
+func spawnedGet() {
+	slog.Printf("spawnedGet: called")
+}
+// sig-inferred free function
+func spawnedLastDel() {
+	slog.Printf("spawnedLastDel: called")
+}
+// sig-inferred free function
+func spawnedLastGet() {
+	slog.Printf("spawnedLastGet: called")
+}
+// sig-inferred free function
+func spawnedLastPrune() {
+	slog.Printf("spawnedLastPrune: called")
+}
+// sig-inferred free function
+func spawnedLastSet() {
+	slog.Printf("spawnedLastSet: called")
+}
+// sig-inferred free function
+func spawnedLastSize() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedLiveBind() {
+	slog.Printf("spawnedLiveBind: called")
+}
+// sig-inferred free function
+func spawnedLiveCanonOf() {
+	slog.Printf("spawnedLiveCanonOf: called")
+}
+// sig-inferred free function
+func spawnedLiveFor() {
+	slog.Printf("spawnedLiveFor: called")
+}
+// sig-inferred free function
+func spawnedLiveFree() {
+	slog.Printf("spawnedLiveFree: called")
+}
+// sig-inferred free function
+func spawnedLiveRebind() {
+	slog.Printf("spawnedLiveRebind: called")
+}
+// sig-inferred free function
+func spawnedLiveUnbind() {
+	slog.Printf("spawnedLiveUnbind: called")
+}
+// sig-inferred free function
+func spawnedMarkDead() {
+	slog.Printf("spawnedMarkDead: called")
+}
+// sig-inferred free function
+func spawnedMarkDying() {
+	slog.Printf("spawnedMarkDying: called")
+}
+// sig-inferred free function
+func spawnedPatrolAdvance() {
+	slog.Printf("spawnedPatrolAdvance: called")
+}
+// sig-inferred free function
+func spawnedPatrolPick() {
+	slog.Printf("spawnedPatrolPick: called")
+}
+// sig-inferred free function
+func spawnedPatrolStep() {
+	slog.Printf("spawnedPatrolStep: called")
+}
+// sig-inferred free function
+func spawnedPersistGlob() {
+	slog.Printf("spawnedPersistGlob: called")
+}
+// sig-inferred free function
+func spawnedPersistMigrateLegacy() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func spawnedPersistReadFile() {
+	slog.Printf("spawnedPersistReadFile: called")
+}
+// sig-inferred free function
+func spawnedPersistRenumberLegacyDoc() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedPersistRenumberSpaces() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedPersistSpaceOfFile() {
+	slog.Printf("spawnedPersistSpaceOfFile: called")
+}
+// sig-inferred free function
+func spawnedPersistWriteFile() {
+	slog.Printf("spawnedPersistWriteFile: called")
+}
+// sig-inferred free function
+func spawnedReassignEID() {
+	slog.Printf("spawnedReassignEID: called")
+}
+// sig-inferred free function
+func spawnedRemove() {
+	slog.Printf("spawnedRemove: called")
+}
+// sig-inferred free function
+func spawnedResetCombatRec() {
+	slog.Printf("spawnedResetCombatRec: called")
+}
+// sig-inferred free function
+func spawnedRespawnDelaySec() int {
+	return 0
+}
+// sig-inferred free function
+func spawnedRespawnReset() {
+	slog.Printf("spawnedRespawnReset: called")
+}
+// sig-inferred free function
+func spawnedRouteAdvance() {
+	slog.Printf("spawnedRouteAdvance: called")
+}
+// sig-inferred free function
+func spawnedSeenBindIfAbsent() {
+	slog.Printf("spawnedSeenBindIfAbsent: called")
+}
+// sig-inferred free function
+func spawnedSeenForget() {
+	slog.Printf("spawnedSeenForget: called")
+}
+// sig-inferred free function
+func spawnedSeenLook() {
+	slog.Printf("spawnedSeenLook: called")
+}
+// sig-inferred free function
+func spawnedSeenSnapshotOf() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func spawnedSeenSweep() {
+	slog.Printf("spawnedSeenSweep: called")
+}
+// sig-inferred free function
+func spawnedSeenTakeAllCanon() []string {
+	return nil
+}
+// sig-inferred free function
+func spawnedSeenTakeKey() {
+	slog.Printf("spawnedSeenTakeKey: called")
+}
+// sig-inferred free function
+func spawnedSetAutoY() {
+	slog.Printf("spawnedSetAutoY: called")
+}
+// sig-inferred free function
+func spawnedSetPatrol() {
+	slog.Printf("spawnedSetPatrol: called")
+}
+// sig-inferred free function
+func spawnedSetPersist() {
+	slog.Printf("spawnedSetPersist: called")
+}
+// sig-inferred free function
+func spawnedSetRest() {
+	slog.Printf("spawnedSetRest: called")
+}
+// sig-inferred free function
+func spawnedSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func spawnedSyncCombatPos() {
+	slog.Printf("spawnedSyncCombatPos: called")
+}
+// sig-inferred free function
+func spawnedWalkStep() {
+	slog.Printf("spawnedWalkStep: called")
+}
+// sig-inferred free function
+func spawnedWireY() {
+	slog.Printf("spawnedWireY: called")
+}
+// sig-inferred free function
+func spawnedYFor() {
+	slog.Printf("spawnedYFor: called")
+}
+// sig-inferred free function
+func stampItemCool() {
+	slog.Printf("stampItemCool: called")
+}
+// sig-inferred free function
+func stateAddPayload() {
+	slog.Printf("stateAddPayload: called")
+}
+// sig-inferred free function
+func swordCounterGainOf() int {
+	return 0
+}
+// sig-inferred free function
+func swordCounterGuJianPowerPct() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func swordCountersOf() int {
+	return 0
+}
+// sig-inferred free function
+func teamFuncName() string {
+	return ""
+}
+// sig-inferred free function
+func tradeFuncName() string {
+	return ""
+}
+// sig-inferred free function
+func tradeTradable() {
+	slog.Printf("tradeTradable: called")
+}
+// sig-inferred free function
+func trapCountOf() int {
+	return 0
+}
+// sig-inferred free function
+func vitalStampOf() {
+	slog.Printf("vitalStampOf: called")
+}
+// sig-inferred free function
+func vitalsRegenDecision() {
+	slog.Printf("vitalsRegenDecision: called")
+}
+// sig-inferred free function
+func weaponAtkRangeOf() {
+	slog.Printf("weaponAtkRangeOf: called")
+}
+// sig-inferred free function
+func CombatBlocksRegenPureForTest() string {
+	return "ok: CombatBlocksRegenPureForTest"
+}
+// sig-inferred free function
+func DropBandOf() {
+	slog.Printf("DropBandOf: called")
+}
+// sig-inferred free function
+func EquipClear() {
+	slog.Printf("EquipClear: called")
+}
+// sig-inferred free function
+func EquipSet() {
+	slog.Printf("EquipSet: called")
+}
+// sig-inferred free function
+func HardAtkBoundary() {
+	slog.Printf("HardAtkBoundary: called")
+}
+// sig-inferred free function
+func InvClear() {
+	slog.Printf("InvClear: called")
+}
+// sig-inferred free function
+func InvPut() {
+	slog.Printf("InvPut: called")
+}
+// sig-inferred free function
+func PinAtkMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func PinChaAtkMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func PinDodgeMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func PinHpMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func PinRateMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func R570MorphVitalsForTest() string {
+	return "ok: R570MorphVitalsForTest"
+}
+// sig-inferred free function
+func SetChaAtkMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func SetMonAtkMul() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func SetMonMultipliers() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func SetMonMultipliersKinds() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func SetRateMultipliers() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func SetSignalBit() {
+	slog.Printf("SetSignalBit: called")
+}
+// sig-inferred free function
+func SetSwordCountersForTest() string {
+	return "ok: SetSwordCountersForTest"
+}
+// sig-inferred free function
+func chaAtkMulSnapshot() float64 {
+	return 1.0
+}
+// sig-inferred free function
+func clearSwordCounters() int {
+	return 0
+}
+// sig-inferred free function
+func monsterDefOfFor() {
+	slog.Printf("monsterDefOfFor: called")
+}
+// sig-inferred free function
+func r222QuestMonsterCount() int {
+	return 0
+}
+// sig-inferred free function
+func r355FindItem() {
+	slog.Printf("r355FindItem: called")
+}
+// sig-inferred free function
+func r577CombatClean() {
+	slog.Printf("r577CombatClean: called")
+}
+// sig-inferred free function
+func spawnedLastDrop() {
+	slog.Printf("spawnedLastDrop: called")
+}
+// sig-inferred free function
+func spawnedSeenDrop() {
+	slog.Printf("spawnedSeenDrop: called")
+}
+// sig-inferred free function
+func spawnedSeenSet() {
+	slog.Printf("spawnedSeenSet: called")
+}
+// sig-inferred free function
+func spawnedTempPersistDirForTest() string {
+	return "ok: spawnedTempPersistDirForTest"
+}

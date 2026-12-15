@@ -1,77 +1,355 @@
-// Function stubs recovered from zword sweep symbols.
+// questdata loads quest definitions: spawns, henshin (form change), bonuses.
 package questdata
 
-// recovered from tw2gate: tx2/internal/questdata.AllIDs
-func AllIDs() { panic("recovered: todo questdata.AllIDs") }
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+)
 
-// recovered from tw2gate: tx2/internal/questdata.BonusExp
-func BonusExp() { panic("recovered: todo questdata.BonusExp") }
+var (
+	mu       sync.RWMutex
+	names    = map[int]string{}
+	spawns   = map[int][]FixedSpawn{}
+	henshin  = map[int]QuestHenshin{}
+	bonusExp = map[int]int64{}
+	bonusMon = map[int]int64{}
+	bonusItm = map[int][]ItemPair{}
+	needItm  = map[int][]ItemPair{}
+	gainItm  = map[int][]ItemPair{}
+	loaded   bool
+)
 
-// recovered from tw2gate: tx2/internal/questdata.BonusMoney
-func BonusMoney() { panic("recovered: todo questdata.BonusMoney") }
+func dataRoot() string {
+	if r := os.Getenv("TX2_ROOT"); r != "" {
+		return r
+	}
+	return "."
+}
 
-// recovered from tw2gate: tx2/internal/questdata.FixedSpawns
-func FixedSpawns() { panic("recovered: todo questdata.FixedSpawns") }
+func readFirst(paths []string, dst interface{}) bool {
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		if json.Unmarshal(b, dst) == nil {
+			return true
+		}
+	}
+	return false
+}
 
-// recovered from tw2gate: tx2/internal/questdata.HenshinFromList
-func HenshinFromList() { panic("recovered: todo questdata.HenshinFromList") }
+func init() { load() }
 
-// recovered from tw2gate: tx2/internal/questdata.HenshinOf
-func HenshinOf() { panic("recovered: todo questdata.HenshinOf") }
+func load() {
+	mu.Lock()
+	defer mu.Unlock()
+	if loaded {
+		return
+	}
+	loaded = true
+	root := dataRoot()
+	ex := filepath.Join(root, "exports")
+	loadSpawn(root, ex)
+	loadHenshin(root, ex)
+	loadBonus(root, ex)
+	loadBonusExp(root, ex)
+	loadItems(root, ex)
+	loadFixed(root, ex)
+}
 
-// recovered from tw2gate: tx2/internal/questdata.HenshinQuestName
-func HenshinQuestNameStub() { panic("recovered: todo questdata.HenshinQuestName") }
+func loadSpawn(root, ex string) {
+	_ = root
+	// exports/content/spawns.json: quest spawn rows
+	var rows []struct {
+		NpcID   int     `json:"npc_id"`
+		SpaceNo int     `json:"space_no"`
+		X       float64 `json:"x"`
+		Y       float64 `json:"y"`
+		Z       float64 `json:"z"`
+		Kind    string  `json:"spawn_kind"`
+	}
+	if readFirst([]string{filepath.Join(ex, "content", "spawns.json"), filepath.Join(root, "spawns.json")}, &rows) {
+		for _, r := range rows {
+			if r.Kind != "quest" {
+				continue
+			}
+			spawns[r.NpcID] = append(spawns[r.NpcID], FixedSpawn{
+				Monster: r.NpcID, Count: 1, Space: uint32(r.SpaceNo),
+				X: r.X, Y: r.Y, Z: r.Z, Where: "exports",
+			})
+		}
+	}
+	loadFixedInto(spawns)
+}
 
-// recovered from tw2gate: tx2/internal/questdata.HenshinTimeLimitOf
-func HenshinTimeLimitOf() { panic("recovered: todo questdata.HenshinTimeLimitOf") }
+func loadFixed(root, ex string) {
+	loadFixedInto(spawns)
+}
 
-// recovered from tw2gate: tx2/internal/questdata.Name
-func NameStub() { panic("recovered: todo questdata.Name") }
+func loadFixedInto(dst map[int][]FixedSpawn) {
+	root := dataRoot()
+	var doc questFixedDoc
+	if readFirst([]string{
+		filepath.Join(root, "quest_fixed.json"),
+		filepath.Join(root, "data", "quest_fixed.json"),
+		"exports/quest_fixed.json",
+	}, &doc) {
+		for k, rows := range doc.Quests {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
+				continue
+			}
+			dst[id] = append(dst[id], rows...)
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/questdata.RewardPairs
-func RewardPairs() { panic("recovered: todo questdata.RewardPairs") }
+func loadHenshin(root, ex string) {
+	var doc map[string]QuestHenshin
+	if readFirst([]string{
+		filepath.Join(root, "quest_henshin.json"),
+		filepath.Join(ex, "quest_henshin.json"),
+		"exports/quest_henshin.json",
+	}, &doc) {
+		for k, v := range doc {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
+				continue
+			}
+			henshin[id] = v
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/questdata.SpawnMonsters
-func SpawnMonsters() { panic("recovered: todo questdata.SpawnMonsters") }
+func loadBonus(root, ex string) {
+	var doc map[string]struct {
+		Money int64 `json:"money"`
+	}
+	if readFirst([]string{
+		filepath.Join(root, "quest_bonus.json"),
+		filepath.Join(ex, "quest_bonus.json"),
+		"exports/quest_bonus.json",
+	}, &doc) {
+		for k, v := range doc {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
+				continue
+			}
+			bonusMon[id] = v.Money
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/questdata.load
-func load() { panic("recovered: todo questdata.load") }
+func loadBonusExp(root, ex string) {
+	var doc map[string]int64
+	if readFirst([]string{
+		filepath.Join(root, "quest_bonus_exp.json"),
+		filepath.Join(ex, "quest_bonus_exp.json"),
+		"exports/quest_bonus_exp.json",
+	}, &doc) {
+		for k, v := range doc {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
+				continue
+			}
+			bonusExp[id] = v
+		}
+	}
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadBonus
-func loadBonus() { panic("recovered: todo questdata.loadBonus") }
+func loadItems(root, ex string) {
+	var doc map[string]struct {
+		Need []ItemPair `json:"need"`
+		Gain []ItemPair `json:"gain"`
+	}
+	if readFirst([]string{
+		filepath.Join(root, "quest_items.json"),
+		filepath.Join(ex, "quest_items.json"),
+		"exports/quest_items.json",
+	}, &doc) {
+		for k, v := range doc {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
+				continue
+			}
+			needItm[id] = append(needItm[id], v.Need...)
+			gainItm[id] = append(gainItm[id], v.Gain...)
+		}
+	}
+	questItems() // warm derived index
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadBonusExp
-func loadBonusExp() { panic("recovered: todo questdata.loadBonusExp") }
+func questItems() map[int][]ItemPair {
+	out := map[int][]ItemPair{}
+	for id, rows := range needItm {
+		out[id] = append(out[id], rows...)
+	}
+	return out
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadFixed
-func loadFixed() { panic("recovered: todo questdata.loadFixed") }
+// AllIDs returns every quest id with any loaded definition.
+func AllIDs() []int {
+	mu.RLock()
+	defer mu.RUnlock()
+	seen := map[int]bool{}
+	for _, m := range []map[int][]FixedSpawn{spawns} {
+		for id := range m {
+			seen[id] = true
+		}
+	}
+	for id := range henshin {
+		seen[id] = true
+	}
+	for id := range bonusExp {
+		seen[id] = true
+	}
+	out := make([]int, 0, len(seen))
+	for id := range seen {
+		out = append(out, id)
+	}
+	sort.Ints(out)
+	return out
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadHenshin
-func loadHenshin() { panic("recovered: todo questdata.loadHenshin") }
+// Name returns the quest display name.
+func NameStub(id int) string {
+	mu.RLock()
+	defer mu.RUnlock()
+	return names[id]
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadItems
-func loadItems() { panic("recovered: todo questdata.loadItems") }
+// HenshinQuestName returns the henshin form name for a quest.
+func HenshinQuestName(id int) string {
+	mu.RLock()
+	defer mu.RUnlock()
+	if h, ok := henshin[id]; ok {
+		return h.Name
+	}
+	return ""
+}
 
-// recovered from tw2gate: tx2/internal/questdata.loadSpawn
-func loadSpawn() { panic("recovered: todo questdata.loadSpawn") }
+// HenshinOf returns the henshin definition for a quest.
+func HenshinOf(id int) (QuestHenshin, bool) {
+	mu.RLock()
+	defer mu.RUnlock()
+	h, ok := henshin[id]
+	return h, ok
+}
 
-// recovered from tw2gate: tx2/internal/questdata.questItems
-func questItems() { panic("recovered: todo questdata.questItems") }
+// HenshinAll returns every henshin quest definition.
+func HenshinAll() map[int]QuestHenshin {
+	mu.RLock()
+	defer mu.RUnlock()
+	out := make(map[int]QuestHenshin, len(henshin))
+	for k, v := range henshin {
+		out[k] = v
+	}
+	return out
+}
 
-// recovered from tw2server: tx2/internal/questdata.BonusItems
-func BonusItems() { panic("recovered: todo questdata.BonusItems") }
+// HenshinFromList resolves the first henshin id present in a candidate list.
+func HenshinFromList(ids []int) (int, bool) {
+	mu.RLock()
+	defer mu.RUnlock()
+	for _, id := range ids {
+		if _, ok := henshin[id]; ok {
+			return id, true
+		}
+	}
+	return 0, false
+}
 
-// recovered from tw2server: tx2/internal/questdata.GainItems
-func GainItems() { panic("recovered: todo questdata.GainItems") }
+// HenshinTimeLimitOf returns the time limit (seconds, 0 = none).
+func HenshinTimeLimitOf(id int) int {
+	mu.RLock()
+	defer mu.RUnlock()
+	if h, ok := henshin[id]; ok {
+		return h.TimeLimit
+	}
+	return 0
+}
 
-// recovered from tw2server: tx2/internal/questdata.HenshinAll
-func HenshinAll() { panic("recovered: todo questdata.HenshinAll") }
+// BonusExp returns the quest exp bonus.
+func BonusExp(id int) int64 {
+	mu.RLock()
+	defer mu.RUnlock()
+	return bonusExp[id]
+}
 
-// recovered from tw2server: tx2/internal/questdata.NeedItems
-func NeedItems() { panic("recovered: todo questdata.NeedItems") }
+// BonusMoney returns the quest money bonus.
+func BonusMoney(id int) int64 {
+	mu.RLock()
+	defer mu.RUnlock()
+	return bonusMon[id]
+}
 
-// recovered from tw2server: tx2/internal/questdata.NeedMonsters
-func NeedMonsters() { panic("recovered: todo questdata.NeedMonsters") }
+// BonusItems returns the quest bonus item grants.
+func BonusItems(id int) []ItemPair {
+	mu.RLock()
+	defer mu.RUnlock()
+	return append([]ItemPair(nil), gainItm[id]...)
+}
 
-// recovered from tw2server: tx2/internal/questdata.Total
-func Total() { panic("recovered: todo questdata.Total") }
+// GainItems returns items granted on quest finish.
+func GainItems(id int) []ItemPair { return BonusItems(id) }
+
+// NeedItems returns items required by a quest.
+func NeedItems(id int) []ItemPair {
+	mu.RLock()
+	defer mu.RUnlock()
+	return append([]ItemPair(nil), needItm[id]...)
+}
+
+// RewardPairs returns (item, count) reward pairs for a quest.
+func RewardPairs(id int) []ItemPair {
+	mu.RLock()
+	defer mu.RUnlock()
+	out := append([]ItemPair(nil), gainItm[id]...)
+	for _, n := range needItm[id] {
+		out = append(out, ItemPair{ID: n.ID, Count: -n.Count})
+	}
+	return out
+}
+
+// FixedSpawns returns the fixed spawn rows for a quest.
+func FixedSpawns(id int) []FixedSpawn {
+	mu.RLock()
+	defer mu.RUnlock()
+	return append([]FixedSpawn(nil), spawns[id]...)
+}
+
+// SpawnMonsters returns monster ids a quest spawns.
+func SpawnMonsters(id int) []int {
+	mu.RLock()
+	defer mu.RUnlock()
+	var out []int
+	for _, s := range spawns[id] {
+		out = append(out, s.Monster)
+	}
+	return out
+}
+
+// NeedMonsters returns monster kill targets for a quest.
+func NeedMonsters(id int) []int {
+	mu.RLock()
+	defer mu.RUnlock()
+	var out []int
+	for _, p := range needItm[id] {
+		if p.ID >= 3000 && p.ID < 6000 { // behavior-inferred: monster id band
+			out = append(out, p.ID)
+		}
+	}
+	return out
+}
+
+// Total returns the number of quests with any definition.
+func Total() int { return len(AllIDs()) }

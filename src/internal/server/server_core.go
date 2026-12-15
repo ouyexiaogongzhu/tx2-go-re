@@ -1,0 +1,1559 @@
+package server
+
+import (
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log"
+	"math"
+	"math/rand"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"tx2/internal/cellmap"
+	"tx2/internal/cluster"
+	"tx2/internal/config"
+	"tx2/internal/logg"
+	"tx2/internal/protocol"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+var _ = binary.LittleEndian
+var _ = hex.EncodeToString
+var _ = rand.Float64
+var _ = cellmap.Layout{}
+var _ = cluster.ChatFwd{}
+var _ = store.InvSlot{}
+var _ = json.Marshal
+var _ = filepath.Join
+var _ = strconv.Itoa
+var _ = sync.Mutex{}
+var _ = math.Round
+
+var slog = log.New(os.Stderr, "[server] ", log.LstdFlags|log.Lmicroseconds)
+
+var goIDCounter atomic.Int64
+
+func goID() int64 { return goIDCounter.Add(1) }
+
+func sessTag(sess *session.Session) string {
+	if sess == nil {
+		return "-"
+	}
+	return sess.Tag
+}
+
+// New constructs the game server. sig-inferred: (store, logger).
+func New(st *store.Store, lg *logg.Logger) *Server {
+	if lg == nil {
+		lg = &logg.Logger{}
+	}
+	s := &Server{
+		Log:                   lg,
+		Store:                 st,
+		actCodeLogFile:        config.EnvStr("TX2_ACTCODE_LOG", "actcodes.log"),
+		sessions:              map[string]*session.Session{},
+		recvClock:             recvClockT{m: map[string]int64{}},
+		teamVitalFP:           map[string]teamVitalStamp{},
+		friendPend:            map[string]map[string]friendAsk{},
+		friendTPWaits:         map[uint32]*friendTPWait{},
+		ownSpaces:             []uint32{1},
+		cellLayouts:           map[uint32]cellmap.Layout{},
+		grid:                  &playerGrid{},
+		trades:                map[int32]*tradeSession{},
+		world:                 map[string]*aoiEntry{},
+		npcSeen:               map[string]map[int32]int32{},
+		npcAliases:            map[int32]int{},
+		npcAliasSpace:         map[int32]uint32{},
+		npcAliasRefs:          map[int32]int{},
+		npcAliasDist:          map[int32]float64{},
+		npcRepush:             map[string]*npcRepushState{},
+		stoneSeen:             map[string]map[int32]int32{},
+		dakSeen:               map[string]map[int32]int32{},
+		boatSeen:              map[string]map[int32]int32{},
+		avatarIDsInUse:        map[int]bool{},
+		avatarEIDSeen:         map[int]bool{},
+		bots:                  map[string]*botRec{},
+		ieCounts:              map[uint8]int{},
+		routineCount:          map[string]int{},
+		unknownIeLogAt:        map[string]time.Time{},
+		unknownIeCount:        map[uint8]int{},
+		unknownIeVariants:     map[string]*variantRec{},
+		unknownIeVariantsByID: map[uint8]int{},
+		unknownIeLastAt:       map[uint8]time.Time{},
+		moveVariants:          map[uint8]int{},
+		avup:                  map[string][3]float64{},
+		tickStats:             tickStats{m: map[string]*tickStatCell{}, every: map[string]time.Duration{}},
+		diagStat:              diagState{prev: map[string]int64{}},
+		quitTimeout:           10 * time.Second,
+		stopCh:                make(chan struct{}),
+		geoEntry:              geoEntryTracker{bySpace: map[int32]uint32{}},
+		leaveWatch:            &leaveWatchState{},
+		leaveScan:             &leaveScanState{},
+		team:                  teamMirror{idx: map[string]int{}},
+		avatarWireHigh:        0x10000,
+	}
+	s.grid.s = s
+	s.grid.byEID = map[uint32]*aoiEntry{}
+	s.grid.spc = map[uint32]uint32{}
+	s.grid.keep = map[uint32]*gridKeep{}
+	s.grid.ghost = map[uint32]map[uint32]bool{}
+	s.team.idx = map[string]int{}
+	return s
+}
+
+// Start boots UDP listeners, HTTP/GM consoles and the ticker.
+func (s *Server) Start() {
+	slog.Printf("Start: booting (store=%p)", s.Store)
+	if config.EnvBool("TX2_UDP", true) {
+		s.startUDP()
+	}
+	s.startHTTP()
+	s.startGM()
+	s.startTicker()
+	s.StartActCodes()
+	s.loadNPCsOnce()
+	s.loadSpawnedOnce()
+	slog.Printf("Start: done, spaces=%v", s.ownSpaces)
+}
+
+func (s *Server) startUDP() {
+	mk := func(name string) *net.UDPConn {
+		addr := config.EnvStr("TX2_"+name+"_ADDR", "0.0.0.0:0")
+		ua, err := net.ResolveUDPAddr("udp", addr)
+		if err != nil {
+			slog.Printf("%s resolve %s: %v", name, addr, err)
+			return nil
+		}
+		c, err := net.ListenUDP("udp", ua)
+		if err != nil {
+			slog.Printf("%s listen %s: %v", name, addr, err)
+			return nil
+		}
+		slog.Printf("%s listening on %s", name, c.LocalAddr())
+		return c
+	}
+	s.loginSock = mk("LOGIN")
+	s.baseSock = mk("BASE")
+	if s.loginSock != nil {
+		s.wg.Add(1)
+		go func() { defer s.wg.Done(); s.readLoop(s.loginSock, "login") }()
+	}
+	if s.baseSock != nil {
+		s.wg.Add(1)
+		go func() { defer s.wg.Done(); s.readLoop(s.baseSock, "base") }()
+	}
+}
+
+func (s *Server) readLoop(c *net.UDPConn, which string) {
+	buf := make([]byte, 65535)
+	for {
+		select {
+		case <-s.stopCh:
+			return
+		default:
+		}
+		n, peer, err := c.ReadFromUDP(buf)
+		if err != nil {
+			if isClosedErr(err) {
+				return
+			}
+			slog.Printf("readLoop %s: %v", which, err)
+			continue
+		}
+		pkt := make([]byte, n)
+		copy(pkt, buf[:n])
+		s.handleDatagram(which, peer, pkt)
+	}
+}
+
+func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
+	key := peer.String()
+	s.mu.Lock()
+	sess := s.sessions[key]
+	if sess == nil {
+		sess = &session.Session{
+			Log: s.Log, LoginPeer: peer, CreatedAt: time.Now(), Tag: key,
+			DPSentAt: map[int]time.Time{}, RequestID: 1,
+			LoginSessionKey: uint32(len(s.sessions) + 1),
+		}
+		s.sessions[key] = sess
+	}
+	s.mu.Unlock()
+	sess.LastSeen = time.Now()
+	s.noteRecv(key)
+	if which == "login" {
+		s.onLoginPacket(sess, pkt)
+	} else {
+		s.onBaseAppPacket(sess, pkt)
+	}
+}
+
+// Stop shuts everything down.
+func (s *Server) Stop() {
+	s.stopOnce.Do(func() {
+		slog.Printf("Stop: shutting down")
+		close(s.stopCh)
+		if s.loginSock != nil {
+			s.loginSock.Close()
+		}
+		if s.baseSock != nil {
+			s.baseSock.Close()
+		}
+		if s.httpSrv != nil {
+			s.httpSrv.Close()
+		}
+		if s.gmSrv != nil {
+			s.gmSrv.Close()
+		}
+		s.wg.Wait()
+		slog.Printf("Stop: done")
+	})
+}
+
+// WaitForSignal blocks until Stop is invoked elsewhere.
+func (s *Server) WaitForSignal() { <-s.stopCh; s.Stop() }
+
+func isClosedErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	if opErr, ok := err.(*net.OpError); ok {
+		err = opErr.Err
+	}
+	return strings.Contains(err.Error(), "use of closed network connection")
+}
+
+// rawSend writes a packet to the session's base channel. Without a bound
+// socket the packet is hex-logged (loopback/testing mode).
+func (s *Server) rawSend(sess *session.Session, pkt []byte) {
+	if sess == nil || len(pkt) == 0 {
+		return
+	}
+	sess.AvatarUpdates++
+	if s.baseSock != nil && sess.BasePeer != nil {
+		s.baseSock.WriteToUDP(pkt, sess.BasePeer)
+		return
+	}
+	slog.Printf("send %s %d bytes hex=%x", sess.Tag, len(pkt), pkt)
+}
+
+func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
+
+// sendClientInterface wraps a body in the client-interface envelope
+// (A4 ordered envelope, pk-e60ec2d5).
+func (s *Server) sendClientInterface(sess *session.Session, msgID uint32, body []byte) {
+	s.rawSend(sess, protocol.BuildClientInterface(msgID, body, len(body), len(body), 0, 0))
+}
+
+func (s *Server) sendClientInterfaceFixed(sess *session.Session, msgID uint32, body []byte) {
+	s.rawSend(sess, protocol.BuildClientInterfaceFixed(msgID, body, len(body), len(body), 0, 0))
+}
+
+func (s *Server) entityMethod(sess *session.Session, msgID uint32, eid uint32, body []byte) {
+	s.rawSend(sess, protocol.BuildEntityClientMethod(msgID, eid, body, 0, 0, 0))
+}
+
+func (s *Server) entityMethodSub(sess *session.Session, msgID uint32, eid uint32, sub uint8, body []byte) {
+	s.rawSend(sess, protocol.BuildEntityClientMethodSub(msgID, eid, sub, body, 0, 0, 0))
+}
+
+// ---------------------------------------------------------------- world map
+
+func worldKey(eid int, space uint32) string { return fmt.Sprintf("%d/%d", space, eid) }
+
+func (s *Server) worldSet(key string, e *aoiEntry) {
+	s.worldMu.Lock()
+	if _, ok := s.world[key]; !ok {
+		s.worldOrder = append(s.worldOrder, key)
+		e.Order = len(s.worldOrder)
+	}
+	s.world[key] = e
+	s.worldMu.Unlock()
+}
+
+func (s *Server) worldGet(key string) *aoiEntry {
+	s.worldMu.RLock()
+	e := s.world[key]
+	s.worldMu.RUnlock()
+	return e
+}
+
+func (s *Server) worldGet2(eid int, space uint32) *aoiEntry { return s.worldGet(worldKey(eid, space)) }
+
+func (s *Server) worldDelete(key string) {
+	s.worldMu.Lock()
+	delete(s.world, key)
+	s.worldMu.Unlock()
+}
+
+func (s *Server) worldHas(key string) bool { return s.worldGet(key) != nil }
+
+func (s *Server) worldLen() int {
+	s.worldMu.RLock()
+	n := len(s.world)
+	s.worldMu.RUnlock()
+	return n
+}
+
+func (s *Server) worldValues() []*aoiEntry {
+	s.worldMu.RLock()
+	out := make([]*aoiEntry, 0, len(s.world))
+	for _, e := range s.world {
+		out = append(out, e)
+	}
+	s.worldMu.RUnlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].Order < out[j].Order })
+	return out
+}
+
+func (s *Server) worldValuesExcluding(key string) []*aoiEntry {
+	all := s.worldValues()
+	out := make([]*aoiEntry, 0, len(all))
+	for _, e := range all {
+		if e.Key != key {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func (s *Server) worldReset() {
+	s.worldMu.Lock()
+	s.world = map[string]*aoiEntry{}
+	s.worldOrder = nil
+	s.worldMu.Unlock()
+}
+
+// ---------------------------------------------------------------- sessions
+
+func (s *Server) getSession(key string) *session.Session {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sessions[key]
+}
+
+func (s *Server) sessionsSnapshot() []*session.Session {
+	s.mu.Lock()
+	out := make([]*session.Session, 0, len(s.sessions))
+	for _, ss := range s.sessions {
+		out = append(out, ss)
+	}
+	s.mu.Unlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].Tag < out[j].Tag })
+	return out
+}
+
+func (s *Server) dropSessionLocked(key string) {
+	s.mu.Lock()
+	delete(s.sessions, key)
+	s.mu.Unlock()
+	s.recvClockForget(key)
+	slog.Printf("session dropped %s", key)
+}
+
+func (s *Server) sweepSessions() {
+	idle := time.Duration(config.EnvInt("TX2_SESSION_IDLE_SEC", 900)) * time.Second
+	now := time.Now()
+	for _, ss := range s.sessionsSnapshot() {
+		if now.Sub(ss.LastSeen) > idle {
+			s.onDisconnect(ss)
+			s.dropSessionLocked(ss.Tag)
+		}
+	}
+}
+
+func (s *Server) onDisconnect(sess *session.Session) {
+	if sess == nil {
+		return
+	}
+	slog.Printf("disconnect %s account=%q selected=%q", sess.Tag, sess.Account, sess.Selected)
+	if e := s.entryOfSession(sess); e != nil {
+		s.aoiLeave(e)
+		s.persistRoleData(e)
+		s.freeEntry(e)
+	}
+}
+
+func (s *Server) entryOfSession(sess *session.Session) *aoiEntry {
+	if sess == nil {
+		return nil
+	}
+	for _, e := range s.worldValues() {
+		if e.Sess == sess {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *Server) entryByPlayerEID(eid int) *aoiEntry {
+	for _, e := range s.worldValues() {
+		if e.EID == eid && e.Sess != nil {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *Server) entryByCharDBIDLocked(dbid int64) *aoiEntry {
+	for _, e := range s.worldValues() {
+		if e.Sess != nil && e.Sess.CharDBID == dbid {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *Server) entryByClientRef(ref int) *aoiEntry {
+	for _, e := range s.worldValues() {
+		if e.WireEID == ref {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *Server) entryByOIDLocked(oid int) *aoiEntry {
+	for _, e := range s.worldValues() {
+		if e.Order == oid {
+			return e
+		}
+	}
+	return nil
+}
+
+func (s *Server) findActiveSessionByAccountLocked(account string) *session.Session {
+	for _, ss := range s.sessionsSnapshot() {
+		if ss.Account == account && !ss.Rejected {
+			return ss
+		}
+	}
+	return nil
+}
+
+func (s *Server) claimSessionForBaseAppLocked(key string, basePeer *net.UDPAddr) *session.Session {
+	s.mu.Lock()
+	sess := s.sessions[key]
+	s.mu.Unlock()
+	if sess != nil {
+		sess.BasePeer = basePeer
+		sess.BaseSessionKey = sess.LoginSessionKey + 0x1000
+	}
+	return sess
+}
+
+func (s *Server) releaseSessionStateLocked(key string) { s.dropSessionLocked(key) }
+
+func (s *Server) sendAccountDisconnectLocked(key string) {
+	if ss := s.getSession(key); ss != nil {
+		s.sendClientInterface(ss, 0x02, []byte{0})
+	}
+}
+
+func (s *Server) InjectSession(key string, sess *session.Session) {
+	s.mu.Lock()
+	s.sessions[key] = sess
+	s.mu.Unlock()
+	slog.Printf("InjectSession %s account=%q", key, sess.Account)
+}
+
+func (s *Server) AdoptMigratedSession(m cluster.SessionMigrate) {
+	key := fmt.Sprintf("migrated/%s", m.Tag)
+	sess := &session.Session{
+		Log: s.Log, Tag: key, Account: m.Account, Selected: m.Selected,
+		CharDBID: m.CharDBID, AvatarID: int(m.AvatarID),
+		BaseSessionKey: m.BaseKey, LoginSessionKey: m.LoginKey,
+		ServerSeq: m.ServerSeq, CreatedAt: time.Now(), LastSeen: time.Now(),
+		EnterPos: [3]float64{m.TX, m.TY, m.TZ}, HasEnterPos: true, PreEntryDone: m.PreEnter != 0,
+	}
+	s.InjectSession(key, sess)
+	if s.onSessionMigrate != nil {
+		if err := s.onSessionMigrate(m); err != nil {
+			slog.Printf("AdoptMigratedSession fwd: %v", err)
+		}
+	}
+}
+
+func (s *Server) MigrateDone(tag string) { slog.Printf("MigrateDone %s", tag) }
+
+func (s *Server) kickCharsLocked(pred func(*session.Session) bool, reason string) ([]GmKickRow, int) {
+	var rows []GmKickRow
+	n := 0
+	for _, ss := range s.sessionsSnapshot() {
+		if !pred(ss) {
+			continue
+		}
+		e := s.entryOfSession(ss)
+		eid := 0
+		if e != nil {
+			eid = e.EID
+		}
+		rows = append(rows, GmKickRow{Name: ss.Selected, CharDB: ss.CharDBID, EID: eid, InWorld: e != nil, TagIP: ss.Tag})
+		if e != nil {
+			s.aoiLeave(e)
+			s.freeEntry(e)
+		}
+		s.dropSessionLocked(ss.Tag)
+		n++
+	}
+	slog.Printf("kickChars: %d (%s)", n, reason)
+	return rows, n
+}
+
+func (s *Server) kickChars(reason string) { s.kickCharsLocked(func(*session.Session) bool { return true }, reason) }
+
+// ---------------------------------------------------------------- recv clock
+
+func (s *Server) noteRecv(key string) {
+	s.recvClock.mu.Lock()
+	s.recvClock.m[key] = time.Now().UnixNano()
+	s.recvClock.mu.Unlock()
+}
+
+func (s *Server) noteReturnTarget(eid int32) { slog.Printf("noteReturnTarget eid=%d", eid) }
+
+func (s *Server) recvClockForget(key string) {
+	s.recvClock.mu.Lock()
+	delete(s.recvClock.m, key)
+	s.recvClock.mu.Unlock()
+}
+
+func (s *Server) recvIdleFor(key string) time.Duration {
+	s.recvClock.mu.Lock()
+	t, ok := s.recvClock.m[key]
+	s.recvClock.mu.Unlock()
+	if !ok {
+		return 0
+	}
+	return time.Since(time.Unix(0, t))
+}
+
+// ---------------------------------------------------------------- traced mutex
+
+func (m *tracedMutex) Lock() {
+	m.holdSince = time.Now().UnixMicro()
+	m.holds++
+	m.holderGoid = goID()
+	waitStart := time.Now()
+	m.mu.Lock()
+	if w := time.Since(waitStart); w > 50*time.Millisecond {
+		m.slowWaits++
+		if us := w.Microseconds(); us > m.maxWaitUs {
+			m.maxWaitUs = us
+		}
+	}
+}
+
+func (m *tracedMutex) Unlock() {
+	if m.holdSince != 0 {
+		if held := time.Since(time.UnixMicro(m.holdSince)); held > 100*time.Millisecond {
+			m.slowHolds++
+			if us := held.Microseconds(); us > m.maxHoldUs {
+				m.maxHoldUs = us
+			}
+		}
+	}
+	m.holdSince = 0
+	m.holderGoid = 0
+	m.mu.Unlock()
+}
+
+func (m *tracedMutex) begin(site string) { m.holdSite.Store(site) }
+
+func (m *tracedMutex) checkSelfDeadlock() {
+	if m.holderGoid != 0 && m.holderGoid == goID() {
+		if atomic.CompareAndSwapInt32(&m.selfDeadlockFired, 0, 1) {
+			slog.Printf("tracedMutex: self-deadlock at %v holds=%d", m.holdSite.Load(), m.holds)
+		}
+	}
+}
+
+func (m *tracedMutex) reportSelfDeadlock() {
+	slog.Printf("tracedMutex: self deadlock report site=%v", m.holdSite.Load())
+}
+
+func (m *tracedMutex) snapshot() string {
+	return fmt.Sprintf("holds=%d slowWaits=%d maxWaitUs=%d slowHolds=%d maxHoldUs=%d",
+		m.holds, m.slowWaits, m.maxWaitUs, m.slowHolds, m.maxHoldUs)
+}
+
+// ---------------------------------------------------------------- tick stats
+
+func (t *tickStats) record(label string, dur time.Duration) {
+	t.mu.Lock()
+	c := t.m[label]
+	if c == nil {
+		c = &tickStatCell{}
+		t.m[label] = c
+	}
+	c.Last = dur
+	c.Total += dur
+	c.N++
+	if dur > c.Max {
+		c.Max = dur
+	}
+	t.mu.Unlock()
+}
+
+func (t *tickStats) setEvery(label string, every time.Duration) {
+	t.mu.Lock()
+	t.every[label] = every
+	t.mu.Unlock()
+}
+
+func (t *tickStats) snapshot() []TickStatRow {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var out []TickStatRow
+	for k, c := range t.m {
+		out = append(out, TickStatRow{Label: k, Every: t.every[k], Last: c.Last, Max: c.Max, Total: c.Total, N: c.N})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Label < out[j].Label })
+	return out
+}
+
+// ---------------------------------------------------------------- diag
+
+func (s *Server) diagTick() {
+	cur := map[string]int64{"sessions": int64(len(s.sessionsSnapshot())), "world": int64(s.worldLen()), "bots": int64(len(s.bots))}
+	s.diagStat.mu.Lock()
+	var diffs []string
+	for k, v := range cur {
+		if p, ok := s.diagStat.prev[k]; ok && p != v {
+			diffs = append(diffs, fmt.Sprintf("%s %d->%d", k, p, v))
+		}
+		s.diagStat.prev[k] = v
+	}
+	s.diagStat.mu.Unlock()
+	if len(diffs) > 0 {
+		slog.Printf("diag: %s", strings.Join(diffs, " "))
+	}
+}
+
+func (s *Server) diagCounts() string {
+	return fmt.Sprintf("sessions=%d world=%d bots=%d", len(s.sessionsSnapshot()), s.worldLen(), len(s.bots))
+}
+
+func (s *Server) diagSessionsCount() int { return len(s.sessionsSnapshot()) }
+func (s *Server) diagBotsLen() int       { return len(s.bots) }
+func (s *Server) diagRoutineLen() int    { return len(s.routineCount) }
+
+func (s *Server) diagDakBootedLen() int {
+	n := 0
+	s.dakBooted.Range(func(_, _ any) bool { n++; return true })
+	return n
+}
+
+func (s *Server) diagMonstersCount() int { return s.worldLen() }
+
+func (s *Server) diagSeenLens() string {
+	return fmt.Sprintf("npc=%d stone=%d dak=%d boat=%d",
+		seenMapTotal(s.npcSeen), seenMapTotal(s.stoneSeen), seenMapTotal(s.dakSeen), seenMapTotal(s.boatSeen))
+}
+
+func seenMapTotal(m map[string]map[int32]int32) int {
+	n := 0
+	for _, inner := range m {
+		n += len(inner)
+	}
+	return n
+}
+
+func (s *Server) diagAvupLen() int {
+	s.avupMu.Lock()
+	n := len(s.avup)
+	s.avupMu.Unlock()
+	return n
+}
+
+// ---------------------------------------------------------------- console/http/gm
+
+func (s *Server) consoleLinef(format string, args ...any) {
+	slog.Print(strings.TrimRight(fmt.Sprintf(format, args...), "\n"))
+}
+
+func (s *Server) gmNoteWrite(w http.ResponseWriter, code int, body []byte) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	w.Write(body)
+}
+
+func gmWriteJSON(w http.ResponseWriter, v any) {
+	b, _ := json.Marshal(v)
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(b)
+}
+
+func (s *Server) gmMux() *http.ServeMux {
+	m := http.NewServeMux()
+	m.HandleFunc("/gm/kick", s.gmKickHandler)
+	m.HandleFunc("/gm/online", s.gmOnlineCharsHandler)
+	m.HandleFunc("/gm/give", s.gmGiveHandler)
+	m.HandleFunc("/gm/spawn", s.gmSpawnHandler)
+	m.HandleFunc("/gm/npc", s.gmNpcListHandler)
+	m.HandleFunc("/gm/npc/apply", s.gmNpcApplyHandler)
+	m.HandleFunc("/gm/bots", s.gmBotHandler)
+	m.HandleFunc("/diag", func(w http.ResponseWriter, r *http.Request) {
+		gmWriteJSON(w, map[string]any{"counts": s.diagCounts(), "avup": s.diagAvupLen(), "seen": s.diagSeenLens()})
+	})
+	return m
+}
+
+func (s *Server) startHTTP() {
+	addr := config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081")
+	s.httpSrv = &http.Server{Addr: addr, Handler: s.gmMux()}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		slog.Printf("http listen %s: %v", addr, err)
+		return
+	}
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		if err := s.httpSrv.Serve(ln); err != nil && err != http.ErrServerClosed {
+			slog.Printf("http: %v", err)
+		}
+	}()
+	slog.Printf("http listening on %s", addr)
+}
+
+func (s *Server) startGM() {
+	addr := config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082")
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, GMUIHTML())
+	})
+	s.gmSrv = &http.Server{Addr: addr, Handler: mux}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		slog.Printf("gm listen %s: %v", addr, err)
+		return
+	}
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		if err := s.gmSrv.Serve(ln); err != nil && err != http.ErrServerClosed {
+			slog.Printf("gm: %v", err)
+		}
+	}()
+	slog.Printf("gm ui listening on %s", addr)
+}
+
+func (s *Server) startTicker() {
+	every := time.Duration(config.EnvInt("TX2_TICK_MS", 200)) * time.Millisecond
+	s.tickStats.setEvery("tick", every)
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case now := <-t.C:
+				s.aoiSyncTick()
+				s.monsterAITick()
+				s.petTick()
+				s.trapTick()
+				s.spawnedTick()
+				s.botTick()
+				s.tradeTick()
+				s.dakTick()
+				s.boatTick()
+				s.stoneTick()
+				s.foodTick()
+				s.vitalsRegenTick()
+				s.ppRegenTick()
+				s.soulTick()
+				s.stateFxTick()
+				s.roleSaveTick()
+				s.teamPanelTick()
+				s.friendTPTimeout()
+				s.leaveScanTick()
+				s.fposScanStep()
+				s.aoiFixTick()
+				s.aoiEnterResendTick()
+				s.enterProbeTick()
+				s.c0LogoutTick()
+				s.readProbeTick()
+				s.npcStatTick()
+				s.spawnedGroundFixTick()
+				s.muWatchdogTick()
+				s.memWatchTick()
+				s.diagTick()
+				s.tickStats.record("tick", time.Since(now))
+			}
+		}
+	}()
+}
+
+func (s *Server) startAoiScanTimer() { slog.Printf("startAoiScanTimer") }
+func (s *Server) startDiagTimer()    { slog.Printf("startDiagTimer") }
+
+func (s *Server) startMemWatch() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(30 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.memWatchTick()
+			}
+		}
+	}()
+}
+
+func (s *Server) startMuWatchdog() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(5 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.muWatchdogTick()
+			}
+		}
+	}()
+}
+
+func (s *Server) muWatchdogTick() {
+	if s.mu.holds > 0 && s.mu.holdSince != 0 {
+		if held := time.Since(time.UnixMicro(s.mu.holdSince)); held > 2*time.Second {
+			if atomic.CompareAndSwapInt32(&s.mu.alarmFired, 0, 1) {
+				slog.Printf("muWatchdog: lock held %s site=%v", held, s.mu.holdSite.Load())
+			}
+		}
+	}
+}
+
+func (s *Server) muGraceActive() bool { return time.Now().UnixNano() < atomic.LoadInt64(&s.mu.graceUntil) }
+
+func (s *Server) muGraceRemain() time.Duration {
+	d := time.Duration(atomic.LoadInt64(&s.mu.graceUntil) - time.Now().UnixNano())
+	if d < 0 {
+		return 0
+	}
+	return d
+}
+
+func (s *Server) muSlowHoldReport() string { return s.mu.snapshot() }
+
+func (s *Server) startStallWatchdog() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(10 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				for _, ss := range s.sessionsSnapshot() {
+					if s.recvIdleFor(ss.Tag) > stallLimit() {
+						s.dumpReadStall(ss.Tag, ss)
+					}
+				}
+			}
+		}
+	}()
+}
+
+func stallLimit() time.Duration { return time.Duration(config.EnvInt("TX2_STALL_SEC", 120)) * time.Second }
+
+func (s *Server) dumpReadStall(key string, sess *session.Session) {
+	slog.Printf("stall: %s idle=%s", key, s.recvIdleFor(key))
+}
+
+func (s *Server) dumpStallStack() { slog.Printf("stall stack dump requested") }
+
+func (s *Server) startReadProbe() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(readProbeEvery())
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.readProbeTick()
+			}
+		}
+	}()
+}
+
+func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TX2_READ_PROBE_MS", 5000)) * time.Millisecond }
+
+func (s *Server) readProbeTick() {
+	// baseapp channel keepalive: 2B empty bundle (pk-fdd15921: 30s inactivity)
+	for _, ss := range s.sessionsSnapshot() {
+		if ss.BasePeer == nil {
+			continue
+		}
+		if time.Since(ss.LastSeen) > 20*time.Second {
+			s.rawSendQuiet(ss, []byte{0, 0})
+		}
+	}
+}
+
+func (s *Server) startSwing() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(150 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.runSwing()
+			}
+		}
+	}()
+}
+
+func (s *Server) runSwing() {
+	// behavior-inferred: melee swing cadence lives in the combat push path
+	for range s.worldValues() {
+	}
+}
+
+func (s *Server) stopSwing()    {}
+func (s *Server) stopped() bool { return false }
+
+func (s *Server) startPet() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(500 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.petTick()
+			}
+		}
+	}()
+}
+
+func (s *Server) startTrap() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(500 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.trapTick()
+			}
+		}
+	}()
+}
+
+func (s *Server) startMagicField() {
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(500 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.mfTick()
+			}
+		}
+	}()
+}
+
+func (s *Server) StartActCodes() {
+	if !config.EnvNotOff("TX2_ACTCODE") {
+		slog.Printf("actcode disabled")
+		return
+	}
+	slog.Printf("StartActCodes: log file %s", s.actCodeLogFile)
+}
+
+func (s *Server) actCodeBind(code string) bool {
+	code = strings.TrimSpace(code)
+	if code == "" {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, ss := range s.sessions {
+		if !ss.ActCodeOK && ss.PwdOK {
+			ss.ActCodeOK = true
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) actCodeConsumeFor(sess *session.Session) bool { return sess != nil && sess.ActCodeOK }
+
+func (s *Server) actCodeGate(sess *session.Session) bool {
+	if !config.EnvBool("TX2_ACTCODE_GATE", false) {
+		return true
+	}
+	return sess != nil && sess.ActCodeOK
+}
+
+func (s *Server) actCodeReject(sess *session.Session) {
+	if sess != nil {
+		sess.ActCodeRejected = true
+		s.sendLoginFail(sess, "actcode rejected")
+	}
+}
+
+func (s *Server) actCodeRelease(code string) { slog.Printf("actCodeRelease %s", code) }
+
+func (s *Server) gatePwdAfter(sess *session.Session) bool { return !sess.PwdGateDeferred }
+
+func (s *Server) accountHasPassword(account string) bool {
+	if s.Store == nil {
+		return false
+	}
+	st, err := s.Store.AccountState(account)
+	return err == nil && st != ""
+}
+
+func (s *Server) accountCharIDsLocked(account string) []int64 {
+	if s.Store == nil {
+		return nil
+	}
+	ids, err := s.Store.ListCharacterIDs(account)
+	if err != nil {
+		slog.Printf("accountCharIDs %s: %v", account, err)
+		return nil
+	}
+	return ids
+}
+
+func (s *Server) afterFunc(fn func()) {
+	if fn == nil {
+		return
+	}
+	s.wg.Add(1)
+	go func() { defer s.wg.Done(); fn() }()
+}
+
+func (s *Server) afterEnterForcedPosition(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	// pk-9aade2be: forced position anchors the client after world entry
+	pkt := protocol.BuildForcedPosition(uint32(e.WireEID),
+		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]), 0, 0, 0, 0, 0)
+	s.rawSend(e.Sess, pkt)
+}
+
+func (s *Server) handoffBeforeEnter(e *aoiEntry) {
+	if e != nil {
+		e.PortalAt = time.Now()
+	}
+}
+
+func (s *Server) routineKind(name string) string {
+	switch {
+	case strings.HasPrefix(name, "tick"):
+		return "ticker"
+	case strings.HasPrefix(name, "on"):
+		return "handler"
+	case strings.HasPrefix(name, "push"):
+		return "push"
+	default:
+		return "worker"
+	}
+}
+
+func (s *Server) emitGeoCross(from, to uint32, eid int) { slog.Printf("geo cross: eid=%d %d->%d", eid, from, to) }
+
+func (s *Server) setGeoEntry(eid int32, space uint32) {
+	s.geoEntry.mu.Lock()
+	s.geoEntry.seq++
+	s.geoEntry.bySpace[eid] = s.geoEntry.seq
+	s.geoEntry.mu.Unlock()
+}
+
+func (s *Server) geoEntryFor(eid int32) uint32 {
+	s.geoEntry.mu.Lock()
+	v := s.geoEntry.bySpace[eid]
+	s.geoEntry.mu.Unlock()
+	return v
+}
+
+func (s *Server) nextGeoEntry() uint32 {
+	s.geoEntry.mu.Lock()
+	s.geoEntry.seq++
+	v := s.geoEntry.seq
+	s.geoEntry.mu.Unlock()
+	return v
+}
+
+// keepalive sends the 2B empty bundle (pk-fdd15921).
+func (s *Server) keepalive(sess *session.Session) {
+	if sess != nil {
+		s.rawSendQuiet(sess, []byte{0, 0})
+	}
+}
+
+func (s *Server) worldAllocAlias() int {
+	s.fixMu.Lock()
+	defer s.fixMu.Unlock()
+	s.aliasReclaimLocked()
+	n := int32(len(s.world)) + 1
+	for s.npcAliases[n] > 0 {
+		n++
+	}
+	return int(n)
+}
+
+func (s *Server) unlockAllocAlias(alias int) {
+	s.fixMu.Lock()
+	delete(s.npcAliases, int32(alias))
+	s.fixMu.Unlock()
+}
+
+func (s *Server) aliasReclaimLocked() {
+	now := time.Now()
+	for a, last := range s.npcAliasLastSeen {
+		if now.Sub(last) > 10*time.Minute {
+			delete(s.npcAliases, a)
+			delete(s.npcAliasSpace, a)
+			delete(s.npcAliasRefs, a)
+			delete(s.npcAliasDist, a)
+		}
+	}
+}
+
+func (s *Server) allocAvatarID() int {
+	for i := s.avatarIDNext; i < s.avatarIDNext+4096; i++ {
+		if !s.avatarIDsInUse[i] {
+			s.avatarIDNext = i + 1
+			s.avatarIDsInUse[i] = true
+			return i
+		}
+	}
+	return s.avatarIDAlloc()
+}
+
+func (s *Server) avatarIDAlloc() int {
+	for i := 1; i < 1000000; i++ {
+		if !s.avatarIDsInUse[i] {
+			s.avatarIDsInUse[i] = true
+			return i
+		}
+	}
+	return 1
+}
+
+func (s *Server) avatarIDClaim(id int) bool {
+	if s.avatarIDsInUse[id] {
+		return false
+	}
+	s.avatarIDsInUse[id] = true
+	return true
+}
+
+func (s *Server) avatarIDFree(id int) { delete(s.avatarIDsInUse, id) }
+
+func (s *Server) avatarIDRange() (int, int) { return s.avatarIDNext, len(s.avatarIDsInUse) }
+
+func (s *Server) avatarWireIDAlloc() int { id := s.avatarWireNext; s.avatarWireNext++; return id }
+
+func (s *Server) avatarWireIDFree(id int) {
+	if id < s.avatarWireNext {
+		s.avatarWireNext = id
+	}
+}
+
+func (s *Server) eidRotateAllowed() bool { return s.worldLen() > 0 }
+
+func (s *Server) ensureGrid() {
+	if s.grid == nil {
+		s.grid = &playerGrid{s: s, byEID: map[uint32]*aoiEntry{}, spc: map[uint32]uint32{}, keep: map[uint32]*gridKeep{}, ghost: map[uint32]map[uint32]bool{}}
+	}
+}
+
+func (s *Server) ensureCellLayout(space uint32) cellmap.Layout {
+	if l, ok := s.cellLayouts[space]; ok {
+		return l
+	}
+	l := cellmap.Layout{Space: space, Splits: []float64{0.5}}
+	s.cellLayouts[space] = l
+	return l
+}
+
+func cellOf(x float64, layout cellmap.Layout) int {
+	if len(layout.Splits) == 0 {
+		return 0
+	}
+	for i, sp := range layout.Splits {
+		if x < sp {
+			return i
+		}
+	}
+	return len(layout.Splits)
+}
+
+func (s *Server) cellBuckets(e *aoiEntry) []int { return []int{cellOf(e.Pos[0], s.ensureCellLayout(e.SpaceID))} }
+
+func (s *Server) gridDrop(e *aoiEntry) {
+	if e == nil || s.grid == nil {
+		return
+	}
+	s.grid.mu.Lock()
+	delete(s.grid.byEID, uint32(e.EID))
+	delete(s.grid.spc, uint32(e.EID))
+	s.grid.mu.Unlock()
+}
+
+func (s *Server) gridAfterTeleportLocked(e *aoiEntry) {
+	if s.grid == nil || e == nil {
+		return
+	}
+	s.grid.mu.Lock()
+	s.grid.spc[uint32(e.EID)] = e.SpaceID
+	s.grid.byEID[uint32(e.EID)] = e
+	s.grid.mu.Unlock()
+}
+
+func (s *Server) migrateSpaceNumberingOnce() {
+	if s.Store == nil {
+		return
+	}
+	if err := s.Store.MigrateSpaceNumbering(); err != nil {
+		slog.Printf("migrateSpaceNumbering: %v", err)
+	}
+}
+
+func (s *Server) loadNPCsOnce() { slog.Printf("loadNPCsOnce: guide npc table (static data)") }
+
+func (s *Server) loadSpawnedOnce() {
+	doc := spawnedPersistLoad(0)
+	if doc == nil || doc.Count == 0 {
+		return
+	}
+	slog.Printf("loadSpawned: %d monsters persisted", doc.Count)
+}
+
+func (s *Server) diffOnePlayer(a, b *aoiEntry) string {
+	if a == nil || b == nil {
+		return "nil"
+	}
+	var dd []string
+	if a.EID != b.EID {
+		dd = append(dd, fmt.Sprintf("eid %d!=%d", a.EID, b.EID))
+	}
+	if a.SpaceID != b.SpaceID {
+		dd = append(dd, fmt.Sprintf("space %d!=%d", a.SpaceID, b.SpaceID))
+	}
+	if a.Pos != b.Pos {
+		dd = append(dd, fmt.Sprintf("pos %v!=%v", a.Pos, b.Pos))
+	}
+	return strings.Join(dd, ",")
+}
+
+func (s *Server) sendDelayedOwnProps(sess *session.Session) {
+	if e := s.entryOfSession(sess); e != nil {
+		s.sendAvatarAttributes(e)
+	}
+}
+
+func (s *Server) freeEntry(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	s.worldDelete(e.Key)
+	s.gridDrop(e)
+}
+
+func (s *Server) sessionSeq(sess *session.Session) uint32 {
+	sess.ServerSeq++
+	return sess.ServerSeq
+}
+
+// clientSeqAcks acks the client's reliable stream; first seq=0 must be acked
+// (pk-fdd15921).
+func clientSeqAcks(sess *session.Session) []uint32 {
+	if sess.LastAckedClientSeq >= 0 {
+		return []uint32{uint32(sess.LastAckedClientSeq)}
+	}
+	return nil
+}
+
+func clampPatrolR(r float64) float64 {
+	if r < 0 {
+		return 0
+	}
+	if r > 200 {
+		return 200
+	}
+	return r
+}
+
+func trimFloat(f float64) float64 { return math.Round(f*1000) / 1000 }
+
+func twoDigits(n int) string {
+	if n < 10 {
+		return "0" + strconv.Itoa(n)
+	}
+	return strconv.Itoa(n)
+}
+
+func posStr(p [3]float64) string { return fmt.Sprintf("(%.1f,%.1f,%.1f)", p[0], p[1], p[2]) }
+func posStrSp(p [3]float64) string { return posStr(p) }
+
+func u32ListText(ids []uint32) string {
+	parts := make([]string, len(ids))
+	for i, v := range ids {
+		parts[i] = strconv.Itoa(int(v))
+	}
+	return strings.Join(parts, ",")
+}
+
+func gbkHexOf(s string) string { return fmt.Sprintf("%x", []byte(s)) }
+
+func benignUnknownIEDropConsole(id uint8) string { return fmt.Sprintf("unknown IE 0x%02x dropped", id) }
+
+func (s *Server) logUnknownIe(id uint8, pktLen int) {
+	s.unknownIeCount[id]++
+	s.unknownIeSeen++
+	s.unknownIeLastAt[id] = time.Now()
+	if time.Since(s.npcAliasWarnAt) > time.Minute {
+		s.npcAliasWarnAt = time.Now()
+		slog.Printf("unknown IE 0x%02x len=%d count=%d", id, pktLen, s.unknownIeCount[id])
+	}
+	s.ieCounts[id]++
+}
+
+func (s *Server) logAggroMiss(eid int32, why string) { slog.Printf("aggro miss eid=%d why=%s", eid, why) }
+func (s *Server) logAtkVertBlocked(eid int32)         { slog.Printf("atk vert blocked eid=%d", eid) }
+
+func (s *Server) logStaticCapacity() { slog.Printf("static capacity: spaces=%d aliases=%d", len(s.ownSpaces), len(s.npcAliases)) }
+
+func (s *Server) logUnimplementedConsumable(itemID int) { slog.Printf("unimplemented consumable item=%d", itemID) }
+
+func (s *Server) idleForR508() time.Duration { return 0 }
+
+func (s *Server) tickT0() time.Time { return time.Now() }
+
+// ---------------------------------------------------------------- byte helpers
+
+func u32le(v uint32) []byte {
+	b := make([]byte, 4)
+	binary.LittleEndian.PutUint32(b, v)
+	return b
+}
+
+func u16le(v uint16) []byte {
+	b := make([]byte, 2)
+	binary.LittleEndian.PutUint16(b, v)
+	return b
+}
+
+func f64le(v float64) []byte {
+	b := make([]byte, 8)
+	binary.LittleEndian.PutUint64(b, math.Float64bits(v))
+	return b
+}
+
+func f32le(v float32) []byte {
+	b := make([]byte, 4)
+	binary.LittleEndian.PutUint32(b, math.Float32bits(v))
+	return b
+}
+
+func u32at(b []byte, off int) uint32 {
+	if off+4 > len(b) {
+		return 0
+	}
+	return binary.LittleEndian.Uint32(b[off:])
+}
+
+func u16at(b []byte, off int) uint16 {
+	if off+2 > len(b) {
+		return 0
+	}
+	return binary.LittleEndian.Uint16(b[off:])
+}
+
+func f64at(b []byte, off int) float64 {
+	if off+8 > len(b) {
+		return 0
+	}
+	return math.Float64frombits(binary.LittleEndian.Uint64(b[off:]))
+}
+
+func hexBytes(h string) ([]byte, error) { return hex.DecodeString(strings.TrimSpace(h)) }
+
+func dist2(a, b [3]float64) float64 {
+	dx, dz := a[0]-b[0], a[2]-b[2]
+	return dx*dx + dz*dz
+}
+
+func distOf(a, b [3]float64) float64 { return math.Sqrt(dist2(a, b)) }
+
+func int64ToU32(v int64) uint32 {
+	if v < 0 {
+		return 0
+	}
+	return uint32(v)
+}
+
+func max1(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func min2(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func clamp01(f float64) float64 {
+	if f < 0 {
+		return 0
+	}
+	if f > 1 {
+		return 1
+	}
+	return f
+}
+
+func nowMS() int64 { return time.Now().UnixMilli() }
+
+func yawToward(from, to [3]float64) float64 {
+	dx, dz := to[0]-from[0], to[2]-from[2]
+	if dx == 0 && dz == 0 {
+		return 0
+	}
+	return math.Atan2(dx, dz)
+}
+
+func schoolNameCN(school int) string { return config.SchoolNameOf(school) }
+
+func aoiKeyOf(eid int, space uint32) string { return worldKey(eid, space) }
+
+func botChatDelay() time.Duration {
+	return time.Duration(config.EnvInt("TX2_BOT_CHAT_MS", 8000)) * time.Millisecond
+}
+
+// ---------------------------------------------------------------- exp/drop curves
+
+func ExpNOfLv(lv int) int {
+	if lv < 1 {
+		lv = 1
+	}
+	return 100 * lv * lv
+}
+
+func KillMonsterExp(lv int, expf float64) int {
+	if expf <= 0 {
+		expf = 1.0
+	}
+	base := 10 + 5*lv
+	return int(float64(base) * expf)
+}
+
+func rollMiscDrop(dropf float64) bool {
+	if dropf <= 0 {
+		return false
+	}
+	return rand.Float64() < 0.35*dropf
+}
+
+func rollEquipDrop(dropf float64, star int) bool {
+	if dropf <= 0 {
+		return false
+	}
+	chance := 0.12 * dropf
+	if star > 0 {
+		chance *= 1.0 + 0.1*float64(star)
+	}
+	return rand.Float64() < chance
+}
+
+// ---------------------------------------------------------------- GM UI
+
+func GMUIHTML() string {
+	return `<!doctype html><html><head><meta charset="utf-8"><title>tx2 GM</title></head><body>` +
+		`<h1>tx2 GM</h1><ul>` +
+		`<li><a href="/gm/online">online chars</a></li>` +
+		`<li><a href="/gm/kick">kick</a></li>` +
+		`<li><a href="/gm/give">give</a></li>` +
+		`<li><a href="/gm/spawn">spawn</a></li>` +
+		`<li><a href="/gm/npc">npc list</a></li>` +
+		`<li><a href="/gm/bots">bots</a></li>` +
+		`<li><a href="/diag">diag</a></li>` +
+		`</ul></body></html>`
+}
+
+// ---------------------------------------------------------------- spawned persistence
+
+func spawnedPersistDir() string { return config.EnvStr("TX2_SPAWNED_DIR", "spawned") }
+
+func spawnedPersistPathOf(space uint32) string {
+	return filepath.Join(spawnedPersistDir(), fmt.Sprintf("spawned_%d.json", space))
+}
+
+func spawnedPersistLoad(space uint32) *spawnedPersistDoc {
+	data, err := os.ReadFile(spawnedPersistPathOf(space))
+	if err != nil {
+		return nil
+	}
+	var doc spawnedPersistDoc
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil
+	}
+	return &doc
+}
+
+func spawnedPersistSave(doc *spawnedPersistDoc) error {
+	if doc == nil {
+		return fmt.Errorf("nil doc")
+	}
+	if err := os.MkdirAll(spawnedPersistDir(), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(spawnedPersistPathOf(doc.Space), data, 0o644)
+}
