@@ -1,5 +1,7 @@
 package protocol
 
+import "math"
+
 // builders_a.go — entity-property & avatar builders, batch 1.
 // All reconstructed from zword pseudocode (tw2gate.exe tx2106serverc-v1.1).
 
@@ -117,28 +119,46 @@ func pickleIntBytes(v uint32) []byte {
 	}
 }
 
-// BuildAvatarUpdateRel: relative avatar update — [u32 LE entityID]
-// [u32 axisX packed][u32 axisY][u32 axisZ][u16 y][u16 pitch][u16 roll]
-// packed via avupEncAxis/avupEncY/avupEncPR into a bitfield, then
-// BuildClientInterfaceFixed. Recovered at 0x7e4743.
-func BuildAvatarUpdateRel(entityID uint32, x, y, z float64, yaw, pitch, roll float64, a5, a6 uint64) []byte {
+// BuildAvatarUpdateRel: relative avatar update — 12B body (0xc):
+// [u32 LE entityID]
+// [u32 packed: axisX(11b) | axisXsign<<11 | axisY(11b)<<12 | axisYsign<<23
+//  | uint8(encY)<<24]
+// [u8 encY>>8][u8 truncate(avupRound(encY>>8))][u8 encPR(pitch)][u8 encPR(roll)]
+// then BuildClientInterfaceFixed(method = a5>=0 ? u8(a5) : 0x13, body, 0xc).
+// Recovered at 0x805a83 (round-2 tw2server re-decompile); arg order mirrors
+// the binary register layout: entityID rax, a5 rbx, a6 rcx, method rdi,
+// floats xmm0-5 (x,y,z,yaw,pitch,roll). avupBuild calls it with
+// (eid, 0, 0, -1) -> method 0x13.
+func BuildAvatarUpdateRel(entityID uint32, a5, a6 uint64, method int64, x, y, z, yaw, pitch, roll float64) []byte {
 	_ = yaw
 	ax := avupEncAxis(x)
+	xs := uint32(0)
+	if math.Signbit(x) {
+		xs = 1
+	}
 	ay := avupEncAxis(y)
-	az := avupEncAxis(z)
-	ye := avupEncY(y)
+	ys := uint32(0)
+	if math.Signbit(y) {
+		ys = 1
+	}
+	ye := avupEncY(z)
 	pe := uint32(avupEncPR(pitch)) & 0xff
 	re := uint32(avupEncPR(roll)) & 0xff
-	body := make([]byte, 0, 16)
+	hy := uint16(ye >> 8)
+	v30 := ((ay & 0x7ff) << 0xc) | ((xs & 1) << 0xb) | (ax & 0x7ff)
+	p0 := ((uint32(uint8(ye)) << 0x18) | ((ys & 1) << 0x17) | v30)
+	body := make([]byte, 0, 12)
 	body = append(body, le32(entityID)...)
-	// packed: axisX(11b) | axisY(11b)<<11 | axisZ(11b)<<22 spans u32s
-	p0 := (ax & 0x7ff) | ((ay & 0x7ff) << 11) | ((az & 0x7ff) << 22)
 	body = append(body, le32(p0)...)
-	body = append(body, le16(uint16(ye))...)
-	body = append(body, le16(uint16(pe|re<<8))...)
-	methodID := uint8(entityID)
-	_ = methodID
-	return BuildClientInterfaceFixed(0, body, len(body), len(body), a5, a6)
+	body = append(body, byte(hy))
+	body = append(body, byte(int64(avupRound(float64(hy)))))
+	body = append(body, byte(pe))
+	body = append(body, byte(re))
+	methodID := uint8(method)
+	if method < 0 {
+		methodID = 0x13
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }
 
 // BuildAvatarStateAdd: [u16 LE stateID][u8 count][u8 payloadLen][payload]
@@ -471,9 +491,14 @@ func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
 }
 
 // BuildForcedPosition: [u32 LE entityID][u32 LE x][u32 LE y][f32 z]
-// [3 x f32 forced pos] (0x24=36 bytes) via BuildClientInterfaceFixed.
-// Recovered at 0x7dd857.
-func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, a5, a6 uint64) []byte {
+// [3 x f32 dir] (0x24=36 bytes) via BuildClientInterfaceFixed.
+// Recovered at 0x7dd857; round-2 re-decompile (tw2server 0x7feb37) confirms
+// the 36B body: u32@0 entityID, u32@4, u32@8, f32@0xc..0x20 (6 floats —
+// pos3f + dir3f; dial2 pk-c77bb8f5: 0x34 body eid|space|0|pos3f|dir0).
+// methodID: a5>=0 -> u8(a5); else ciID("forcedPosition") with the glob
+// default 0x34 (binary server knob s.forcedPosID @0x420, env
+// TW2_FORCED_POS_ID; go-re glob.forcedPosDef).
+func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, dx, dy float32, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 36)
 	body = append(body, le32(entityID)...)
 	body = append(body, le32(x)...)
@@ -482,9 +507,11 @@ func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz flo
 	body = append(body, f32bits(fx)...)
 	body = append(body, f32bits(fy)...)
 	body = append(body, f32bits(fz)...)
+	body = append(body, f32bits(dx)...)
+	body = append(body, f32bits(dy)...)
 	methodID := uint8(a5)
 	if int64(a5) < 0 {
-		methodID = uint8(ciID("forced_position", 0x2c))
+		methodID = uint8(ciID("forcedPosition", glob.forcedPosDef))
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }

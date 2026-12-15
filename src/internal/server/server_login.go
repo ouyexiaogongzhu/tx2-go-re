@@ -350,25 +350,37 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	sess := e.Sess
 	entries := [16]uint32{}
-	// 0x08 spaceData: key=1 full scene desc, path=universes/eg/jl
+	// 0x08 spaceData: binary selectCharacter (tw2server 0x965500+, line ~985)
+	// sends exactly ONE BuildSpaceData(space, path) — the 78B key=0 second
+	// frame was a go-re invention; the 22B shape the task mentions is
+	// BuildSpaceDataTod, emitted by sendWorldTimeForSpace (round-2 evidence).
 	s.rawSend(sess, protocol.BuildSpaceData(e.SpaceID, 1, 512, 512, 8, entries, "universes/eg/jl", 0, 0))
-	// key=0 minimal variant
-	s.rawSend(sess, protocol.BuildSpaceData(e.SpaceID, 0, 0, 0, 0, entries, "", 0, 0))
+	// world-time Tod frame (binary sendWorldTimeForSpace: BuildSpaceDataTod
+	// (space,0,0,0,0,0) = 22B via CI(8), raw-sent after spaceData)
+	s.sendWorldTimeForSpace(sess, e.SpaceID)
 	// pre-CCP self-enter
 	base := protocol.BuildCreateBasePlayer(uint32(e.WireEID), uint16(e.School), 0, 0)
 	s.rawSend(sess, protocol.BuildEntityClientMethod(0x06, uint32(e.WireEID), base, 0, 0, 0))
 	enterAoi := protocol.BuildEnterAoI(uint32(e.WireEID), 0, 0, 0)
 	s.rawSend(sess, protocol.BuildEntityClientMethod(0x0C, uint32(e.WireEID), enterAoi, 0, 0, 0))
-	cellPayload := []byte{0x00} // tagged size=0 tail byte (pk-354228ba)
-	cell := protocol.BuildCellPlayerHeaderV(0, 0,
-		[6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0}, cellPayload, 0, 0)
-	s.rawSend(sess, protocol.BuildEntityClientMethod(0x07, uint32(e.WireEID), cell, 0, 0, 0))
+	// createCellPlayer 0x07: binary selectCharacter line ~1840 sends
+	// BuildCellPlayerHeaderV(space, 0, vals, attrPayload) DIRECTLY via
+	// rawSend — no entity-method eid wrapper, no u32 length prefix, and the
+	// payload IS the cell-player attr stream (binary BuildCellPlayerAttrStream
+	// output), tail byte included in the stream itself.
+	attrPayload := protocol.BuildCellPlayerAttrStream(nil, nil, nil)
+	cell := protocol.BuildCellPlayerHeaderV(e.SpaceID, 0,
+		[6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0}, attrPayload, 0, 0)
+	s.rawSend(sess, cell)
 	// client attribute stream
 	s.sendAvatarAttributes(e)
 	// 0x09 spaceViewport fixed 13B
 	s.rawSend(sess, protocol.BuildClientInterfaceFixed(0x09, viewportPkt13(e), 13, 0, 0, 0))
-	// EW2CCP 42B: space u32 | eid u32 | 6f | _ccp_props (pk-5567ee94)
-	body := make([]byte, 0, 42)
+	// EW2CCP: binary emits NO 0x0E frame in selectCharacter (round-2 sweep:
+	// zero BuildClientInterface(0xe) sites). The 42B vs 45B dispute is moot
+	// server-side; keep the go-re frame for client parity (pk-5567ee94) but
+	// size it to the real body: 4+4+1+36 = 45B.
+	body := make([]byte, 0, 45)
 	body = append(body, u32le(e.SpaceID)...)
 	body = append(body, u32le(uint32(e.WireEID))...)
 	body = append(body, 0x6f)
@@ -429,15 +441,14 @@ func viewportPkt13(e *aoiEntry) []byte {
 	return b
 }
 
-func (s *Server) sendWorldTimeForSpace(space uint32) {
-	now := time.Now()
-	for _, e := range s.worldValues() {
-		if e.SpaceID != space || e.Sess == nil {
-			continue
-		}
-		s.rawSend(e.Sess, protocol.BuildServerTime(uint32(e.WireEID),
-			uint32(now.Unix()), uint32(now.Nanosecond()), 0, 0))
+// sendWorldTimeForSpace mirrors binary sendWorldTimeForSpace (tw2server
+// 0x965fc0): BuildSpaceDataTod(space,0,0,0,0,0) = 22B frame via CI(8),
+// raw-sent to the selecting session right after spaceData.
+func (s *Server) sendWorldTimeForSpace(sess *session.Session, space uint32) {
+	if sess == nil {
+		return
 	}
+	s.rawSend(sess, protocol.BuildSpaceDataTod(space, 0, 0, 0, 0, 0, 0, 0))
 }
 
 func (s *Server) onSession(key string, sess *session.Session) {

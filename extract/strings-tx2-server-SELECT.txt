@@ -1,0 +1,62 @@
+SELECT 1 FROM "%w".sqlite_master WHERE name NOT LIKE 'sqliteX_%%' ESCAPE 'X' AND sql NOT LIKE 'create virtual%%' AND sqlite_rename_test(%Q, sql, type, name, %d, %Q, %d)=NULL 
+SELECT 1 FROM temp.sqlite_master WHERE name NOT LIKE 'sqliteX_%%' ESCAPE 'X' AND sql NOT LIKE 'create virtual%%' AND sqlite_rename_test(%Q, sql, type, name, 1, %Q, %d)=NULL 
+SELECT raise(ABORT,%Q) FROM "%w"."%w"
+SELECT CASE WHEN quick_check GLOB 'CHECK*' THEN raise(ABORT,'CHECK constraint failed') ELSE raise(ABORT,'NOT NULL constraint failed') END  FROM pragma_quick_check(%Q,%Q) WHERE quick_check GLOB 'CHECK*' OR quick_check GLOB 'NULL*'
+SELECT idx,count(*) FROM %Q.sqlite_stat4 GROUP BY idx
+SELECT idx,neq,nlt,ndlt,sample FROM %Q.sqlite_stat4
+SELECT tbl,idx,stat FROM %Q.sqlite_stat1
+SELECT sql FROM "%w".sqlite_schema WHERE type='table'AND name<>'sqlite_sequence' AND coalesce(rootpage,1)>0
+SELECT sql FROM "%w".sqlite_schema WHERE type='index'
+SELECT * FROM %Q.%Q
+SELECT stat FROM %Q.sqlite_stat1 WHERE tbl = '%q_rowid'
+SELECT * FROM "%w"."%w_rowid" WHERE rowid=?1
+SELECT nodeno FROM '%q'.'%q_rowid' WHERE rowid = ?1
+SELECT parentnode FROM '%q'.'%q_parent' WHERE nodeno = ?1
+SELECT length(data) FROM '%q'.'%q_node' WHERE nodeno = 1
+SELECT data FROM %Q.'%q_node' WHERE nodeno=?
+SELECT parentnode FROM %Q.'%q_parent' WHERE nodeno=?1
+SELECT nodeno FROM %Q.'%q_rowid' WHERE rowid=?1
+SELECT count(*) FROM %Q.'%q%s'
+SELECT * FROM %Q.'%q_rowid'
+SELECT rbu_target_name(name, type='view') AS target, name FROM sqlite_schema WHERE type IN ('table', 'view') AND target IS NOT NULL  %s ORDER BY name
+SELECT name, rootpage, sql IS NULL OR substr(8, 6)=='UNIQUE'   FROM main.sqlite_schema   WHERE type='index' AND tbl_name = ?
+SELECT  (sql COLLATE nocase BETWEEN 'CREATE VIRTUAL' AND 'CREATE VIRTUAM'), rootpage  FROM sqlite_schema WHERE name=%Q
+SELECT rootpage FROM sqlite_schema WHERE name = %Q
+SELECT * FROM '%q'
+SELECT max(_rowid_) FROM "%s%w"
+SELECT %s FROM "%s%w" ORDER BY %s LIMIT 1
+SELECT %s FROM "rbu_imp_%w" ORDER BY %s LIMIT 1
+_rowid_ = (SELECT id FROM rbu_imposter2 WHERE %z)
+SELECT name FROM sqlite_schema WHERE rootpage = ?
+SELECT trim(sql) FROM sqlite_schema WHERE type='index' AND name=?
+SELECT %s, 0 AS rbu_control FROM '%q' %s %s %s ORDER BY %s%s
+SELECT %s, rbu_control FROM %s.'rbu_tmp_%q' %s ORDER BY %s%s
+SELECT %s, rbu_control FROM %s.'rbu_tmp_%q' %s UNION ALL SELECT %s, rbu_control FROM '%q' %s %s typeof(rbu_control)='integer' AND rbu_control!=1 ORDER BY %s%s
+CREATE TABLE IF NOT EXISTS %s.'rbu_tmp_%q' AS SELECT *%s FROM '%q' WHERE 0;
+CREATE TEMP TRIGGER rbu_delete_tr BEFORE DELETE ON "%s%w" BEGIN   SELECT rbu_tmp_insert(3, %s);END;CREATE TEMP TRIGGER rbu_update1_tr BEFORE UPDATE ON "%s%w" BEGIN   SELECT rbu_tmp_insert(3, %s);END;CREATE TEMP TRIGGER rbu_update2_tr AFTER UPDATE ON "%s%w"
+CREATE TEMP TRIGGER rbu_insert_tr AFTER INSERT ON "%s%w" BEGIN   SELECT rbu_tmp_insert(0, %s);END;
+SELECT %s,%s rbu_control%s FROM '%q'%s %s %s %s
+SELECT k, v FROM %s.rbu_state
+SELECT * FROM sqlite_schema
+SELECT sql FROM sqlite_schema WHERE sql!='' AND rootpage!=0 AND name!='sqlite_sequence'  ORDER BY type DESC
+SELECT * FROM sqlite_schema WHERE rootpage=0 OR rootpage IS NULL
+SELECT count(*) FROM sqlite_schema WHERE type='index' AND tbl_name = %Q
+SELECT 1 FROM sqlite_schema WHERE tbl_name = 'rbu_count'
+SELECT sum(cnt * (1 + rbu_index_cnt(rbu_target_name(tbl))))FROM rbu_count
+SELECT 0, 'tbl',  '', 0, '', 1     UNION ALL SELECT 1, 'idx',  '', 0, '', 2     UNION ALL SELECT 2, 'stat', '', 0, '', 0
+SELECT * FROM "%w"."%w" WHERE NOT EXISTS (  SELECT 1 FROM "%w"."%w" WHERE %s)
+SELECT * FROM "%w"."%w", "%w"."%w" WHERE %s AND (%z)
+SELECT tbl, ?2, stat FROM %Q.sqlite_stat1 WHERE tbl IS ?1 AND idx IS (CASE WHEN ?2=X'' THEN NULL ELSE ?2 END)
+SELECT * FROM 
+SELECT k, v FROM %Q.'%q_config'
+SELECT pgno FROM '%q'.'%q_idx' WHERE segid=? AND term<=? ORDER BY term DESC LIMIT 1
+SELECT segid, term, (pgno>>1), (pgno&1) FROM %Q.'%q_idx' WHERE segid=%d ORDER BY 1, 2
+SELECT rowid, rank FROM %Q.%Q ORDER BY %s("%w"%s%s) %s
+SELECT %s
+SELECT %s FROM %s T WHERE T.%Q >= ? AND T.%Q <= ? ORDER BY T.%Q ASC
+SELECT %s FROM %s T WHERE T.%Q <= ? AND T.%Q >= ? ORDER BY T.%Q DESC
+SELECT %s FROM %s T WHERE T.%Q=?
+SELECT sz FROM %Q.'%q_docsize' WHERE id=?
+SELECT %s FROM %s AS T
+SELECT count(*) FROM %Q.'%q_%s'
+SELECT t.%Q FROM %Q.%Q AS t WHERE t.%Q MATCH '*id'

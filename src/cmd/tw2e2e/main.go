@@ -15,8 +15,8 @@
 //   4. charlist: b8 frame msg=0x07, trailing 0x00 byte   (pk-d2b991c9)
 //   5. enterWorld bundle after select (pk-9aade2be):
 //      - 0x08 spaceData key=1 body=93B path "universes/eg/jl"
-//      - 0x08 spaceData key=0 (server sends 78B variant; task's 22B is the
-//        BuildSpaceDataTod shape the server does not emit)
+//      - 0x08 spaceDataTod 22B (binary sendWorldTimeForSpace; the old "key=0
+//        78B" frame was a go-re invention — round-2 decompile adjudication)
 //      - 0x06 createBasePlayer (entity method)
 //      - 0x0C enterAoI inserted between CBP/CCP          (pk-354228ba)
 //      - 0x07 createCellPlayer, inner payload tail 0x00  (pk-354228ba)
@@ -27,7 +27,7 @@
 //        BuildEntityProperty calls return nil (propType>0x3f guard) so the
 //        raw lv/aspect stream frames are absent — recorded as a finding.
 //      - 0x09 spaceViewport fixed [00][09]+13B           (pk-9aade2be)
-//      - forcedPosition [00][00]+36B
+//      - forcedPosition b8 method 0x34 + 36B body (binary 0x7feb37)
 //   6. enableEntities IE 0x08 (19B) -> updateEntity ack msg=0x13 (pk-fdd15921)
 //   7. avatarUpdate IE 0x0A lengths 16/20/21/28 all accepted (pk-bc6143b4)
 //
@@ -304,15 +304,18 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}, "spaceData key=1 93B")
 	d.record("spaceData key=1 body=93B path=universes/eg/jl", sd1 != nil, hexHead(sd1, 40))
 
-	// 6b. spaceData key=0 (server variant: 78B; pk says 22B Tod shape)
+	// 6b. round-2 adjudication: binary selectCharacter sends ONE BuildSpaceData
+	// (93B, 6a) then sendWorldTimeForSpace emits BuildSpaceDataTod(space,0,0,0,
+	// 0,0) = 22B (0x16) via CI(8) — the "key=0 78B" frame was a go-re
+	// invention; the 22B Tod shape is real, from the world-time path.
 	sd0 := d.waitFor(func(f []byte) bool {
 		if !(isB8(f) && f[6] == 0x08) {
 			return false
 		}
 		b := b8Body(f)
-		return len(b) == 78 && le32(b[4:]) == 0
-	}, "spaceData key=0")
-	d.record("spaceData key=0 present (server 78B variant; task 22B=Tod shape)", sd0 != nil, hexHead(sd0, 24))
+		return len(b) == 22 && le32(b[4:]) == 0
+	}, "spaceDataTod 22B")
+	d.record("spaceDataTod 22B present (binary sendWorldTimeForSpace shape)", sd0 != nil, hexHead(sd0, 24))
 
 	// 6c. createBasePlayer 0x06 entity method
 	cbp := d.waitFor(func(f []byte) bool {
@@ -330,29 +333,25 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}, "enterAoI 0x0C")
 	d.record("enterAoI 0x0C with player eid (pk-354228ba)", eaoi != nil, fmt.Sprintf("eid=%d", cbpEID))
 
-	// 6e. createCellPlayer 0x07, inner payload tail 00
+	// 6e. round-2 adjudication: binary selectCharacter (~line 1840) rawSends
+	// BuildCellPlayerHeaderV(space, 0, vals, attrPayload) DIRECTLY — CI(7)
+	// frame, body = u32 space | u32 0 | 6xf32 | payload (0x20 header, NO
+	// u32 length prefix, NO entity-method eid wrapper). Payload = cell-player
+	// attr stream (BuildCellPlayerAttrStream), whose tail byte is 0x00.
 	ccp := d.waitFor(func(f []byte) bool {
 		if !(isB8(f) && f[6] == 0x07) {
 			return false
 		}
 		b := b8Body(f)
-		return len(b) >= 5 && le32(b) == cbpEID && hasInnerB8(b[4:], 7)
+		return len(b) >= 0x20+8 && le32(b[4:]) == 0
 	}, "createCellPlayer 0x07")
 	if ccp == nil {
-		d.record("createCellPlayer 0x07 with player eid", false, "not seen")
+		d.record("createCellPlayer 0x07 direct CI(7) space|0|vals|attrstream", false, "not seen")
 	} else {
-		inner := findInnerB8(b8Body(ccp)[4:], 7)
-		tailOK := false
-		if inner != nil {
-			// inner frame: [b8 01][a5:4][msg:1][lenBE16:2][body...][a6:4]
-			if len(inner) >= 11 {
-				bl := int(be16(inner[7], inner[8]))
-				if 9+bl <= len(inner) && bl > 0 {
-					tailOK = inner[9+bl-1] == 0x00
-				}
-			}
-		}
-		d.record("createCellPlayer 0x07 inner payload tail 0x00 (pk-354228ba)", tailOK, fmt.Sprintf("frameLen=%d", len(ccp)))
+		b := b8Body(ccp)
+		tailOK := len(b) > 0 && b[len(b)-1] == 0x00
+		d.record("createCellPlayer 0x07 direct frame, attr-stream payload tail 0x00", tailOK,
+			fmt.Sprintf("bodyLen=%d space=%d", len(b), le32(b)))
 	}
 
 	// 6f. EW2CCP 0x0E: space|eid|6f|dataID45 shapeshift(0,0)|tail 00
@@ -404,13 +403,16 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}, "spaceViewport [00][09]+13B")
 	d.record("spaceViewport fixed 13B [00][09] (pk-9aade2be)", vp != nil, hexOf(vp))
 
-	// 6i. forcedPosition: go-re sends methodID 0 (a5=0) + 28B body (7 x u32)
-	// -> [00][00]+28B = 30B. dial2 FIXED_LEN says op 0x34 / 36B — discrepancy
-	// recorded; the binary-replica builder wins here.
+	// 6i. round-2 adjudication: binary BuildForcedPosition (0x7feb37) body is
+	// 0x24=36B: u32 eid | u32 x | u32 y | f32 z | f32 dir3. methodID: server
+	// forcedPosID knob (default glob 0x34, env TW2_FORCED_POS_ID) when >=0,
+	// else ciID("forcedPosition", 0x34). a5=0x34 != 0 -> full b8 frame:
+	// [b8 01][a5 u32][34][body 36B][a6 u32] = 47B. dial2 pk-c77bb8f5 agrees:
+	// op 0x34, body eid|space|0|pos3f|dir0.
 	fpos := d.waitFor(func(f []byte) bool {
-		return len(f) == 30 && f[0] == 0x00 && f[1] == 0x00 && le32(f[2:]) == cbpEID
-	}, "forcedPosition [00][00]+28B")
-	d.record("forcedPosition fixed [00][00]+28B anchors player (dial2: 0x34/36B)", fpos != nil, hexHead(fpos, 20))
+		return len(f) == 47 && f[0] == 0xb8 && f[1] == 0x01 && f[6] == 0x34 && le32(f[7:]) == cbpEID
+	}, "forcedPosition b8 [34]+36B")
+	d.record("forcedPosition b8 method 0x34 + 36B body (binary+dial2 agree)", fpos != nil, hexHead(fpos, 20))
 
 	// ---- 7. enableEntities IE 0x08 (19B) -> updateEntity ack 0x13 ----------
 	eeBody := make([]byte, 19)

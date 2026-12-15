@@ -1,0 +1,2082 @@
+{
+ "tx2/internal/config.AccountXMLPath": [
+  {
+   "va": "0xcdca02",
+   "len": null,
+   "text": "TW2_ACCOUNT_XMLTW2_AOI_SYNC_HZTW2_AOI_TURN_MSTW2_AOI_YAW_SRCTW2_ATTACK_FACETW2_ATTACK_GATETW2_AURA_EFFECTTW2_BOAT_CHARGETW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_C"
+  },
+  {
+   "va": "0xcd1502",
+   "len": null,
+   "text": "datadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhangharrheadheaphellhosthourhttpicmpiconid=\""
+  },
+  {
+   "va": "0xcd7909",
+   "len": null,
+   "text": "account.xmlaccountDBIDaccountRoleack=0 源=1ack_mysteryactcode.logalarm clockalloc_spaceassistQueueattribPointattribSpentaudio/basicavx512vbmi2avx512vnniwb3 a4 b5 b6bad addressbad argSizebad m valuebad "
+  }
+ ],
+ "tx2/internal/config.AoiMaxPlayersSummary": [
+  {
+   "va": "0xcf2e08",
+   "len": null,
+   "text": "上限 %d 人**每张图**任务物品隔离在页 3传送仙将你送往%s。你已经是%s的弟子了六项全 0（空操作）关（TW2_HELL_RETURN=0）击杀者 +%d / 队友 +%d创建目录 %s 失败: %w完成任务 %d(%s) 奖励客户端主动 discon"
+  },
+  {
+   "va": "0xcf525a",
+   "len": null,
+   "text": "**不限**（maxPlayers=0）0.34⇒舍入 0 ⇒ 保底 106 00 ×13（26B 内无 0）181898940354585647583007812543200 游戏秒 ⇒ 12:00:0080025d7100284b004b004b00652e82800 游戏秒 ⇒ 23:00:009094947017729282379150390625<atk_normal>2.5</atk_"
+  },
+  {
+   "va": "0xd34c00",
+   "len": null,
+   "text": "%s —— %s（maxPlayers 来自 %s）；超了 `aoiEnter` 直接拒绝进世界，不是卡80025d28284b024b024b014b0074284b034b034b014b0074284b054b054b014b0074284b0a4b0a4b014b0074652eR132【冻结】箭袋类替身 = 4 条（1040/1041/21040/21041 → 1331"
+  }
+ ],
+ "tx2/internal/config.AoiRadiusSummary": [
+  {
+   "va": "0xd3f1d8",
+   "len": null,
+   "text": "玩家 %.0fm（含召唤兽）· 怪物 %.0fm · 动态NPC %.0fm —— %s（玩家=%s 怪物=%s NPC=%s）0x0F 解析器：真机 33B/41B 逐字节向量可解出坐标（子类型 2→偏移 9，3→偏移 17）★[PORTAL] 任务重推 p.quests ← %v（0"
+  }
+ ],
+ "tx2/internal/config.AoiRadiusXMLPath": [
+  {
+   "va": "0xcd7730",
+   "len": null,
+   "text": "TW2_AOI_XMLTW2_ATTRPKTTW2_BOT_DIETW2_BOT_MAXTW2_CONSIGNTW2_DAK_BIDTW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW"
+  },
+  {
+   "va": "0xcd1502",
+   "len": null,
+   "text": "datadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhangharrheadheaphellhosthourhttpicmpiconid=\""
+  },
+  {
+   "va": "0xcd3c04",
+   "len": null,
+   "text": "aoi.xmlarrestsavx512fbad.xmlbaseBoxbattlesbdGradebdSubNobdoUxXvbirthBPbooleanbsearchbuiltincStatuscash=%dchannelcharAtkcharsetchunkedclampedcntMailcomplexconfstrconnectconsolecontentcpuprofcreatorcski"
+  }
+ ],
+ "tx2/internal/config.AttackSpeed": [
+  {
+   "va": "0xcda14f",
+   "len": null,
+   "text": "TW2_ATK_SPEEDTW2_BOT_ATK_MTW2_BOT_FIGHTTW2_BOT_SKILLTW2_BOT_SPEEDTW2_C0_LOGOUTTW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_F"
+  }
+ ],
+ "tx2/internal/config.AttrAddCost": [],
+ "tx2/internal/config.AttrAddSum": [],
+ "tx2/internal/config.AttrAddText": [
+  {
+   "va": "0xd08f5a",
+   "len": null,
+   "text": "[力+%d 体+%d 魂+%d 念+%d 敏+%d 疾+%d]bufio: tried to rewind past start of bufferdak_price_data 端点自洽性失败 %d 条edwards25519: invalid point encoding lengthexplicit time type given to non-time membergcBgMarkWorke"
+  }
+ ],
+ "tx2/internal/config.AttrBaseFinal": [],
+ "tx2/internal/config.AttrBaseForLevel": [],
+ "tx2/internal/config.AttrGrowPct": [
+  {
+   "va": "0x19d7978",
+   "len": null,
+   "text": "b':\\xf5P\\xbc\\x83)\\xa3R\\xf97\\x8c\\xba\\x83\\x014\\x11\\x90\\xe2\\xdc\\xac\\x03\\xf0\\xc7\\x08\\xc3\\xa6A\\xd3\\xad\\xed\\x0c\\xdc\\xeb3\\xab\\xc5\\xd5\\x92\\xb6\\x98\\xe4\\x9foW|\\xcf(\\x1ef\\x9aFN\\x10\\xdf`:\\xbaH\\xa8\\xc0\\xd2!8\\xd7IU"
+  },
+  {
+   "va": "0xdc0b30",
+   "len": null,
+   "text": "b'\\xe0mR'"
+  }
+ ],
+ "tx2/internal/config.AttrMemberPktsMode": [
+  {
+   "va": "0xce61d5",
+   "len": null,
+   "text": "TW2_ATTR_MEMBER_PKTSTW2_BOAT_SAME_RESENDTW2_CHAT_SCAN_GAP_MSTW2_CHAT_WORLD_RELAYTW2_COMBAT_DMG_FIXEDTW2_COMBAT_HIT_BASISTW2_COMBAT_SWING_SECTW2_CONSIGN_TAX_LONGTW2_DAK_ARRIVE_EXACTTW2_DAK_CLIENT_INDEX"
+  }
+ ],
+ "tx2/internal/config.AttrPointCost": [],
+ "tx2/internal/config.AttrPointCostFor": [],
+ "tx2/internal/config.AttrProbeEnabled": [
+  {
+   "va": "0xcdb40e",
+   "len": null,
+   "text": "TW2_ATTR_PROBETW2_BOAT_EXACTTW2_BOAT_PROPSTW2_CELL_SPLITTW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_DAK_DIALOGTW2_DAK_INCOMETW2_DAK_MANAGETW2_DAK_RADIUSTW2_DAK_TRAVELTW2_DEATH_CHATTW2_"
+  }
+ ],
+ "tx2/internal/config.AttrPropResendMs": [
+  {
+   "va": "0xcec730",
+   "len": null,
+   "text": "TW2_ATTR_PROP_RESEND_MSTW2_BOAT_MAX_PER_PLAYERTW2_CREATE_RESET_GAP_MSTW2_FRIEND_TP_ITEM_LEADTW2_HELL_ALIVE_TAIL_GAPTW2_HELL_OFFLINE_REVIVETW2_MON_CALL_AGGRO_ONLYTW2_MON_RESPAWN_MAX_SECTW2_MON_RESPAWN_"
+  }
+ ],
+ "tx2/internal/config.AttribPointForLevel": [],
+ "tx2/internal/config.AttribPointSpentByAdd": [],
+ "tx2/internal/config.AttribPointsLeft": [],
+ "tx2/internal/config.AttributeBufFinal": [],
+ "tx2/internal/config.AttributeBufForLevel": [],
+ "tx2/internal/config.BWRoundF": [
+  {
+   "va": "0xcea7a6",
+   "len": null,
+   "text": "TW2_AOI_ANCHOR_NOROUNDTW2_AOI_CREATE_FIX_033TW2_AOI_ENTER_GRACE_MSTW2_AOI_GRID_CREATE_MSTW2_AOI_KEEP_CREATE_MSTW2_COMBAT_MON_DEF_PCTTW2_CONSIGN_TAX_MEDIUMTW2_DAK_MAX_PER_PLAYERTW2_DAK_TRAVEL_HOLD_MSTW"
+  }
+ ],
+ "tx2/internal/config.BaseAttributeBuf": [],
+ "tx2/internal/config.ChatChannelSetChannels": [
+  {
+   "va": "0xc42ea0",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0x100fed0",
+   "len": 1,
+   "text": ","
+  },
+  {
+   "va": "0xce0537",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELSTW2_COMBAT_HIT_ONTW2_DEATH_CITYWARTW2_DERIVED_PROBETW2_DISCLAIMER_MSTW2_EID_PARTITIONTW2_ENTER_AOI_SEQTW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_HINTTW2_HELL_RETURN_RTW2_LEAVE_AOI"
+  },
+  {
+   "va": "0xd217da",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELS 里的 %q 不是 0..255 的频道编号 —— 跳过UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND usedAt IS NULL`TW2_MON_WIRE_Y=state` 时下发 Y=%.2f，应逐字节回到账本 %.2fdynamic table size update MUST occur "
+  },
+  {
+   "va": "0xd1cf78",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELS=%q 解析后为空 —— 回落到默认清单TW2_COMBAT_HIT_ON=0 仍然进了战斗态（回退臂没生效）attdef(13) 真值 seq[6,6,0×6]（元素线宽 i16，对照臂）cryptobyte: pending child length %d exceeds %d-byte length pr"
+  }
+ ],
+ "tx2/internal/config.DPIDsParseForTest": [
+  {
+   "va": "0x1980148",
+   "len": null,
+   "text": "b\"\\xe2\\xa5\\xe0]\\x8f\\xd9\\xa5\\x95\\xe2W/;\\xf1\\xbb#\\x88\\xc7J3T\\x1e\\x9fd\\xa5\\xb8e;\\xf1\\xdb\\x05\\x84\\xbb\\t\\x8f\\x84\\xe1*\\x1cA<\\\\\\xbaH\\xe5\\xf1I\\xdf\\xc3\\xb7Q\\xc3\\xcd\\xa5R\\x99\\xc3s\\x828\\xe9H\\xc3\\x1cM\\x84\\xe0O\\x9"
+  },
+  {
+   "va": "0x1980140",
+   "len": null,
+   "text": "b\"\\xf1\\x9b#\\xc8\\x175\\x8eO\\xe2\\xa5\\xe0]\\x8f\\xd9\\xa5\\x95\\xe2W/;\\xf1\\xbb#\\x88\\xc7J3T\\x1e\\x9fd\\xa5\\xb8e;\\xf1\\xdb\\x05\\x84\\xbb\\t\\x8f\\x84\\xe1*\\x1cA<\\\\\\xbaH\\xe5\\xf1I\\xdf\\xc3\\xb7Q\\xc3\\xcd\\xa5R\\x99\\xc3s\\x828\\xe"
+  }
+ ],
+ "tx2/internal/config.DakBidPhase": [],
+ "tx2/internal/config.DakBidSettled": [],
+ "tx2/internal/config.DakDayStart": [],
+ "tx2/internal/config.DakDialogMaxOptionCount": [],
+ "tx2/internal/config.DakDialogOptionCount": [],
+ "tx2/internal/config.DakInWindow": [],
+ "tx2/internal/config.DakIncomeRemainDays": [],
+ "tx2/internal/config.DakIntervalName": [
+  {
+   "va": "0xcdac54",
+   "len": null,
+   "text": "公共时段1公共时段2公共时段3击杀者 +%d击败 num=58召唤兽eid=含 0x38 = %v固定档 #%d带属性=% x异常 %d 本投递 %d 人无 requestId玩家/其他空（0/%d）等级/经验自检尸体2被 %s 击中被 %s 击败装备/道具记忆技"
+  },
+  {
+   "va": "0xcdac61",
+   "len": null,
+   "text": "公共时段2公共时段3击杀者 +%d击败 num=58召唤兽eid=含 0x38 = %v固定档 #%d带属性=% x异常 %d 本投递 %d 人无 requestId玩家/其他空（0/%d）等级/经验自检尸体2被 %s 击中被 %s 击败装备/道具记忆技能 首=0x%X "
+  },
+  {
+   "va": "0xcdac6e",
+   "len": null,
+   "text": "公共时段3击杀者 +%d击败 num=58召唤兽eid=含 0x38 = %v固定档 #%d带属性=% x异常 %d 本投递 %d 人无 requestId玩家/其他空（0/%d）等级/经验自检尸体2被 %s 击中被 %s 击败装备/道具记忆技能 首=0x%X n=%d首次建"
+  },
+  {
+   "va": "0xcd9307",
+   "len": null,
+   "text": "b'\\xe4\\xb8\\x8a\\xe5\\x8d\\x88\\xe6\\x97\\xb6\\xe6\\xae\\xb5\\xe4\\xb8\\x8a\\xe6\\x9e\\xb6\\xe6\\x88\\x90\\xe5\\x8a\\x9f\\xe4\\xb8\\x8b\\xe5\\x8d\\x88\\xe6\\x97\\xb6\\xe6\\xae\\xb5\\xe4\\xb8\\x8b\\xe6\\xb1\\x9f\\xe5\\x8d\\x97\\xe7\\x95\\x8c\\xe4\\x"
+  },
+  {
+   "va": "0xcd931f",
+   "len": null,
+   "text": "b'\\xe4\\xb8\\x8b\\xe5\\x8d\\x88\\xe6\\x97\\xb6\\xe6\\xae\\xb5\\xe4\\xb8\\x8b\\xe6\\xb1\\x9f\\xe5\\x8d\\x97\\xe7\\x95\\x8c\\xe4\\xb8\\x8d\\xe6\\x98\\xaf HH:MM\\xe4\\xb8\\x8d\\xe6\\x98\\xaf\\xe9\\xa3\\x9f\\xe7\\x89\\xa9\\xe4\\xb8\\x9c\\xe6\\x96\\xb9"
+  },
+  {
+   "va": "0xcd9787",
+   "len": null,
+   "text": "b'\\xe6\\x99\\x9a\\xe4\\xb8\\x8a\\xe6\\x97\\xb6\\xe6\\xae\\xb5\\xe6\\x99\\xae\\xe6\\x94\\xbb\\xe5\\x87\\xba\\xe6\\x89\\x8b\\xe6\\x99\\xae\\xe6\\x94\\xbb\\xe9\\xa6\\x96\\xe5\\x87\\xbb\\xe6\\x99\\xae\\xe9\\x80\\x9a\\xe6\\x9d\\x82\\xe7\\x89\\xa9\\xe6\\x"
+  },
+  {
+   "va": "0xcdc238",
+   "len": null,
+   "text": "未知时段%d直线（+X）直线（+Z）直线（-X）直线（-Z）空体 ⇒ 拒等级 %d→%d维护中 😀草木·护草被击 num=302通用·将死通用·挨打通用·还手野兽·虎威金币 %d→%d门派 %s→%s  with GC prog\n (no semicolon) /"
+  }
+ ],
+ "tx2/internal/config.DakLastSettledAnchorOf": [],
+ "tx2/internal/config.DakNow": [],
+ "tx2/internal/config.DakPhaseWindowOf": [],
+ "tx2/internal/config.DakRoundAnchorDaysAgo": [],
+ "tx2/internal/config.DakRoundAnchorOf": [],
+ "tx2/internal/config.DakRunAt": [],
+ "tx2/internal/config.DerivedOfAttr": [],
+ "tx2/internal/config.DerivedProbeEnabled": [
+  {
+   "va": "0xce056a",
+   "len": null,
+   "text": "TW2_DERIVED_PROBETW2_DISCLAIMER_MSTW2_EID_PARTITIONTW2_ENTER_AOI_SEQTW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_HINTTW2_HELL_RETURN_RTW2_LEAVE_AOI_IDSTW2_LOOT_LEFTOVERTW2_MENTOR_DIALOGTW2_MON_AGGRO"
+  }
+ ],
+ "tx2/internal/config.DerivedStatsFinal": [],
+ "tx2/internal/config.DerivedStatsFinalOrProbe": [
+  {
+   "va": "0xce056a",
+   "len": null,
+   "text": "TW2_DERIVED_PROBETW2_DISCLAIMER_MSTW2_EID_PARTITIONTW2_ENTER_AOI_SEQTW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_HINTTW2_HELL_RETURN_RTW2_LEAVE_AOI_IDSTW2_LOOT_LEFTOVERTW2_MENTOR_DIALOGTW2_MON_AGGRO"
+  }
+ ],
+ "tx2/internal/config.DerivedStatsForAttr": [],
+ "tx2/internal/config.DerivedStatsForAttrWithEquip": [],
+ "tx2/internal/config.DerivedStatsForLevel": [],
+ "tx2/internal/config.DerivedStatsForLevelOrProbe": [],
+ "tx2/internal/config.DerivedStatsWithEquip": [],
+ "tx2/internal/config.EnvBool": [],
+ "tx2/internal/config.EnvFloat": [],
+ "tx2/internal/config.EnvFloatMin": [
+  {
+   "va": "0xd068c0",
+   "len": null,
+   "text": "%s=%q 不是浮点数 ⇒ 用默认值 %g%v AttrNum=%d index(dog)=%d index(力)=%d0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,'T',-400x%02X 体 = eid(4B)+CHANNEL(1B)+isOn(1B)0x%02X 体 = eid(4B)+packed \"名: 文本\"12 时辰 × 2 游戏小时 = 1 游戏日14001"
+  },
+  {
+   "va": "0xd1dae9",
+   "len": null,
+   "text": "b'%s=%g \\xe4\\xbd\\x8e\\xe4\\xba\\x8e\\xe4\\xb8\\x8b\\xe9\\x99\\x90 \\xe2\\x87\\x92 \\xe5\\xa4\\xb9\\xe5\\x88\\xb0\\xe4\\xb8\\x8b\\xe9\\x99\\x90 %g\\xef\\xbc\\x88**\\xe4\\xb8\\x8d\\xe6\\x98\\xaf**\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x80\\xbc %g"
+  }
+ ],
+ "tx2/internal/config.EnvInt": [],
+ "tx2/internal/config.EnvIntMin": [
+  {
+   "va": "0xd03081",
+   "len": null,
+   "text": "b'%s=%q \\xe4\\xb8\\x8d\\xe6\\x98\\xaf\\xe6\\x95\\xb4\\xe6\\x95\\xb0 \\xe2\\x87\\x92 \\xe7\\x94\\xa8\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x80\\xbc %d0.0855 / 10 / 557 / 31026 / 155137 \\xe5\\x8f\\xaa0xC0 \\xe5\\x90\\x8e %dms \\xe6\\x97\\"
+  },
+  {
+   "va": "0xd1daa7",
+   "len": null,
+   "text": "b'%s=%d \\xe4\\xbd\\x8e\\xe4\\xba\\x8e\\xe4\\xb8\\x8b\\xe9\\x99\\x90 \\xe2\\x87\\x92 \\xe5\\xa4\\xb9\\xe5\\x88\\xb0\\xe4\\xb8\\x8b\\xe9\\x99\\x90 %d\\xef\\xbc\\x88**\\xe4\\xb8\\x8d\\xe6\\x98\\xaf**\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x80\\xbc %d"
+  }
+ ],
+ "tx2/internal/config.EnvIntSeqMin": [
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  },
+  {
+   "va": "0xd0ab75",
+   "len": null,
+   "text": "b\"%s=%q \\xe9\\x87\\x8c\\xe7\\x9a\\x84 %q \\xe4\\xb8\\x8d\\xe6\\x98\\xaf\\xe6\\x95\\xb4\\xe6\\x95\\xb0 \\xe2\\x87\\x92 \\xe8\\xb7\\xb3\\xe8\\xbf\\x87\\xe8\\xaf\\xa5\\xe9\\xa1\\xb90,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,'T',107,-390x%02X \\x"
+  },
+  {
+   "va": "0xd101b4",
+   "len": null,
+   "text": "%s=%q 解析不出任何整数 ⇒ 用默认值 %v%s→(p%d,q%d,e%d) ✓%s（背包%v 装备位%v）%s→(p%d,q%d,e%d) ✗ 背包空且该位无装备(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,'T',-9,23001,-304002 o"
+  }
+ ],
+ "tx2/internal/config.EnvNotOff": [],
+ "tx2/internal/config.EnvStr": [],
+ "tx2/internal/config.EnvWarnings": [
+  {
+   "va": "0x19d75f0",
+   "len": null,
+   "text": "b'\\xfe\\xb8\\xb5\\xb0a\\\\'"
+  }
+ ],
+ "tx2/internal/config.EnvWarnings.func1": [],
+ "tx2/internal/config.FPOSScanIDs": [
+  {
+   "va": "0xce831e",
+   "len": null,
+   "text": "TW2_AOI_FPOS_SCAN_IDSTW2_AOI_POS_LOG_EVERYTW2_AOI_ROTATE_MIN_MSTW2_AOI_VEHICLE_ENTERTW2_BOAT_CLIENT_INDEXTW2_BOAT_ENTER_AOI_IDTW2_BOAT_SAME_HOLD_MSTW2_CHAT_SCAN_CONFIRMTW2_CONSIGN_TAX_SHORTTW2_CREATE_"
+  }
+ ],
+ "tx2/internal/config.HPBaseHP60Max": [
+  {
+   "va": "0xdc0b00",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xdc0b00",
+   "len": null,
+   "text": "`sR"
+  }
+ ],
+ "tx2/internal/config.HPBaseHP60Max.func1": [],
+ "tx2/internal/config.HPBaseHP60Min": [
+  {
+   "va": "0xdc0b08",
+   "len": 1,
+   "text": "\u0000"
+  }
+ ],
+ "tx2/internal/config.HPBaseHP60Min.func1": [],
+ "tx2/internal/config.HPCBloodMax": [
+  {
+   "va": "0xdc0b10",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xdc0b10",
+   "len": null,
+   "text": "b'\\xa0rR'"
+  }
+ ],
+ "tx2/internal/config.HPCBloodMax.func1": [],
+ "tx2/internal/config.HPCBloodMin": [
+  {
+   "va": "0xdc0b18",
+   "len": 1,
+   "text": "@"
+  },
+  {
+   "va": "0xdc0b18",
+   "len": null,
+   "text": "@rR"
+  }
+ ],
+ "tx2/internal/config.HPCBloodMin.func1": [],
+ "tx2/internal/config.HPSchoolLevelBase": [],
+ "tx2/internal/config.HitPctMerged": [],
+ "tx2/internal/config.IsReservedEID": [],
+ "tx2/internal/config.LoadAccountXML": [
+  {
+   "va": "0xcdca02",
+   "len": null,
+   "text": "TW2_ACCOUNT_XMLTW2_AOI_SYNC_HZTW2_AOI_TURN_MSTW2_AOI_YAW_SRCTW2_ATTACK_FACETW2_ATTACK_GATETW2_AURA_EFFECTTW2_BOAT_CHARGETW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_C"
+  },
+  {
+   "va": "0xce3968",
+   "len": null,
+   "text": "默认（关闭）（cwrap 刷新）（★探针值）（无属性流）（空装备栏）（读不回来）        实际: %s\n        期望: %s\n    扫描映射： (%d bytes omitted) [controller reset] called using nil *# BuckHashSys = %d\n# HeapObjects ="
+  },
+  {
+   "va": "0xd0e4ac",
+   "len": null,
+   "text": "account.xml（TW2_ACCOUNT_XML=%s）读不到: %wbias=%d show=0x%02X/s%d remove=0x%02X say=0x%02Xbufio: writer returned negative count from Writeconverting driver.Value type %T (%q) to a %s: %vcould not find Get"
+  },
+  {
+   "va": "0xd00863",
+   "len": null,
+   "text": "account.xml 解析失败（%s）: %wavatarUpdateAliasFullPosYawPitchRollavatarUpdateAliasOnChunkYawPitchRollavatarUpdateNoAliasNoPosYawPitchRollbytes.Reader.Seek: negative positionchacha20: wrong HChaCha20 nonce "
+  },
+  {
+   "va": "0xcfef9e",
+   "len": null,
+   "text": "b'xml\\xef\\xbc\\x88\\xe6\\xb2\\xa1\\xe5\\x86\\x99 actcode \\xe2\\x87\\x92 \\xe5\\x85\\xb3\\xe9\\x97\\xad\\xef\\xbc\\x89\\xe2\\x98\\x85R267 skills_update \\xe5\\xb8\\xa7\\xe9\\x95\\xbf = 43B\\xe2\\x98\\x85R403[\\xe5\\x8f\\xac\\xe5\\x94\\xa"
+  },
+  {
+   "va": "0xcf2d38",
+   "len": null,
+   "text": "b'xml:actcode=%d\\xef\\xbc\\x88\\xe5\\x85\\xb3\\xe9\\x97\\xad\\xef\\xbc\\x89\\xe2\\x91\\xa2 tagged \\xe6\\xb5\\x81\\xe5\\xad\\x97\\xe8\\x8a\\x82\\xe5\\xbd\\xa2\\xe7\\x8a\\xb6\\xe2\\x98\\x85R609 [\\xe8\\xa1\\x80\\xe9\\x87\\x8f\\xe5\\x80\\x8d\\x"
+  },
+  {
+   "va": "0xcf15d2",
+   "len": null,
+   "text": "xml:actcode=0（开启）zip: not a valid zip file{name} 你多少级了？{scene}这地方真大。⑨ 传送保持窗三态★R403[召唤] 切模式★R609 [血量倍数] hp★[交易] 获得物品(★[交易] 获得金钱(★selfcheck-r292-counter★sel"
+  }
+ ],
+ "tx2/internal/config.LoadAoiRadius": [
+  {
+   "va": "0xcd7730",
+   "len": null,
+   "text": "TW2_AOI_XMLTW2_ATTRPKTTW2_BOT_DIETW2_BOT_MAXTW2_CONSIGNTW2_DAK_BIDTW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW"
+  },
+  {
+   "va": "0xcedeff",
+   "len": null,
+   "text": "解析视距表 %s：%w跟随 TW2_CHAT_CARRIER路人不变 · 甲 +%d  日志文件        :  AND state=? AND endT>=?#W你得到了#Y1银2铜#Y「%s」开始攻击%s#Y「%s」进入%s模式%.3fm（env 覆盖=%v）(SQLITE_IOERR_DIR_CLOSE)(SQLITE_IOERR_DIR_F"
+  },
+  {
+   "va": "0xce7c01",
+   "len": null,
+   "text": "读视距表 %s：%w通用·残血逃跑门派未变（%s）黄泉之中无法%s，距上一条 %dms；★★越界 tag=   旧库备份：%s\n WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous allocCount= 尾随8B=0x%08x_%08x# GCCPUFra"
+  }
+ ],
+ "tx2/internal/config.LoadPorts": [
+  {
+   "va": "0xcd545f",
+   "len": 9,
+   "text": "TW2_PORTS"
+  },
+  {
+   "va": "0xcd18b5",
+   "len": 5,
+   "text": "%s:%d"
+  },
+  {
+   "va": "0xcdcd2c",
+   "len": null,
+   "text": "TW2_PUBLIC_ADDRTW2_PWD_ENFORCETW2_PWD_GATE_MSTW2_QUEST_PROBETW2_SCHOOL_HINTTW2_SERVER_TIMETW2_STONE_PROPSTW2_TEAM_HARDHITW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_W"
+  },
+  {
+   "va": "0xcd898f",
+   "len": null,
+   "text": "TW2_REGISTRYTW2_SKILL_SPTW2_SPACE_IDTW2_STATE_FXTW2_TEAM_EXPTW2_TEAM_MAXTW2_TICK_LOGTransmitFileUnauthorizedUnlockFileExVirtualAllocX-ImforwardsX-Powered-By[2, 0xFFFFF][db] schema \" WHERE id=?__ccgo_d"
+  },
+  {
+   "va": "0xcda1d1",
+   "len": null,
+   "text": "TW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_HTTP_PORTTW2_IE_LOG_MSTW2_LEAVE_AOITW2_LEVEL_REFTW2_MON_AI_MSTW2_MON_EXP_NTW2_MON_SKILLTW2_MON_SPAWNTW2_M"
+  },
+  {
+   "va": "0xcd545f",
+   "len": null,
+   "text": "TW2_PORTSTW2_STONETW2_TRADETempleManTempleMngToo EarlyTypeCNAMETypeHINFOTypeMINFOUse ProxyWSASendToWednesdayWriteFile[%s]⇒%v[%v = %d][2 0 0 0][:^word:][:alnum:][:alpha:][:ascii:][:blank:][:cntrl:][:di"
+  },
+  {
+   "va": "0xce7bd9",
+   "len": null,
+   "text": "读端口表 %s：%w读索引失败：%w读视距表 %s：%w通用·残血逃跑门派未变（%s）黄泉之中无法%s，距上一条 %dms；★★越界 tag=   旧库备份：%s\n WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous al"
+  },
+  {
+   "va": "0xca5860",
+   "len": null,
+   "text": "b'\\x98'"
+  },
+  {
+   "va": "0xcedee8",
+   "len": null,
+   "text": "解析端口表 %s：%w解析视距表 %s：%w跟随 TW2_CHAT_CARRIER路人不变 · 甲 +%d  日志文件        :  AND state=? AND endT>=?#W你得到了#Y1银2铜#Y「%s」开始攻击%s#Y「%s」进入%s模式%.3fm（env 覆盖=%v）(SQLITE_IOERR_DIR_CL"
+  },
+  {
+   "va": "0xcdb534",
+   "len": null,
+   "text": "TW2_LOGIN_PORTTW2_LOG_MAX_MBTW2_LOOT_EMPTYTW2_MAGICFIELDTW2_MEMWARN_MBTW2_MF_TICK_MSTW2_MON_ATK_LOTW2_MON_CALL_RTW2_MON_CE_YAWTW2_MON_COMBATTW2_MON_HP_MULTW2_MON_RADIUSTW2_MON_SAY_MSTW2_MON_WIRE_YTW2_"
+  },
+  {
+   "va": "0xcde953",
+   "len": null,
+   "text": "TW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_"
+  },
+  {
+   "va": "0xcda22c",
+   "len": null,
+   "text": "TW2_HTTP_PORTTW2_IE_LOG_MSTW2_LEAVE_AOITW2_LEVEL_REFTW2_MON_AI_MSTW2_MON_EXP_NTW2_MON_SKILLTW2_MON_SPAWNTW2_MORPH_PETTW2_NPC_SPAWNTW2_PET_LEASHTW2_PET_SPEEDTW2_PORTPROXYTW2_PP_POTIONTW2_RIDE_LOOKTW2_S"
+  },
+  {
+   "va": "0xcd77a9",
+   "len": null,
+   "text": "TW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW2_PORTALSTW2_PP_FULLTW2_SOUL_HPTW2_SOUL_PPTW2_SOUL_SPVirtualFreeVirtualLockWSARecvFromWarang_CitiWh"
+  },
+  {
+   "va": "0xce8bbb",
+   "len": null,
+   "text": "ports.xml <public ip>preempt at unknown pcread-only file systemreflect.Value.Complexreflect.Value.Pointerreflect.Value.SetUintreleasep: invalid argresourceVersionStatusruntime: confused by runtime: ne"
+  },
+  {
+   "va": "0xcf0a97",
+   "len": null,
+   "text": "ports.xml <registry host>python-object:METHOD_ARGSr=%.1f cd=%d gap=%d on=%vrange %d..%d 整体随机reflect.Value.OverflowIntreflect.Value.SetMapIndexreflect: Bits of nil TyperelativePositionReferencereleasep"
+  },
+  {
+   "va": "0xce4c75",
+   "len": null,
+   "text": "ports.xml <db host>proxy-authorizationreflect.Value.Fieldreflect.Value.Floatreflect.Value.Indexreflect.Value.IsNilreflect.Value.Slicerevoked certificateruntime: g0 stack [runtime: pcdata is runtime: p"
+  },
+  {
+   "va": "0xcd5135",
+   "len": null,
+   "text": "127.0.0.1244140625: status=<0x100000<a href=\"A(回滚)ACTION_IDAFFIX_VALARRAY of ATTACH_NOATTR_NAMEAlchemistArmoryManArmoryMngAuthorityB(回滚)Bassa_VahBhaiksukiBigEndianCASK_INFOCLAN_FISCCLAN_RANKCONTAINERC"
+  },
+  {
+   "va": "0x1011030",
+   "len": null,
+   "text": "b'5Q\\xcd'"
+  },
+  {
+   "va": "0xcd18b5",
+   "len": null,
+   "text": "%s:%d%s=%g%v/%v%v\n%s&#34;&#39;&amp;(无)+0330+0430+0530+0545+0630+0845+1030+1245+1345, fp:,'T',-0930.avif.html.jpeg.json.navg.wasm.webp0 / 00 位0 条0 格0 步0.00005:0006:0007:0009:001 / 01 / 11..641/1001/9/9"
+  }
+ ],
+ "tx2/internal/config.LoadSlowSpeed": [
+  {
+   "va": "0xce4367",
+   "len": null,
+   "text": "TW2_LOAD_SLOW_SPEEDTW2_LOOT_SHOW_MSGIDTW2_MON_AGGRO_MARKSTW2_MON_AUTO_Y_LIFTTW2_MON_CHASE_SPEEDTW2_MON_HOME_RETURNTW2_MON_PATROL_FACETW2_MON_RESPAWN_SECTW2_MON_STAR_HP_PCTTW2_MORPH_ITEM_GATETW2_MORPH_"
+  }
+ ],
+ "tx2/internal/config.MaxHPFor": [],
+ "tx2/internal/config.MaxHPForAttrib": [],
+ "tx2/internal/config.MaxHPForSchool": [],
+ "tx2/internal/config.MaxHPForSchoolAdd": [],
+ "tx2/internal/config.MaxLoadFinal": [],
+ "tx2/internal/config.MaxSPForSchool": [],
+ "tx2/internal/config.MaxSPForSchoolAdd": [],
+ "tx2/internal/config.MissPerMilleOfBase": [],
+ "tx2/internal/config.MissPerMilleOfDodge": [],
+ "tx2/internal/config.MoveSpeed": [
+  {
+   "va": "0xcdb5f8",
+   "len": null,
+   "text": "TW2_MOVE_SPEEDTW2_NPC_RADIUSTW2_NPC_REPUSHTW2_PET_FOLLOWTW2_PORTAL_SEQTW2_READ_PROBETW2_RECV_CLOCKTW2_RESET_KEEPTW2_RIDE_ORDERTW2_RIDE_SHAPETW2_RIDE_SHIFTTW2_RIDE_SPEEDTW2_SERVED_ALLTW2_SOUL_PROTOTW2_"
+  }
+ ],
+ "tx2/internal/config.NormalizeAggroMode": [
+  {
+   "va": "0xcd40db",
+   "len": null,
+   "text": "triggertx2-106uintptrunknownupsilonvariantversionvprintfwaitingwaitpidwcrtombwcsicmpwcsncmpwcwidthwedTimewsarecvwsasend{scene}≤ 256★R622★★ 不符=变更 有/无未知(测%02d管理 血/技非 nil bytes,  data=%q etypes  incr=%v "
+  }
+ ],
+ "tx2/internal/config.NpcAoiSummary": [
+  {
+   "va": "0xd47642",
+   "len": null,
+   "text": "**面向收包玩家**（TW2_NPC_FACE_VIEWER=1 ⇒ 玩家站图一端时整片同向 = R389~R437 的「全部朝北」）★R246 server_time(0x%02X) boot=%d now=%d（客户端 clientBootTime 标定；不发 ⇒ 剩余时间=绝对时间戳）R658 角色攻"
+  },
+  {
+   "va": "0xd25aef",
+   "len": null,
+   "text": "静态朝向（每只不同·哈希铺点；TW2_NPC_FACE_VIEWER=0 默认）；⚠ 仍有 %dB 未解（疑似未知定长消息，需看整包原文）%s = %q：监听 IP 禁止修改（R657，只允许 %s 或 0.0.0.0 通配）HTTP/1.0 400 Bad Request\r\n\r\nCl"
+  },
+  {
+   "va": "0xd3dad9",
+   "len": null,
+   "text": "b'**\\xe5\\x9b\\xba\\xe5\\xae\\x9a %d\\xc2\\xb0**\\xef\\xbc\\x88TW2_NPC_FACE_FIXED \\xe5\\xae\\x9e\\xe9\\xaa\\x8c\\xe6\\xa1\\xa3\\xef\\xbc\\x9a\\xe8\\xbd\\xac\\xe4\\xba\\x86 \\xe2\\x87\\x92 \\xe9\\x80\\x9a\\xe9\\x81\\x93\\xe6\\x9c\\x89\\xe6\\x"
+  },
+  {
+   "va": "0xce7a35",
+   "len": null,
+   "text": "b'\\xe5\\xbb\\xba\\xe5\\x90\\x8e %dms \\xe8\\xa1\\xa5 0x33\\xe6\\x88\\x91\\xe6\\x98\\xaf{school}\\xe7\\x9a\\x84\\xe3\\x80\\x82\\xe6\\x89\\xab\\xe6\\x8f\\x8f %s \\xe5\\xa4\\xb1\\xe8\\xb4\\xa5: %w\\xe6\\x8b\\x86\\xe9\\x94\\x99\\xef\\xbc\\x88\\xe"
+  },
+  {
+   "va": "0xd22f05",
+   "len": null,
+   "text": "立即补 0x33（与 createEntity 同毫秒 ⇒ 客户端可能丢弃）背包 (%d,%d) 的 id=0（空占位）⇒ 幂等丢弃（不改账本）账号 %q 的密码记录已升级为加盐哈希（accounts.password）黄泉内下线（TW2_HELL_OFFLINE_REVIV"
+  },
+  {
+   "va": "0xd32f61",
+   "len": null,
+   "text": "（**不错峰**，TW2_NPC_FACE_STAGGER_MS=0 ⇒ 全部挤同一帧 = R427~R436 形态）# ⛔ 本回应不取任何业务锁、不走 logger；卡在 s.mu 上时照样能出来\n\nR122 emote 单属性包整帧（id=0xF0 / len=20 / count=2 / 两元素各 pac"
+  },
+  {
+   "va": "0xd3151f",
+   "len": null,
+   "text": "（**错峰 %dms/只**，上限 %dms 回绕 —— 进图 300+ 条不再挤同一帧）（对照）用 C→S 表拆同一串会吞包或拆错 ⇒ 证明两张表必须分开%sid=8 spaceData space=%d path=%s（entryID=0 **旧行为**，TW2_PORTAL_GEO_UNIQU"
+  },
+  {
+   "va": "0xd5277e",
+   "len": null,
+   "text": "**永不剔除**（TW2_NPC_KEEP_CLIENT=1，R401 回退臂 ⇒ 走远留在原地、走回来不重建实体 ⇒ 骑马/坐站/宝宝状态全是旧的）★[下线] R461：%s（eid=%d）0xC0 之后 %dms 无任何后续包 ⇒ 判为真下线（100ms 精度"
+  },
+  {
+   "va": "0xd146ac",
+   "len": null,
+   "text": "按视距剔除（走远删、走回来重建实体）未知包 id=0x%02x %s 来自 %s（第 %d 次）体=%s死亡状态或身处黄泉、天牢时无法传送。没有地形时自动档返回 %.1f（应保持 999）站·%s(dak %d) → 「%s」触发点 (%"
+  },
+  {
+   "va": "0xcec024",
+   "len": null,
+   "text": "b'\\xe7\\x82\\xb9\\xe5\\x87\\xbb\\xe8\\xbd\\xac\\xe5\\x90\\x91\\xe7\\x8e\\xa9\\xe5\\xae\\xb6=\\xe5\\xbc\\x80\\xe7\\x94\\xb2=%v \\xe6\\x9f\\xa5\\xe6\\x97\\xa0\\xe6\\xad\\xa4\\xe4\\xba\\xba=%v\\xe7\\x99\\xbb\\xe5\\xbd\\x95\\xe8\\xaf\\xb7\\xe6\\xb1\\x"
+  },
+  {
+   "va": "0xd22455",
+   "len": null,
+   "text": "**点击转向玩家=关**（TW2_NPC_FACE_ON_CLICK=0 ⇒ 点了不转）CellEntity 头前缀 = 00 07 01 + u16LE(流长+32) + 00 00 00（§3.4）R121 skills_update 客户端方法下标 = 79（def ClientMethods[79]）R122 C→S 0xC0 = saveShortcut（BaseMet"
+  },
+  {
+   "va": "0xd29ca5",
+   "len": null,
+   "text": "**不补 0x33**（TW2_NPC_FACE_AFTER=0 ⇒ 只靠 createEntity 的 dir 字节）QueryPerformanceFrequency syscall returned zero, running on unsupported hardwareR103 跳图=R99 无缝序列（0x05 族判死回退）/ 回选角关 / 面向开R115 PhysiqueWit"
+  },
+  {
+   "va": "0xcfc2fc",
+   "len": null,
+   "text": "%s · %s · %s · %s · 占号=%v%s 同意了你的好友申请。%s 已下线，传送被打断。%s 拒绝了你的好友申请。%s 的修为已经登峰造极。%s；%d 只没改（共 %d 只）) 体总长 = len 字节 + 内容0x%X..0x%X 首=%s 第17=%"
+  }
+ ],
+ "tx2/internal/config.Num": [],
+ "tx2/internal/config.ParseByteList": [
+  {
+   "va": "0x100fed0",
+   "len": 1,
+   "text": ","
+  },
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  }
+ ],
+ "tx2/internal/config.PetSummary": [
+  {
+   "va": "0xd1caaa",
+   "len": null,
+   "text": "头像重推=先0再真值（TW2_PET_SUMMON_FLICKER 默认开）宽4=0000bd0009 0d0c0b0a07a10f0000 · 宽2=…07a10f · 宽0=nil推迟 %dms 再放行进世界（给 leaveAoI 留处理窗口）无连接锚（0x07 createCellPlayer 尚未发给该客户端）"
+  },
+  {
+   "va": "0xd3883b",
+   "len": null,
+   "text": "b'**\\xe5\\xa4\\xb4\\xe5\\x83\\x8f\\xe5\\x8f\\xaa\\xe6\\x8e\\xa8\\xe5\\x90\\x8c\\xe5\\x80\\xbc**\\xef\\xbc\\x88TW2_PET_SUMMON_FLICKER=0 \\xe2\\x87\\x92 \\xe5\\xae\\xa2\\xe6\\x88\\xb7\\xe7\\xab\\xaf setter \\xe4\\xbc\\x9a\\xe8\\xb7\\xb3\\xe8"
+  },
+  {
+   "va": "0xd19dec",
+   "len": null,
+   "text": "owner_id=本人真号/旁人0（TW2_PET_OWNER_ID 默认开）portalGeoUnique=%v（=false 退回 entryID 恒 0 旧行为）tls: server sent a ServerHello extension forbidden in TLS 1.3tls: unsupported certificate: private key is %T, expect"
+  },
+  {
+   "va": "0xd387da",
+   "len": null,
+   "text": "b'**owner_id \\xe4\\xba\\xba\\xe4\\xba\\xba\\xe5\\x8f\\x91 0**\\xef\\xbc\\x88TW2_PET_OWNER_ID=0 \\xe2\\x87\\x92 R405 \\xe5\\xbd\\xa2\\xe6\\x80\\x81\\xef\\xbc\\x9a`entity(0)` \\xe6\\x98\\xaf\\xe6\\x9c\\xaa\\xe5\\xae\\x9a\\xe4\\xb9\\x89\\x"
+  },
+  {
+   "va": "0xd3d52b",
+   "len": null,
+   "text": "**进世界即换对外号**（TW2_WIREID_ON_ENTER=1 —— 账本没补齐前**危险**，会撞号）★★★驿站 [领取专项收入] %s 从「%s」领取 %s 那一格收入 %d 铜 ⇒ cash=%d（%s）TW2_CHAT_SCAN 已放行 —— ⚠ 已知会让真"
+  },
+  {
+   "va": "0xd45694",
+   "len": null,
+   "text": "**进世界不换号**（默认；R439 那版换号会撞号 ⇒ 两角色共享宝宝/一客户端操控两角色）★★★★★R480 卡死看门狗：心跳已停滞 %.1fs（阈值 %s）⇒ 全 goroutine 栈已写入 %s（%d B）★★★R252 长刀 1"
+  },
+  {
+   "va": "0xcdae88",
+   "len": null,
+   "text": "%s · %s · %s%s（0x%02X）-thread limit\n.WithDeadline(/gm/api/notice/gm/api/online/gm/api/scenes/gm/api/skills/gm/api/stacks0.01/0.01/0.010x99 背包侧0x99 装备位0x9A 目标格0xC0/0xC2/0xC3101 / 0 / true19073486328125"
+  }
+ ],
+ "tx2/internal/config.PinTeam": [
+  {
+   "va": "0x19d7e90",
+   "len": null,
+   "text": "b'03Wa\\xd5\\xf4x\\xc5\\xab\\x18\\x106\\xd4\\x05UdDO\\xb1\\xf4ehx\\xcey\\x94X\\x02\\xe6\\xd0,\\t\\xd3\\x93tz\\xa2\\xf7\\xf2\\x1d\\x82\\xbd#\\xe1\\xc7Zz\\xc6\\x97%}\\x92\\xbbo\\xe6m\\x90\\xc1q%<\\x0b\\xca\\xa0}rl\\\\\\xe6G\\xe5q-.\\xfbRQ6\\xdb"
+  },
+  {
+   "va": "0x1980d60",
+   "len": null,
+   "text": "b'\\x89zO\\xe1\\xa6\\xcaP\\x1f\\x0fb\\x1f\\x17\\x90\\xc9\\xa6\\xb9Ts\\x9f\\x80\\xe0v\\x11^\\xa6\\x99-\\xeac\\x85\\xcf\\x10\\x14\\xbcZ4\\x10\\xdf\\x82\\xeb\\x81\\x7fOMzR\\x1bd\\xf3,\\xc17S\\xc3\\x02S\\x17\\x19/\\x1dI7\\xdc\\xf9\\x08\\x94\\x17,-"
+  }
+ ],
+ "tx2/internal/config.PinTeam.func1": [],
+ "tx2/internal/config.PortsPath": [
+  {
+   "va": "0xcd545f",
+   "len": 9,
+   "text": "TW2_PORTS"
+  },
+  {
+   "va": "0xcd545f",
+   "len": null,
+   "text": "TW2_PORTSTW2_STONETW2_TRADETempleManTempleMngToo EarlyTypeCNAMETypeHINFOTypeMINFOUse ProxyWSASendToWednesdayWriteFile[%s]⇒%v[%v = %d][2 0 0 0][:^word:][:alnum:][:alpha:][:ascii:][:blank:][:cntrl:][:di"
+  },
+  {
+   "va": "0xcd1502",
+   "len": null,
+   "text": "datadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhangharrheadheaphellhosthourhttpicmpiconid=\""
+  },
+  {
+   "va": "0xcd599c",
+   "len": null,
+   "text": "ports.xmlpreemptedprimitivepropTotalprototypepsapi.dllquestDataquestFlagr204smoker208smoker222smoker223smoker353-nearr355-lv-ar355-lv-br355-poorr355-richr578proberecover: reflect: ringQuestrwxrwxrwxsc"
+  }
+ ],
+ "tx2/internal/config.ProbeAttributeBuf": [],
+ "tx2/internal/config.ReduceDamage": [],
+ "tx2/internal/config.ResolveAttackState": [],
+ "tx2/internal/config.RideAttrTripleLoaded": [
+  {
+   "va": "0xcdb684",
+   "len": null,
+   "text": "TW2_RIDE_SHIFTTW2_RIDE_SPEEDTW2_SERVED_ALLTW2_SOUL_PROTOTW2_SOUL_RANGETW2_SOUL_SHAPETW2_SOUL_SKILLTW2_STALL_EXITTW2_STATE_WEAKTW2_STATE_WIRETW2_STONE_BACKTW2_TRADE_PUSHTW2_TRAP_MIGHTTranslateNameWWSAA"
+  }
+ ],
+ "tx2/internal/config.RideMoveSpeed": [
+  {
+   "va": "0xcdb692",
+   "len": null,
+   "text": "TW2_RIDE_SPEEDTW2_SERVED_ALLTW2_SOUL_PROTOTW2_SOUL_RANGETW2_SOUL_SHAPETW2_SOUL_SKILLTW2_STALL_EXITTW2_STATE_WEAKTW2_STATE_WIRETW2_STONE_BACKTW2_TRADE_PUSHTW2_TRAP_MIGHTTranslateNameWWSAAsyncSelect[184"
+  }
+ ],
+ "tx2/internal/config.SchoolNameOf": [
+  {
+   "va": "0xcd6fa4",
+   "len": null,
+   "text": "未知(%d)随机 #%d（累计 ，姿态   of size   %s=%d(%+d) (targetpc= , plugin:  ErrCode=%v KiB work,  WHERE id=? exp.) for  freeindex= gcwaiting= idleprocs= in status  mallocing= ms clock,  nBSSRoots= p->status= s.n"
+  }
+ ],
+ "tx2/internal/config.ShortcutCntOverride": [
+  {
+   "va": "0xcdec83",
+   "len": null,
+   "text": "TW2_SHORTCUT_CNTTW2_SHORTCUT_ENCTW2_SOUL_POKE_MSTW2_STONE_RADIUSTW2_STONE_REFUNDTW2_TIME_SYNC_HZTW2_TRAP_DMGTYPETW2_TRAP_TICK_MSTW2_VITALS_REGENTW2_WEAPON_ALIASTW2_WIRE_ID_BASETW2_WORLD_NOW_MSTerminat"
+  }
+ ],
+ "tx2/internal/config.ShortcutDrop": [
+  {
+   "va": "0x100fed0",
+   "len": 1,
+   "text": ","
+  },
+  {
+   "va": "0xce07df",
+   "len": null,
+   "text": "TW2_SHORTCUT_DROPTW2_SHORTCUT_PUSHTW2_SIT_LOCK_FACETW2_SOUL_HUN_DROPTW2_SOUL_PROGRESSTW2_SOUL_SKILL_UPTW2_TEAM_EXP_BASETW2_TEAM_EXP_STEPTW2_TEAM_PANEL_MSTW2_TIME_TOD_ONLYTW2_WORLD_PERSISTTeamInfo.inst"
+  }
+ ],
+ "tx2/internal/config.SkillQiXingReviveHPPct": [],
+ "tx2/internal/config.SpeedAttackForDogPct": [],
+ "tx2/internal/config.SpeedMoveForDogPct": [],
+ "tx2/internal/config.Team": [
+  {
+   "va": "0x19d7e9c",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0x19d7988",
+   "len": null,
+   "text": "b'\\x90\\xe2\\xdc\\xac\\x03\\xf0\\xc7\\x08\\xc3\\xa6A\\xd3\\xad\\xed\\x0c\\xdc\\xeb3\\xab\\xc5\\xd5\\x92\\xb6\\x98\\xe4\\x9foW|\\xcf(\\x1ef\\x9aFN\\x10\\xdf`:\\xbaH\\xa8\\xc0\\xd2!8\\xd7IU\\xe0\\x0c1%F\\xfb\\x92\\x93\\x90;\\xae]HZU\\x0b^:%\\xb"
+  },
+  {
+   "va": "0xdc0b28",
+   "len": null,
+   "text": "b'\\xe0\\x89R'"
+  },
+  {
+   "va": "0x19d7e9c",
+   "len": null,
+   "text": "b'\\xd4\\x05UdDO\\xb1\\xf4ehx\\xcey\\x94X\\x02\\xe6\\xd0,\\t\\xd3\\x93tz\\xa2\\xf7\\xf2\\x1d\\x82\\xbd#\\xe1\\xc7Zz\\xc6\\x97%}\\x92\\xbbo\\xe6m\\x90\\xc1q%<\\x0b\\xca\\xa0}rl\\\\\\xe6G\\xe5q-.\\xfbRQ6\\xdb\\x02\\xb9W\\x8f\\xcb\\xaf\\x92%\\xf2"
+  },
+  {
+   "va": "0x19d7e90",
+   "len": null,
+   "text": "b'03Wa\\xd5\\xf4x\\xc5\\xab\\x18\\x106\\xd4\\x05UdDO\\xb1\\xf4ehx\\xcey\\x94X\\x02\\xe6\\xd0,\\t\\xd3\\x93tz\\xa2\\xf7\\xf2\\x1d\\x82\\xbd#\\xe1\\xc7Zz\\xc6\\x97%}\\x92\\xbbo\\xe6m\\x90\\xc1q%<\\x0b\\xca\\xa0}rl\\\\\\xe6G\\xe5q-.\\xfbRQ6\\xdb"
+  }
+ ],
+ "tx2/internal/config.Team.func1.1": [],
+ "tx2/internal/config.Team.func1": [
+  {
+   "va": "0xcd4786",
+   "len": 8,
+   "text": "TW2_TEAM"
+  },
+  {
+   "va": "0xcd29e7",
+   "len": 6,
+   "text": "member"
+  },
+  {
+   "va": "0x19d7e90",
+   "len": null,
+   "text": "b'03Wa\\xd5\\xf4x\\xc5\\xab\\x18\\x106\\xd4\\x05UdDO\\xb1\\xf4ehx\\xcey\\x94X\\x02\\xe6\\xd0,\\t\\xd3\\x93tz\\xa2\\xf7\\xf2\\x1d\\x82\\xbd#\\xe1\\xc7Zz\\xc6\\x97%}\\x92\\xbbo\\xe6m\\x90\\xc1q%<\\x0b\\xca\\xa0}rl\\\\\\xe6G\\xe5q-.\\xfbRQ6\\xdb"
+  },
+  {
+   "va": "0xcd4786",
+   "len": null,
+   "text": "TW2_TEAMTW2_TRAPTagbanwaTai_ThamTai_VietThursdayTifinaghTypeAAAATypeAXFRUgariticWSAIoctl[%d×%d][:word:][signal \r\n--%s\r\n\tstack=[_IO_putc__isnanf__isnanl__putenv_fstat64_ftime64_longjmp_putchar_setmode_"
+  },
+  {
+   "va": "0xcd89cb",
+   "len": null,
+   "text": "TW2_TEAM_MAXTW2_TICK_LOGTransmitFileUnauthorizedUnlockFileExVirtualAllocX-ImforwardsX-Powered-By[2, 0xFFFFF][db] schema \" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vsscanf__ms_vws"
+  },
+  {
+   "va": "0xcda34a",
+   "len": null,
+   "text": "TW2_TEAM_DISTTW2_TEAM_PUSHTW2_TIME_SYNCTW2_TRADE_ALLTW2_TRAP_LIFEUDP 读失败VirtualUnlockWINDOW_UPDATEWeatherSystemWriteConsoleAWriteConsoleW[1 2 3 4 5 6][1582 1 -302][83 88 90 94][891 -17 409][9 0 0 0 0 "
+  },
+  {
+   "va": "0xcd89bf",
+   "len": null,
+   "text": "TW2_TEAM_EXPTW2_TEAM_MAXTW2_TICK_LOGTransmitFileUnauthorizedUnlockFileExVirtualAllocX-ImforwardsX-Powered-By[2, 0xFFFFF][db] schema \" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vss"
+  },
+  {
+   "va": "0xce0856",
+   "len": null,
+   "text": "TW2_TEAM_EXP_STEPTW2_TEAM_PANEL_MSTW2_TIME_TOD_ONLYTW2_WORLD_PERSISTTeamInfo.instanceToo Many RequestsTransfer-EncodingUnified_IdeographWSAEnumProtocolsWWrite after CloseY（空=贴地）___errno_location__buil"
+  },
+  {
+   "va": "0xce2690",
+   "len": null,
+   "text": "b'TW2_TEAM_EXP_FLOORTW2_TEAM_EXP_RATIOTW2_TIME_SYNC_STEPTW2_WORLD_START_MSTemporary RedirectTxFoeInfo.instanceUNKNOWN_SETTING_%dVariation_SelectorWspiapiGetAddrInfoWspiapiGetNameInfoYawB=%d \\xe2\\x87\\x"
+  },
+  {
+   "va": "0xce26a2",
+   "len": null,
+   "text": "TW2_TEAM_EXP_RATIOTW2_TIME_SYNC_STEPTW2_WORLD_START_MSTemporary RedirectTxFoeInfo.instanceUNKNOWN_SETTING_%dVariation_SelectorWspiapiGetAddrInfoWspiapiGetNameInfoYawB=%d ⇒ %.1f°[1301 1302] / [31][cont"
+  },
+  {
+   "va": "0xce0845",
+   "len": null,
+   "text": "TW2_TEAM_EXP_BASETW2_TEAM_EXP_STEPTW2_TEAM_PANEL_MSTW2_TIME_TOD_ONLYTW2_WORLD_PERSISTTeamInfo.instanceToo Many RequestsTransfer-EncodingUnified_IdeographWSAEnumProtocolsWWrite after CloseY（空=贴地）___err"
+  },
+  {
+   "va": "0xcd29e7",
+   "len": null,
+   "text": "membermemchrmemcmpmemcpymemsetmethodmiddotminutemkfifomktimemmap64modelsmomentmremapmunmapnpc_idnt-botntildenumberoacuteobjectoff=75ograveonlineopen64oslashotildeotimesoutsetpasswdpclosepeerIDpermilpe"
+  },
+  {
+   "va": "0xcdcda4",
+   "len": null,
+   "text": "TW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_WORLD_RESETTerminateThreadUnmapViewOfFileVehicleEnter=%vWALK=%v ANIM=%vWSAGetLastErrorX-Forwarded-For]\n\tmorebuf={pc:__acr"
+  },
+  {
+   "va": "0xcdcd95",
+   "len": null,
+   "text": "TW2_TEAM_HARDHITW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_WORLD_RESETTerminateThreadUnmapViewOfFileVehicleEnter=%vWALK=%v ANIM=%vWSAGetLastErrorX-Forwarded-For]\n\tmo"
+  },
+  {
+   "va": "0xce0867",
+   "len": null,
+   "text": "TW2_TEAM_PANEL_MSTW2_TIME_TOD_ONLYTW2_WORLD_PERSISTTeamInfo.instanceToo Many RequestsTransfer-EncodingUnified_IdeographWSAEnumProtocolsWWrite after CloseY（空=贴地）___errno_location__builtin_bswap16__buil"
+  },
+  {
+   "va": "0x1980d60",
+   "len": null,
+   "text": "b'\\x89zO\\xe1\\xa6\\xcaP\\x1f\\x0fb\\x1f\\x17\\x90\\xc9\\xa6\\xb9Ts\\x9f\\x80\\xe0v\\x11^\\xa6\\x99-\\xeac\\x85\\xcf\\x10\\x14\\xbcZ4\\x10\\xdf\\x82\\xeb\\x81\\x7fOMzR\\x1bd\\xf3,\\xc17S\\xc3\\x02S\\x17\\x19/\\x1dI7\\xdc\\xf9\\x08\\x94\\x17,-"
+  }
+ ],
+ "tx2/internal/config.Team.func2": [],
+ "tx2/internal/config.TeamCfgT.TeamExpBaseIsMember": [],
+ "tx2/internal/config.ValidateExternalIP": [
+  {
+   "va": "0x1011030",
+   "len": null,
+   "text": "b'5Q\\xcd'"
+  },
+  {
+   "va": "0xd3c456",
+   "len": null,
+   "text": "b'%s = %q\\xef\\xbc\\x9aIP \\xe5\\xb7\\xb2\\xe5\\x86\\x85\\xe7\\xbd\\xae\\xe4\\xb8\\xba %s\\xef\\xbc\\x8c\\xe7\\xa6\\x81\\xe6\\xad\\xa2\\xe4\\xbf\\xae\\xe6\\x94\\xb9\\xef\\xbc\\x88R657\\xef\\xbc\\x89\\xef\\xbc\\x9b\\xe8\\xaf\\xb7\\xe5\\x88\\xa0\\"
+  }
+ ],
+ "tx2/internal/config.ValidateListenIP": [
+  {
+   "va": "0x1011030",
+   "len": null,
+   "text": "b'5Q\\xcd'"
+  },
+  {
+   "va": "0xd25b85",
+   "len": null,
+   "text": "b'%s = %q\\xef\\xbc\\x9a\\xe7\\x9b\\x91\\xe5\\x90\\xac IP \\xe7\\xa6\\x81\\xe6\\xad\\xa2\\xe4\\xbf\\xae\\xe6\\x94\\xb9\\xef\\xbc\\x88R657\\xef\\xbc\\x8c\\xe5\\x8f\\xaa\\xe5\\x85\\x81\\xe8\\xae\\xb8 %s \\xe6\\x88\\x96 0.0.0.0 \\xe9\\x80\\x9a\\x"
+  }
+ ],
+ "tx2/internal/config.WeaponAliasAll": [
+  {
+   "va": "0xce6531",
+   "len": null,
+   "text": "TW2_WEAPON_ALIAS_ALLTW2_WORLD_CLOCK_FILETaipei Standard TimeTerminal_PunctuationTurkey Standard TimeUnprocessable Entity[db] rollback 失败\n# runtime.MemStats\n_InterlockedExchange__builtin_getentropyack="
+  }
+ ],
+ "tx2/internal/config.WeaponAliasQuiver": [
+  {
+   "va": "0xcded13",
+   "len": null,
+   "text": "TW2_WEAPON_ALIASTW2_WIRE_ID_BASETW2_WORLD_NOW_MSTerminateProcessTranslateMessageUnregisterClassWUpgrade RequiredWaitForInputIdleWww-AuthenticateZanabazar_Square[%s]⇒(%q,true)[] / [9003] / []\"view\" / \""
+  }
+ ],
+ "tx2/internal/config.actCodeForceOff": [
+  {
+   "va": "0xcd771a",
+   "len": null,
+   "text": "TW2_ACTCODETW2_AOI_DIRTW2_AOI_XMLTW2_ATTRPKTTW2_BOT_DIETW2_BOT_MAXTW2_CONSIGNTW2_DAK_BIDTW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW"
+  }
+ ],
+ "tx2/internal/config.animAlias": [
+  {
+   "va": "0xcd8803",
+   "len": null,
+   "text": "TW2_AOI_ANIMTW2_AOI_AVUPTW2_AOI_CHANTW2_AOI_FPOSTW2_AOI_GRIDTW2_AOI_SCANTW2_AOI_WALKTW2_ATTR_PADTW2_BOAT_S2CTW2_BOT_CHATTW2_BOT_MOVETW2_BOT_NAMETW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_"
+  }
+ ],
+ "tx2/internal/config.applyAoiRadius": [
+  {
+   "va": "0xcdb3f2",
+   "len": null,
+   "text": "TW2_AOI_RADIUSTW2_ATK_VERT_MTW2_ATTR_PROBETW2_BOAT_EXACTTW2_BOAT_PROPSTW2_CELL_SPLITTW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_DAK_DIALOGTW2_DAK_INCOMETW2_DAK_MANAGETW2_DAK_RADIUSTW2_"
+  },
+  {
+   "va": "0xd09eb7",
+   "len": null,
+   "text": "TW2_AOI_RADIUS=%s 被 XML player=%.0f 覆盖UPDATE characters SET equipment=? WHERE id=?UPDATE characters SET inventory=? WHERE id=?UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleI"
+  },
+  {
+   "va": "0xcd0df9",
+   "len": null,
+   "text": "b'xmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe2\\x80\\x98\\xe2\\x80\\x99\\xe2\\x80\\x9a\\xe2\\x80\\x9c\\xe2\\x80\\x9d\\xe2\\x80\\x9e\\xe2\\x80\\xa0\\xe2\\x80\\xa1\\xe2\\x80\\xa2\\xe2\\x80\\xa6\\xe2\\x80\\xb0\\xe2\\x80\\xb2\\xe"
+  },
+  {
+   "va": "0xcdb5ce",
+   "len": null,
+   "text": "TW2_MON_RADIUSTW2_MON_SAY_MSTW2_MON_WIRE_YTW2_MOVE_SPEEDTW2_NPC_RADIUSTW2_NPC_REPUSHTW2_PET_FOLLOWTW2_PORTAL_SEQTW2_READ_PROBETW2_RECV_CLOCKTW2_RESET_KEEPTW2_RIDE_ORDERTW2_RIDE_SHAPETW2_RIDE_SHIFTTW2_"
+  },
+  {
+   "va": "0xd0ae9f",
+   "len": null,
+   "text": "b'TW2_MON_RADIUS=%s \\xe8\\xa2\\xab XML monster=%.0f \\xe8\\xa6\\x86\\xe7\\x9b\\x96UPDATE accounts SET account=? WHERE account=?UPDATE characters SET avatarDbid=? WHERE id=?UPDATE characters SET friendList=? W"
+  },
+  {
+   "va": "0xcdb606",
+   "len": null,
+   "text": "TW2_NPC_RADIUSTW2_NPC_REPUSHTW2_PET_FOLLOWTW2_PORTAL_SEQTW2_READ_PROBETW2_RECV_CLOCKTW2_RESET_KEEPTW2_RIDE_ORDERTW2_RIDE_SHAPETW2_RIDE_SHIFTTW2_RIDE_SPEEDTW2_SERVED_ALLTW2_SOUL_PROTOTW2_SOUL_RANGETW2_"
+  },
+  {
+   "va": "0xd06bf4",
+   "len": null,
+   "text": "TW2_NPC_RADIUS=%s 被 XML npc=%.0f 覆盖The database file is locked (SQLITE_BUSY)Time.UnmarshalBinary: unsupported versionUPDATE characters SET school=? WHERE id=?UPDATE characters SET skills=? WHERE id=?U"
+  },
+  {
+   "va": "0xce633d",
+   "len": null,
+   "text": "TW2_GUIDE_NPC_RADIUSTW2_HELL_ALIVE_DELAYTW2_HELL_ALIVE_RETRYTW2_IE_CONSOLE_NOISYTW2_LEAVE_AOI_REPEATTW2_MON_EXP_N_GROWTHTW2_MON_KIND_ATK_PCTTW2_MON_KIND_DEF_PCTTW2_MON_LAYER_HP_PCTTW2_MON_MIN_DMG_FRAC"
+  },
+  {
+   "va": "0xd0d255",
+   "len": null,
+   "text": "TW2_GUIDE_NPC_RADIUS=%s 被 XML npc=%.0f 覆盖TW2_MAX_PLAYERS=%s 被 XML maxPlayers=%d 覆盖UPDATE characters SET account=? WHERE account=?UPDATE characters SET level=?, exp=? WHERE id=?UPDATE characters SET mo"
+  },
+  {
+   "va": "0xcdeb83",
+   "len": null,
+   "text": "TW2_NPC_FULL_MAPTW2_NPC_HOLD_CAPTW2_NPC_NO_ALIASTW2_PET_BODYSIZETW2_PET_MOVE_MPSTW2_PET_OWNER_IDTW2_PET_REGEN_MSTW2_PORTAL_RESETTW2_PORTPROXY_DYTW2_PP_LOG_EVERYTW2_PROGRESS_BARTW2_PROTECT_AURATW2_READ"
+  },
+  {
+   "va": "0xd208ff",
+   "len": null,
+   "text": "TW2_NPC_FULL_MAP=%s 被 XML npc=%.0f 覆盖（改为按距离裁剪）UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?[store] 密码哈希实测 %.1fms/次（pbkdf2-sha256，迭代 %d）%sbytes.Buffer: UnreadByte: previous ope"
+  },
+  {
+   "va": "0xcdac13",
+   "len": null,
+   "text": "b'xml(0=\\xe5\\x85\\xa8\\xe5\\x9b\\xbe)}\\n\\tsched={pc:\\xc2\\xb7\\xe5\\xbb\\xba\\xe5\\x90\\x8e+%dms\\xe2\\x98\\x85N=1 \\xe6\\x81\\x92\\xe7\\xad\\x89\\xe4\\xbf\\x9d\\xe6\\xb4\\xbb seq=%d\\xe5\\x85\\xac\\xe5\\x85\\xb1\\xe6\\x97\\xb6\\xe6\\xae"
+  }
+ ],
+ "tx2/internal/config.avatarStateAddWire": [
+  {
+   "va": "0xcdb702",
+   "len": null,
+   "text": "TW2_STATE_WIRETW2_STONE_BACKTW2_TRADE_PUSHTW2_TRAP_MIGHTTranslateNameWWSAAsyncSelect[184 79 -1710]\" proved=false\\.+*?()|[]{}^$__builtin_clzl__builtin_exit__builtin_fabs__builtin_free__builtin_inff__bu"
+  },
+  {
+   "va": "0xd26e49",
+   "len": null,
+   "text": "TW2_STATE_WIRE=%q 只认 0(不发)/2(UINT16 LE)/4(UINT32 LE) ⇒ 用默认 %dTW2_STONE_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理crypto/tls: ExportKeyingMaterial is unavailable when renegotiation is enabledinvalid B"
+  }
+ ],
+ "tx2/internal/config.buildAttrStd": [
+  {
+   "va": "0x19d8780",
+   "len": null,
+   "text": "b'+$\\xac\\xa8\\xcb\\x06)T\\xda)\\xd6X\\x87\\xb6\\x0en\\xd2\\xc6b\\xd4\\x8dD\\r\\x19}\\x8c2L\\xaa\\xa2\\xc6*E\\x1e>\\xfd\\xd1\\xd2\\x0f\\xaf\\xd4\\x15\\xd0C\\xb2x\\x8aQ\\x8c\\xcdl*\\xa8\\xd0\\x86z\\xf8\\x8cA\\x903\\xa6!h\\x04 \\xa7\\xcc0\\x06\\"
+  },
+  {
+   "va": "0x19deb40",
+   "len": null,
+   "text": "b\"r\\xff\\xee\\xceP\\xabu\\xfe\\xa2\\xf6\\x83\\x83p\\xb0\\xda\\xcd\\xf1\\x96\\xc6\\x83v\\x99\\xb9\\xea\\xfe\\xed\\xb5\\xdc\\x9c\\x18\\xdb\\x9cX\\xd4\\xde\\xfc_L\\xd7\\xf9\\x89x\\xd3\\xccE\\x07?\\xbc\\xdf\\xd9v\\x07\\x05\\xec`\\xa3Q\\x9b\\x96\\x7f"
+  },
+  {
+   "va": "0x19d8790",
+   "len": null,
+   "text": "b'\\xd2\\xc6b\\xd4\\x8dD\\r\\x19}\\x8c2L\\xaa\\xa2\\xc6*E\\x1e>\\xfd\\xd1\\xd2\\x0f\\xaf\\xd4\\x15\\xd0C\\xb2x\\x8aQ\\x8c\\xcdl*\\xa8\\xd0\\x86z\\xf8\\x8cA\\x903\\xa6!h\\x04 \\xa7\\xcc0\\x06\\xc9\\xe9\\xd3\\x8c\\x80<\\xa6\\xcdP*y\\x11\\x84\\x86"
+  },
+  {
+   "va": "0x19deb50",
+   "len": null,
+   "text": "b\"\\xf1\\x96\\xc6\\x83v\\x99\\xb9\\xea\\xfe\\xed\\xb5\\xdc\\x9c\\x18\\xdb\\x9cX\\xd4\\xde\\xfc_L\\xd7\\xf9\\x89x\\xd3\\xccE\\x07?\\xbc\\xdf\\xd9v\\x07\\x05\\xec`\\xa3Q\\x9b\\x96\\x7f\\x16\\xb4&:\\x0e>\\x95\\xce\\x02\\xf2\\x96n\\x9cwp\\x88\\xf8l\\"
+  },
+  {
+   "va": "0x19d87a0",
+   "len": null,
+   "text": "b'E\\x1e>\\xfd\\xd1\\xd2\\x0f\\xaf\\xd4\\x15\\xd0C\\xb2x\\x8aQ\\x8c\\xcdl*\\xa8\\xd0\\x86z\\xf8\\x8cA\\x903\\xa6!h\\x04 \\xa7\\xcc0\\x06\\xc9\\xe9\\xd3\\x8c\\x80<\\xa6\\xcdP*y\\x11\\x84\\x86\\x0f3\\x06\\xc9\\xaf\\xd3\\xf9F\\xa5\\xd4S\\x85`\\x10"
+  },
+  {
+   "va": "0x19deb60",
+   "len": null,
+   "text": "b\"X\\xd4\\xde\\xfc_L\\xd7\\xf9\\x89x\\xd3\\xccE\\x07?\\xbc\\xdf\\xd9v\\x07\\x05\\xec`\\xa3Q\\x9b\\x96\\x7f\\x16\\xb4&:\\x0e>\\x95\\xce\\x02\\xf2\\x96n\\x9cwp\\x88\\xf8l\\x1d\\x14\\x08{v\\xda\\x0e>\\x81\\xac?vfs{\\xdb\\xf7\\x9a\\xcb\\xcd\\x9a\\x"
+  }
+ ],
+ "tx2/internal/config.chatScanIDs": [
+  {
+   "va": "0xc42ea0",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/config.dpIDsFromEnv": [
+  {
+   "va": "0xcdb3ba",
+   "len": null,
+   "text": "TW2_AOI_DP_IDSTW2_AOI_ENTITYTW2_AOI_MOVE15TW2_AOI_POS_MSTW2_AOI_RADIUSTW2_ATK_VERT_MTW2_ATTR_PROBETW2_BOAT_EXACTTW2_BOAT_PROPSTW2_CELL_SPLITTW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_"
+  }
+ ],
+ "tx2/internal/config.entMethodID": [
+  {
+   "va": "0xd4aedf",
+   "len": null,
+   "text": "b'entMethodID(%d)\\xef\\xbc\\x9a\\xe6\\x97\\x8f\\xe5\\xba\\x8f %d \\xe8\\x90\\xbd\\xe8\\xbf\\x9b sub-slot\\xef\\xbc\\x880x%02X/sub%d\\xef\\xbc\\x89\\xe2\\x80\\x94\\xe2\\x80\\x94 \\xe8\\xbf\\x99\\xe6\\x9d\\xa1\\xe8\\xa6\\x81\\xe8\\xb5\\xb0 "
+  }
+ ],
+ "tx2/internal/config.envFloatStrict": [],
+ "tx2/internal/config.envOr": [],
+ "tx2/internal/config.envSet": [],
+ "tx2/internal/config.envWarn": [
+  {
+   "va": "0x19d75f0",
+   "len": null,
+   "text": "b'\\xfe\\xb8\\xb5\\xb0a\\\\'"
+  }
+ ],
+ "tx2/internal/config.envWarn.func1": [],
+ "tx2/internal/config.glob..func1": [
+  {
+   "va": "0xcd88ab",
+   "len": null,
+   "text": "TW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_TRACETW2_NPC_JOKETW2_ORDER_CDTW2_PET_LIFETW2_PET_"
+  },
+  {
+   "va": "0xcd28e5",
+   "len": null,
+   "text": "globalgmtimego.modgophergrant2hangupheaderheapKBheartshelliphpRatehunteriacuteigraveincomeinterninv=%vip+netiquestisHideisattyisnanfisnanljunguokickedkilledkillerlambdalegacylen=%dlengthlfloorlistenlo"
+  },
+  {
+   "va": "0xd25144",
+   "len": null,
+   "text": "TW2_CHAT_IDX=%q 不认识（可选 pertype|global）——按 global 处理TW2_DAK_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理TW2_DAK_WINDOWS=%q 不是 %d 段 `开始-截止`——按默认窗口处理TW2_NPC_ENTER_AOI_ID=%q 不是 "
+  },
+  {
+   "va": "0xd62268",
+   "len": null,
+   "text": "b'TW2_CHAT_IDX=pertype \\xe2\\x80\\x94\\xe2\\x80\\x94 \\xe5\\xa4\\x8d\\xe7\\x8e\\xb0 R21 \\xe7\\x9a\\x84\\xe3\\x80\\x8c0x80 + \\xe5\\xa3\\xb0\\xe6\\x98\\x8e\\xe5\\xba\\x8f\\xe3\\x80\\x8d\\xef\\xbc\\x88**\\xe6\\x97\\xa0** +11 \\xe5\\x81\\x8"
+  },
+  {
+   "va": "0xcd3f22",
+   "len": null,
+   "text": "pertypepetNamepk_flagpointAtpragma prisonsprobe-aprobe-bprofilepselectpskillsputcharr352-%dreaddirreallocrecordsrefererrefreshreportsreqListreturn;rigTimeroutinerunningsame=%vsamplessaveErrsavedAtscho"
+  }
+ ],
+ "tx2/internal/config.glob..func10": [
+  {
+   "va": "0xcdcb3d",
+   "len": null,
+   "text": "TW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_HENSHIN_SECTW2_INVMOVE_ACKTW2_KOBOLD_COOLTW2_LOOT_WINDOWTW2_MAMMON_COOLTW2_MAX_PLAYERSTW2_MEMWATCH_MSTW2_M"
+  },
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  }
+ ],
+ "tx2/internal/config.glob..func11": [
+  {
+   "va": "0xce64a5",
+   "len": null,
+   "text": "TW2_NPC_ENTER_AOI_IDTW2_NPC_SPAWN_YAW=%vTW2_PET_HP_REGEN_PCTTW2_PET_SP_REGEN_PCTTW2_PORTAL_MIN_SEP_MTW2_PROGRESS_MOVE_CMTW2_PROGRESS_TAIL_MSTW2_WEAPON_ALIAS_ALLTW2_WORLD_CLOCK_FILETaipei Standard Time"
+  },
+  {
+   "va": "0xd25225",
+   "len": null,
+   "text": "TW2_NPC_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理TW2_ORDER_CD=%q 只认 0(不发)/2(UINT16 LE)/4(UINT32 LE) ⇒ 用默认 %dtls: internal error: attempted to read record with pending application data③ 限频：一秒内放行 %d"
+  }
+ ],
+ "tx2/internal/config.glob..func13": [],
+ "tx2/internal/config.glob..func14": [
+  {
+   "va": "0xcdb4a8",
+   "len": null,
+   "text": "TW2_DAK_RADIUSTW2_DAK_TRAVELTW2_DEATH_CHATTW2_DIAG_TICKSTW2_DISCLAIMERTW2_DROP_QUESTTW2_EMOTE_SELFTW2_EQUIP_GATETW2_HELL_ORDERTW2_LEAVE_SCANTW2_LOGIN_PORTTW2_LOG_MAX_MBTW2_LOOT_EMPTYTW2_MAGICFIELDTW2_"
+  }
+ ],
+ "tx2/internal/config.glob..func15": [
+  {
+   "va": "0xce629d",
+   "len": null,
+   "text": "TW2_DAK_ENTER_AOI_IDTW2_DAK_STORY_REVERTTW2_DEATH_ANIM_ORDERTW2_EMOTE_RESET_SELFTW2_ENTER_RESEND_FORTW2_EQUIP_BREAK_HINTTW2_FRIEND_TP_ASK_MSTW2_FRIEND_TP_NOTICETW2_GUIDE_NPC_RADIUSTW2_HELL_ALIVE_DELAY"
+  },
+  {
+   "va": "0xd2518f",
+   "len": null,
+   "text": "TW2_DAK_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理TW2_DAK_WINDOWS=%q 不是 %d 段 `开始-截止`——按默认窗口处理TW2_NPC_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理TW2_ORDER_CD=%q 只认 0(不发"
+  }
+ ],
+ "tx2/internal/config.glob..func16": [
+  {
+   "va": "0xcdea23",
+   "len": null,
+   "text": "TW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOTE_ALWAYSTW2_ENTER_AOI_IDTW2_FACE_CARRIERTW2_FRIEND_TP_CDTW2_HELL_ARRIVALTW2_HELL_REENTERTW2_ITEM_CD_GATETW2_LEAVE_AOI_IDTW2_LOOT_PROTECTTW2_MON_"
+  },
+  {
+   "va": "0xd34f3c",
+   "len": null,
+   "text": "b'TW2_DAK_INTERVAL=%d \\xe8\\xb6\\x85\\xe5\\x87\\xba manage_interval \\xe7\\x9a\\x84\\xe9\\x94\\xae\\xe5\\x9f\\x9f 1..6\\xe2\\x80\\x94\\xe2\\x80\\x94\\xe6\\x8c\\x89 0\\xef\\xbc\\x88\\xe8\\x87\\xaa\\xe5\\x8a\\xa8\\xe5\\x88\\x86\\xe6\\xae\\x"
+  }
+ ],
+ "tx2/internal/config.glob..func17": [
+  {
+   "va": "0xce241a",
+   "len": null,
+   "text": "TW2_DAK_FPOS_SPACETW2_ENTER_DELAY_MSTW2_FLASH_BOURN_FXTW2_FORCED_POS_IDSTW2_FRIEND_TP_ITEMTW2_FRIEND_TP_WAITTW2_FRIEND_TP_XFIGTW2_HELL_ALIVE_GAPTW2_HELL_NO_REPEATTW2_HELL_REVIVE_HPTW2_LEAVE_AOI_SPANTW"
+  },
+  {
+   "va": "0xcd16ea",
+   "len": null,
+   "text": "realrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarr"
+  },
+  {
+   "va": "0xcd170a",
+   "len": null,
+   "text": "samesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarrudp4uintunixuseduumlv120varyvec2"
+  },
+  {
+   "va": "0xd3683f",
+   "len": null,
+   "text": "TW2_DAK_FPOS_SPACE=%q 认不出来 —— 按 \"real\"（客户端权威号，正确档）处理placeId=%d(%s) 标了 faceAssigned 但族=%s —— 只有商人（SystemTrader）需要发号④ 可见性与 `ownSpaces` **无关**：一图一进程 / 多图 /"
+  }
+ ],
+ "tx2/internal/config.glob..func18": [
+  {
+   "va": "0xce83f0",
+   "len": null,
+   "text": "TW2_DAK_ARRIVE_DIST_MTW2_DAK_BOOT_GEO_PATHTW2_DAK_TRAVEL_FORCEDTW2_DAK_TRAVEL_RESENDTW2_FRIEND_TP_CONSENTTW2_HELL_STREAM_GHOSTTW2_LOGIN_FAIL_STATUSTW2_LOOT_REMOVE_MSGIDTW2_MF_MAX_PER_PLAYERTW2_MON_CAL"
+  },
+  {
+   "va": "0xd1f197",
+   "len": null,
+   "text": "TW2_DAK_ARRIVE_DIST_M=%v 为负 —— 按 0（站点坐标）处理crypto/hmac: hash generation function does not produce unique valueshttp: message cannot contain multiple Content-Length headers; got %qpadding bytes must all"
+  }
+ ],
+ "tx2/internal/config.glob..func19": [
+  {
+   "va": "0xcdea13",
+   "len": null,
+   "text": "TW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOTE_ALWAYSTW2_ENTER_AOI_IDTW2_FACE_CARRIERTW2_FRIEND_TP_CDTW2_HELL_ARRIVALTW2_HELL_REENTERTW2_ITEM_CD_GATETW2_LEAVE_AOI_IDTW2_LOOT"
+  },
+  {
+   "va": "0x100fc40",
+   "len": null,
+   "text": "\u0010'"
+  },
+  {
+   "va": "0xd3fd25",
+   "len": null,
+   "text": "b'TW2_DAK_BID_BASE=0 \\xe4\\xbc\\x9a\\xe8\\xae\\xa9\\xe5\\xae\\xa2\\xe6\\x88\\xb7\\xe7\\xab\\xaf\\xe6\\x9c\\x80\\xe4\\xbd\\x8e\\xe5\\x87\\xba\\xe4\\xbb\\xb7\\xe7\\xae\\x97\\xe6\\x88\\x90 0\\xef\\xbc\\x88ceil(0*1.1)\\xef\\xbc\\x89\\xe2\\x80\\x"
+  }
+ ],
+ "tx2/internal/config.glob..func2": [
+  {
+   "va": "0xcec82d",
+   "len": null,
+   "text": "TW2_QUEST_BOSS_LIFE_SECTW2_TRAP_MAX_PER_PLAYERTocantins Standard TimeVariant Also NegotiatesVenezuela Standard TimeVolgograd Standard TimeW. Europe Standard TimeWest Asia Standard TimeWest Bank Standa"
+  }
+ ],
+ "tx2/internal/config.glob..func20": [
+  {
+   "va": "0xcdcaf2",
+   "len": null,
+   "text": "TW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_HENSHIN_SECTW2_INVMOVE_ACKTW2_K"
+  },
+  {
+   "va": "0x100fc48",
+   "len": null,
+   "text": "b'\\x9a\\x99\\x99\\x99\\x99\\x99\\xb9?'"
+  },
+  {
+   "va": "0xd17822",
+   "len": null,
+   "text": "TW2_DAK_BID_FEE=%v 不在 [0,1] —— 按默认 %v 处理Unknown opcode in sqlite3_file_control() (SQLITE_NOTFOUND)gm_ui.html 里找不到 `handleMapClick`（判据失锚）json: cannot set embedded pointer to unexported struct: %vslot2="
+  }
+ ],
+ "tx2/internal/config.glob..func21": [
+  {
+   "va": "0xcdcb01",
+   "len": null,
+   "text": "TW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_HENSHIN_SECTW2_INVMOVE_ACKTW2_KOBOLD_COOLTW2_L"
+  }
+ ],
+ "tx2/internal/config.glob..func22": [
+  {
+   "va": "0xcd7772",
+   "len": null,
+   "text": "TW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW2_PORTALSTW2_PP_FULLTW2_SOUL_HPTW2_SOUL_PPTW"
+  },
+  {
+   "va": "0xd2909b",
+   "len": null,
+   "text": "TW2_DAK_NOW=%q 不是 HH:MM（00:00..23:59）—— 按系统本地时间处理[store] 已从旧 JSON 导入账号 %d 个、角色 %d 个（旧文件保留）[store] 数据层就绪：经数据服 %s 执行（本进程不持有 tw2.db）cellmap：分割线"
+  }
+ ],
+ "tx2/internal/config.glob..func23": [
+  {
+   "va": "0xcdca7a",
+   "len": null,
+   "text": "TW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_E"
+  }
+ ],
+ "tx2/internal/config.glob..func24": [
+  {
+   "va": "0xce8387",
+   "len": null,
+   "text": "TW2_BOAT_ENTER_AOI_IDTW2_BOAT_SAME_HOLD_MSTW2_CHAT_SCAN_CONFIRMTW2_CONSIGN_TAX_SHORTTW2_CREATE_AUTO_ENTERTW2_DAK_ARRIVE_DIST_MTW2_DAK_BOOT_GEO_PATHTW2_DAK_TRAVEL_FORCEDTW2_DAK_TRAVEL_RESENDTW2_FRIEND_"
+  },
+  {
+   "va": "0xd26175",
+   "len": null,
+   "text": "TW2_BOAT_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理encodeValue: 类型 %q 未收录（%s%s）—— 拒绝猜测以免流错位tls: failed to send closeNotify alert (but connection was closed anyway): %wtls: server certificate cont"
+  }
+ ],
+ "tx2/internal/config.glob..func25": [
+  {
+   "va": "0xcde963",
+   "len": null,
+   "text": "TW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_"
+  },
+  {
+   "va": "0xd190f5",
+   "len": null,
+   "text": "TW2_BOAT_FRONT_M=%v 不在 (0,20] —— 按默认 %v 处理TW2_CHAT_DISPLAY=0/off —— 已关闭游戏内聊天显示TW2_SERVED_ALL=1 / TW2_NAV_ALL=1 可退回旧的全量口径actcode: Alphabet 不许含易混字符 %q（手抄错源）addr range base "
+  }
+ ],
+ "tx2/internal/config.glob..func26": [
+  {
+   "va": "0xceaa7c",
+   "len": null,
+   "text": "TW2_STONE_ENTER_AOI_IDTW2_WIRE_ROTATE_REUSEDTasmania Standard TimeTravelForced=%v env=%vUnsupported Media TypeX-Content-Type-Options[1]=%v [1,5]=%v nil=%v__builtin___memcpy_chk__builtin___memset_chk__"
+  },
+  {
+   "va": "0xd26e96",
+   "len": null,
+   "text": "b'TW2_STONE_ENTER_AOI_ID=%q \\xe4\\xb8\\x8d\\xe6\\x98\\xaf 1..0xFF \\xe7\\x9a\\x84\\xe7\\xbc\\x96\\xe5\\x8f\\xb7\\xe2\\x80\\x94\\xe2\\x80\\x94\\xe6\\x8c\\x89\\xe9\\xbb\\x98\\xe8\\xae\\xa4 0x0C \\xe5\\xa4\\x84\\xe7\\x90\\x86crypto/tls: E"
+  }
+ ],
+ "tx2/internal/config.glob..func27": [
+  {
+   "va": "0xcf8131",
+   "len": null,
+   "text": "TW2_SESSION_RECYCLE_INWORLD_MSTurks And Caicos Standard Time__ccgo_pthreadMutexattrGettypeabi mismatch detected between asn1: cannot marshal nil valueassignment to entry in nil mapavatarUpdateAliasNoP"
+  }
+ ],
+ "tx2/internal/config.glob..func28": [
+  {
+   "va": "0xcec6d4",
+   "len": null,
+   "text": "TW2_AOI_IDLE_INWORLD_MSTW2_AOI_LEAVE_RESEND_MSTW2_AOI_UPDATE_NO_MODELTW2_AOI_VIS_EXIT_MARGINTW2_ATTR_PROP_RESEND_MSTW2_BOAT_MAX_PER_PLAYERTW2_CREATE_RESET_GAP_MSTW2_FRIEND_TP_ITEM_LEADTW2_HELL_ALIVE_T"
+  }
+ ],
+ "tx2/internal/config.glob..func29": [
+  {
+   "va": "0xce419f",
+   "len": null,
+   "text": "TW2_AOI_AVUP_ANCHORTW2_AOI_FPOS_REPEATTW2_AOI_KEEP_CREATETW2_AOI_LEAVE_RESETTW2_AOI_PUSH_UPDATETW2_AOI_REENTRY_EIDTW2_AOI_SCAN_GAP_MSTW2_AOI_VIS_TICK_MSTW2_BOT_TEAM_ACCEPTTW2_CHAT_CHANNELSETTW2_COMBAT"
+  },
+  {
+   "va": "0xcd286d",
+   "len": null,
+   "text": "entityerr=%vexecvpexpectfchmodfclosefdopenferrorfflushfilenoforallfrac12frac14frac34freezefscanffwritegetcwdgetenvgetpidglobalgmtimego.modgophergrant2hangupheaderheapKBheartshelliphpRatehunteriacuteig"
+  },
+  {
+   "va": "0xcd1722",
+   "len": null,
+   "text": "selfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xpos"
+  }
+ ],
+ "tx2/internal/config.glob..func3": [
+  {
+   "va": "0xcdea73",
+   "len": null,
+   "text": "TW2_FACE_CARRIERTW2_FRIEND_TP_CDTW2_HELL_ARRIVALTW2_HELL_REENTERTW2_ITEM_CD_GATETW2_LEAVE_AOI_IDTW2_LOOT_PROTECTTW2_MON_ATK_BASETW2_MON_ATK_MODETW2_MON_CALL_MAXTW2_MON_CALL_PCTTW2_MON_DROP_MULTW2_MON_"
+  },
+  {
+   "va": "0xcd1442",
+   "len": null,
+   "text": "avupavx2backbankbasebdNobetabidsbindblobbmi1bmi2bodyboolbossbotsbullbusycallcapscas1cas2cas3cas4cas5cas6cashcaskcastcdurceilcentchancirccityclancodecoldconfcongconncopycosfcoshcurrcx16dArrdarrdatadate"
+  },
+  {
+   "va": "0xcd0c7c",
+   "len": null,
+   "text": "absadxaesageampandanganyatkavxbadcapchicidclsconcoscpucupdakdb=degdexdirdocdogdyeeidenderretaethex6ex7ex8ex9expf32f64farfidfinflvfmafoeftpgc gp i16i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidms"
+  }
+ ],
+ "tx2/internal/config.glob..func30": [
+  {
+   "va": "0xcd11a6",
+   "len": 4,
+   "text": "0x98"
+  },
+  {
+   "va": "0xce2354",
+   "len": null,
+   "text": "TW2_AOI_CHAN_FLAGSTW2_AOI_ENTER_SCANTW2_AOI_LEAVE_SCANTW2_AOI_REFNUM_OFFTW2_AOI_SPACE_BOOTTW2_BOAT_SAME_SELFTW2_BOT_TEAM_RANGETW2_CHARLIST_DEDUPTW2_CHAT_PROBE_ALLTW2_COMBAT_LEAVE_MTW2_COMBAT_RANGE_MTW"
+  },
+  {
+   "va": "0xcd11a6",
+   "len": null,
+   "text": "0x980xA10xA40xC50xC90xD60xE70xED0xF10xFF0xbc1001100m108016/7204820492050205521192460250031254b0050ms5a00800290°: p=<!--<=30ACDTACSTAEDTAESTAKDTAKSTAWSTAXISAhomAtoiAumlBLOBBODYBOOLBOSSBYTEBaitBankBetaB"
+  }
+ ],
+ "tx2/internal/config.glob..func31": [
+  {
+   "va": "0xce2342",
+   "len": null,
+   "text": "TW2_AOI_BOOT_SPACETW2_AOI_CHAN_FLAGSTW2_AOI_ENTER_SCANTW2_AOI_LEAVE_SCANTW2_AOI_REFNUM_OFFTW2_AOI_SPACE_BOOTTW2_BOAT_SAME_SELFTW2_BOT_TEAM_RANGETW2_CHARLIST_DEDUPTW2_CHAT_PROBE_ALLTW2_COMBAT_LEAVE_MTW"
+  }
+ ],
+ "tx2/internal/config.glob..func32": [
+  {
+   "va": "0xce047c",
+   "len": null,
+   "text": "TW2_AOI_ENTER_IDSTW2_AOI_FPOS_SCANTW2_AOI_RELPOSREFTW2_AOI_SCAN_DISTTW2_AOI_SIGHT_POSTW2_AOI_SYNC_TICKTW2_ATTRPKT_ITEMSTW2_ATTR_ATK_MODETW2_ATTR_DELAY_MSTW2_BOT_GIVEUP_MSTW2_BOT_REVIVE_MSTW2_CHAT_CHAN"
+  },
+  {
+   "va": "0xd13a3a",
+   "len": null,
+   "text": "0x09,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x12,0x131a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284bd34b01655d7102284b004b0065652e48⇒%d 缺属性⇒%d 60⇒%d 覆盖⇒%d 极快⇒%dAttempt "
+  }
+ ],
+ "tx2/internal/config.glob..func33": [
+  {
+   "va": "0xcea7bc",
+   "len": null,
+   "text": "TW2_AOI_CREATE_FIX_033TW2_AOI_ENTER_GRACE_MSTW2_AOI_GRID_CREATE_MSTW2_AOI_KEEP_CREATE_MSTW2_COMBAT_MON_DEF_PCTTW2_CONSIGN_TAX_MEDIUMTW2_DAK_MAX_PER_PLAYERTW2_DAK_TRAVEL_HOLD_MSTW2_ENTER_AOI_BODY_LENTW"
+  }
+ ],
+ "tx2/internal/config.glob..func34": [
+  {
+   "va": "0xce82ca",
+   "len": null,
+   "text": "TW2_AOI_ENTER_LATE_IDTW2_AOI_ENTER_LATE_MSTW2_AOI_ENTER_SCAN_MSTW2_AOI_ENTER_SEND_MSTW2_AOI_FPOS_SCAN_IDSTW2_AOI_POS_LOG_EVERYTW2_AOI_ROTATE_MIN_MSTW2_AOI_VEHICLE_ENTERTW2_BOAT_CLIENT_INDEXTW2_BOAT_EN"
+  },
+  {
+   "va": "0xd208b9",
+   "len": null,
+   "text": "TW2_AOI_ENTER_LATE_ID=%q 不是 0..0xFF 的编号——按关(0)处理TW2_NPC_FULL_MAP=%s 被 XML npc=%.0f 覆盖（改为按距离裁剪）UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?[store] 密码哈希实测 %.1fms/次（pbkdf2"
+  }
+ ],
+ "tx2/internal/config.glob..func35": [
+  {
+   "va": "0xce60d1",
+   "len": null,
+   "text": "TW2_AOI_AVUP_RANGE_MTW2_AOI_BURST_POS_MSTW2_AOI_DP_WINDOW_MSTW2_AOI_FPOS_SCAN_MSTW2_AOI_GRID_KEEP_MSTW2_AOI_GRID_TICK_MSTW2_AOI_IDLE_TICK_MSTW2_AOI_LEAVE_RESENDTW2_AOI_MOVE_EDGE_MSTW2_AOI_SCAN_MOVE_MS"
+  }
+ ],
+ "tx2/internal/config.glob..func36": [
+  {
+   "va": "0xcdb454",
+   "len": null,
+   "text": "TW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_DAK_DIALOGTW2_DAK_INCOMETW2_DAK_MANAGETW2_DAK_RADIUSTW2_DAK_TRAVELTW2_DEATH_CHATTW2_DIAG_TICKSTW2_DISCLAIMERTW2_DROP_QUESTTW2_EMOTE_SELFTW2_EQUIP_GATETW2_"
+  },
+  {
+   "va": "0xd565cd",
+   "len": null,
+   "text": "b'TW2_CHAT_RELAY=1 \\xe5\\xbc\\xba\\xe5\\xbc\\x80\\xe8\\x81\\x8a\\xe5\\xa4\\xa9\\xe4\\xb8\\xad\\xe7\\xbb\\xa7 \\xe2\\x80\\x94\\xe2\\x80\\x94 **\\xe5\\xb7\\xb2\\xe5\\xae\\x9e\\xe9\\x94\\xa4\\xe8\\xae\\xa9\\xe7\\x9c\\x9f\\xe6\\x9c\\xba\\xe5\\xae\\"
+  }
+ ],
+ "tx2/internal/config.glob..func37": [
+  {
+   "va": "0xcde9d3",
+   "len": null,
+   "text": "TW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOTE_ALWAYSTW2_ENTER_AOI_IDTW2_FACE_CARRIERTW2_FRIEND_TP_CDTW2_HELL"
+  },
+  {
+   "va": "0xcd2831",
+   "len": null,
+   "text": "directdividedlopendomaineacuteefenceeffectegraveeid=%denableentityerr=%vexecvpexpectfchmodfclosefdopenferrorfflushfilenoforallfrac12frac14frac34freezefscanffwritegetcwdgetenvgetpidglobalgmtimego.modgo"
+  },
+  {
+   "va": "0xd2d140",
+   "len": null,
+   "text": "TW2_CHAT_CARRIER=%q 不认识（可选 direct|update|both）——按 direct 处理`TW2_MON_HOME_HEAL_SEC` 被设成 0（脱战不回血，回到 R581 首版行为）gateCD ok=false code=\"cd\" · 纯编排 ok=false code=\"cd\" · Notice/Log 非空=truejson: i"
+  },
+  {
+   "va": "0xd5013b",
+   "len": null,
+   "text": "TW2_CHAT_CARRIER=%q 含 **update 载体**——已实锤让真机客户端崩溃（12:15 事故，C0000005@0x43E12F）！仅限离线 mock 复现★[使用道具] %s 0x95 useCommonItem page=%d pos=%d 物品 %d(%s) **是恢复药**（hp=%d sp=%d use_lv=%d s"
+  }
+ ],
+ "tx2/internal/config.glob..func38": [
+  {
+   "va": "0xcda19d",
+   "len": null,
+   "text": "TW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_HTTP_PORTTW2_IE_LOG_MSTW2_LEAVE_AOITW2_LEVEL_REFTW2_M"
+  },
+  {
+   "va": "0xd3ae42",
+   "len": null,
+   "text": "b\"TW2_CHAT_ECHO=1 \\xe5\\xbc\\xba\\xe5\\xbc\\x80\\xe5\\x9b\\x9e\\xe6\\x98\\xbe \\xe2\\x80\\x94\\xe2\\x80\\x94 \\xe5\\xae\\x89\\xe5\\x85\\xa8\\xef\\xbc\\x88eid \\xe6\\xa7\\xbd=0\\xef\\xbc\\x89\\xe4\\xbd\\x86**\\xe7\\x9c\\x9f\\xe6\\x9c\\xba\\xe5"
+  }
+ ],
+ "tx2/internal/config.glob..func39": [
+  {
+   "va": "0xcde9e3",
+   "len": null,
+   "text": "TW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOTE_ALWAYSTW2_ENTER_AOI_IDTW2_FACE_CARRIERTW2_FRIEND_TP_CDTW2_HELL_ARRIVALTW2_HELL"
+  },
+  {
+   "va": "0xd19131",
+   "len": null,
+   "text": "TW2_CHAT_DISPLAY=0/off —— 已关闭游戏内聊天显示TW2_SERVED_ALL=1 / TW2_NAV_ALL=1 可退回旧的全量口径actcode: Alphabet 不许含易混字符 %q（手抄错源）addr range base and limit are not in the same memory segmentbytes.Reader.Unr"
+  },
+  {
+   "va": "0xd1b6cd",
+   "len": null,
+   "text": "TW2_CHAT_DISPLAY=%q 不认识（可选 0|1）——按开处理[str con int mind dex dog] AttrNum=6 index(dog)=5 index(力)=-1createEntity 体布局 = 22B（eid4+type2+pos12+角3+属性1）cryptobyte: BuilderContinuation reallocated a fixed-siz"
+  }
+ ],
+ "tx2/internal/config.glob..func4": [
+  {
+   "va": "0xce05ae",
+   "len": null,
+   "text": "TW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_HINTTW2_HELL_RETURN_RTW2_LEAVE_AOI_IDSTW2_LOOT_LEFTOVERTW2_MENTOR_DIALOGTW2_MON_AGGRO_ALLTW2_MON_AGGRO_PETTW2_MON_CALL_ONCETW2_MON_DODGE_MULTW2_MON_DROP_"
+  }
+ ],
+ "tx2/internal/config.glob..func40": [
+  {
+   "va": "0xcdcab6",
+   "len": null,
+   "text": "TW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_H"
+  },
+  {
+   "va": "0xcd17da",
+   "len": null,
+   "text": "b'viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}\\xe2\\x89\\xa56\\xe2\\x98\\x85[\\xe5\\x8f\\x8c]  \\xc2\\xb7  ...\\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= \\xe2\\x86\\x92  \\xe2\\x87\\x92 %.0fm%02x %d %s%d"
+  },
+  {
+   "va": "0xd373ac",
+   "len": null,
+   "text": "TW2_CHAT_TARGET=%q 不认识（可选 view|gm|system|space|world|school）——按 view 处理characters.monsterSouls 解析失败（按「没有元魂珠」登录，请检查该列）：%vruntime: warning: IsLongPathAwareProcess failed to enable long pat"
+  }
+ ],
+ "tx2/internal/config.glob..func41": [
+  {
+   "va": "0xcdb446",
+   "len": null,
+   "text": "TW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_DAK_DIALOGTW2_DAK_INCOMETW2_DAK_MANAGETW2_DAK_RADIUSTW2_DAK_TRAVELTW2_DEATH_CHATTW2_DIAG_TICKSTW2_DISCLAIMERTW2_DROP_QUESTTW2_EMOTE_SELFTW2_"
+  },
+  {
+   "va": "0xcd889f",
+   "len": null,
+   "text": "TW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_TRACETW2_NPC_JOKETW2_ORDER_CDTW2_PET_"
+  },
+  {
+   "va": "0xd2fcc5",
+   "len": null,
+   "text": "TW2_CHAT_DUP 已废弃（第 26 轮的只双发版）—— 请改用 TW2_CHAT_PROBE=1reflect: New of type that may not be allocated in heap (possibly undefined cgo C type)x509: a root or intermediate certificate is not authorized for"
+  }
+ ],
+ "tx2/internal/config.glob..func42": [
+  {
+   "va": "0xce424a",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELSETTW2_COMBAT_DEF_MODETW2_COMBAT_HIT_MODETW2_COMBAT_KEEP_SECTW2_COMBAT_NO_REGENTW2_DAK_TRAVEL_SELFTW2_DISMOUNT_ASPECTTW2_ENTER_AOI_PROBETW2_ENTER_AT_REPORTTW2_ENTER_RESEND_MSTW2_EQUIP_"
+  },
+  {
+   "va": "0xd367e1",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELSET=%q 不认识（0/1）——按关处理（R32：0x8B 是客户端死链）TW2_DAK_FPOS_SPACE=%q 认不出来 —— 按 \"real\"（客户端权威号，正确档）处理placeId=%d(%s) 标了 faceAssigned 但族=%s —— 只有商人（S"
+  }
+ ],
+ "tx2/internal/config.glob..func43": [
+  {
+   "va": "0xcf03c1",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELSET_DELAYTW2_FRIEND_TP_ITEM_FOLLOWTW2_MON_DROP_QUEST_REWARDTW2_SIT_RESTORE_WEAPON_MSTransbaikal Standard TimeUS Mountain Standard TimeUlaanbaatar Standard TimeUpdateProcThreadAttribute"
+  },
+  {
+   "va": "0x100fc58",
+   "len": null,
+   "text": "b'\\x88\\x13'"
+  },
+  {
+   "va": "0xd24071",
+   "len": null,
+   "text": "TW2_CHAT_CHANNELSET_DELAY=%q 不是非负整数——按默认 %dms 处理TW2_ITEM_CD=%q 只认 0(不发)/2(UINT16 LE)/4(UINT32 LE) ⇒ 用默认 %dUPDATE characters SET attribAdd=?, attribSpent=?, attribPoint=? WHERE id=?bytes.Buffer: Unread"
+  }
+ ],
+ "tx2/internal/config.glob..func44": [
+  {
+   "va": "0xcda1aa",
+   "len": null,
+   "text": "TW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_HTTP_PORTTW2_IE_LOG_MSTW2_LEAVE_AOITW2_LEVEL_REFTW2_MON_AI_MSTW2_M"
+  },
+  {
+   "va": "0xce83b1",
+   "len": null,
+   "text": "TW2_CHAT_SCAN_CONFIRMTW2_CONSIGN_TAX_SHORTTW2_CREATE_AUTO_ENTERTW2_DAK_ARRIVE_DIST_MTW2_DAK_BOOT_GEO_PATHTW2_DAK_TRAVEL_FORCEDTW2_DAK_TRAVEL_RESENDTW2_FRIEND_TP_CONSENTTW2_HELL_STREAM_GHOSTTW2_LOGIN_F"
+  },
+  {
+   "va": "0xd42648",
+   "len": null,
+   "text": "TW2_CHAT_SCAN=1 已拒绝生效（11:51 真机卡死事故，需同时设 TW2_CHAT_SCAN_CONFIRM=YES 才放行）★R488 幻化装备闸拒 %s 0x99 page=%d pos=%d part=%d ⇒ 幻化中禁止穿脱装备（不动账本）｜%sR121 ★ 派生 aspect 与存档"
+  },
+  {
+   "va": "0xd3d5f9",
+   "len": null,
+   "text": "TW2_CHAT_SCAN 已放行 —— ⚠ 已知会让真机客户端卡死，仅限离线 mock 冒烟使用！⑭ R608 无上限 + 换算：1000 倍原样 · 148×0.5 ⇒ 74 · ×1.0 ⇒ 148（默认逐位不变）★[驿站] 竞标记录落库失败（内存已"
+  }
+ ],
+ "tx2/internal/config.glob..func5": [
+  {
+   "va": "0xce07ac",
+   "len": null,
+   "text": "TW2_RESINSERT_PADTW2_SET_GAME_TIMETW2_SHORTCUT_ARGSTW2_SHORTCUT_DROPTW2_SHORTCUT_PUSHTW2_SIT_LOCK_FACETW2_SOUL_HUN_DROPTW2_SOUL_PROGRESSTW2_SOUL_SKILL_UPTW2_TEAM_EXP_BASETW2_TEAM_EXP_STEPTW2_TEAM_PANE"
+  },
+  {
+   "va": "0xd12238",
+   "len": null,
+   "text": "TW2_RESINSERT_PAD=%s —— 非数字，按默认 30UPDATE characters SET pp=0 WHERE COALESCE(pp,0) <> 0casfrom_Gscanstatus: gp->status is not in scan statecellmap：第 %d 条分割线不是有限数（%v）crypto/rsa: message too long for RSA"
+  },
+  {
+   "va": "0xd03379",
+   "len": null,
+   "text": "TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tbl_Avatar.id=%d`batchSpawn` 里还在打单条端点 addtimer called with initialized timeraf"
+  }
+ ],
+ "tx2/internal/config.glob..func6": [
+  {
+   "va": "0xcdcd59",
+   "len": null,
+   "text": "TW2_QUEST_PROBETW2_SCHOOL_HINTTW2_SERVER_TIMETW2_STONE_PROPSTW2_TEAM_HARDHITW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_WORLD_RESETTerminateThreadUnmapViewOfFileVehic"
+  },
+  {
+   "va": "0xd12204",
+   "len": null,
+   "text": "TW2_QUEST_PROBE=%s —— 仅认 on/1，其余按关TW2_RESINSERT_PAD=%s —— 非数字，按默认 30UPDATE characters SET pp=0 WHERE COALESCE(pp,0) <> 0casfrom_Gscanstatus: gp->status is not in scan statecellmap：第 %d 条分割线不是有限数（%"
+  }
+ ],
+ "tx2/internal/config.glob..func7": [
+  {
+   "va": "0xce4283",
+   "len": null,
+   "text": "TW2_COMBAT_KEEP_SECTW2_COMBAT_NO_REGENTW2_DAK_TRAVEL_SELFTW2_DISMOUNT_ASPECTTW2_ENTER_AOI_PROBETW2_ENTER_AT_REPORTTW2_ENTER_RESEND_MSTW2_EQUIP_GATE_HINTTW2_FRIEND_PRESENCETW2_HELL_ORDER_HINTTW2_LEAVE_"
+  }
+ ],
+ "tx2/internal/config.glob..func8": [],
+ "tx2/internal/config.glob..func9": [],
+ "tx2/internal/config.hpMinMax": [],
+ "tx2/internal/config.init.0": [
+  {
+   "va": "0xcd3641",
+   "len": null,
+   "text": "默认（「   \n\t   %v=%v, (conn) (scan  (scan) MB in  Value> allocs dying= flags= len=%d locks= m->g0= nmsys= pad1=  pad2=  s=nil\n text=  x=%.2f zombie 射程 条） 次， 清格 离队 种） 空格 账目% CPU (%#x / 1%#x / 2%02d:00%d /"
+  }
+ ],
+ "tx2/internal/config.init.1": [
+  {
+   "va": "0xcd88f3",
+   "len": null,
+   "text": "TW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_TRACETW2_NPC_JOKETW2_ORDER_CDTW2_PET_LIFETW2_PET_SEEKTW2_PP_REGENTW2_PP_RESETTW2_REGISTRYTW2_SKILL_SPTW2_SPACE_IDTW2_STAT"
+  }
+ ],
+ "tx2/internal/config.init.2": [],
+ "tx2/internal/config.init": [
+  {
+   "va": "0xcd3a83",
+   "len": 7,
+   "text": "TW2_BOT"
+  },
+  {
+   "va": "0xcd5ff0",
+   "len": 9,
+   "text": "机器人"
+  },
+  {
+   "va": "0xcd2615",
+   "len": 6,
+   "text": "TW2_GM"
+  },
+  {
+   "va": "0xcdcad4",
+   "len": null,
+   "text": "TW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_H"
+  },
+  {
+   "va": "0xce8690",
+   "len": null,
+   "text": "TW2_SLIP_TARGET_FIRSTTW2_TAGGED_SHAPESHIFTTxBidRecInfo.instanceTxDakBidInfo.instanceTxReportInfo.instanceUNKNOWN_FRAME_TYPE_%dWaitForSingleObjectExYakutsk Standard Time[] / 1764 / 万分比__builtin_isunord"
+  },
+  {
+   "va": "0xcd3a83",
+   "len": null,
+   "text": "TW2_BOTTW2_DAKTW2_PETTW2_TODTYPE_IDTagalogThunderTibetanTirhutaTrailerTuesdayTurnkeyTypeALLTypeOPTTypePTRTypeSOATypeSRVTypeTXTTypeWKSUNKNOWNUPDATE UpgradeUpsilonVECTOR2VECTOR3VECTOR4VERSIONWSARecvWSAS"
+  },
+  {
+   "va": "0xcd7751",
+   "len": null,
+   "text": "TW2_BOT_MAXTW2_CONSIGNTW2_DAK_BIDTW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW2_PORTALSTW"
+  },
+  {
+   "va": "0xcdcaa7",
+   "len": null,
+   "text": "TW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_G"
+  },
+  {
+   "va": "0xcda183",
+   "len": null,
+   "text": "TW2_BOT_SPEEDTW2_C0_LOGOUTTW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_HTTP_PORTTW2_IE_LOG_MSTW2_L"
+  },
+  {
+   "va": "0xcde993",
+   "len": null,
+   "text": "TW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOT"
+  },
+  {
+   "va": "0xcdca98",
+   "len": null,
+   "text": "TW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_DAK_BID_FEETW2_DAK_WINDOWSTW2_EMOTE_RESETTW2_EQUIP_BREAKTW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_F"
+  },
+  {
+   "va": "0xcde973",
+   "len": null,
+   "text": "TW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_"
+  },
+  {
+   "va": "0xcda15c",
+   "len": null,
+   "text": "TW2_BOT_ATK_MTW2_BOT_FIGHTTW2_BOT_SKILLTW2_BOT_SPEEDTW2_C0_LOGOUTTW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_G"
+  },
+  {
+   "va": "0xce0515",
+   "len": null,
+   "text": "TW2_BOT_GIVEUP_MSTW2_BOT_REVIVE_MSTW2_CHAT_CHANNELSTW2_COMBAT_HIT_ONTW2_DEATH_CITYWARTW2_DERIVED_PROBETW2_DISCLAIMER_MSTW2_EID_PARTITIONTW2_ENTER_AOI_SEQTW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_"
+  },
+  {
+   "va": "0xcd8887",
+   "len": null,
+   "text": "TW2_BOT_NAMETW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_TRACETW2_NPC_"
+  },
+  {
+   "va": "0xcd5ff0",
+   "len": null,
+   "text": "b'\\xe6\\x9c\\xba\\xe5\\x99\\xa8\\xe4\\xba\\xba\\xe6\\xb0\\xb8\\xe5\\xae\\x81\\xe9\\x95\\x87\\xe6\\xb1\\x9f\\xe5\\x8d\\x97\\xe7\\x95\\x8c\\xe6\\xb3\\x95\\xe8\\xa5\\xbf\\xe6\\x96\\xaf\\xe6\\xb4\\x9b\\xe9\\x98\\xb3\\xe6\\x98\\xa5\\xe6\\xb5\\x81\\xe4\\x"
+  },
+  {
+   "va": "0xcd887b",
+   "len": null,
+   "text": "TW2_BOT_MOVETW2_BOT_NAMETW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_T"
+  },
+  {
+   "va": "0xcd886f",
+   "len": null,
+   "text": "TW2_BOT_CHATTW2_BOT_MOVETW2_BOT_NAMETW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_"
+  },
+  {
+   "va": "0xcda169",
+   "len": null,
+   "text": "TW2_BOT_FIGHTTW2_BOT_SKILLTW2_BOT_SPEEDTW2_C0_LOGOUTTW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_H"
+  },
+  {
+   "va": "0xcda176",
+   "len": null,
+   "text": "TW2_BOT_SKILLTW2_BOT_SPEEDTW2_C0_LOGOUTTW2_CHAT_ECHOTW2_CHAT_SCANTW2_DAK_PROPSTW2_DAK_STORYTW2_DB_REMOTETW2_DEATH_DURTW2_DROP_MISCTW2_DROP_SOULTW2_FORM_SECSTW2_FRIEND_TPTW2_GUIDE_NPCTW2_HTTP_PORTTW2_I"
+  },
+  {
+   "va": "0xcde9a3",
+   "len": null,
+   "text": "TW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_Y_OFFSETTW2_EMOTE_ALWAYSTW2_ENTE"
+  },
+  {
+   "va": "0xcd7746",
+   "len": null,
+   "text": "TW2_BOT_DIETW2_BOT_MAXTW2_CONSIGNTW2_DAK_BIDTW2_DAK_NOWTW2_DAK_S2CTW2_DIAG_MSTW2_DISCARDTW2_FOOD_MSTW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW"
+  },
+  {
+   "va": "0xce0526",
+   "len": null,
+   "text": "TW2_BOT_REVIVE_MSTW2_CHAT_CHANNELSTW2_COMBAT_HIT_ONTW2_DEATH_CITYWARTW2_DERIVED_PROBETW2_DISCLAIMER_MSTW2_EID_PARTITIONTW2_ENTER_AOI_SEQTW2_FACE_SWING_MSTW2_FORCED_POS_IDTW2_HELL_ACT_HINTTW2_HELL_RETU"
+  },
+  {
+   "va": "0xcd8893",
+   "len": null,
+   "text": "TW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_ECHOTW2_LOG_KEEPTW2_MON_ATTRTW2_MON_DROPTW2_MU_TRACETW2_NPC_JOKETW2_ORDE"
+  },
+  {
+   "va": "0xce23c0",
+   "len": null,
+   "text": "TW2_BOT_TEAM_RANGETW2_CHARLIST_DEDUPTW2_CHAT_PROBE_ALLTW2_COMBAT_LEAVE_MTW2_COMBAT_RANGE_MTW2_DAK_FPOS_SPACETW2_ENTER_DELAY_MSTW2_FLASH_BOURN_FXTW2_FORCED_POS_IDSTW2_FRIEND_TP_ITEMTW2_FRIEND_TP_WAITTW"
+  },
+  {
+   "va": "0xce4237",
+   "len": null,
+   "text": "TW2_BOT_TEAM_ACCEPTTW2_CHAT_CHANNELSETTW2_COMBAT_DEF_MODETW2_COMBAT_HIT_MODETW2_COMBAT_KEEP_SECTW2_COMBAT_NO_REGENTW2_DAK_TRAVEL_SELFTW2_DISMOUNT_ASPECTTW2_ENTER_AOI_PROBETW2_ENTER_AT_REPORTTW2_ENTER_"
+  },
+  {
+   "va": "0xcde983",
+   "len": null,
+   "text": "TW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_BID_BASETW2_DAK_INTERVALTW2_DAK_STORY_MSTW2_DAK_"
+  },
+  {
+   "va": "0xcdb534",
+   "len": null,
+   "text": "TW2_LOGIN_PORTTW2_LOG_MAX_MBTW2_LOOT_EMPTYTW2_MAGICFIELDTW2_MEMWARN_MBTW2_MF_TICK_MSTW2_MON_ATK_LOTW2_MON_CALL_RTW2_MON_CE_YAWTW2_MON_COMBATTW2_MON_HP_MULTW2_MON_RADIUSTW2_MON_SAY_MSTW2_MON_WIRE_YTW2_"
+  },
+  {
+   "va": "0xcde953",
+   "len": null,
+   "text": "TW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONSIGN_PUSHTW2_DAK_"
+  },
+  {
+   "va": "0xcda22c",
+   "len": null,
+   "text": "TW2_HTTP_PORTTW2_IE_LOG_MSTW2_LEAVE_AOITW2_LEVEL_REFTW2_MON_AI_MSTW2_MON_EXP_NTW2_MON_SKILLTW2_MON_SPAWNTW2_MORPH_PETTW2_NPC_SPAWNTW2_PET_LEASHTW2_PET_SPEEDTW2_PORTPROXYTW2_PP_POTIONTW2_RIDE_LOOKTW2_S"
+  },
+  {
+   "va": "0xcd2615",
+   "len": null,
+   "text": "TW2_GMTW2_PPTai_LeTangutTeluguTempleThaanaTinkerTypeMXTypeNSUINT16UINT32UINT64UTC+12UTC+13UTC-02UTC-08UTC-09UTC-11UacuteUgraveWEIGHTWanchoX25519YacuteYezidi[FAIL][PASS][]byte\\ufffd_chmod_errno_ftime_m"
+  },
+  {
+   "va": "0xcd77a9",
+   "len": null,
+   "text": "TW2_GM_PORTTW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW2_PORTALSTW2_PP_FULLTW2_SOUL_HPTW2_SOUL_PPTW2_SOUL_SPVirtualFreeVirtualLockWSARecvFromWarang_CitiWh"
+  },
+  {
+   "va": "0xcd14da",
+   "len": null,
+   "text": "confcongconncopycosfcoshcurrcx16dArrdarrdatadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhang"
+  },
+  {
+   "va": "0xce0d51",
+   "len": null,
+   "text": "npc_override.jsonpart%d=%d(%s)[%s]pbkdf2-sha256$…permission deniedpickle(%s) 单值pk_crazy_cooldownquest_need.json: randomSchoolQuestreflect.Value.Capreflect.Value.Intreflect.Value.Lenreflect: New(nil)re"
+  },
+  {
+   "va": "0xce8555",
+   "len": null,
+   "text": "TW2_NPC_OVERRIDE_FILETW2_NPC_PUSH_PER_TICKTW2_PET_ORDER_MUTE_MSTW2_PORTAL_COOLDOWN_STW2_PORTAL_EDGE_CLAMPTW2_PORTAL_GEO_UNIQUETW2_PORTAL_GHOST_LEADTW2_PORTAL_RESET_KEEPTW2_PORTAL_SELF_LEAVETW2_PORTAL_"
+  },
+  {
+   "va": "0xcdcb6a",
+   "len": null,
+   "text": "TW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_HENSHIN_SECTW2_INVMOVE_ACKTW2_KOBOLD_COOLTW2_LOOT_WINDOWTW2_MAMMON_COOLTW2_MAX_PLAYERSTW2_MEMWATCH_MSTW2_MON_AGGRO_RTW2_MON_ATK_MULTW2_MON_ATK_SECTW2_M"
+  },
+  {
+   "va": "0xcd89a7",
+   "len": null,
+   "text": "TW2_SPACE_IDTW2_STATE_FXTW2_TEAM_EXPTW2_TEAM_MAXTW2_TICK_LOGTransmitFileUnauthorizedUnlockFileExVirtualAllocX-ImforwardsX-Powered-By[2, 0xFFFFF][db] schema \" WHERE id=?__ccgo_dmesg__env_rm_add__isxdig"
+  },
+  {
+   "va": "0xce24ce",
+   "len": null,
+   "text": "TW2_LEAVE_AOI_SPANTW2_LEVEL_SUPPRESSTW2_LOGIN_DUP_KICKTW2_MENTOR_JOIN_LVTW2_MON_AGGRO_MODETW2_MON_ATK_PER_LVTW2_MON_DROP_BOUNDTW2_MON_DROP_TRICKTW2_MON_FLEE_MARKSTW2_NPC_FACE_AFTERTW2_NPC_FACE_FIXEDTW"
+  },
+  {
+   "va": "0xce846e",
+   "len": null,
+   "text": "TW2_LOGIN_FAIL_STATUSTW2_LOOT_REMOVE_MSGIDTW2_MF_MAX_PER_PLAYERTW2_MON_CALL_SIG_ONLYTW2_MON_EXP_DELTA_PCTTW2_MON_HOME_HEAL_SECTW2_MON_PATROL_SYNC_MTW2_MON_SKILL_CAST_MSTW2_NO_SAMEIP_RECYCLETW2_NPC_FAC"
+  },
+  {
+   "va": "0xce079b",
+   "len": null,
+   "text": "TW2_REJECT_STATUSTW2_RESINSERT_PADTW2_SET_GAME_TIMETW2_SHORTCUT_ARGSTW2_SHORTCUT_DROPTW2_SHORTCUT_PUSHTW2_SIT_LOCK_FACETW2_SOUL_HUN_DROPTW2_SOUL_PROGRESSTW2_SOUL_SKILL_UPTW2_TEAM_EXP_BASETW2_TEAM_EXP_"
+  },
+  {
+   "va": "0xcdcb2e",
+   "len": null,
+   "text": "TW2_EXIST_GUARDTW2_EXTRA_ALLOWTW2_FACE_TARGETTW2_FLASH_FORCETW2_GM_ITEM_CAPTW2_HELL_NOTICETW2_HELL_RETURNTW2_HENSHIN_SECTW2_INVMOVE_ACKTW2_KOBOLD_COOLTW2_LOOT_WINDOWTW2_MAMMON_COOLTW2_MAX_PLAYERSTW2_M"
+  },
+  {
+   "va": "0xce8627",
+   "len": null,
+   "text": "TW2_POS_SAVE_MIN_MOVETW2_PP_REGEN_INTERVALTW2_QUEST_FIXED_SPAWNTW2_REPUSH_SKIP_MODELTW2_SKILL_SELF_TARGETTW2_SLIP_TARGET_FIRSTTW2_TAGGED_SHAPESHIFTTxBidRecInfo.instanceTxDakBidInfo.instanceTxReportInf"
+  },
+  {
+   "va": "0xcec6bd",
+   "len": null,
+   "text": "TW2_ACCOUNT_KEY_MIGRATETW2_AOI_IDLE_INWORLD_MSTW2_AOI_LEAVE_RESEND_MSTW2_AOI_UPDATE_NO_MODELTW2_AOI_VIS_EXIT_MARGINTW2_ATTR_PROP_RESEND_MSTW2_BOAT_MAX_PER_PLAYERTW2_CREATE_RESET_GAP_MSTW2_FRIEND_TP_IT"
+  },
+  {
+   "va": "0xcdcd3b",
+   "len": null,
+   "text": "TW2_PWD_ENFORCETW2_PWD_GATE_MSTW2_QUEST_PROBETW2_SCHOOL_HINTTW2_SERVER_TIMETW2_STONE_PROPSTW2_TEAM_HARDHITW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_WORLD_RESETTermi"
+  },
+  {
+   "va": "0xcdcd4a",
+   "len": null,
+   "text": "TW2_PWD_GATE_MSTW2_QUEST_PROBETW2_SCHOOL_HINTTW2_SERVER_TIMETW2_STONE_PROPSTW2_TEAM_HARDHITW2_TEAM_MOTIONTW2_TERRAIN_RESTW2_TOD_DYNAMICTW2_TRAP_RADIUSTW2_TRAP_SINGLETW2_WORLD_RESETTerminateThreadUnmap"
+  },
+  {
+   "va": "0xce23d2",
+   "len": null,
+   "text": "TW2_CHARLIST_DEDUPTW2_CHAT_PROBE_ALLTW2_COMBAT_LEAVE_MTW2_COMBAT_RANGE_MTW2_DAK_FPOS_SPACETW2_ENTER_DELAY_MSTW2_FLASH_BOURN_FXTW2_FORCED_POS_IDSTW2_FRIEND_TP_ITEMTW2_FRIEND_TP_WAITTW2_FRIEND_TP_XFIGTW"
+  },
+  {
+   "va": "0xcee52c",
+   "len": null,
+   "text": "TW2_CREATE_RETURN_REPEATTW2_HELL_ALIVE_RETRY_GAPTW2_MON_STATIC_AVOID_SECTW2_NPC_FACE_ON_CLICK=%vTW2_PORTAL_GEO_ADD_FIRSTTW2_PORTAL_GHOST_LEAD_MSTW2_PORTAL_PROG_DELAY_MSTW2_SELF_DESTRUCT_DIE_MSTW2_SIT_"
+  },
+  {
+   "va": "0xcee514",
+   "len": null,
+   "text": "TW2_CREATE_RETURN_GAP_MSTW2_CREATE_RETURN_REPEATTW2_HELL_ALIVE_RETRY_GAPTW2_MON_STATIC_AVOID_SECTW2_NPC_FACE_ON_CLICK=%vTW2_PORTAL_GEO_ADD_FIRSTTW2_PORTAL_GHOST_LEAD_MSTW2_PORTAL_PROG_DELAY_MSTW2_SELF"
+  },
+  {
+   "va": "0xce83db",
+   "len": null,
+   "text": "TW2_CREATE_AUTO_ENTERTW2_DAK_ARRIVE_DIST_MTW2_DAK_BOOT_GEO_PATHTW2_DAK_TRAVEL_FORCEDTW2_DAK_TRAVEL_RESENDTW2_FRIEND_TP_CONSENTTW2_HELL_STREAM_GHOSTTW2_LOGIN_FAIL_STATUSTW2_LOOT_REMOVE_MSGIDTW2_MF_MAX_"
+  },
+  {
+   "va": "0xcee4fc",
+   "len": null,
+   "text": "TW2_CREATE_AUTO_ENTER_MSTW2_CREATE_RETURN_GAP_MSTW2_CREATE_RETURN_REPEATTW2_HELL_ALIVE_RETRY_GAPTW2_MON_STATIC_AVOID_SECTW2_NPC_FACE_ON_CLICK=%vTW2_PORTAL_GEO_ADD_FIRSTTW2_PORTAL_GHOST_LEAD_MSTW2_PORT"
+  },
+  {
+   "va": "0xcec75e",
+   "len": null,
+   "text": "TW2_CREATE_RESET_GAP_MSTW2_FRIEND_TP_ITEM_LEADTW2_HELL_ALIVE_TAIL_GAPTW2_HELL_OFFLINE_REVIVETW2_MON_CALL_AGGRO_ONLYTW2_MON_RESPAWN_MAX_SECTW2_MON_RESPAWN_MIN_SECTW2_NPC_FACE_STAGGER_MSTW2_POS_RESTORE_"
+  }
+ ],
+ "tx2/internal/config.itemCoolDownWire": [
+  {
+   "va": "0xcd77b4",
+   "len": null,
+   "text": "TW2_ITEM_CDTW2_LOG_DIRTW2_LOG_HEXTW2_MF_LIFETW2_MON_EXPTW2_MON_MAXTW2_MON_SAYTW2_NAV_ALLTW2_PORTALSTW2_PP_FULLTW2_SOUL_HPTW2_SOUL_PPTW2_SOUL_SPVirtualFreeVirtualLockWSARecvFromWarang_CitiWhite_Space[0"
+  },
+  {
+   "va": "0xd240bb",
+   "len": null,
+   "text": "b'TW2_ITEM_CD=%q \\xe5\\x8f\\xaa\\xe8\\xae\\xa4 0(\\xe4\\xb8\\x8d\\xe5\\x8f\\x91)/2(UINT16 LE)/4(UINT32 LE) \\xe2\\x87\\x92 \\xe7\\x94\\xa8\\xe9\\xbb\\x98\\xe8\\xae\\xa4 %dUPDATE characters SET attribAdd=?, attribSpent=?, at"
+  }
+ ],
+ "tx2/internal/config.lootMsgIDOverride": [
+  {
+   "va": "0xd10182",
+   "len": null,
+   "text": "%s=%q 不是 16 进制 ⇒ 按默认 0x%02X 处理%s=%q 解析不出任何整数 ⇒ 用默认值 %v%s→(p%d,q%d,e%d) ✓%s（背包%v 装备位%v）%s→(p%d,q%d,e%d) ✗ 背包空且该位无装备(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)(%d,%d,%d)0,0,0,"
+  },
+  {
+   "va": "0xd23191",
+   "len": null,
+   "text": "%s=0x%02X 不在实体方法区间 0x80..0xBF ⇒ 按默认 0x%02X 处理DELETE FROM dak_escrow WHERE roleName=? AND num=? AND slot=? AND outset=?R122 C→S 0x9A = exchangeInv（CellMethods Exposed 序 26，= 0x80+26）R122 ExtractShortcu"
+  },
+  {
+   "va": "0xd53388",
+   "len": null,
+   "text": "b'\\xe2\\x98\\x85R332 %s=0x%02X \\xe2\\x80\\x94\\xe2\\x80\\x94 **\\xe8\\xa6\\x86\\xe7\\x9b\\x96**\\xe4\\xba\\x86\\xe6\\x8e\\xa8\\xe5\\xaf\\xbc\\xe5\\x80\\xbc 0x%02X\\xef\\xbc\\x88106 \\xe6\\x8e\\xa8\\xe5\\xaf\\xbc 0x8B/0x8C\\xef\\xbc\\x8c1"
+  }
+ ],
+ "tx2/internal/config.minMoveFromEnv": [
+  {
+   "va": "0xcde903",
+   "len": null,
+   "text": "TW2_AOI_MIN_MOVETW2_AOI_NO_ALIASTW2_AOI_POS_MODETW2_AOI_TURN_MINTW2_AOI_YAW_FLIPTW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL"
+  }
+ ],
+ "tx2/internal/config.o2YawFromEnv": [
+  {
+   "va": "0xcdb3ac",
+   "len": null,
+   "text": "TW2_AOI_02_YAWTW2_AOI_DP_IDSTW2_AOI_ENTITYTW2_AOI_MOVE15TW2_AOI_POS_MSTW2_AOI_RADIUSTW2_ATK_VERT_MTW2_ATTR_PROBETW2_BOAT_EXACTTW2_BOAT_PROPSTW2_CELL_SPLITTW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_"
+  }
+ ],
+ "tx2/internal/config.orderCoolDownWire": [
+  {
+   "va": "0xcd8953",
+   "len": null,
+   "text": "TW2_ORDER_CDTW2_PET_LIFETW2_PET_SEEKTW2_PP_REGENTW2_PP_RESETTW2_REGISTRYTW2_SKILL_SPTW2_SPACE_IDTW2_STATE_FXTW2_TEAM_EXPTW2_TEAM_MAXTW2_TICK_LOGTransmitFileUnauthorizedUnlockFileExVirtualAllocX-Imforw"
+  },
+  {
+   "va": "0xd25270",
+   "len": null,
+   "text": "b'TW2_ORDER_CD=%q \\xe5\\x8f\\xaa\\xe8\\xae\\xa4 0(\\xe4\\xb8\\x8d\\xe5\\x8f\\x91)/2(UINT16 LE)/4(UINT32 LE) \\xe2\\x87\\x92 \\xe7\\x94\\xa8\\xe9\\xbb\\x98\\xe8\\xae\\xa4 %dtls: internal error: attempted to read record with "
+  }
+ ],
+ "tx2/internal/config.parseByteExpr": [],
+ "tx2/internal/config.parseDPIDs": [
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  }
+ ],
+ "tx2/internal/config.parseDakHHMM": [
+  {
+   "va": "0xcd9337",
+   "len": null,
+   "text": "b'\\xe4\\xb8\\x8d\\xe6\\x98\\xaf HH:MM\\xe4\\xb8\\x8d\\xe6\\x98\\xaf\\xe9\\xa3\\x9f\\xe7\\x89\\xa9\\xe4\\xb8\\x9c\\xe6\\x96\\xb9\\xe5\\xb9\\xb3\\xe5\\xae\\x89\\xe4\\xb8\\x9c\\xe6\\xb5\\xb7\\xe6\\x9d\\xa5\\xe5\\xae\\xa2\\xe4\\xb8\\xa4\\xe4\\xb8\\xa4"
+  },
+  {
+   "va": "0xce59f7",
+   "len": null,
+   "text": "超出 00:00..23:59跳过/非空原因逐 bp 三路对齐释放技能 %d(%s)首项=%v 长度=%d，⚠声明长度     首条 IE 载荷 markroot jobs done\n to unallocated span 待定=(%d, %s, %s)# HeapReleased = %d\n%s(%.0f,%.0f) R=%.0f%s(%.0fm·视距档)%s"
+  }
+ ],
+ "tx2/internal/config.parseDakWindows": [
+  {
+   "va": "0xd251da",
+   "len": null,
+   "text": "TW2_DAK_WINDOWS=%q 不是 %d 段 `开始-截止`——按默认窗口处理TW2_NPC_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理TW2_ORDER_CD=%q 只认 0(不发)/2(UINT16 LE)/4(UINT32 LE) ⇒ 用默认 %dtls: internal error: attempted "
+  },
+  {
+   "va": "0xd335b4",
+   "len": null,
+   "text": "TW2_DAK_WINDOWS 第 %d 段 %q 不合法（要 0<=开始<截止<=24）——整串不采纳characters.friendList 解析失败（按「没有好友」登录，请检查该列）：%vflags(15) seq 元素个数 = 24（曾误写成 1 ⇒ 属性字典从下标 1"
+  },
+  {
+   "va": "0xd2346b",
+   "len": null,
+   "text": "TW2_DAK_WINDOWS 第 %d 段 %q 不是 `开始-截止`——整串不采纳attdef(13) 真值 seq[6,6,0×6]（元素线宽 i32，参考实现 P131）portalSeq=%q（写 legacy 回退 R318/R320 老序列，取对照日志）tls: internal error: handshake return"
+  }
+ ],
+ "tx2/internal/config.parsePos3": [],
+ "tx2/internal/config.posMSFromEnv": [
+  {
+   "va": "0xcdca11",
+   "len": null,
+   "text": "TW2_AOI_SYNC_HZTW2_AOI_TURN_MSTW2_AOI_YAW_SRCTW2_ATTACK_FACETW2_ATTACK_GATETW2_AURA_EFFECTTW2_BOAT_CHARGETW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_C"
+  },
+  {
+   "va": "0xcdb3e4",
+   "len": null,
+   "text": "TW2_AOI_POS_MSTW2_AOI_RADIUSTW2_ATK_VERT_MTW2_ATTR_PROBETW2_BOAT_EXACTTW2_BOAT_PROPSTW2_CELL_SPLITTW2_CHAT_PROBETW2_CHAT_RELAYTW2_COMBAT_MSGTW2_DAK_CORPUSTW2_DAK_DIALOGTW2_DAK_INCOMETW2_DAK_MANAGETW2_"
+  }
+ ],
+ "tx2/internal/config.posModeFromEnv": [
+  {
+   "va": "0xcde923",
+   "len": null,
+   "text": "TW2_AOI_POS_MODETW2_AOI_TURN_MINTW2_AOI_YAW_FLIPTW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT"
+  },
+  {
+   "va": "0xcd49ee",
+   "len": null,
+   "text": "detaileddodgeMindossiersdurationencodingenterAoIexporterfileBasefinishedfont/otffont/ttfformulasfoundersfs      fts_readgetpwuidgmtime_rgoToHellgroundNogs      headStarhijackedhttp/1.1identityif-match"
+  },
+  {
+   "va": "0xcd2807",
+   "len": null,
+   "text": "createcurrendaggerdefAtkdefExpdegreedetaildirectdividedlopendomaineacuteefenceeffectegraveeid=%denableentityerr=%vexecvpexpectfchmodfclosefdopenferrorfflushfilenoforallfrac12frac14frac34freezefscanffw"
+  }
+ ],
+ "tx2/internal/config.resolveRoot": [
+  {
+   "va": "0xcd4776",
+   "len": 8,
+   "text": "TW2_ROOT"
+  },
+  {
+   "va": "0xcd4776",
+   "len": null,
+   "text": "TW2_ROOTTW2_SOULTW2_TEAMTW2_TRAPTagbanwaTai_ThamTai_VietThursdayTifinaghTypeAAAATypeAXFRUgariticWSAIoctl[%d×%d][:word:][signal \r\n--%s\r\n\tstack=[_IO_putc__isnanf__isnanl__putenv_fstat64_ftime64_longjmp_"
+  },
+  {
+   "va": "0xcd1502",
+   "len": null,
+   "text": "datadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhangharrheadheaphellhosthourhttpicmpiconid=\""
+  },
+  {
+   "va": "0xcd6d6a",
+   "len": null,
+   "text": "schema.sqlselftargetsemacquireset-cookiesetVehiclesetsockoptshapeshiftslow-lock-smoke-deadsmoothModestackLargestrcasecmpt.Kind == tbl_Armorytbl_Avatartbl_Captortbl_Custostbl_Jailertbl_Jailortbl_Kobold"
+  }
+ ],
+ "tx2/internal/config.rideLookFromEnv": [
+  {
+   "va": "0xcda2e2",
+   "len": null,
+   "text": "TW2_RIDE_LOOKTW2_SOUL_ATTRTW2_SOUL_SLOTTW2_SOUL_STATTW2_SOUL_WIRETW2_STALL_SECTW2_STATE_ADDTW2_STONE_S2CTW2_TEAM_DISTTW2_TEAM_PUSHTW2_TIME_SYNCTW2_TRADE_ALLTW2_TRAP_LIFEUDP 读失败VirtualUnlockWINDOW_UPDA"
+  }
+ ],
+ "tx2/internal/config.rideShapeFromEnv": [
+  {
+   "va": "0xcdb676",
+   "len": null,
+   "text": "TW2_RIDE_SHAPETW2_RIDE_SHIFTTW2_RIDE_SPEEDTW2_SERVED_ALLTW2_SOUL_PROTOTW2_SOUL_RANGETW2_SOUL_SHAPETW2_SOUL_SKILLTW2_STALL_EXITTW2_STATE_WEAKTW2_STATE_WIRETW2_STONE_BACKTW2_TRADE_PUSHTW2_TRAP_MIGHTTran"
+  }
+ ],
+ "tx2/internal/config.roleSaveIntervalMS": [
+  {
+   "va": "0xcdec63",
+   "len": null,
+   "text": "TW2_ROLE_SAVE_MSTW2_SCHOOL_TRUTHTW2_SHORTCUT_CNTTW2_SHORTCUT_ENCTW2_SOUL_POKE_MSTW2_STONE_RADIUSTW2_STONE_REFUNDTW2_TIME_SYNC_HZTW2_TRAP_DMGTYPETW2_TRAP_TICK_MSTW2_VITALS_REGENTW2_WEAPON_ALIASTW2_WIRE"
+  },
+  {
+   "va": "0xd3a113",
+   "len": null,
+   "text": "b'TW2_ROLE_SAVE_MS=%d \\xe5\\xa4\\xaa\\xe5\\xaf\\x86 \\xe2\\x87\\x92 \\xe5\\xa4\\xb9\\xe5\\x88\\xb0 500\\xef\\xbc\\x88\\xe6\\xaf\\x8f\\xe8\\xbd\\xae 11 \\xe5\\x88\\x97 \\xc3\\x97 \\xe5\\x9c\\xa8\\xe7\\xba\\xbf\\xe4\\xba\\xba\\xe6\\x95\\xb0\\x"
+  }
+ ],
+ "tx2/internal/config.shortcutArgsFromEnv": [
+  {
+   "va": "0xce07ce",
+   "len": null,
+   "text": "TW2_SHORTCUT_ARGSTW2_SHORTCUT_DROPTW2_SHORTCUT_PUSHTW2_SIT_LOCK_FACETW2_SOUL_HUN_DROPTW2_SOUL_PROGRESSTW2_SOUL_SKILL_UPTW2_TEAM_EXP_BASETW2_TEAM_EXP_STEPTW2_TEAM_PANEL_MSTW2_TIME_TOD_ONLYTW2_WORLD_PER"
+  },
+  {
+   "va": "0xcd217f",
+   "len": null,
+   "text": "tupletzsetucircuint8umaskunameunsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  m"
+  },
+  {
+   "va": "0xcd0d6f",
+   "len": null,
+   "text": "b'onepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe2\\x80\\"
+  }
+ ],
+ "tx2/internal/config.shortcutEncFromEnv": [
+  {
+   "va": "0xcdec93",
+   "len": null,
+   "text": "TW2_SHORTCUT_ENCTW2_SOUL_POKE_MSTW2_STONE_RADIUSTW2_STONE_REFUNDTW2_TIME_SYNC_HZTW2_TRAP_DMGTYPETW2_TRAP_TICK_MSTW2_VITALS_REGENTW2_WEAPON_ALIASTW2_WIRE_ID_BASETW2_WORLD_NOW_MSTerminateProcessTranslat"
+  }
+ ],
+ "tx2/internal/config.timeSyncHz": [
+  {
+   "va": "0xcdecd3",
+   "len": null,
+   "text": "TW2_TIME_SYNC_HZTW2_TRAP_DMGTYPETW2_TRAP_TICK_MSTW2_VITALS_REGENTW2_WEAPON_ALIASTW2_WIRE_ID_BASETW2_WORLD_NOW_MSTerminateProcessTranslateMessageUnregisterClassWUpgrade RequiredWaitForInputIdleWww-Auth"
+  }
+ ],
+ "tx2/internal/config.turnMinFromEnv": [
+  {
+   "va": "0xcde933",
+   "len": null,
+   "text": "TW2_AOI_TURN_MINTW2_AOI_YAW_FLIPTW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONS"
+  }
+ ],
+ "tx2/internal/config.walkOn": [
+  {
+   "va": "0xcd884b",
+   "len": null,
+   "text": "TW2_AOI_WALKTW2_ATTR_PADTW2_BOAT_S2CTW2_BOT_CHATTW2_BOT_MOVETW2_BOT_NAMETW2_BOT_TEAMTW2_CHAT_DUPTW2_CHAT_IDXTW2_DAK_BOOTTW2_DAK_FACETW2_FLASH_FXTW2_GEO_PATHTW2_HELL_ACTTW2_HP_MODELTW2_IE_TRACETW2_LOG_"
+  }
+ ],
+ "tx2/internal/config.walkUpForData": [
+  {
+   "va": "0xcd1502",
+   "len": null,
+   "text": "datadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArrhairhangharrheadheaphellhosthourhttpicmpiconid=\""
+  },
+  {
+   "va": "0xcd6d6a",
+   "len": null,
+   "text": "schema.sqlselftargetsemacquireset-cookiesetVehiclesetsockoptshapeshiftslow-lock-smoke-deadsmoothModestackLargestrcasecmpt.Kind == tbl_Armorytbl_Avatartbl_Captortbl_Custostbl_Jailertbl_Jailortbl_Kobold"
+  }
+ ],
+ "tx2/internal/config.walkUpForModule": [
+  {
+   "va": "0xcd28f1",
+   "len": null,
+   "text": "go.modgophergrant2hangupheaderheapKBheartshelliphpRatehunteriacuteigraveincomeinterninv=%vip+netiquestisHideisattyisnanfisnanljunguokickedkilledkillerlambdalegacylen=%dlengthlfloorlistenloadedlockerlo"
+  }
+ ],
+ "tx2/internal/config.yawFlipFromEnv": [
+  {
+   "va": "0xcde943",
+   "len": null,
+   "text": "TW2_AOI_YAW_FLIPTW2_BASEAPP_PORTTW2_BOAT_FRONT_MTW2_BOT_ENGAGE_MTW2_BOT_FOLLOW_MTW2_BOT_PATROL_MTW2_BOT_SKILL_MSTW2_C0_LOGOUT_MSTW2_CELL_SPLIT_XTW2_CHAT_CARRIERTW2_CHAT_DISPLAYTW2_CONSIGN_DBIDTW2_CONS"
+  }
+ ],
+ "tx2/internal/config.yawSrcFromEnv": [
+  {
+   "va": "0xcdca2f",
+   "len": null,
+   "text": "TW2_AOI_YAW_SRCTW2_ATTACK_FACETW2_ATTACK_GATETW2_AURA_EFFECTTW2_BOAT_CHARGETW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHAT_MSTW2_BOT_TICK_MSTW2_CHAT_TARGETTW2_CHA_ATK_MULTW2_COMBAT_SLIPTW2_CONSOLE_LOGTW2_D"
+  },
+  {
+   "va": "0xcd16ae",
+   "len": null,
+   "text": "poseprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswim"
+  },
+  {
+   "va": "0xcd1de2",
+   "len": null,
+   "text": "deltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsffabslfalsefaultfcntlfgetcfgetsfile:finalfixedflagsfloorfopenfputcfputsfraslfreadfrexpfseekfstatfsyncftellgFreegammagcinggradegrant"
+  }
+ ]
+}

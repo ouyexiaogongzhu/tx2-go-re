@@ -1,0 +1,40 @@
+;md5
+
+crypto/md5
+*md5.digest
+crypto/md5.init.0
+crypto/md5.(*digest).Reset
+crypto/md5.(*digest).MarshalBinary
+crypto/md5.appendUint32
+crypto/md5.appendUint64
+crypto/md5.(*digest).UnmarshalBinary
+crypto/md5.consumeUint32
+crypto/md5.consumeUint64
+crypto/md5.New
+crypto/md5.(*digest).Size
+crypto/md5.(*digest).BlockSize
+crypto/md5.(*digest).Write
+crypto/md5.(*digest).Sum
+crypto/md5.(*digest).checkSum
+crypto/md5.Sum
+crypto/md5.block
+crypto/tls.md5SHA1Hash
+C:/Program Files/Go/src/crypto/md5/md5.go
+C:/Program Files/Go/src/crypto/md5/md5block_amd64.s
+{
+ "source": "G:/tx2-106/res/entities.wdf uid=77431D37 = J:/mf_pkg/tmp/tw2/res/entities/common/cdata/stone_data.o（filename 混淆 = XOR 0x1D）；用 tools/re/cdata_eval.py 的正确栈机抽取（op11=UNARY_NEGATIVE）（md5(entities.wdf)=081093caa69d78
+crypto/md5.init.0
+crypto/md5.(*digest).Reset
+crypto/md5.(*digest).MarshalBinary
+crypto/md5.(*digest).UnmarshalBinary
+crypto/md5.New
+crypto/md5.(*digest).Size
+crypto/md5.(*digest).BlockSize
+crypto/md5.(*digest).Write
+crypto/md5.(*digest).Sum
+crypto/md5.(*digest).checkSum
+crypto/md5.Sum
+crypto/md5.block.abi0
+crypto/tls.md5SHA1Hash
+crypto/md5..inittask
+go.itab.*crypto/md5.digest,hash.Hash

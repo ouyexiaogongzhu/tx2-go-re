@@ -1,0 +1,18 @@
+CREATE TABLE %Q.%s(%s)
+CREATE TABLE 
+CREATE TABLE %Q.sqlite_sequence(name,seq)
+CREATE TABLE x
+CREATE TABLE x(type text,name text,tbl_name text,rootpage int,sql text)
+CREATE TABLE x(key,value,type,atom,id,parent,fullkey,path,json HIDDEN,root HIDDEN)
+CREATE TABLE "%w"."%w_rowid"(rowid INTEGER PRIMARY KEY,nodeno
+);CREATE TABLE "%w"."%w_node"(nodeno INTEGER PRIMARY KEY,data);
+CREATE TABLE "%w"."%w_parent"(nodeno INTEGER PRIMARY KEY,parentnode);
+CREATE TABLE x(%.*s INT
+CREATE TABLE x(_shape
+CREATE TABLE rbu_imposter2(%z, PRIMARY KEY(%z)) WITHOUT ROWID
+CREATE TABLE "rbu_imp_%w"(%z)%s
+CREATE TABLE "rbu_imp_%w"( %s, PRIMARY KEY( %s ) ) WITHOUT ROWID
+CREATE TABLE IF NOT EXISTS %s.'rbu_tmp_%q' AS SELECT *%s FROM '%q' WHERE 0;
+CREATE TABLE IF NOT EXISTS %s.rbu_state(k INTEGER PRIMARY KEY, v)
+CREATE TABLE x(
+CREATE TABLE %Q.'%q_%q'(%s)%s

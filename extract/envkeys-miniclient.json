@@ -1,0 +1,143 @@
+{
+ "tx2/internal/miniclient.New": [
+  "udp4",
+  "0.0.0.0:0",
+  "",
+  "loginlogonlseeklsquolstatmCashmFirmmSignmatesmblenmdashmheapmicrominusmkdirmknodmonthmwrapnablandashnotesnotinntohsocircoeligofferolineomegaoplusotherpallypanicparsephaseplainpop3spopenpoundpowerprimeprotoqsortradicraiserangeraquorceilrdquoreadvrebelresetr"
+ ],
+ "tx2/internal/miniclient.(*Session).Close": [],
+ "tx2/internal/miniclient.(*Session).Close.func1": [],
+ "tx2/internal/miniclient.(*Session).Run": [
+  "session closedsqlite3Analyzesqlite3ApiExitsqlite3Dequotesqlite3ExprAndsqlite3ExprDupsqlite3FixExprsqlite3FixInitsqlite3FkChecksqlite3GetVdbesqlite3InitOnesqlite3IsRowidsqlite3MPrintfsqlite3OsClosesqlite3OsDlSymsqlite3OsFetchsqlite3OsSleepsqlite3OsWritesqli"
+ ],
+ "tx2/internal/miniclient.(*Session).SendAccountLogin": [
+  "t",
+  "msg",
+  "[trace] ",
+  "{J"
+ ],
+ "tx2/internal/miniclient.(*Session).SendAttack": [],
+ "tx2/internal/miniclient.(*Session).SendAvatarUpdate": [
+  ""
+ ],
+ "tx2/internal/miniclient.(*Session).SendChat": [],
+ "tx2/internal/miniclient.(*Session).SendCreate": [],
+ "tx2/internal/miniclient.(*Session).SendGoToHell": [],
+ "tx2/internal/miniclient.(*Session).SendMove": [
+  ""
+ ],
+ "tx2/internal/miniclient.(*Session).SendRelive": [
+  "[trace] "
+ ],
+ "tx2/internal/miniclient.(*Session).SendSelect": [
+  "",
+  "[trace] "
+ ],
+ "tx2/internal/miniclient.(*Session).Stage": [],
+ "tx2/internal/miniclient.(*Session).Stage.func1": [],
+ "tx2/internal/miniclient.(*Session).StartLogin": [
+  "loginlogonlseeklsquolstatmCashmFirmmSignmatesmblenmdashmheapmicrominusmkdirmknodmonthmwrapnablandashnotesnotinntohsocircoeligofferolineomegaoplusotherpallypanicparsephaseplainpop3spopenpoundpowerprimeprotoqsortradicraiserangeraquorceilrdquoreadvrebelresetr"
+ ],
+ "tx2/internal/miniclient.(*Session).base": [],
+ "tx2/internal/miniclient.(*Session).base.func1": [],
+ "tx2/internal/miniclient.(*Session).channelKey": [],
+ "tx2/internal/miniclient.(*Session).channelKey.func1": [],
+ "tx2/internal/miniclient.(*Session).dispatch": [],
+ "tx2/internal/miniclient.(*Session).emit": [],
+ "tx2/internal/miniclient.(*Session).emitCharList": [
+  "",
+  "name",
+  "school",
+  "sex",
+  "level",
+  "birth",
+  "t",
+  "chars",
+  "canCreate"
+ ],
+ "tx2/internal/miniclient.(*Session).isDead": [],
+ "tx2/internal/miniclient.(*Session).isDead.func1": [],
+ "tx2/internal/miniclient.(*Session).isInWorld": [],
+ "tx2/internal/miniclient.(*Session).isInWorld.func1": [],
+ "tx2/internal/miniclient.(*Session).logf": [
+  "t",
+  "msg",
+  "7@"
+ ],
+ "tx2/internal/miniclient.(*Session).nextSeq": [],
+ "tx2/internal/miniclient.(*Session).nextSeq.func1": [],
+ "tx2/internal/miniclient.(*Session).onBaseApp": [
+  "t",
+  "msg",
+  "{J",
+  "BaseApp "
+ ],
+ "tx2/internal/miniclient.(*Session).onChatIE": [
+  "t",
+  "eid",
+  "ch",
+  "speaker",
+  "text",
+  "GMHPLlLmLoLtLuMcMeMnMuNdNlNoNuOKOUPPPcPdPePfPiPoPsSPSTScSkSmSoTZTeToV1V2V3V5V6XiYiZlZpZs\")\":\">\""
+ ],
+ "tx2/internal/miniclient.(*Session).onChatIE.func1": [],
+ "tx2/internal/miniclient.(*Session).onLoginReply": [
+  "t",
+  "msg",
+  "",
+  "{J"
+ ],
+ "tx2/internal/miniclient.(*Session).onPropPacket": [
+  "t",
+  "lv",
+  "eid",
+  "mhp",
+  "msp",
+  "name",
+  "v\\"
+ ],
+ "tx2/internal/miniclient.(*Session).onServerIE": [
+  "\u0001\u0000",
+  "[ie] 0x",
+  "t",
+  "eid",
+  "typ",
+  "x",
+  "y",
+  "z",
+  "yaw",
+  "lv",
+  "hp",
+  "mhp",
+  "sp"
+ ],
+ "tx2/internal/miniclient.(*Session).sendBaseAppLogin": [
+  "t",
+  "msg",
+  "{J"
+ ],
+ "tx2/internal/miniclient.(*Session).sendLoginRequest": [],
+ "tx2/internal/miniclient.(*Session).sendTo": [],
+ "tx2/internal/miniclient.(*Session).setStage": [],
+ "tx2/internal/miniclient.(*Session).startBusiness": [
+  "\u0001\u0000\u0000\u0000\u0000\u0000",
+  ""
+ ],
+ "tx2/internal/miniclient.accountLoginPayload": [
+  ""
+ ],
+ "tx2/internal/miniclient.buildLoginRequest": [
+  "10483e441b288b5cc2f6ec2ab083066b28421709430404007434844970703125: day-of-year does not match dayA malloc() failed (SQLITE_NOMEM)CertAddCertificateContextToStoreCertVerifyCertificateChainPolicyInternal use only (SQLITE_EMPTY)MapIter.Value called before Next"
+ ],
+ "tx2/internal/miniclient.channelPacket": [
+  ""
+ ],
+ "tx2/internal/miniclient.init": [
+  "TW2_TRACE"
+ ],
+ "tx2/internal/miniclient.parseMonsterTagged": [],
+ "tx2/internal/miniclient.parseMonsterTagged.func3": [],
+ "tx2/internal/miniclient.pwdDigestHex": [
+  ""
+ ]
+}

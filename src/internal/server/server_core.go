@@ -1083,9 +1083,18 @@ func (s *Server) afterEnterForcedPosition(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
 	}
-	// pk-9aade2be: forced position anchors the client after world entry
+	// pk-9aade2be: forced position anchors the client after world entry.
+	// Binary sendForcedPositionSelf (tw2server 0x989cb4): methodID from the
+	// server forcedPosID knob (default glob 0x34 = dial2 op), body 36B
+	// u32 eid|u32 x|u32 y|f32 z|f32 dir3 — pos scaled x100 like the old
+	// dial, dir zero (dial2 pk-c77bb8f5 dir0).
+	method := int64(s.forcedPosID)
+	if method <= 0 {
+		method = -1 // ciID("forcedPosition", glob.forcedPosDef=0x34)
+	}
 	pkt := protocol.BuildForcedPosition(uint32(e.WireEID),
-		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]), 0, 0, 0, 0, 0)
+		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
+		0, 0, 0, 0, 0, uint64(method), 0)
 	s.rawSend(e.Sess, pkt)
 }
 

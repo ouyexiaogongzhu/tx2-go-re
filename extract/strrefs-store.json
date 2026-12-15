@@ -1,0 +1,3302 @@
+{
+ "tx2/internal/store.AttribAddJSON": [
+  {
+   "va": "0xcd083c",
+   "len": null,
+   "text": "[]\" \")\":\";\">\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  }
+ ],
+ "tx2/internal/store.ClientPwdDigest": [],
+ "tx2/internal/store.(*Db).AccountActCode": [
+  {
+   "va": "0x100fc60",
+   "len": 1,
+   "text": "c"
+  },
+  {
+   "va": "0xd1ac16",
+   "len": null,
+   "text": "SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account=?URI with empty host (%q) cannot be matched against constraintsfound bad pointer in Go heap (incorrect use of unsafe or cgo?)function spawn"
+  }
+ ],
+ "tx2/internal/store.(*Db).ActCodeBatchAt": [
+  {
+   "va": "0xcd0726",
+   "len": 1,
+   "text": "b"
+  },
+  {
+   "va": "0xd1059c",
+   "len": null,
+   "text": "SELECT COALESCE(MAX(batch),'') AS b FROM act_codesUnable to open the database file (SQLITE_CANTOPEN)attempt to execute system stack code on user stackchacha20: SetCounter attempted to rollback counter"
+  },
+  {
+   "va": "0xcd0726",
+   "len": null,
+   "text": "behimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLo"
+  }
+ ],
+ "tx2/internal/store.(*Db).All": [],
+ "tx2/internal/store.(*Db).All.func1": [],
+ "tx2/internal/store.(*Db).Close": [],
+ "tx2/internal/store.(*Db).ConsignByDbID": [
+  {
+   "va": "0xd5584c",
+   "len": null,
+   "text": "b'SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,\\n        interval, startT, endT, state, buyerName, ownerDBID, buyerDBID FROM consign_item WHERE dbId=?\\xe2\\x98\\x85NPC[STAT] \\xe5\\x9c\\xa"
+  },
+  {
+   "va": "0x10117a0",
+   "len": null,
+   "text": "b'@n\\xc5'"
+  }
+ ],
+ "tx2/internal/store.(*Db).ConsumeActCode": [
+  {
+   "va": "0xd21821",
+   "len": null,
+   "text": "UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND usedAt IS NULL`TW2_MON_WIRE_Y=state` 时下发 Y=%.2f，应逐字节回到账本 %.2fdynamic table size update MUST occur at the beginning of a header blockfalse（未设环境变"
+  }
+ ],
+ "tx2/internal/store.(*Db).CountActCodes": [
+  {
+   "va": "0xcd072b",
+   "len": 1,
+   "text": "n"
+  },
+  {
+   "va": "0xcff7db",
+   "len": null,
+   "text": "SELECT COUNT(*) AS n FROM act_codesTOD=%q/%q⇒%v · TIME_SYNC=%q⇒%vWrite called after Handler finished[{part:1,id:1001},{part:5,id:2002}]actcode.Release: 码或账号为空attempt to clear non-empty span setattribu"
+  },
+  {
+   "va": "0xce7c8e",
+   "len": null,
+   "text": " WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous allocCount= 尾随8B=0x%08x_%08x# GCCPUFraction = %v\n#Y你对%s施展了%s%03d status code %d\r\n%s profile: total %d\n%s 燃烧跳命中 %s%s(idx%d sig%d"
+  },
+  {
+   "va": "0xcd072b",
+   "len": null,
+   "text": "nrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuM"
+  }
+ ],
+ "tx2/internal/store.(*Db).CountConsignsByOwner": [
+  {
+   "va": "0xcf685c",
+   "len": null,
+   "text": "(ownerDBID=0 AND ownerName=?)--bind 需要一个 IP 参数0x83 skill=%d lv=%d 目标=%d1=%d 0.5=%d 10=%d 0=%d 1e9=%d2006-01-02 15:04:05.9999999992006-01-02T15:04:05.99999999943200 游戏秒 ⇒ 第 4 格4547473508864641189575195"
+  },
+  {
+   "va": "0xd0bea0",
+   "len": null,
+   "text": "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10⇒%d 14⇒%d 15⇒%d 19⇒%d 20⇒%d 0⇒%d5400 现实秒 ⇒ 43200 游戏秒（正午）Database lock protocol error (SQLITE_PROTOCOL)GOAWAY close timer fired; closing conn from %vGrow"
+  },
+  {
+   "va": "0xd0e38c",
+   "len": null,
+   "text": "SELECT COUNT(*) FROM consign_item\n        WHERE Time.MarshalJSON: year outside of range [0,9999]Time.MarshalText: year outside of range [0,9999]TravelForced == EnvNotOff(TW2_DAK_TRAVEL_FORCED)UPDATE a"
+  },
+  {
+   "va": "0xcedf5c",
+   "len": null,
+   "text": " AND state=? AND endT>=?#W你得到了#Y1银2铜#Y「%s」开始攻击%s#Y「%s」进入%s模式%.3fm（env 覆盖=%v）(SQLITE_IOERR_DIR_CLOSE)(SQLITE_IOERR_DIR_FSYNC)0/2.81/90/22.5/1.41/1.4100d0000802000000020020000200000000011000080000000200"
+  }
+ ],
+ "tx2/internal/store.(*Db).CountDakBids": [
+  {
+   "va": "0xcd072b",
+   "len": 1,
+   "text": "n"
+  },
+  {
+   "va": "0xcfc6da",
+   "len": null,
+   "text": "b'SELECT COUNT(*) AS n FROM dak_bidTOD=%q TOD_ONLY=%q \\xe2\\x87\\x92 Enabled=%v[12] 0x%02x\\xe2\\x86\\x920x%02x\\xef\\xbc\\x8cpos \\xe6\\xae\\xb5 %vack=2 len=1 dst=1001\\xc3\\x971 \\xe6\\xba\\x90\\xe8\\x85\\xbe\\xe7\\xa9\\"
+  },
+  {
+   "va": "0xcd072b",
+   "len": null,
+   "text": "nrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuM"
+  }
+ ],
+ "tx2/internal/store.(*Db).CountDakEscrows": [
+  {
+   "va": "0xcd072b",
+   "len": 1,
+   "text": "n"
+  },
+  {
+   "va": "0xd007af",
+   "len": null,
+   "text": "SELECT COUNT(*) AS n FROM dak_escrowSELECT value FROM meta WHERE key = ?Time.UnmarshalBinary: invalid lengthUnable to determine system directoryaccessing a corrupted shared libraryaccount.xml 解析失败（%s）"
+  },
+  {
+   "va": "0xcd072b",
+   "len": null,
+   "text": "nrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuM"
+  }
+ ],
+ "tx2/internal/store.(*Db).CountEntities": [
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": 2,
+   "text": "\"\""
+  },
+  {
+   "va": "0xcd072b",
+   "len": 1,
+   "text": "n"
+  },
+  {
+   "va": "0xcd0848",
+   "len": null,
+   "text": "\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xcf3444",
+   "len": null,
+   "text": "SELECT COUNT(*) AS n FROM \"SetChaAtkMul 落盘失败: SpawnedPatrolSmokeForTest()TIME_SYNC=%q ⇒ Enabled=%vTW2_FRIEND_TP_LEAD_INTERNALTW2_NPC_FACE_STAGGER_MAX_MSTW2_PORTAL_VITALS_RESYNC_MS\"2006-01-02T15:04:05Z"
+  },
+  {
+   "va": "0xcd072b",
+   "len": null,
+   "text": "nrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuM"
+  }
+ ],
+ "tx2/internal/store.(*Db).DeleteConsignItem": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd02152",
+   "len": null,
+   "text": "DELETE FROM consign_item WHERE dbId=?DELETE FROM tbl_Shortcut WHERE dbid=?R112 MAX_PP = 90（tw2types 铁证）R120 tagged 里 signal 值 = u32LE(2)R120 越界：bit=-1 ⇒ 原值返回R124.1 空载荷不炸（返回空）R149 sight_alter_extra sub"
+  }
+ ],
+ "tx2/internal/store.(*Db).DeleteDakBid": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd14a7d",
+   "len": null,
+   "text": "b'DELETE FROM dak_bid WHERE num=? AND slot=? AND outset=?File opened that is not a database file (SQLITE_NOTADB)Insertion failed because database is full (SQLITE_FULL)OrderCoolDownWire=%d\\xef\\xbc\\x880"
+  }
+ ],
+ "tx2/internal/store.(*Db).DeleteDakEscrow": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd231da",
+   "len": null,
+   "text": "b'DELETE FROM dak_escrow WHERE roleName=? AND num=? AND slot=? AND outset=?R122 C\\xe2\\x86\\x92S 0x9A = exchangeInv\\xef\\xbc\\x88CellMethods Exposed \\xe5\\xba\\x8f 26\\xef\\xbc\\x8c= 0x80+26\\xef\\xbc\\x89R122 Ex"
+  }
+ ],
+ "tx2/internal/store.(*Db).EntityNames": [
+  {
+   "va": "0xc42c20",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/store.(*Db).FindCharacterByNameGlobal": [
+  {
+   "va": "0xd24027",
+   "len": null,
+   "text": "SELECT * FROM characters WHERE name=? OR nameHex=? ORDER BY id ASC LIMIT 1TW2_CHAT_CHANNELSET_DELAY=%q 不是非负整数——按默认 %dms 处理TW2_ITEM_CD=%q 只认 0(不发)/2(UINT16 LE)/4(UINT32 LE) ⇒ 用默认 %dUPDATE characters SE"
+  }
+ ],
+ "tx2/internal/store.(*Db).Get": [],
+ "tx2/internal/store.(*Db).Get.func1": [],
+ "tx2/internal/store.(*Db).GetLocked": [],
+ "tx2/internal/store.(*Db).InsertCharacter": [],
+ "tx2/internal/store.(*Db).InsertCharacter.func1": [],
+ "tx2/internal/store.(*Db).InsertCharacterLocked": [
+  {
+   "va": "0xd561ec",
+   "len": null,
+   "text": "INSERT INTO characters(account, slot, name, nameHex, level, appearance, physique, birthplace, birthBP, avatarDbid, createdAt, school) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)R163 forcedPosition 扫描候选表首项 = 0x34（"
+  }
+ ],
+ "tx2/internal/store.(*Db).InsertConsignItem": [
+  {
+   "va": "0xcd0b5f",
+   "len": 3,
+   "text": "C%d"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd5fe86",
+   "len": null,
+   "text": "INSERT INTO consign_item\n        (dbId, ownerTag, ownerName, itemInfo, price, vendee, interval, startT, endT, state, buyerName,\n         ownerDBID, buyerDBID, createdAt)\n        VALUES (?,?,?,?,?,?,?,"
+  },
+  {
+   "va": "0xcd0b5f",
+   "len": null,
+   "text": "C%dCATCDTCETCONCSTChiDAYDSADakDecDltEATEDTEETEOFESTETHEtaFebFriGBKGETGMTHDTHSTHanID:IDTINTISTIf-JSTJanJulJunKSTLaoMD4MD5MDTMSKMSTMarMayMonMroNDTNPCNSTNULNaNNkoNovOOMOWNOctPC=PDTPKTPOSPRNPSTPhiPsiRSARh"
+  },
+  {
+   "va": "0xd06cc1",
+   "len": null,
+   "text": "UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndLengthattempted to add zero-sized address "
+  }
+ ],
+ "tx2/internal/store.(*Db).ListActCodes": [
+  {
+   "va": "0xcd4fb2",
+   "len": 9,
+   "text": " LIMIT %d"
+  },
+  {
+   "va": "0xca4280",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xcd14d2",
+   "len": 4,
+   "text": "code"
+  },
+  {
+   "va": "0xcd1d4c",
+   "len": 5,
+   "text": "batch"
+  },
+  {
+   "va": "0xcd56cc",
+   "len": 9,
+   "text": "createdAt"
+  },
+  {
+   "va": "0xcd2d29",
+   "len": 6,
+   "text": "usedAt"
+  },
+  {
+   "va": "0xcd2d2f",
+   "len": 6,
+   "text": "usedBy"
+  },
+  {
+   "va": "0xd51e8f",
+   "len": null,
+   "text": "b\"SELECT code, COALESCE(batch,'') AS batch, COALESCE(createdAt,0) AS createdAt, COALESCE(usedAt,0) AS usedAt, COALESCE(usedBy,'') AS usedBy FROM act_codesR164 \\xe8\\xb5\\xb7\\xe6\\xad\\xa5\\xe5\\x8a\\xa0\\xe9\\"
+  },
+  {
+   "va": "0xce7c8e",
+   "len": null,
+   "text": " WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous allocCount= 尾随8B=0x%08x_%08x# GCCPUFraction = %v\n#Y你对%s施展了%s%03d status code %d\r\n%s profile: total %d\n%s 燃烧跳命中 %s%s(idx%d sig%d"
+  },
+  {
+   "va": "0xcd4fb2",
+   "len": null,
+   "text": " LIMIT %d blocked= in use)\n lockedg= lockedm= m->curg= marked   ms cpu,  not in [ of type  runtime= s.limit= s.state= threads= unmarked wbuf1.n= wbuf2.n=% x / % x%.0f/%.0f%02x %02x%d → %d%s %q: %s%s %"
+  },
+  {
+   "va": "0xcd14d2",
+   "len": null,
+   "text": "codecoldconfcongconncopycosfcoshcurrcx16dArrdarrdatadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmodfnoffoesforkfreefromftpsfuncgaingetchArr"
+  },
+  {
+   "va": "0xcd1d4c",
+   "len": null,
+   "text": "batchbdquobeginbirthblob blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequip"
+  },
+  {
+   "va": "0xcd56cc",
+   "len": null,
+   "text": "createdAtctxt != 0d.nx != 0d.playersdakBooteddata-sid=data_flowdebugLockdelayRateelement <empty urlequipmenterr=<nil>estabTimeexecutionfeet_starfightTimeflockModefont/wofffresh-eidftruncatefts_closefu"
+  },
+  {
+   "va": "0xcd2d29",
+   "len": null,
+   "text": "b'usedAtusedByusleeputimeswcschrwcscmpwcscpywcslenwctombweaponweierpxmlns:yacute{BOSS}{name}\\xe4\\xb8\\x80\\xe8\\x8b\\x87\\xe4\\xb8\\x89\\xe4\\xb8\\x99\\xe4\\xb8\\x89\\xe4\\xb9\\x99\\xe4\\xb8\\x89\\xe7\\x94\\xb2\\xe4\\xb8\\x8a"
+  },
+  {
+   "va": "0xcd2d2f",
+   "len": null,
+   "text": "b'usedByusleeputimeswcschrwcscmpwcscpywcslenwctombweaponweierpxmlns:yacute{BOSS}{name}\\xe4\\xb8\\x80\\xe8\\x8b\\x87\\xe4\\xb8\\x89\\xe4\\xb8\\x99\\xe4\\xb8\\x89\\xe4\\xb9\\x99\\xe4\\xb8\\x89\\xe7\\x94\\xb2\\xe4\\xb8\\x8a\\xe6\\x"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadBuybackConsignsByOwner": [
+  {
+   "va": "0xcf685c",
+   "len": null,
+   "text": "(ownerDBID=0 AND ownerName=?)--bind 需要一个 IP 参数0x83 skill=%d lv=%d 目标=%d1=%d 0.5=%d 10=%d 0=%d 1e9=%d2006-01-02 15:04:05.9999999992006-01-02T15:04:05.99999999943200 游戏秒 ⇒ 第 4 格4547473508864641189575195"
+  },
+  {
+   "va": "0xd0bea0",
+   "len": null,
+   "text": "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10⇒%d 14⇒%d 15⇒%d 19⇒%d 20⇒%d 0⇒%d5400 现实秒 ⇒ 43200 游戏秒（正午）Database lock protocol error (SQLITE_PROTOCOL)GOAWAY close timer fired; closing conn from %vGrow"
+  },
+  {
+   "va": "0xd56481",
+   "len": null,
+   "text": "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,\n        interval, startT, endT, state, buyerName, ownerDBID, buyerDBID FROM consign_item\n        WHERE R239 竞标起拍价 > 0 且手续费率 ∈ (0,1]（起拍价=0"
+  },
+  {
+   "va": "0xd11dc0",
+   "len": null,
+   "text": " AND state=? AND endT+?<=? ORDER BY endT ASC LIMIT ?%d/%d 个角色坐标/失败提示接线标记都在%s 解析失败（运行值保持出厂默认）: %w0,0,1,-199,-144,0,0,0,0,0,1,-198,-87,0,0,0,0,'T',-4000bd001602000000231e0500000c80027d71004d11274b01"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadConsignsByOwner": [
+  {
+   "va": "0xcf685c",
+   "len": null,
+   "text": "(ownerDBID=0 AND ownerName=?)--bind 需要一个 IP 参数0x83 skill=%d lv=%d 目标=%d1=%d 0.5=%d 10=%d 0=%d 1e9=%d2006-01-02 15:04:05.9999999992006-01-02T15:04:05.99999999943200 游戏秒 ⇒ 第 4 格4547473508864641189575195"
+  },
+  {
+   "va": "0xd0bea0",
+   "len": null,
+   "text": "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10⇒%d 14⇒%d 15⇒%d 19⇒%d 20⇒%d 0⇒%d5400 现实秒 ⇒ 43200 游戏秒（正午）Database lock protocol error (SQLITE_PROTOCOL)GOAWAY close timer fired; closing conn from %vGrow"
+  },
+  {
+   "va": "0xd56481",
+   "len": null,
+   "text": "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,\n        interval, startT, endT, state, buyerName, ownerDBID, buyerDBID FROM consign_item\n        WHERE R239 竞标起拍价 > 0 且手续费率 ∈ (0,1]（起拍价=0"
+  },
+  {
+   "va": "0xd0cd02",
+   "len": null,
+   "text": "b' AND state IN (?,?) ORDER BY startT ASC, id ASC \\xe2\\x98\\x85R258f \\xe8\\xaf\\x8a\\xe6\\x96\\xad Y_OFFSET=%+.2f\\xef\\xbc\\x88\\xe5\\x8e\\x9f pos=%s\\xef\\xbc\\x89%d/%d \\xe4\\xb8\\xaa\\xe9\\xab\\x98\\xe5\\xba\\xa6/\\xe8\\xb"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadDakBids": [
+  {
+   "va": "0xcb4280",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xcd0d63",
+   "len": 3,
+   "text": "num"
+  },
+  {
+   "va": "0xcd173e",
+   "len": 4,
+   "text": "slot"
+  },
+  {
+   "va": "0xcd2a8f",
+   "len": 6,
+   "text": "outset"
+  },
+  {
+   "va": "0xcd5621",
+   "len": 9,
+   "text": "bidderTag"
+  },
+  {
+   "va": "0xcd2003",
+   "len": 5,
+   "text": "offer"
+  },
+  {
+   "va": "0xcd3d3f",
+   "len": 7,
+   "text": "feePaid"
+  },
+  {
+   "va": "0xcd204e",
+   "len": 5,
+   "text": "price"
+  },
+  {
+   "va": "0xcd2939",
+   "len": 6,
+   "text": "income"
+  },
+  {
+   "va": "0xd574d7",
+   "len": null,
+   "text": "SELECT num, slot, outset, bidderTag, bidderName, bidderDBID,\n        offer, feePaid, price, income, incomePaid\n        FROM dak_bid ORDER BY num ASC, slot ASC, outset ASCR230 行为级：仅黄泉放行移动·鬼魂态35=2进流·跳图三"
+  },
+  {
+   "va": "0xcd0d63",
+   "len": null,
+   "text": "b'numobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\"
+  },
+  {
+   "va": "0xcd173e",
+   "len": null,
+   "text": "slotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazpos"
+  },
+  {
+   "va": "0xcd2a8f",
+   "len": null,
+   "text": "outsetpasswdpclosepeerIDpermilperrorplain8plusmnpopcntpower0power1power2printfputenvpw-e2epythonqid=%dquarryquestsr355-ar355-br355-xr355-yr356-eradiusrandomrdrandrdseedrdtscpreadatrealmsrebelsremovere"
+  },
+  {
+   "va": "0xcd5621",
+   "len": null,
+   "text": "bidderTagbigRQTurnbody_starboothNameboothStatbornRadiibox_modelbus errorbuyerDBIDcancel=%dchan sendchar_listchar_typecityStampcoldStatecomplex64connectexcopysignfcopystackcreatedAtctxt != 0d.nx != 0d."
+  },
+  {
+   "va": "0xcd6996",
+   "len": null,
+   "text": "bidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dll"
+  },
+  {
+   "va": "0xcd698c",
+   "len": null,
+   "text": "bidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtk"
+  },
+  {
+   "va": "0xcd2003",
+   "len": null,
+   "text": "offerok=%volineomegaoplusotherpallypanicparsephaseplainpop3spopenpoundpowerpriceprimeqsortradicraiserangeraquoratiorceilrdquoreadvrebelrisesrmdirroundrsquosbquoscalescav schedscoreshortsidessigmaskill"
+  },
+  {
+   "va": "0xcd3d3f",
+   "len": null,
+   "text": "feePaidfloat32float64fopen64forcegcfprintffriendsfstat64func#%dgctracegm_hidegroundshead = henshinhpKindshttp://huntersiGlobaliGroundid=0x%Xid=1001inCloseintegerinvalidisAliveisEmptyisStartisalnumisal"
+  },
+  {
+   "va": "0xcd204e",
+   "len": null,
+   "text": "priceprimeqsortradicraiserangeraquoratiorceilrdquoreadvrebelrisesrmdirroundrsquosbquoscalescav schedscoreshortsidessigmaskillsleepslicesmokesoulsspacespeedsse41sse42ssortssse3stampstandstatestdinstock"
+  },
+  {
+   "va": "0xcd2939",
+   "len": null,
+   "text": "incomeinterninv=%vip+netiquestisHideisattyisnanfisnanljunguokickedkilledkillerlambdalegacylen=%dlengthlfloorlistenloadedlockerlogofflowastlsaquomFinalmItemsmallocmapimgmbtowcmembermemchrmemcmpmemcpyme"
+  },
+  {
+   "va": "0xcd6bc6",
+   "len": null,
+   "text": "incomePaidindex.jsoninvalidptrkeep-alivelen=%d % Xlen=%d % xlocal-addrmSpanInUsemine_modelmine_statemine_stypemkstemps64module tx2msgID=0x83msgID=0xBCno consolenotifyListotherskilloverriddenowner died"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadDakEscrows": [
+  {
+   "va": "0xca6460",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xcd4d2e",
+   "len": 8,
+   "text": "roleName"
+  },
+  {
+   "va": "0xcd4d26",
+   "len": 8,
+   "text": "roleDBID"
+  },
+  {
+   "va": "0xcd0d63",
+   "len": 3,
+   "text": "num"
+  },
+  {
+   "va": "0xcd173e",
+   "len": 4,
+   "text": "slot"
+  },
+  {
+   "va": "0xcd2a8f",
+   "len": 6,
+   "text": "outset"
+  },
+  {
+   "va": "0xcd2735",
+   "len": 6,
+   "text": "amount"
+  },
+  {
+   "va": "0xd4aad6",
+   "len": null,
+   "text": "b'SELECT roleName, roleDBID, num, slot, outset, amount\\n        FROM dak_escrow ORDER BY roleName ASC, num ASC, slot ASC, outset ASC\\xe2\\x98\\x85[\\xe5\\xb9\\xbd\\xe5\\xa2\\x83] %s \\xe7\\x82\\xb9\\xe4\\xba\\x86\\x"
+  },
+  {
+   "va": "0xcd4d2e",
+   "len": null,
+   "text": "roleNamerollbackrsi     rsp     runnablerwmutexRrwmutexWscavengeseenBoatselect 1sequencesessionsshortcutshutdownskillFixskillargsnprintfsponsorsssm_typestepTimestrconv.strerrortbl_Baittbl_Banktbl_Bird"
+  },
+  {
+   "va": "0xcd4d26",
+   "len": null,
+   "text": "roleDBIDroleNamerollbackrsi     rsp     runnablerwmutexRrwmutexWscavengeseenBoatselect 1sequencesessionsshortcutshutdownskillFixskillargsnprintfsponsorsssm_typestepTimestrconv.strerrortbl_Baittbl_Bank"
+  },
+  {
+   "va": "0xcd0d63",
+   "len": null,
+   "text": "b'numobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\"
+  },
+  {
+   "va": "0xcd173e",
+   "len": null,
+   "text": "slotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazpos"
+  },
+  {
+   "va": "0xcd2a8f",
+   "len": null,
+   "text": "outsetpasswdpclosepeerIDpermilperrorplain8plusmnpopcntpower0power1power2printfputenvpw-e2epythonqid=%dquarryquestsr355-ar355-br355-xr355-yr356-eradiusrandomrdrandrdseedrdtscpreadatrealmsrebelsremovere"
+  },
+  {
+   "va": "0xcd2735",
+   "len": null,
+   "text": "amountamvspdaspectassignatexitatildeatkMinatlas2attdefattribauthedavataravx512barrelbattlebegin blacksbot:%dbrvbarbundlebytes=callercallocccedilchan<-changechar=0chatMscirclecityNoclientclosedcombatco"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadEntity": [
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": 2,
+   "text": "\"\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": null,
+   "text": "\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xcdc9d5",
+   "len": null,
+   "text": "SELECT * FROM \"SetCommTimeoutsTUPLE 但栈空TW2_ACCOUNT_XMLTW2_AOI_SYNC_HZTW2_AOI_TURN_MSTW2_AOI_YAW_SRCTW2_ATTACK_FACETW2_ATTACK_GATETW2_AURA_EFFECTTW2_BOAT_CHARGETW2_BOAT_RADIUSTW2_BOAT_TRAVELTW2_BOT_CHA"
+  },
+  {
+   "va": "0xcd8a43",
+   "len": null,
+   "text": "\" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vsscanf__ms_vwscanf_beginthread_endthreadex_findfirst32_localtime64_time_formatabi mismatchadvapi32.dllattrib_pointauthenticateauto-too"
+  }
+ ],
+ "tx2/internal/store.(*Db).LoadExpiredConsignsByOwner": [
+  {
+   "va": "0xcf685c",
+   "len": null,
+   "text": "(ownerDBID=0 AND ownerName=?)--bind 需要一个 IP 参数0x83 skill=%d lv=%d 目标=%d1=%d 0.5=%d 10=%d 0=%d 1e9=%d2006-01-02 15:04:05.9999999992006-01-02T15:04:05.99999999943200 游戏秒 ⇒ 第 4 格4547473508864641189575195"
+  },
+  {
+   "va": "0xd0bea0",
+   "len": null,
+   "text": "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10⇒%d 14⇒%d 15⇒%d 19⇒%d 20⇒%d 0⇒%d5400 现实秒 ⇒ 43200 游戏秒（正午）Database lock protocol error (SQLITE_PROTOCOL)GOAWAY close timer fired; closing conn from %vGrow"
+  },
+  {
+   "va": "0xd56481",
+   "len": null,
+   "text": "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,\n        interval, startT, endT, state, buyerName, ownerDBID, buyerDBID FROM consign_item\n        WHERE R239 竞标起拍价 > 0 且手续费率 ∈ (0,1]（起拍价=0"
+  },
+  {
+   "va": "0xd100ba",
+   "len": null,
+   "text": " AND state=? AND endT<=? ORDER BY endT ASC LIMIT ?#W击中%s的要害（%s），造成了%d点伤害%s %s 外观 %s → 属性 22 推 0x%02X（%s）%s%s 玩家 %q p.%s ← 权威值（%d B，0x%02X）%s=%q 不是 16 进制 ⇒ 按默认 0x%02X 处理%s=%q "
+  }
+ ],
+ "tx2/internal/store.(*Db).Migrate": [
+  {
+   "va": "0xcd4175",
+   "len": 7,
+   "text": "变更 "
+  },
+  {
+   "va": "0xcd1851",
+   "len": 5,
+   "text": " → "
+  },
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": 2,
+   "text": "\"\""
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd1e646",
+   "len": null,
+   "text": "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);R116 GM 工具默认端口 = 8081（独立服务 tw2gm 的端口）R120 signal 0→1 只改 1 个字节（值确实落在 76 项上）R122 ExtractShortcutPayload(形态C) 说明标注「无"
+  },
+  {
+   "va": "0x10112c0",
+   "len": null,
+   "text": "b'J}\\xcd'"
+  },
+  {
+   "va": "0xd007d3",
+   "len": null,
+   "text": "SELECT value FROM meta WHERE key = ?Time.UnmarshalBinary: invalid lengthUnable to determine system directoryaccessing a corrupted shared libraryaccount.xml 解析失败（%s）: %wavatarUpdateAliasFullPosYawPitch"
+  },
+  {
+   "va": "0xcd4175",
+   "len": null,
+   "text": "变更 有/无未知(测%02d管理 血/技非 nil bytes,  data=%q etypes  incr=%v is not  maxpc=  mcount= minLC=  minutes nalloc= newval= nfreed= packed= ping=%q pointer stack=[ status  xmlns=\"%!Month(%2d. %s\n%d vs %d%d/%d/%"
+  },
+  {
+   "va": "0xcd1851",
+   "len": null,
+   "text": " →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d%s+%d%s/%d%s:%d%s=%g%v/%v%v\n%s&#34;&#39;&amp;(无)+0330+0430+0530+0545+0630+0845+1030+1245+1345, fp:,'T',-0930.avif.html.j"
+  },
+  {
+   "va": "0xcdad65",
+   "len": null,
+   "text": "b'\\xe9\\xa6\\x96\\xe6\\xac\\xa1\\xe5\\xbb\\xba\\xe5\\xba\\x93 \\xe9\\xaa\\x91\\xe4\\xb8\\x8a %d(%s)\\xef\\xbc\\x88\\xe6\\x96\\xb0\\xe4\\xbc\\x9a\\xe8\\xaf\\x9d  (SQLITE_BUSY) but progSize  nmidlelocked= on zero Value out of range"
+  },
+  {
+   "va": "0xcd8a37",
+   "len": null,
+   "text": "[db] schema \" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vsscanf__ms_vwscanf_beginthread_endthreadex_findfirst32_localtime64_time_formatabi mismatchadvapi32.dllattrib_pointauthenti"
+  },
+  {
+   "va": "0xd2d0ed",
+   "len": null,
+   "text": "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tbl\\_%' ESCAPE '\\'TW2_CHAT_CARRIER=%q 不认识（可选 direct|update|both）——按 direct 处理`TW2_MON_HOME_HEAL_SEC` 被设成 0（脱战不回血，回到 R581 首版行为）gateCD "
+  },
+  {
+   "va": "0xcf1d2c",
+   "len": null,
+   "text": "PRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 脱：装备位清空R121 ParseUseCommonItem：R123 ★ 0x02 体长 = 20BR299d[陷阱] 头顶红字R61 NPC 出生点表加载Saint Pierre Standard TimeSetFileInfor"
+  },
+  {
+   "va": "0xcd0848",
+   "len": null,
+   "text": "\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xcea528",
+   "len": null,
+   "text": "DROP TABLE IF EXISTS \"Dateline Standard TimeDdeCreateStringHandleWECDSAWithP256AndSHA256ECDSAWithP384AndSHA384ECDSAWithP521AndSHA512EquipmentInfo.instanceGeorgian Standard TimeGetEnvironmentStringsWGe"
+  },
+  {
+   "va": "0xce9cb6",
+   "len": null,
+   "text": "b'\\xe6\\x89\\xa7\\xe8\\xa1\\x8c schema.sql: %w\\xe6\\x94\\xb6\\xe4\\xbb\\xb6\\xe4\\xba\\xba eid=42(\\xe4\\xb9\\x99)\\xe6\\x94\\xbe\\xe8\\xa1\\x8c=%d \\xe8\\xb7\\xa8\\xe7\\xa7\\x92=true\\xe6\\x97\\xa0 55 00 \\xe4\\xb8\\x94\\xe6\\x9c\\x89 0"
+  },
+  {
+   "va": "0xcf0231",
+   "len": null,
+   "text": "PRAGMA foreign_keys = ON;PropCounters=%d id=0x%02XQueryPerformanceFrequencyR111 effect(17) 段 = ff|R118 InvPut 写入 page=0R119 帧 [1] = msgID 0xD6R119 部位 stype：盾=5R292CounterSmokeForTest()R292[燃烧] 头顶红字R75"
+  },
+  {
+   "va": "0xd10376",
+   "len": null,
+   "text": "b'INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 \\xe5\\x90\\xaf\\xe5\\x8a\\xa8\\xe6\\xb8\\x85\\xe9\\x9b\\xb6\\xe5\\xbc\\x80\\xe5\\x85\\xb3\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x85\\xb3\\xef\\xbc\\x88TW2_PP_RESET\\xef\\xbc\\x8"
+  },
+  {
+   "va": "0x10112d0",
+   "len": null,
+   "text": "b'\\xce\\xbc\\xcd'"
+  }
+ ],
+ "tx2/internal/store.(*Db).Migrate.func1": [],
+ "tx2/internal/store.(*Db).Open": [
+  {
+   "va": "0x100ee94",
+   "len": 1,
+   "text": "\\"
+  },
+  {
+   "va": "0x100fec0",
+   "len": 1,
+   "text": "/"
+  },
+  {
+   "va": "0xcd1e46",
+   "len": 5,
+   "text": "file:"
+  },
+  {
+   "va": "0xcd1d01",
+   "len": 5,
+   "text": "addr="
+  },
+  {
+   "va": "0xcd1e46",
+   "len": null,
+   "text": "file:finalfixedflagsfloorfopenfputcfputsfraslfreadfrexpfseekfstatfsyncftellgFreegammagcinggradegrantgscanguideguozihandlhandrhchanheap-host=hpMinhtonlhtonshttpshuweihypotiBaseiCelliTenticirciexclimage"
+  },
+  {
+   "va": "0xcd2c0f",
+   "len": null,
+   "text": "sqlitesscanfsscostssm_idsstimestall-stat64statesstatusstderrstdoutstrcatstrchrstrcmpstrcpystrdupstreamstrikestringstrlenstrstrstrtodstrtolstructsweep sysmonsystemtFinaltItemstargettelnetthanksthere4th"
+  },
+  {
+   "va": "0xcd1d01",
+   "len": null,
+   "text": "addr=adminaeligaimIDalarmallowalphaaringarrayasinhasympatan2atanhatlasbad nbatchbdquobeginbirthblob blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdaily"
+  },
+  {
+   "va": "0xcd5b55",
+   "len": null,
+   "text": "b'tw2remoteundefinedunderflowuniversesuserGroupvasprintfvehicleIDversion=\"video/avivideo/mp4vsnprintfwbufSpanswcsrtombswsasendtowsprintfAwsprintfW} stack=[\\xe2\\x89\\xa43000ms\\xe2\\x89\\xa510 \\xe6\\xad\\xa5"
+  },
+  {
+   "va": "0xcf1d46",
+   "len": null,
+   "text": "PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 脱：装备位清空R121 ParseUseCommonItem：R123 ★ 0x02 体长 = 20BR299d[陷阱] 头顶红字R61 NPC 出生点表加载Saint Pierre Standard TimeSetFileInformationByHandleSouth Africa"
+  },
+  {
+   "va": "0xcf0231",
+   "len": null,
+   "text": "PRAGMA foreign_keys = ON;PropCounters=%d id=0x%02XQueryPerformanceFrequencyR111 effect(17) 段 = ff|R118 InvPut 写入 page=0R119 帧 [1] = msgID 0xD6R119 部位 stype：盾=5R292CounterSmokeForTest()R292[燃烧] 头顶红字R75"
+  },
+  {
+   "va": "0xcf54fa",
+   "len": null,
+   "text": "PRAGMA synchronous = NORMAL;Prepended_Concatenation_MarkR112 灵力(39) 段可构造R112 灵力属性下标 = 39R112 门派属性下标 = 23R116 中文名还原 %d = %sR117 MaxHPForLevel(50) = 533R118 EquipSet 写入 id=1001R118 InvPut 空格 → 1 格R119"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xcda81d",
+   "len": null,
+   "text": "pragma %q: %wquestProgressrate_mul.jsonres_move_partresetEntitiesrhp=%d rsp=%dringQuestDataringQuestFlagringQuestTurnrow=%v err=%vruntime: seq=runtime: val=selfcheck_accsend_too_muchsqlite3Atoi64sqlit"
+  }
+ ],
+ "tx2/internal/store.(*Db).ReleaseActCode": [
+  {
+   "va": "0xd1fd9c",
+   "len": null,
+   "text": "UPDATE act_codes SET usedAt=NULL, usedBy='' WHERE code=? AND usedBy=?createEntity 报文里找不到 tagged 哨兵（组包结构变了）pbkdf2-sha256$4096$c2FsdA$xeR41ZKIyEGqUw22hFxMjZYok6ABzk4RpJY4c6qYE0otls: handshake message of"
+  }
+ ],
+ "tx2/internal/store.(*Db).RenameCharactersAccountLocked": [
+  {
+   "va": "0xd0d2b3",
+   "len": null,
+   "text": "UPDATE characters SET account=? WHERE account=?UPDATE characters SET level=?, exp=? WHERE id=?UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 空间号归一]"
+  }
+ ],
+ "tx2/internal/store.(*Db).ReplaceActCodes": [
+  {
+   "va": "0xd30aed",
+   "len": null,
+   "text": "b'ReplaceActCodes: \\xe7\\xa0\\x81\\xe8\\xa1\\xa8\\xe4\\xb8\\xba\\xe7\\xa9\\xba\\xef\\xbc\\x88\\xe6\\x8b\\x92\\xe7\\xbb\\x9d\\xe6\\x8a\\x8a\\xe5\\xba\\x93\\xe5\\xad\\x98\\xe6\\xb8\\x85\\xe6\\x88\\x90 0 \\xe2\\x80\\x94\\xe2\\x80\\x94 \\xe9\\x82\\"
+  }
+ ],
+ "tx2/internal/store.(*Db).ReplaceActCodes.func1": [
+  {
+   "va": "0xce7fc1",
+   "len": null,
+   "text": "DELETE FROM act_codesDdeAbandonTransactionDeleteCriticalSectionEastern Standard TimeEntMethodID(3)=0x%02XGetNamedSecurityInfoWGetProfilesDirectoryWGetVolumeInformationAGetVolumeInformationWInscription"
+  },
+  {
+   "va": "0xd2cc63",
+   "len": null,
+   "text": "INSERT INTO act_codes(code, batch, createdAt, usedAt, usedBy) VALUES(?,?,?,NULL,'')R113 school 列解析口径 = physique[0]（与 store.SchoolOfPhysiqueHex 同源）R122 0x9A / 0xBD 均在 HandledIE 名单内（0xC0 走 Account.login"
+  },
+  {
+   "va": "0xcf7b0d",
+   "len": null,
+   "text": "b'\\xe6\\x8f\\x92\\xe5\\x85\\xa5\\xe6\\xbf\\x80\\xe6\\xb4\\xbb\\xe7\\xa0\\x81 %q \\xe5\\xa4\\xb1\\xe8\\xb4\\xa5: %w\\xe6\\x98\\x9f1/3/4/5/6 = %d/%d/%d/%d/%d\\xe6\\x9c\\x89\\xe9\\x97\\xae\\xe9\\xa2\\x98\\xe8\\xaf\\xb7\\xe8\\x81\\x94\\xe7\\xb3"
+  }
+ ],
+ "tx2/internal/store.(*Db).ResetAllCharacterPP": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd1226c",
+   "len": null,
+   "text": "UPDATE characters SET pp=0 WHERE COALESCE(pp,0) <> 0casfrom_Gscanstatus: gp->status is not in scan statecellmap：第 %d 条分割线不是有限数（%v）crypto/rsa: message too long for RSA public key sizedak=(%.2f,%.2f)/(%"
+  }
+ ],
+ "tx2/internal/store.(*Db).Run": [],
+ "tx2/internal/store.(*Db).Run.func1": [],
+ "tx2/internal/store.(*Db).RunLocked": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterAttrib": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd24105",
+   "len": null,
+   "text": "UPDATE characters SET attribAdd=?, attribSpent=?, attribPoint=? WHERE id=?bytes.Buffer: UnreadRune: previous operation was not a successful ReadRuneclientPropTable[Dak] %d 条（%v）；TW2_DAK_PROPS=%d ⇒ 流用 "
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterCash": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd042aa",
+   "len": null,
+   "text": "b'UPDATE characters SET cash=? WHERE id=?account=\"123\" segs\\xe2\\x89\\xa51 \\xe4\\xb8\\x94\\xe9\\xa6\\x96\\xe6\\xae\\xb5 off=75ack=%d len=%d \\xe7\\x9b\\xae\\xe6\\xa0\\x87=%d/%d \\xe6\\xba\\x90\\xe4\\xbb\\x8d\\xe5\\x9c\\xa8=%v"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterDeath": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd113ca",
+   "len": null,
+   "text": "UPDATE characters SET dead=?, hp=?, sp=? WHERE id=?[00][BB][…][07 00 00 00][args…page pos][00×30]build_pwd(\"123\") 对上真机日志那串（R193）crypto/tls: reserved ExportKeyingMaterial label: %sfatal: systemstack ca"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterEquipment": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd09ee3",
+   "len": null,
+   "text": "UPDATE characters SET equipment=? WHERE id=?UPDATE characters SET inventory=? WHERE id=?UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_lo"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterExp": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0d2e2",
+   "len": null,
+   "text": "UPDATE characters SET level=?, exp=? WHERE id=?UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 空间号归一] 常驻怪档翻新失败asn1: Unmarshal recipient value is non"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterFriends": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0af26",
+   "len": null,
+   "text": "UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s 就绪：实体表 %d 张%sbit=9 越界 ⇒ 拒（不被头 2B 蒙过）bufio.Scanner: Read returned impossible countcannot send after transport endpoint shutdowncharacter s"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterInventory": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd09f0f",
+   "len": null,
+   "text": "UPDATE characters SET inventory=? WHERE id=?UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterMonsterSouls": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0d311",
+   "len": null,
+   "text": "UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 空间号归一] 常驻怪档翻新失败asn1: Unmarshal recipient value is non-pointer attempting to link in too many shared "
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPP": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd02333",
+   "len": null,
+   "text": "UPDATE characters SET pp=? WHERE id=?_cgo_notify_runtime_init_done missingall goroutines are asleep - deadlock!atk_range=%v bodySize=%v streamLen=%davatarUpdateAliasOnGroundYawPitchRollbytes.Buffer: t"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPhysique": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd08f04",
+   "len": null,
+   "text": "UPDATE characters SET physique=? WHERE id=?UPDATE characters SET shortcut=? WHERE id=?[力+%d 体+%d 魂+%d 念+%d 敏+%d 疾+%d]bufio: tried to rewind past start of bufferdak_price_data 端点自洽性失败 %d 条edwards25519:"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPosition": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd2ed6d",
+   "len": null,
+   "text": "UPDATE characters SET posX=?, posY=?, posZ=?, yawB=?, spaceID=?, savedAt=? WHERE id=?YawByteDeltaDeg 在字节域取最短弧（0x7F↔0x80 只算 1.4°，不是 360°）http: WriteHeader called with both Transfer-Encoding of %q and a"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterQuestProgress": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0e47c",
+   "len": null,
+   "text": "UPDATE characters SET questProgress=? WHERE id=?account.xml（TW2_ACCOUNT_XML=%s）读不到: %wbias=%d show=0x%02X/s%d remove=0x%02X say=0x%02Xbufio: writer returned negative count from Writeconverting driver."
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterQuests": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd14ded",
+   "len": null,
+   "text": "UPDATE characters SET quests=?, questFlags=? WHERE id=?bit1 ⇒ true；bit0 ⇒ false；账本超期 ⇒ falsebufio.Scanner: SplitFunc returns negative advance countcasfrom_Gscanstatus:top gp->status is not in scan sta"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterRevive": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd11397",
+   "len": null,
+   "text": "UPDATE characters SET dead=0, hp=?, sp=? WHERE id=?UPDATE characters SET dead=?, hp=?, sp=? WHERE id=?[00][BB][…][07 00 00 00][args…page pos][00×30]build_pwd(\"123\") 对上真机日志那串（R193）crypto/tls: reserved "
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSchool": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd06c6f",
+   "len": null,
+   "text": "UPDATE characters SET school=? WHERE id=?UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 0"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterShortcut": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd08f2f",
+   "len": null,
+   "text": "UPDATE characters SET shortcut=? WHERE id=?[力+%d 体+%d 魂+%d 念+%d 敏+%d 疾+%d]bufio: tried to rewind past start of bufferdak_price_data 端点自洽性失败 %d 条edwards25519: invalid point encoding lengthexplicit time"
+  },
+  {
+   "va": "0xd112fe",
+   "len": null,
+   "text": "SELECT COALESCE(name,'') FROM characters WHERE id=?ScanState's Read should not be called. Use ReadRuneSome kind of disk I/O error occurred (SQLITE_IOERR)UPDATE characters SET dead=0, hp=?, sp=? WHERE "
+  },
+  {
+   "va": "0xd27534",
+   "len": null,
+   "text": "★[快捷栏] 镜像表 tbl_Shortcut 写入失败（主链路不受影响）★[激活码] 定时刷新失败（库存可能为空 ⇒ 注册会停摆）★[组队] %s %s **体太短**（%dB）⇒ 交给 game 按申请队列消歧★[组队] %s dispatchCl"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSkillData": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd09f3b",
+   "len": null,
+   "text": "b'UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of mark phaseatk(-5)=%v atk(-6)=%v "
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSkills": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd06c98",
+   "len": null,
+   "text": "UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndL"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterStoneBackAt": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0c1dc",
+   "len": null,
+   "text": "UPDATE characters SET stoneBackAt=? WHERE id=?UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.UnreadRune: at beginning of slicecompileCallback:"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterStoneRebind": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd0c20a",
+   "len": null,
+   "text": "b'UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.UnreadRune: at beginning of slicecompileCallback: float arguments not supportedcount=1|packed"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterVehicle": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd09f67",
+   "len": null,
+   "text": "UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of mark phaseatk(-5)=%v atk(-6)=%v atk(+1)=%v atk(+59)=%vboat_spawns.json 里一个云雾仙都"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterVitals": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd08ed9",
+   "len": null,
+   "text": "b'UPDATE characters SET hp=?, sp=? WHERE id=?UPDATE characters SET physique=? WHERE id=?UPDATE characters SET shortcut=? WHERE id=?[\\xe5\\x8a\\x9b+%d \\xe4\\xbd\\x93+%d \\xe9\\xad\\x82+%d \\xe5\\xbf\\xb5+%d \\xe6"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveDakBid": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd6930c",
+   "len": null,
+   "text": "INSERT INTO dak_bid\n        (num, slot, outset, bidderTag, bidderName, bidderDBID,\n         offer, feePaid, price, income, incomePaid, updatedAt)\n        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)\n        ON CO"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveDakEscrow": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd6576e",
+   "len": null,
+   "text": "INSERT INTO dak_escrow\n        (roleName, roleDBID, num, slot, outset, amount, updatedAt)\n        VALUES (?,?,?,?,?,?,?)\n        ON CONFLICT(roleName, num, slot, outset) DO UPDATE SET\n          roleDB"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveEntity": [
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": 2,
+   "text": "\"\""
+  },
+  {
+   "va": "0x100fed0",
+   "len": 1,
+   "text": ","
+  },
+  {
+   "va": "0xcd3b0f",
+   "len": 7,
+   "text": "UPDATE "
+  },
+  {
+   "va": "0xcd1829",
+   "len": 5,
+   "text": " SET "
+  },
+  {
+   "va": "0xcd07ce",
+   "len": 2,
+   "text": "?,"
+  },
+  {
+   "va": "0xcd0848",
+   "len": null,
+   "text": "\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xcd863b",
+   "len": null,
+   "text": "INSERT INTO Join_ControlLittleEndianLoadLibraryALoadLibraryWMax-ForwardsMeetei_MayekMime-VersionMulti-StatusNetGetDCNameNoSuchEntityNot ExtendedNot ModifiedOK=%v msg=%qORDER_KOBOLDORDER_MAMMONPOS=2 越界"
+  },
+  {
+   "va": "0xcd700e",
+   "len": null,
+   "text": " WHERE id=? exp.) for  freeindex= gcwaiting= idleprocs= in status  mallocing= ms clock,  nBSSRoots= p->status= s.nelems=  schedtick= span.list= timerslen= 条 IE = [# Sys = %d\n# 批次：%.1f / %.1f%.4g / %.4"
+  },
+  {
+   "va": "0xcd3b0f",
+   "len": null,
+   "text": "UPDATE UpgradeUpsilonVECTOR2VECTOR3VECTOR4VERSIONWSARecvWSASend[101 0]\"\"/\"zz\"\ttypes \tvalue=__isnan_access_assert_chsize_commit_fileno_isatty_pclose_pragma_setjmp_stat64_strdup_txlock_unlinka\\'b\\\\cabil"
+  },
+  {
+   "va": "0xcd1829",
+   "len": null,
+   "text": " SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d%s+%d%s/%d%s:%d%s=%g%v/%v%v\n%s&#34;&#39;&amp;(无)+0330+0430+0530+0545+0630+0845+1"
+  },
+  {
+   "va": "0xcd07ce",
+   "len": null,
+   "text": "?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuMcMeMnMuNdNlNoNuOKOUPPPcPdPePfPiPoPsSPSTScSkSmSoTZTeToV1V2V3V5V6XiYiZlZpZs[]\" \")\":\";\">\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xcd0734",
+   "len": null,
+   "text": " ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuMcMeMnMuNd"
+  },
+  {
+   "va": "0xcd62c0",
+   "len": null,
+   "text": ") VALUES (, bound = , limit = /dev/stdin01234567890x%x/len%d0xFFFFFFFF10/10/0/>0100ms / >012207031252006-01-02610351562580024b002e80024b652e:authority<hp>3</hp>ACK seq=%dAFFIX_INFOARREST_VALAcademeMan"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveShortcutMirror": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd02177",
+   "len": null,
+   "text": "DELETE FROM tbl_Shortcut WHERE dbid=?R112 MAX_PP = 90（tw2types 铁证）R120 tagged 里 signal 值 = u32LE(2)R120 越界：bit=-1 ⇒ 原值返回R124.1 空载荷不炸（返回空）R149 sight_alter_extra subIndex = 113R196b 2 级 体 = 9（老板真值"
+  },
+  {
+   "va": "0xd27d09",
+   "len": null,
+   "text": "INSERT INTO tbl_Shortcut (dbid,name,seq,val,ival,savedAt) VALUES (?,?,?,?,?,?)R115 PhysiqueWithSchoolHex：非法 school(10/-1) ⇒ 原样（不越界写）R122 ExchangeInvP 互换 → InvAckExchange（两格 id 对调，num 无关）R122 dispatchC"
+  }
+ ],
+ "tx2/internal/store.(*Db).SaveShortcutMirror.func1": [],
+ "tx2/internal/store.(*Db).SetAccountActCode": [
+  {
+   "va": "0xd26129",
+   "len": null,
+   "text": "SetAccountActCode: 账号名为空（拒绝写出一行无主激活记录）TW2_BOAT_ENTER_AOI_ID=%q 不是 1..0xFF 的编号——按默认 0x0C 处理encodeValue: 类型 %q 未收录（%s%s）—— 拒绝猜测以免流错位tls: failed to send closeNot"
+  },
+  {
+   "va": "0xd48326",
+   "len": null,
+   "text": "b'INSERT INTO accounts(account, actCode, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET actCode=excluded.actCode\\xe2\\x98\\x85\\xe4\\xbf\\xae\\xe4\\xb9\\xa0 [strengthen] %s %s \\xe6\\x8a\\x80\\xe8\\x8"
+  }
+ ],
+ "tx2/internal/store.(*Db).SetAccountActCode.func1": [],
+ "tx2/internal/store.(*Db).SetAccountPassword": [
+  {
+   "va": "0xd0c1ae",
+   "len": null,
+   "text": "UPDATE accounts SET password=? WHERE account=?UPDATE characters SET stoneBackAt=? WHERE id=?UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.Unr"
+  }
+ ],
+ "tx2/internal/store.(*Db).SetAccountPassword.func1": [],
+ "tx2/internal/store.(*Db).TableFor": [
+  {
+   "va": "0xcede47",
+   "len": null,
+   "text": "b'\\xe6\\x9c\\xaa\\xe7\\x9f\\xa5\\xe5\\xae\\x9e\\xe4\\xbd\\x93\\xe7\\xb1\\xbb\\xe5\\x9e\\x8b\\xef\\xbc\\x9a%s\\xe6\\xad\\xbb\\xe4\\xba\\xa1\\xe7\\x8a\\xb6\\xe6\\x80\\x81\\xe4\\xb8\\x8b\\xe6\\x97\\xa0\\xe6\\xb3\\x95%s\\xe7\\x8e\\xa9\\xe5\\xae\\xb6 %"
+  }
+ ],
+ "tx2/internal/store.(*Db).Tx": [
+  {
+   "va": "0xcd1a4a",
+   "len": 5,
+   "text": "BEGIN"
+  },
+  {
+   "va": "0xcd244d",
+   "len": 6,
+   "text": "COMMIT"
+  },
+  {
+   "va": "0xcd467e",
+   "len": 8,
+   "text": "ROLLBACK"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xcd1a4a",
+   "len": null,
+   "text": "BEGINBamumBatakBuhidCOLORCOUNTDBID:DB_IDDEAD_DWORDDeltaDograEBADFECDSAEcircErrorFLOATFlockFlushFoundGHOSTGRADEGammaGreekHEAD HTTP HTTP/HouseINT16INT32INT64IcircKappaKhmerLEVELLatinLimbuLocalLstatMONEY"
+  },
+  {
+   "va": "0xcd244d",
+   "len": null,
+   "text": "COMMITCaptorCarianCcedilChakmaClosedCommonCookieCopticCustosDAK_NODOUBLEDaggerERROR EacuteEgraveExpectFormatFridayGOAWAYGOROOTGRANT-GetACPGetAceGothicHangulHatranHebrewHyphenIacuteIgraveJailerJailorKa"
+  },
+  {
+   "va": "0xcd467e",
+   "len": null,
+   "text": "ROLLBACKRankStubReadFileReceivedRoadSignRollStubSEQUENCESETTINGSSHA1-RSASHA3-224SHA3-256SHA3-384SHA3-512SKILL_NOSPACE_IDSPACE_NOSaturdaySetEventSetTimerSkillManSkillMngSpanTrapSpanWareTIMER_IDTRADE_ID"
+  },
+  {
+   "va": "0xce65a9",
+   "len": null,
+   "text": "[db] rollback 失败\n# runtime.MemStats\n_InterlockedExchange__builtin_getentropyack=3 源=3 目标=2asn1: syntax error: backtrace_symbols_fdbad font file formatbad system page sizebad use of bucket.bpbad use of"
+  }
+ ],
+ "tx2/internal/store.(*Db).Tx.func1": [],
+ "tx2/internal/store.(*Db).UpdateCharacterBirthplacePos": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd342c2",
+   "len": null,
+   "text": "b'UPDATE characters SET birthplace=?, posX=?, posY=?, posZ=?, spaceID=?, savedAt=? WHERE id=?gm_ui.html \\xe5\\x8f\\x88\\xe5\\x87\\xba\\xe7\\x8e\\xb0 MLIMIT \\xe6\\x88\\xaa\\xe6\\x96\\xad\\xe5\\xb8\\xb8\\xe9\\x87\\x8f\\xef"
+  }
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignPriceVendee": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd13cc2",
+   "len": null,
+   "text": "UPDATE consign_item SET price=?, vendee=? WHERE dbId=?URI with IP (%q) cannot be matched against constraints\tgoroutine running on other thread; stack unavailable\nbytes.Buffer: reader returned negative"
+  }
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignRelaunch": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd48497",
+   "len": null,
+   "text": "UPDATE consign_item\n        SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName=''\n        WHERE dbId=?R577 受击进战斗：挨打（普攻/技能同一出口）⇒ inCombat=1，target_id 不动，保鲜期过了自然脱战★战斗 "
+  }
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignState": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd20945",
+   "len": null,
+   "text": "UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?[store] 密码哈希实测 %.1fms/次（pbkdf2-sha256，迭代 %d）%sbytes.Buffer: UnreadByte: previous operation was not a successful readcannot convert"
+  }
+ ],
+ "tx2/internal/store.(*Db).UpsertAccountLocked": [
+  {
+   "va": "0xd4c0c5",
+   "len": null,
+   "text": "INSERT INTO accounts(account, credential, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET credential=excluded.credential★R195 登录包闸门：会话 %s（账号 %q）口令通过 ⇒ 放行被扣住的整组（0x82/0x81/status=2；距扣住"
+  },
+  {
+   "va": "0xd0332d",
+   "len": null,
+   "text": "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tb"
+  }
+ ],
+ "tx2/internal/store.(*Db).UpsertAccountPassword": [],
+ "tx2/internal/store.(*Db).UpsertAccountPassword.func1": [],
+ "tx2/internal/store.(*Db).UpsertAccountPasswordLocked": [
+  {
+   "va": "0xd49c6c",
+   "len": null,
+   "text": "INSERT INTO accounts(account, password, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET password=excluded.passwordR311 GM 面板接线：休息时段勾选·起止小时·设时段按钮·改时段端点·行内回显 都在（gm_ui.html）★B"
+  }
+ ],
+ "tx2/internal/store.(*Db).backfillCharacterSchool": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd15bf8",
+   "len": null,
+   "text": "SELECT id, COALESCE(physique,''), school FROM charactersTW2_AOI_DP_WINDOW_MS 生效（越界夹到下限 1000）b4050a850c04b3abf54132565044b0b7d7bfd8ba270b39432355ffb4b70e0cbd6bb4bf7f321390b94a03c1d356c21122343280d6115c"
+  },
+  {
+   "va": "0xd06c6f",
+   "len": null,
+   "text": "UPDATE characters SET school=? WHERE id=?UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 0"
+  }
+ ],
+ "tx2/internal/store.(*Db).backfillConsignDBID": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd65ac6",
+   "len": null,
+   "text": "UPDATE consign_item\n        SET ownerDBID = (SELECT id FROM characters WHERE characters.name = consign_item.ownerName)\n        WHERE ownerDBID = 0 AND ownerName IS NOT NULL AND ownerName <> ''\n       "
+  }
+ ],
+ "tx2/internal/store.(*Db).backfillDakDBID": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd650d8",
+   "len": null,
+   "text": "UPDATE dak_bid\n        SET bidderDBID = (SELECT id FROM characters WHERE characters.name = dak_bid.bidderName)\n        WHERE bidderDBID = 0 AND bidderName IS NOT NULL AND bidderName <> ''\n          AN"
+  },
+  {
+   "va": "0xd64c88",
+   "len": null,
+   "text": "UPDATE dak_escrow\n        SET roleDBID = (SELECT id FROM characters WHERE characters.name = dak_escrow.roleName)\n        WHERE roleDBID = 0 AND roleName IS NOT NULL AND roleName <> ''\n          AND EX"
+  }
+ ],
+ "tx2/internal/store.(*Db).backfillShortcutMirror": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd440cb",
+   "len": null,
+   "text": "SELECT id, COALESCE(name,''), COALESCE(shortcut,'')\n\t\tFROM characters WHERE shortcut IS NOT NULL AND shortcut <> ''★[交易] ★成交 A=%d→B=%d 物品%d件/金钱%d铜 ；B→A 物品%d件/金钱%d铜 trade_finish 下发=%d/2未设 ⇒ [1000 4000 "
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureActCodeTables": [
+  {
+   "va": "0xcd4886",
+   "len": 8,
+   "text": "accounts"
+  },
+  {
+   "va": "0xcd3bef",
+   "len": 7,
+   "text": "actCode"
+  },
+  {
+   "va": "0xcd13be",
+   "len": 4,
+   "text": "TEXT"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd64848",
+   "len": null,
+   "text": "\n      CREATE TABLE IF NOT EXISTS act_codes (\n        code      TEXT PRIMARY KEY,\n        batch     TEXT,\n        createdAt INTEGER,\n        usedAt    INTEGER,\n        usedBy    TEXT\n      );\n      CR"
+  },
+  {
+   "va": "0xcd4886",
+   "len": null,
+   "text": "accountsaddress armamentatkKindsatk_typeavx512bwavx512cdavx512dqavx512eravx512pfavx512vlb2e2cad4bad_flowbad_pathbdStatusbdf0cad4beEfFgGvblobtypebodySizebulletincancel=1cbStatuscgocheckclanDBIDclanLogo"
+  },
+  {
+   "va": "0xcd3bef",
+   "len": null,
+   "text": "actCodealefsymaliasesaoi.xmlarrestsavx512fbad.xmlbaseBoxbattlesbdGradebdSubNobdoUxXvbirthBPbooleanbsearchbuiltincStatuscash=%dchannelcharAtkcharsetchunkedclampedcntMailcomplexconfstrconnectconsolecont"
+  },
+  {
+   "va": "0xcd13be",
+   "len": null,
+   "text": "TEXTThaiTrapUumlWORDYumlZeta[G] [S] [V] [W] \\u00\n\tm=] = ] n=_iobacc_acosallgallpaposarg0arg1arg2arg3asinasn1atanatofatoiatolattraumlavupavx2backbankbasebdNobetabidsbindblobbmi1bmi2bodyboolbossbotsbull"
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureColumn": [
+  {
+   "va": "0xcd0719",
+   "len": 1,
+   "text": ")"
+  },
+  {
+   "va": "0xce1fac",
+   "len": null,
+   "text": "PRAGMA table_info(Permanent RedirectProxy-AuthenticateR204SmokeForTest()R206SmokeForTest()R208SmokeForTest()R209SmokeForTest()R210SmokeForTest()R221SmokeForTest()R222SmokeForTest()R223SmokeForTest()R2"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xcd841f",
+   "len": null,
+   "text": "ALTER TABLE AtkHardLo=%dBID_REC_INFOBidi_ControlCASE spaceNoCIDR addressCLAN_REL_VALCONSORT_INFOCONTINUATIONChatProbe=%vCitySentinelCityWarrior2CityWarrior3CityWarrior4CityWarrior5CityWarrior6CityWarr"
+  },
+  {
+   "va": "0xcd8113",
+   "len": null,
+   "text": " ADD COLUMN  B (∆goal  KiB total,  MB stacks,  [recovered] allocCount  found at *( gcscandone  m->gsignal= nDataRoots= nSpanRoots= pages/byte\n preemptoff= s.elemsize= s.sweepgen= span.limit= span.stat"
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureConsignTables": [
+  {
+   "va": "0xcd5927",
+   "len": 9,
+   "text": "ownerDBID"
+  },
+  {
+   "va": "0xcd5669",
+   "len": 9,
+   "text": "buyerDBID"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd6acde",
+   "len": null,
+   "text": "\n      CREATE TABLE IF NOT EXISTS consign_item (\n        id         INTEGER PRIMARY KEY AUTOINCREMENT,\n        dbId       TEXT    NOT NULL UNIQUE,\n        ownerTag   TEXT,\n        ownerName  TEXT,\n   "
+  },
+  {
+   "va": "0xcd8c0b",
+   "len": null,
+   "text": "consign_itemcontent-typecontext.TODOcreateEntitycrisesOfFisccrisesOfKingd3c0c4fed5f2d4c6ceedcfc9data_on_idledelateHeaderdoEmote[192]double-leavedrawPlayers(dumping heapdup_trailersend tracegc\nentersys"
+  },
+  {
+   "va": "0xcd5927",
+   "len": null,
+   "text": "ownerDBIDownerNamepage-charpage-givepage-kickpage-ratepanicwaitpclmulqdqpeaceTimepeer-leftpetCustompetOptionphy_magicports.xmlpreemptedprimitivepropTotalprototypepsapi.dllquestDataquestFlagr204smoker2"
+  },
+  {
+   "va": "0xcf1caa",
+   "len": null,
+   "text": "INTEGER NOT NULL DEFAULT 0ItemHyperlinkInfo.instanceLine Islands Standard TimeManage && Income && CorpusNewfoundland Standard TimePRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompleti"
+  },
+  {
+   "va": "0xcd5669",
+   "len": null,
+   "text": "buyerDBIDcancel=%dchan sendchar_listchar_typecityStampcoldStatecomplex64connectexcopysignfcopystackcreatedAtctxt != 0d.nx != 0d.playersdakBooteddata-sid=data_flowdebugLockdelayRateelement <empty urleq"
+  },
+  {
+   "va": "0xd2cc10",
+   "len": null,
+   "text": "CREATE INDEX IF NOT EXISTS idx_consign_owner_dbid ON consign_item(ownerDBID, state)INSERT INTO act_codes(code, batch, createdAt, usedAt, usedBy) VALUES(?,?,?,NULL,'')R113 school 列解析口径 = physique[0]（与 "
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureDakTables": [
+  {
+   "va": "0xcd3cd6",
+   "len": 7,
+   "text": "dak_bid"
+  },
+  {
+   "va": "0xcd4d26",
+   "len": 8,
+   "text": "roleDBID"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd6b049",
+   "len": null,
+   "text": "\n      CREATE TABLE IF NOT EXISTS dak_bid (\n        num        INTEGER NOT NULL,\n        slot       INTEGER NOT NULL,\n        outset     INTEGER NOT NULL,\n        bidderTag  TEXT,\n        bidderName T"
+  },
+  {
+   "va": "0xcd3cd6",
+   "len": null,
+   "text": "dak_biddawdlerdefDropdelatesderiveddisabledlclosedlerrordossierenabledengageMenvironepsilonexpiresfcntl64feePaidfloat32float64fopen64forcegcfprintffriendsfstat64func#%dgctracegm_hidegroundshead = hens"
+  },
+  {
+   "va": "0xcd698c",
+   "len": null,
+   "text": "bidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtk"
+  },
+  {
+   "va": "0xcf1caa",
+   "len": null,
+   "text": "INTEGER NOT NULL DEFAULT 0ItemHyperlinkInfo.instanceLine Islands Standard TimeManage && Income && CorpusNewfoundland Standard TimePRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompleti"
+  },
+  {
+   "va": "0xcd6a22",
+   "len": null,
+   "text": "dak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_askfriend_delfts64_open"
+  },
+  {
+   "va": "0xcd4d26",
+   "len": null,
+   "text": "roleDBIDroleNamerollbackrsi     rsp     runnablerwmutexRrwmutexWscavengeseenBoatselect 1sequencesessionsshortcutshutdownskillFixskillargsnprintfsponsorsssm_typestepTimestrconv.strerrortbl_Baittbl_Bank"
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureServerTables": [
+  {
+   "va": "0x100fd20",
+   "len": 1,
+   "text": " "
+  },
+  {
+   "va": "0xcd4886",
+   "len": 8,
+   "text": "accounts"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd6a3cc",
+   "len": null,
+   "text": "\n      CREATE TABLE IF NOT EXISTS accounts (\n        account    TEXT PRIMARY KEY,\n        credential TEXT,\n        password   TEXT,\n        createdAt  TEXT\n      );\n      CREATE TABLE IF NOT EXISTS ch"
+  },
+  {
+   "va": "0xcf6ada",
+   "len": null,
+   "text": "PRAGMA table_info(characters)Proxy Authentication RequiredR117 MaxSPForLevel(50) = 1612R118 InvClear 清格后 0 格R118 InvPut 覆盖后 id=2002R120 signal 属性下标 = 76R123 ★ IsMount(4993) 为真R124.3 speed 包 msgId = 0x"
+  },
+  {
+   "va": "0xcfe29a",
+   "len": null,
+   "text": "ALTER TABLE characters ADD COLUMN Authorization denied (SQLITE_AUTH)Avatar 在客户端类型号表里BaseApp 登录 kind = baseAppLoginBaseContext returned a nil contextGM 面板：强制下线（R604）GODEBUG sys/cpu: can not disable \"Ot"
+  },
+  {
+   "va": "0xd1c42a",
+   "len": null,
+   "text": "UPDATE characters SET birthBP = birthplace WHERE birthBP IS NULL\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\ncompileCallback: expected function with one uintptr-sized resultdriver C"
+  },
+  {
+   "va": "0xcd4bfe",
+   "len": null,
+   "text": "passwordpersonaepetExtraphysiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     "
+  },
+  {
+   "va": "0xcd13be",
+   "len": null,
+   "text": "TEXTThaiTrapUumlWORDYumlZeta[G] [S] [V] [W] \\u00\n\tm=] = ] n=_iobacc_acosallgallpaposarg0arg1arg2arg3asinasn1atanatofatoiatolattraumlavupavx2backbankbasebdNobetabidsbindblobbmi1bmi2bodyboolbossbotsbull"
+  },
+  {
+   "va": "0xcd4886",
+   "len": null,
+   "text": "accountsaddress armamentatkKindsatk_typeavx512bwavx512cdavx512dqavx512eravx512pfavx512vlb2e2cad4bad_flowbad_pathbdStatusbdf0cad4beEfFgGvblobtypebodySizebulletincancel=1cbStatuscgocheckclanDBIDclanLogo"
+  },
+  {
+   "va": "0xce3fc4",
+   "len": null,
+   "text": "PRAGMA user_versionPattern_White_SpacePrecondition FailedPrisonInfo.instanceProxy-AuthorizationR120 解析 0x86：R196b 1 级 敏 = 6RCodeNotImplementedRegConnectRegistryWRussia Time Zone 10Russia Time Zone 11S"
+  },
+  {
+   "va": "0xd19c41",
+   "len": null,
+   "text": "SELECT id, COALESCE(level,1), COALESCE(exp,0) FROM charactersSpanWare/Custos/SchoolQuestNpc/RingQuestNpc/SecondSkillMasterStoryRevert == EnvNotOff(TW2_DAK_STORY_REVERT) && StoryMS > 0abiRegArgsType ne"
+  },
+  {
+   "va": "0xcec57b",
+   "len": null,
+   "text": "PRAGMA user_version = 1PropCounters=14 id=0xCEQueryPerformanceCounterQyzylorda Standard TimeR118 穿：背包清空R122 emote 帧长 = 24BR123 ★ 0x02 IE 存在R205AggroSmokeForTest()R216 跳图落库回读SERVER_TRAFFIC_SECRET_0SetC"
+  },
+  {
+   "va": "0xd0339f",
+   "len": null,
+   "text": "UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tbl_Avatar.id=%d`batchSpawn` 里还在打单条端点 addtimer called with initialized timerafter decimal point in numeric l"
+  }
+ ],
+ "tx2/internal/store.(*Db).ensureShortcutTable": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd5dd8d",
+   "len": null,
+   "text": "b'CREATE TABLE IF NOT EXISTS tbl_Shortcut (\\n\\tdbid    INTEGER NOT NULL,\\n\\tname    TEXT,\\n\\tseq     INTEGER NOT NULL,\\n\\tval     TEXT    NOT NULL,\\n\\tival    INTEGER,\\n\\tsavedAt TEXT,\\n\\tPRIMARY KEY "
+  }
+ ],
+ "tx2/internal/store.(*Db).loadTableMeta": [
+  {
+   "va": "0xc852e0",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xd2d0ed",
+   "len": null,
+   "text": "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tbl\\_%' ESCAPE '\\'TW2_CHAT_CARRIER=%q 不认识（可选 direct|update|both）——按 direct 处理`TW2_MON_HOME_HEAL_SEC` 被设成 0（脱战不回血，回到 R581 首版行为）gateCD "
+  }
+ ],
+ "tx2/internal/store.(*Db).queryConsigns": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0x10117c0",
+   "len": null,
+   "text": "b'@n\\xc5'"
+  },
+  {
+   "va": "0xcb86c0",
+   "len": null,
+   "text": "b'\\xa8'"
+  }
+ ],
+ "tx2/internal/store.(*Db).queryConsigns.func1": [],
+ "tx2/internal/store.(*Db).queryMapsLocked": [
+  {
+   "va": "0xc5a920",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  }
+ ],
+ "tx2/internal/store.(*Db).queryMapsLocked.func1": [],
+ "tx2/internal/store.(*Db).queryStringsLocked": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  }
+ ],
+ "tx2/internal/store.(*Db).queryStringsLocked.func1": [],
+ "tx2/internal/store.(*Db).schemaHash": [],
+ "tx2/internal/store.(*Db).tableInfo": [
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd0848",
+   "len": 2,
+   "text": "\"\""
+  },
+  {
+   "va": "0xcd164a",
+   "len": 4,
+   "text": "name"
+  },
+  {
+   "va": "0xcd17a6",
+   "len": 4,
+   "text": "type"
+  },
+  {
+   "va": "0xcd0848",
+   "len": null,
+   "text": "\"\"\"\n\\*\\D\\E\\S\\W\\\"\\\\\\d\\s\\w\n \r\n\t  ­"
+  },
+  {
+   "va": "0xce3fb1",
+   "len": null,
+   "text": "PRAGMA table_info(\"PRAGMA user_versionPattern_White_SpacePrecondition FailedPrisonInfo.instanceProxy-AuthorizationR120 解析 0x86：R196b 1 级 敏 = 6RCodeNotImplementedRegConnectRegistryWRussia Time Zone 10R"
+  },
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xcd164a",
+   "len": null,
+   "text": "namenbspneednextnotenpcsnsubnuidnullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesave"
+  },
+  {
+   "va": "0xcd17a6",
+   "len": null,
+   "text": "typeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d"
+  }
+ ],
+ "tx2/internal/store.(*Db).tableInfo.func1": [],
+ "tx2/internal/store.(*Db).waitPing": [
+  {
+   "va": "0x1014168",
+   "len": null,
+   "text": "b'@\\xd6\\xc6'"
+  },
+  {
+   "va": "0xd1485c",
+   "len": null,
+   "text": "b'\\xe8\\xbf\\x9e\\xe4\\xb8\\x8d\\xe4\\xb8\\x8a\\xe6\\x95\\xb0\\xe6\\x8d\\xae\\xe6\\x9c\\x8d %s\\xef\\xbc\\x88\\xe7\\xad\\x89\\xe4\\xba\\x86 %s \\xe4\\xbb\\x8d\\xe6\\x9c\\xaa\\xe5\\xb0\\xb1\\xe7\\xbb\\xaa\\xef\\xbc\\x89\\xef\\xbc\\x9a%w\\xe9\\x94\\"
+  }
+ ],
+ "tx2/internal/store.EncodeValue": [
+  {
+   "va": "0xcd517d",
+   "len": 9,
+   "text": "ARRAY of "
+  },
+  {
+   "va": "0xcd1d60",
+   "len": 5,
+   "text": "blob "
+  },
+  {
+   "va": "0xcd0d0f",
+   "len": 3,
+   "text": "i32"
+  },
+  {
+   "va": "0xcd0cee",
+   "len": 3,
+   "text": "f64"
+  },
+  {
+   "va": "0xc42ea0",
+   "len": 4,
+   "text": "\u0001\u0000\u0000\u0000"
+  },
+  {
+   "va": "0xc42ea0",
+   "len": 2,
+   "text": "\u0001\u0000"
+  },
+  {
+   "va": "0xc42ea0",
+   "len": 8,
+   "text": "\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+  },
+  {
+   "va": "0xcd0dba",
+   "len": 3,
+   "text": "str"
+  },
+  {
+   "va": "0xcd162e",
+   "len": 4,
+   "text": "mat4"
+  },
+  {
+   "va": "0xcd17ce",
+   "len": 4,
+   "text": "vec2"
+  },
+  {
+   "va": "0xcd17d2",
+   "len": 4,
+   "text": "vec3"
+  },
+  {
+   "va": "0xcd17d6",
+   "len": 4,
+   "text": "vec4"
+  },
+  {
+   "va": "0xcd071f",
+   "len": null,
+   "text": "?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMH"
+  },
+  {
+   "va": "0xd3ce54",
+   "len": null,
+   "text": "encodeValue: %q 是脚本实现的结构体（implementedBy=%s），宽度未实测 —— 拒绝猜测角色创建成功并刷新列表：%s（账号 %s，现有角色 %d 个，回列表序列共 %d 轮）★[土地公公] %s 发了 summonKobold 但会话"
+  },
+  {
+   "va": "0xcdfd63",
+   "len": null,
+   "text": "，证据强度=；包内剩余  ELSE spaceNo END spinningthreads= · 伤害榜[%s]# HeapAlloc = %d\n# HeapInuse = %d\n%%!%c(big.Int=%s)%03xx%03xx\\sep\\%s%d (低24位 %#x)%d vs %d (差 %d)%d/%d/%d/%d/%d/%d%d: %d [%d: %d] @%d（存在=%v）%s 开不"
+  },
+  {
+   "va": "0xcd517d",
+   "len": null,
+   "text": "ARRAY of ATTACH_NOATTR_NAMEAlchemistArmoryManArmoryMngAuthorityB(回滚)Bassa_VahBhaiksukiBigEndianCASK_INFOCLAN_FISCCLAN_RANKCONTAINERCityGuardClassINETCopyFileWCuneiformDIRECTIONDiacriticExitPointFISK_I"
+  },
+  {
+   "va": "0xcd42a6",
+   "len": null,
+   "text": "(缺失)*!?%()@#--- %v:\n.r312bak.r312tmp/standup0 / %.4g0/损坏00000000000061450002000001000000012345670300000006000000100 / 30106..11712:00:0012:31:3212:33:5612:36:4115:04:05180000001银2铜2.5.4.102.5.4.112.5."
+  },
+  {
+   "va": "0xcd1d60",
+   "len": null,
+   "text": "blob blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsf"
+  },
+  {
+   "va": "0xd07e0a",
+   "len": null,
+   "text": "encodeValue: 内部错误，未知 wire %shttp2: server connection error from %v: %vinsufficient data for resource body lengthlen=37 msgId=0xBD sub=114 from[0]=0000803Flooking for beginning of object key stringlv60"
+  },
+  {
+   "va": "0xcd0d0f",
+   "len": null,
+   "text": "b'i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidmsgmspn/anannavnewnilnotnpcnsvntrnumobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlv"
+  },
+  {
+   "va": "0xcd0cee",
+   "len": null,
+   "text": "f64farfidfinflvfmafoeftpgc gp i16i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidmsgmspn/anannavnewnilnotnpcnsvntrnumobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsi"
+  },
+  {
+   "va": "0xcd0dba",
+   "len": null,
+   "text": "b'strsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe2\\x80\\x98\\xe2\\x80\\x99\\xe2\\x80\\x9a\\xe2\\x80\\x9c\\xe2\\x80\\x9d\\xe2\\x80\\x9e\\xe2\\x80\\xa0"
+  },
+  {
+   "va": "0xcd162e",
+   "len": null,
+   "text": "mat4maxmmdurmindmmapmodfn=%dnamenbspneednextnotenpcsnsubnuidnullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrels"
+  },
+  {
+   "va": "0xd1072c",
+   "len": null,
+   "text": "encodeValue: BLOB 类型需要 []byte 或字符串got CONTINUATION for stream %d; expected stream %dhttp: putIdleConn: CloseIdleConnections was calledhttp: suspiciously long trailer after chunked bodymallocgc called "
+  },
+  {
+   "va": "0xcd17ce",
+   "len": null,
+   "text": "vec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%"
+  },
+  {
+   "va": "0xcd17d2",
+   "len": null,
+   "text": "vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d"
+  },
+  {
+   "va": "0xcd17d6",
+   "len": null,
+   "text": "vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d%s+%"
+  }
+ ],
+ "tx2/internal/store.EscapePwd": [
+  {
+   "va": "0xc42ea0",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/store.HashPassword": [
+  {
+   "va": "0x1011300",
+   "len": null,
+   "text": "b'\\xf6\\xa7\\xcd'"
+  },
+  {
+   "va": "0xcd7116",
+   "len": null,
+   "text": "%s$%d$%s$%s%s%s.%s.bak%s(t%d/s%d)%s: %q≠%q, elemsize=, npages = , settings:.WithCancel/dev/stderr/dev/stdout/gm/mapimg//index.html0 例被拦0 项不符00 00 00 0001-02 15:040123456789_0x%X / 0x%X0x33 / 0x230x80 "
+  },
+  {
+   "va": "0xce5939",
+   "len": null,
+   "text": "生成盐失败: %w登录 flags = 0xA4登录服已监听 目标死亡/消失空/无字母数字空闲会话回收 获得物品 num=78获得经验 num=51获得金钱 num=52裸=%v 带装备=%v超出 00:00..23:59跳过/非空原因逐 bp 三路对齐释放技"
+  }
+ ],
+ "tx2/internal/store.ListClientProps": [],
+ "tx2/internal/store.LooksLikePwdDigest": [],
+ "tx2/internal/store.MD5Hex": [],
+ "tx2/internal/store.MarshalFriends": [
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  },
+  {
+   "va": "0xcfa12a",
+   "len": null,
+   "text": "friendList 序列化失败：%whttp2: connection error: %v: %vin literal null (expecting 'l')in literal null (expecting 'u')in literal true (expecting 'e')in literal true (expecting 'r')in literal true (expecting"
+  }
+ ],
+ "tx2/internal/store.MarshalSkillData": [
+  {
+   "va": "0xc9d760",
+   "len": null,
+   "text": "b'\\xc8'"
+  },
+  {
+   "va": "0xcf87a3",
+   "len": null,
+   "text": "skillData 序列化失败：%wsocket operation on non-socketspawned_monsters_<图号>.jsonsqlite3BtreeClearTableOfCursorsqlite3ComputeGeneratedColumnssqlite3ExprCodeGeneratedColumnsqlite3ExprCodeLoadIndexColumnsqlite"
+  }
+ ],
+ "tx2/internal/store.MarshalSouls": [
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  },
+  {
+   "va": "0xcfcbc0",
+   "len": null,
+   "text": "monsterSouls 序列化失败：%wnavgrid: %s 不是 navgrid 文件navgrid: 第 %d 格 idx=%d 越界net/http: skip alternate protocolpackedShort 长度 = 0 ⇒ 拒绝pad size larger than data payloadplaceId 必须 > 0（收到 %d）pseudo header field"
+  }
+ ],
+ "tx2/internal/store.New": [
+  {
+   "va": "0x1013928",
+   "len": null,
+   "text": "b' ~\\xc6'"
+  },
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  },
+  {
+   "va": "0xcf9a27",
+   "len": null,
+   "text": "（已按 schema.sql 重建）（常驻怪：GM 已删除）（登录不排队时无感）  客户端应连      : %s  %s%s 成员求和 = 实测值 %dB%s[0x%X,0x%X] ∩ %s[0x%X,0x%X]%s：%v 之和 %d ≠ 实扣 %d) not in usable address space: ...addition"
+  },
+  {
+   "va": "0xd0af53",
+   "len": null,
+   "text": "[store] SQLite %s 就绪：实体表 %d 张%sbit=9 越界 ⇒ 拒（不被头 2B 蒙过）bufio.Scanner: Read returned impossible countcannot send after transport endpoint shutdowncharacter string exceeds maximum length (255)context: in"
+  },
+  {
+   "va": "0xd29139",
+   "len": null,
+   "text": "b'[store] \\xe6\\x95\\xb0\\xe6\\x8d\\xae\\xe5\\xb1\\x82\\xe5\\xb0\\xb1\\xe7\\xbb\\xaa\\xef\\xbc\\x9a\\xe7\\xbb\\x8f\\xe6\\x95\\xb0\\xe6\\x8d\\xae\\xe6\\x9c\\x8d %s \\xe6\\x89\\xa7\\xe8\\xa1\\x8c\\xef\\xbc\\x88\\xe6\\x9c\\xac\\xe8\\xbf\\x9b\\xe7\\x"
+  }
+ ],
+ "tx2/internal/store.NormSQLType": [],
+ "tx2/internal/store.OtherClientIndexes": [
+  {
+   "va": "0x19d6fb8",
+   "len": null,
+   "text": "b\"\\x9a^7\\x1a\\x99\\xcd\\x98\\x15\\x96*|\\xad\\xec+\\xaa\\x1e\\xd7\\xb5W\\xab\\x0cl<\\x83'\\xeb)w\\x85\\xca\\xc0=\\xfa\\xef\\xcd\\xee\\x8a1\\xf8\\xb5w\\xee8\\x89\\xd1\\xe4AF\\xd1}&rJ\\x04\\x17\\xd0\\xe8\\xe1\\x91\\xd0?G\\x1b\\x83\\x7f\\x1f\\x8"
+  },
+  {
+   "va": "0x1014058",
+   "len": null,
+   "text": "b'@\\xcb\\xc6'"
+  }
+ ],
+ "tx2/internal/store.PhysiqueWithSchoolHex": [],
+ "tx2/internal/store.Resolve": [
+  {
+   "va": "0xcd0d69",
+   "len": 3,
+   "text": "of:"
+  },
+  {
+   "va": "0xcd1d65",
+   "len": 5,
+   "text": "blob("
+  },
+  {
+   "va": "0xcd0719",
+   "len": 1,
+   "text": ")"
+  },
+  {
+   "va": "0xcd3e9d",
+   "len": null,
+   "text": "missingmodelIDmonstermt_typenameHexnil keynosniffnumber ok=trueomicronopendiropenptyosxsaveownerIDpacer: panic: passivepatrolMpermapppertypepetNamepk_flagpointAtpragma prisonsprobe-aprobe-bprofilepsel"
+  },
+  {
+   "va": "0xcd124e",
+   "len": null,
+   "text": "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJuly"
+  },
+  {
+   "va": "0xcd9247",
+   "len": null,
+   "text": "b'type-missingunexpected )unknown portupdateEntityweaponSkillswirep: p->m=with name %qworker mode worldStartMsy\\xe3\\x80\\x81z \\xe4\\xb8\\xba\\xe8\\xb4\\x9f\\xe2\\x80\\xa6\\xe8\\xb6\\x8a\\xe7\\x95\\x8c\\xe2\\x80\\xa6\\xe"
+  },
+  {
+   "va": "0xcd219d",
+   "len": null,
+   "text": "unsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# "
+  },
+  {
+   "va": "0xcd0d69",
+   "len": null,
+   "text": "b'of:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe"
+  },
+  {
+   "va": "0xcd166a",
+   "len": null,
+   "text": "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinf"
+  },
+  {
+   "va": "0xcd1d65",
+   "len": null,
+   "text": "blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsffabsl"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  },
+  {
+   "va": "0xcd6f04",
+   "len": null,
+   "text": "unresolveduser-agentuser32.dllvideo/webmws2_32.dllwsCoolDownxml/非xml∈ (0,20]∈[0,100]全 0 ×15共 %d 人剩 %d 格合法 hex含 char=0图 %s(%d)已收到 未知(%d)随机 #%d（累计 ，姿态   of size   %s=%d(%+d) (targetpc= , plugin:  ErrCod"
+  },
+  {
+   "va": "0xcdb8d0",
+   "len": null,
+   "text": "bad-type-expr:belong_to_teambody_write_errbuiltin:UINT16builtin:UINT32builtin:UINT64bytes %d-%d/%dclass=\"cLevel\"console|badpktcontent-lengthcrisesOfActivecrisesOfMemberctx.drawImage(data truncatederr="
+  }
+ ],
+ "tx2/internal/store.ResolveAccountKey": [],
+ "tx2/internal/store.SchoolOfPhysiqueHex": [],
+ "tx2/internal/store.SchoolOfRow": [],
+ "tx2/internal/store.ShapeOfPwdSlot": [
+  {
+   "va": "0xcd1033",
+   "len": null,
+   "text": "空紫红维美肆花苍苏若药萧谢贰路辰这酉钝陆雨雪霜露青韩顾风高黄（），：；｜� !=  %#x <== as  at  at= fp= is  lr: of  on  pc= sp: sp= ▎ 体 空 第%.2f%.3f%.4g%.6f%.9f%02X%02x%dms%x\r\n&gt;&lt;'\\'') = ) m=+Inf-Inf-shm-wal."
+  },
+  {
+   "va": "0xcdbbee",
+   "len": null,
+   "text": "pbkdf2-sha256$persistPatternping_on_streampk_prison_timepollCache.lockportalSeq=v120portalStalePosprogDelay=%dmsprotocol errorquest_box_typeread mem statsres_move_wholerestWindow: rwrestorePosSelfrunt"
+  },
+  {
+   "va": "0xd0ef5c",
+   "len": null,
+   "text": "本服务端哈希（不该出现在上行里）武器 pmin=192 pmax=274；防具 pdef=37 mdef=4激活码密钥生成失败（crypto/rand）: %w版本 1.0.106；仅提供登录/选角功能。目标=%s（%s %s space=%d pos=%.0f,%.0f,%.0f）第 %d 段第 %d"
+  },
+  {
+   "va": "0xd01ebf",
+   "len": null,
+   "text": "b'\\xe9\\x9d\\x9e md5 \\xe6\\x98\\x8e\\xe6\\x96\\x87/\\xe5\\x85\\xb6\\xe5\\xae\\x83\\xef\\xbc\\x88%d \\xe5\\xad\\x97\\xe7\\xac\\xa6\\xef\\xbc\\x89\\xe9\\xa9\\xbf\\xe7\\xab\\x99\\xef\\xbc\\x9a\\xe6\\x97\\xb6\\xe6\\xae\\xb5%d \\xe6\\x9c\\xac\\xe8\\x"
+  },
+  {
+   "va": "0xd09133",
+   "len": null,
+   "text": "b'md5(32 \\xe4\\xbd\\x8d\\xe5\\xb0\\x8f\\xe5\\x86\\x99 hex)=\\xe7\\x9c\\x9f\\xe6\\x9c\\xba\\xe5\\xae\\xa2\\xe6\\x88\\xb7\\xe7\\xab\\xaf\\xe5\\xbd\\xa2\\xe6\\x80\\x81measures of the retained heap are not equalmethodValueCallFrameOb"
+  }
+ ],
+ "tx2/internal/store.ShortcutFields": [
+  {
+   "va": "0xc42c20",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/store.(*SkillData).Normalize": [],
+ "tx2/internal/store.SkillData.StateOf": [],
+ "tx2/internal/store.SkillState.Normalized": [
+  {
+   "va": "0xc42360",
+   "len": 3,
+   "text": "\b\u0000\u0000"
+  }
+ ],
+ "tx2/internal/store.SkillState.PowerOf": [],
+ "tx2/internal/store.(*Store).AccountState": [
+  {
+   "va": "0xd0332d",
+   "len": null,
+   "text": "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tb"
+  }
+ ],
+ "tx2/internal/store.(*Store).AddCharacter": [
+  {
+   "va": "0xce9f41",
+   "len": null,
+   "text": "b'\\xe8\\xa7\\x92\\xe8\\x89\\xb2\\xe6\\x95\\xb0\\xe5\\xb7\\xb2\\xe8\\xbe\\xbe\\xe4\\xb8\\x8a\\xe9\\x99\\x90\\xe8\\xae\\xb0\\xe5\\xbf\\x86\\xe8\\xa1\\xa8\\xe4\\xb8\\xba\\xe7\\xa9\\xba\\xe6\\x8c\\x87\\xe9\\x92\\x88\\xe8\\xaf\\xa5\\xe9\\x81\\x93\\xe5\\x"
+  },
+  {
+   "va": "0xcff7b8",
+   "len": null,
+   "text": "SELECT * FROM characters WHERE id=?SELECT COUNT(*) AS n FROM act_codesTOD=%q/%q⇒%v · TIME_SYNC=%q⇒%vWrite called after Handler finished[{part:1,id:1001},{part:5,id:2002}]actcode.Release: 码或账号为空attempt"
+  },
+  {
+   "va": "0xcc6200",
+   "len": null,
+   "text": " \u0003"
+  },
+  {
+   "va": "0xcec0a8",
+   "len": null,
+   "text": "落库出生坐标: %w表里没有这条 NPC角色列表条数 = 1该技能**未学过**读取 data/schema.sql跟随 env、下限 15隐藏帽子（bit2） into Go value of type  school 列落库失败 自动整份换新）\n#W你击败了小鱼妖%dms（env"
+  }
+ ],
+ "tx2/internal/store.(*Store).Close": [],
+ "tx2/internal/store.(*Store).DeleteDakBid": [],
+ "tx2/internal/store.(*Store).DeleteDakEscrow": [],
+ "tx2/internal/store.(*Store).EnsureAvatar": [
+  {
+   "va": "0xcd3f29",
+   "len": 7,
+   "text": "petName"
+  },
+  {
+   "va": "0xcd4033",
+   "len": 7,
+   "text": "spaceNo"
+  },
+  {
+   "va": "0xcd0896",
+   "len": 2,
+   "text": "hp"
+  },
+  {
+   "va": "0xcd08e2",
+   "len": 2,
+   "text": "sp"
+  },
+  {
+   "va": "0xcd08d6",
+   "len": 2,
+   "text": "pp"
+  },
+  {
+   "va": "0xcd0ce8",
+   "len": 3,
+   "text": "exp"
+  },
+  {
+   "va": "0xcd14aa",
+   "len": 4,
+   "text": "cash"
+  },
+  {
+   "va": "0xcd3de7",
+   "len": 7,
+   "text": "isAlive"
+  },
+  {
+   "va": "0xcd5b79",
+   "len": 9,
+   "text": "userGroup"
+  },
+  {
+   "va": "0xcd598a",
+   "len": 9,
+   "text": "petOption"
+  },
+  {
+   "va": "0xcd2741",
+   "len": 6,
+   "text": "aspect"
+  },
+  {
+   "va": "0xcd4c16",
+   "len": 8,
+   "text": "physique"
+  },
+  {
+   "va": "0xcd2435",
+   "len": 6,
+   "text": "Avatar"
+  },
+  {
+   "va": "0xcd3f29",
+   "len": null,
+   "text": "petNamepk_flagpointAtpragma prisonsprobe-aprobe-bprofilepselectpskillsputcharr352-%dreaddirreallocrecordsrefererrefreshreportsreqListreturn;rigTimeroutinerunningsame=%vsamplessaveErrsavedAtschoolsseen"
+  },
+  {
+   "va": "0xcd4033",
+   "len": null,
+   "text": "spaceNospawnedsprintfsskillssspointstrcspnstrncmpstrncpystrpbrkstrrchrstrtoulsymlinksyscallsysconftSerialtbl_Dakteam_lvtentWayterrainthundertolowertoo-fartouppertrailertriggertx2-106uintptrunknownupsi"
+  },
+  {
+   "va": "0xcd0896",
+   "len": null,
+   "text": "hphqi)i8iIidipivjljnlLleltlvm=mamdmfmsmunNneninsntnuoOokonorpPpippprr2rRs sSspt1t2t3t4t9tltvu8uUuswtxXxiylzbzyzz{}|*}\n¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæ"
+  },
+  {
+   "va": "0xcd08e2",
+   "len": null,
+   "text": "spt1t2t3t4t9tltvu8uUuswtxXxiylzbzyzz{}|*}\n¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŠšŸƒˆ˜͏ΑΒΓΔ"
+  },
+  {
+   "va": "0xcd08d6",
+   "len": null,
+   "text": "ppprr2rRs sSspt1t2t3t4t9tltvu8uUuswtxXxiylzbzyzz{}|*}\n¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŠšŸƒˆ"
+  },
+  {
+   "va": "0xcd0ce8",
+   "len": null,
+   "text": "expf32f64farfidfinflvfmafoeftpgc gp i16i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidmsgmspn/anannavnewnilnotnpcnsvntrnumobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsi"
+  },
+  {
+   "va": "0xcd14aa",
+   "len": null,
+   "text": "cashcaskcastcdurceilcentchancirccityclancodecoldconfcongconncopycosfcoshcurrcx16dArrdarrdatadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmod"
+  },
+  {
+   "va": "0xcd3de7",
+   "len": null,
+   "text": "isAliveisEmptyisStartisalnumisalphaisasciiisdigitislowerisprintisspacekind#%dloadErrlogFilelongjmplookup lseek64lstat64mSerialmailDaymaxLoadmaxsslvmembersmemmovemessagemine_idminpc= missingmodelIDmons"
+  },
+  {
+   "va": "0xcd5b79",
+   "len": null,
+   "text": "b'userGroupvasprintfvehicleIDversion=\"video/avivideo/mp4vsnprintfwbufSpanswcsrtombswsasendtowsprintfAwsprintfW} stack=[\\xe2\\x89\\xa43000ms\\xe2\\x89\\xa510 \\xe6\\xad\\xa5\\xe2\\x89\\xa511 \\xe6\\xad\\xa5\\xe2\\x89\\"
+  },
+  {
+   "va": "0xcd598a",
+   "len": null,
+   "text": "petOptionphy_magicports.xmlpreemptedprimitivepropTotalprototypepsapi.dllquestDataquestFlagr204smoker208smoker222smoker223smoker353-nearr355-lv-ar355-lv-br355-poorr355-richr578proberecover: reflect: ri"
+  },
+  {
+   "va": "0xcd2741",
+   "len": null,
+   "text": "aspectassignatexitatildeatkMinatlas2attdefattribauthedavataravx512barrelbattlebegin blacksbot:%dbrvbarbundlebytes=callercallocccedilchan<-changechar=0chatMscirclecityNoclientclosedcombatcommitcookiecr"
+  },
+  {
+   "va": "0xcd4c16",
+   "len": null,
+   "text": "physiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     rbp     rbx     rcx     "
+  },
+  {
+   "va": "0xcd2435",
+   "len": null,
+   "text": "AvatarBrahmiCANCELCDATA[COMMITCaptorCarianCcedilChakmaClosedCommonCookieCopticCustosDAK_NODOUBLEDaggerERROR EacuteEgraveExpectFormatFridayGOAWAYGOROOTGRANT-GetACPGetAceGothicHangulHatranHebrewHyphenIa"
+  },
+  {
+   "va": "0xd0aef9",
+   "len": null,
+   "text": "UPDATE characters SET avatarDbid=? WHERE id=?UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s 就绪：实体表 %d 张%sbit=9 越界 ⇒ 拒（不被头 2B 蒙过）bufio.Scanner: Read returned impossible countcannot send"
+  },
+  {
+   "va": "0xd033eb",
+   "len": null,
+   "text": "[store] 角色 %s → tbl_Avatar.id=%d`batchSpawn` 里还在打单条端点 addtimer called with initialized timerafter decimal point in numeric literalarg size to reflect.call more than 1GBasn1: Unmarshal recipient value "
+  }
+ ],
+ "tx2/internal/store.(*Store).FindCharacter": [],
+ "tx2/internal/store.(*Store).FindCharacterByNameGlobal": [
+  {
+   "va": "0xcc6200",
+   "len": null,
+   "text": " \u0003"
+  }
+ ],
+ "tx2/internal/store.(*Store).ListCharacterIDs": [
+  {
+   "va": "0xc42420",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/store.(*Store).ListCharacters": [
+  {
+   "va": "0xcc6200",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xd1dd3b",
+   "len": null,
+   "text": "SELECT * FROM characters WHERE account=? ORDER BY slot ASC, id ASCportalFPOS=%v（=true 是 R319 的 A/B 对照档，不是修法）sender tried to send more than declared Content-Length of %d bytesslot2=<装备> star=4 props=1 "
+  },
+  {
+   "va": "0xcc6200",
+   "len": null,
+   "text": " \u0003"
+  }
+ ],
+ "tx2/internal/store.(*Store).LoadEntity": [],
+ "tx2/internal/store.(*Store).Login": [
+  {
+   "va": "0xcd4bfe",
+   "len": 8,
+   "text": "password"
+  },
+  {
+   "va": "0xd0332d",
+   "len": null,
+   "text": "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tb"
+  },
+  {
+   "va": "0xcefb04",
+   "len": null,
+   "text": "b'\\xe6\\x96\\xb0\\xe8\\xb4\\xa6\\xe5\\x8f\\xb7\\xe6\\xb3\\xa8\\xe5\\x86\\x8c account=\\xe6\\x97\\xa0\\xe5\\x89\\x8d\\xe5\\xaf\\xbc\\xef\\xbc\\x886B \\xe7\\x9f\\xad\\xe4\\xbd\\x93\\xef\\xbc\\x89\\xe6\\x97\\xa0\\xe6\\xb3\\x95\\xe6\\x96\\xbd\\xe5\\x"
+  },
+  {
+   "va": "0xd0dc3f",
+   "len": null,
+   "text": "b'\\xef\\xbc\\x88\\xe6\\x9c\\xac\\xe6\\xac\\xa1\\xe6\\xb2\\xa1\\xe5\\xb8\\xa6\\xe5\\x8f\\xa3\\xe4\\xbb\\xa4\\xe6\\xae\\xb5 \\xe2\\x87\\x92 \\xe5\\xaf\\x86\\xe7\\xa0\\x81\\xe5\\x88\\x97\\xe4\\xb8\\xba\\xe7\\xa9\\xba\\xef\\xbc\\x89\\xef\\xbc\\x88\\xe6"
+  },
+  {
+   "va": "0xd11d5a",
+   "len": null,
+   "text": "（密码已加盐哈希入库 accounts.password）｜配对自洽（怪模型 = 珠子幻化原型） AND state=? AND endT+?<=? ORDER BY endT ASC LIMIT ?%d/%d 个角色坐标/失败提示接线标记都在%s 解析失败（运行值保持出厂默认）: "
+  },
+  {
+   "va": "0xd2f664",
+   "len": null,
+   "text": "b'\\xe8\\xb4\\xa6\\xe5\\x8f\\xb7 %q \\xe5\\xaf\\x86\\xe7\\xa0\\x81\\xe4\\xb8\\x8d\\xe5\\x8c\\xb9\\xe9\\x85\\x8d \\xe2\\x87\\x92 \\xe6\\x8b\\x92\\xe7\\xbb\\x9d\\xe7\\x99\\xbb\\xe5\\xbd\\x95\\xef\\xbc\\x88\\xe4\\xb8\\x8a\\xe8\\xa1\\x8c\\xe5\\x8f\\xa3"
+  },
+  {
+   "va": "0xcd4bfe",
+   "len": null,
+   "text": "passwordpersonaepetExtraphysiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     "
+  },
+  {
+   "va": "0xd22f95",
+   "len": null,
+   "text": "b'\\xe8\\xb4\\xa6\\xe5\\x8f\\xb7 %q \\xe7\\x9a\\x84\\xe5\\xaf\\x86\\xe7\\xa0\\x81\\xe8\\xae\\xb0\\xe5\\xbd\\x95\\xe5\\xb7\\xb2\\xe5\\x8d\\x87\\xe7\\xba\\xa7\\xe4\\xb8\\xba\\xe5\\x8a\\xa0\\xe7\\x9b\\x90\\xe5\\x93\\x88\\xe5\\xb8\\x8c\\xef\\xbc\\x88ac"
+  },
+  {
+   "va": "0xd11ac3",
+   "len": null,
+   "text": "b'\\xe5\\xaf\\x86\\xe7\\xa0\\x81\\xe8\\xae\\xb0\\xe5\\xbd\\x95\\xe5\\x8d\\x87\\xe7\\xba\\xa7\\xe5\\xa4\\xb1\\xe8\\xb4\\xa5\\xef\\xbc\\x88\\xe4\\xb8\\x8d\\xe5\\xbd\\xb1\\xe5\\x93\\x8d\\xe6\\x9c\\xac\\xe6\\xac\\xa1\\xe7\\x99\\xbb\\xe5\\xbd\\x95\\xef\\x"
+  },
+  {
+   "va": "0xd390f2",
+   "len": null,
+   "text": "b'\\xe8\\xb4\\xa6\\xe5\\x8f\\xb7 %q \\xe5\\xb7\\xb2\\xe8\\xae\\xbe\\xe5\\xaf\\x86\\xe7\\xa0\\x81\\xe4\\xbd\\x86\\xe6\\x9c\\xac\\xe6\\xac\\xa1\\xe6\\xb2\\xa1\\xe5\\xb8\\xa6\\xe5\\x8f\\xa3\\xe4\\xbb\\xa4\\xe6\\xae\\xb5 \\xe2\\x87\\x92 **\\xe6\\x94\\x"
+  },
+  {
+   "va": "0xd5b5cd",
+   "len": null,
+   "text": "b'\\xe8\\xb4\\xa6\\xe5\\x8f\\xb7 %q \\xe5\\xb7\\xb2\\xe8\\xae\\xbe\\xe5\\xaf\\x86\\xe7\\xa0\\x81 \\xe2\\x87\\x92 \\xe6\\x9c\\xac\\xe6\\xac\\xa1\\xe4\\xb8\\x8a\\xe8\\xa1\\x8c**\\xe6\\xb2\\xa1\\xe5\\xb8\\xa6\\xe5\\x8f\\xa3\\xe4\\xbb\\xa4\\xe6\\xae\\x"
+  },
+  {
+   "va": "0xd39a20",
+   "len": null,
+   "text": "账号 %q 首次设置密码（老账号/空密码行补写，已加盐哈希）上行段形态=%s顺序开关默认开；TW2_DEATH_ANIM_ORDER=0 回退；包序判据在 TestR579AliveIsPushedFirst；⚠ Boatyard 只有 2 条 tagged 属性（**没有 petNam"
+  }
+ ],
+ "tx2/internal/store.(*Store).MigrateAccountKey": [
+  {
+   "va": "0xcd1856",
+   "len": 5,
+   "text": " ⇒ "
+  },
+  {
+   "va": "0xd0332d",
+   "len": null,
+   "text": "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tb"
+  },
+  {
+   "va": "0xd0f50d",
+   "len": null,
+   "text": "[store] ★账号键迁移（md5 → 明文）：avatarUpdate 家族（相对量，需先有锚）batchSpawn('height', {height: v, heightRel: rel})casgstatus: waiting for Gwaiting but is GrunnablecellOf(A)=%d cellOf(B)=%d 分布=%v 布局=%d 项chacha20pol"
+  },
+  {
+   "va": "0xcd1856",
+   "len": null,
+   "text": " ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d%s+%d%s/%d%s:%d%s=%g%v/%v%v\n%s&#34;&#39;&amp;(无)+0330+0430+0530+0545+0630+0845+1030+1245+1345, fp:,'T',-0930.avif.html.jpeg"
+  }
+ ],
+ "tx2/internal/store.(*Store).MigrateAccountKey.func1": [
+  {
+   "va": "0xd0aecc",
+   "len": null,
+   "text": "UPDATE accounts SET account=? WHERE account=?UPDATE characters SET avatarDbid=? WHERE id=?UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s 就绪：实体表 %d 张%sbit=9 越界 ⇒ 拒（不被头 2B 蒙过）bufio.Scann"
+  },
+  {
+   "va": "0xcd6a0e",
+   "len": null,
+   "text": "credentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_ask"
+  },
+  {
+   "va": "0xd0e44c",
+   "len": null,
+   "text": "UPDATE accounts SET credential=? WHERE account=?UPDATE characters SET questProgress=? WHERE id=?account.xml（TW2_ACCOUNT_XML=%s）读不到: %wbias=%d show=0x%02X/s%d remove=0x%02X say=0x%02Xbufio: writer retu"
+  },
+  {
+   "va": "0xd00647",
+   "len": null,
+   "text": "DELETE FROM accounts WHERE account=?Data type mismatch (SQLITE_MISMATCH)FPosSpace=%q（TW2_DAK_FPOS_SPACE）Go pointer stored into non-Go memoryHeader called after Handler finishedIA5String contains inval"
+  }
+ ],
+ "tx2/internal/store.(*Store).MigrateLegacyMD5Key": [
+  {
+   "va": "0xd0332d",
+   "len": null,
+   "text": "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s —— 上限 255UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] 角色 %s → tb"
+  }
+ ],
+ "tx2/internal/store.(*Store).MigrateSpaceNumbering": [],
+ "tx2/internal/store.(*Store).MigrateSpaceNumbering.func1": [
+  {
+   "va": "0xcd0cb8",
+   "len": 3,
+   "text": "db="
+  },
+  {
+   "va": "0xcd10b6",
+   "len": 4,
+   "text": " at="
+  },
+  {
+   "va": "0xd1e646",
+   "len": null,
+   "text": "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);R116 GM 工具默认端口 = 8081（独立服务 tw2gm 的端口）R120 signal 0→1 只改 1 个字节（值确实落在 76 项上）R122 ExtractShortcutPayload(形态C) 说明标注「无"
+  },
+  {
+   "va": "0x1011210",
+   "len": null,
+   "text": "b'O\\x0f\\xce'"
+  },
+  {
+   "va": "0xcfe5a8",
+   "len": null,
+   "text": "SELECT value FROM meta WHERE key=?SetFileCompletionNotificationModesTLS 1.3, client CertificateVerify"
+  },
+  {
+   "va": "0xcd0cb8",
+   "len": null,
+   "text": "db=degdexdirdocdogdyeeidenderretaethex6ex7ex8ex9expf32f64farfidfinflvfmafoeftpgc gp i16i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidmsgmspn/anannavnewnilnotnpcnsvntrnumobjof:offonepc=pctphipivpo"
+  },
+  {
+   "va": "0xcd10b6",
+   "len": null,
+   "text": " at= fp= is  lr: of  on  pc= sp: sp= ▎ 体 空 第%.2f%.3f%.4g%.6f%.9f%02X%02x%dms%x\r\n&gt;&lt;'\\'') = ) m=+Inf-Inf-shm-wal.css.gif.htm.jpg.log.mjs.pdf.png.svg.tmp.txt.wdf.xml/SIT/gm//sit00000001001301000102"
+  },
+  {
+   "va": "0xd10376",
+   "len": null,
+   "text": "b'INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 \\xe5\\x90\\xaf\\xe5\\x8a\\xa8\\xe6\\xb8\\x85\\xe9\\x9b\\xb6\\xe5\\xbc\\x80\\xe5\\x85\\xb3\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x85\\xb3\\xef\\xbc\\x88TW2_PP_RESET\\xef\\xbc\\x8"
+  }
+ ],
+ "tx2/internal/store.(*Store).SaveCharacterAttrib": [],
+ "tx2/internal/store.(*Store).SaveCharacterCash": [],
+ "tx2/internal/store.(*Store).SaveCharacterEquipment": [],
+ "tx2/internal/store.(*Store).SaveCharacterExp": [],
+ "tx2/internal/store.(*Store).SaveCharacterFriends": [],
+ "tx2/internal/store.(*Store).SaveCharacterInventory": [],
+ "tx2/internal/store.(*Store).SaveCharacterMonsterSouls": [],
+ "tx2/internal/store.(*Store).SaveCharacterQuestProgress": [],
+ "tx2/internal/store.(*Store).SaveCharacterQuests": [],
+ "tx2/internal/store.(*Store).SaveCharacterShortcut": [],
+ "tx2/internal/store.(*Store).SaveCharacterSkillData": [],
+ "tx2/internal/store.(*Store).SaveCharacterSkills": [],
+ "tx2/internal/store.(*Store).SaveDakBid": [],
+ "tx2/internal/store.(*Store).SaveDakEscrow": [],
+ "tx2/internal/store.(*Store).SaveEntity": [],
+ "tx2/internal/store.(*Store).StripFriendFromCharacterName": [
+  {
+   "va": "0xd19c04",
+   "len": null,
+   "text": "SELECT * FROM characters WHERE name=? ORDER BY id ASC LIMIT 1SELECT id, COALESCE(level,1), COALESCE(exp,0) FROM charactersSpanWare/Custos/SchoolQuestNpc/RingQuestNpc/SecondSkillMasterStoryRevert == En"
+  },
+  {
+   "va": "0xcf93b5",
+   "len": null,
+   "text": "b'\\xe6\\x8c\\x89\\xe5\\x90\\x8d\\xe6\\x9f\\xa5\\xe8\\xa7\\x92\\xe8\\x89\\xb2 %q \\xe5\\xa4\\xb1\\xe8\\xb4\\xa5\\xef\\xbc\\x9a%w\\xe6\\x8e\\xa2\\xe9\\x92\\x88\\xe6\\x80\\xaa\\xe4\\xbb\\x8e\\xe8\\xb4\\xa6\\xe6\\x9c\\xac\\xe9\\x87\\x8c\\xe6\\xb6\\x88"
+  },
+  {
+   "va": "0xd01457",
+   "len": null,
+   "text": "b'\\xe5\\x9b\\x9e\\xe5\\x86\\x99 %q \\xe7\\x9a\\x84\\xe5\\xa5\\xbd\\xe5\\x8f\\x8b\\xe8\\xb4\\xa6\\xe6\\x9c\\xac\\xe5\\xa4\\xb1\\xe8\\xb4\\xa5\\xef\\xbc\\x9a%w\\xe5\\xae\\xa2\\xe6\\x88\\xb7\\xe7\\xab\\xaf\\xe4\\xb8\\xbb\\xe5\\x8a\\xa8 disconnect\\"
+  }
+ ],
+ "tx2/internal/store.(*Store).UpdateCharacterBirthplacePos": [],
+ "tx2/internal/store.(*Store).importLegacyJSONOnce": [
+  {
+   "va": "0x1011310",
+   "len": null,
+   "text": "b'Ej\\xce'"
+  },
+  {
+   "va": "0xcfe5a8",
+   "len": null,
+   "text": "SELECT value FROM meta WHERE key=?SetFileCompletionNotificationModesTLS 1.3, client CertificateVerify"
+  },
+  {
+   "va": "0xd290ea",
+   "len": null,
+   "text": "[store] 已从旧 JSON 导入账号 %d 个、角色 %d 个（旧文件保留）[store] 数据层就绪：经数据服 %s 执行（本进程不持有 tw2.db）cellmap：分割线必须严格升序，第 %d 条 %.4f 不大于前一条 %.4fhttp2: server closi"
+  }
+ ],
+ "tx2/internal/store.(*Store).importLegacyJSONOnce.func1": [
+  {
+   "va": "0x1011310",
+   "len": null,
+   "text": "b'Ej\\xce'"
+  },
+  {
+   "va": "0xd10376",
+   "len": null,
+   "text": "b'INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 \\xe5\\x90\\xaf\\xe5\\x8a\\xa8\\xe6\\xb8\\x85\\xe9\\x9b\\xb6\\xe5\\xbc\\x80\\xe5\\x85\\xb3\\xe9\\xbb\\x98\\xe8\\xae\\xa4\\xe5\\x85\\xb3\\xef\\xbc\\x88TW2_PP_RESET\\xef\\xbc\\x8"
+  }
+ ],
+ "tx2/internal/store.(*Store).migrateSpaceNumberingTablesLocked": [
+  {
+   "va": "0xc42c20",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xcd21fb",
+   "len": 6,
+   "text": " WHEN "
+  },
+  {
+   "va": "0xcd21ef",
+   "len": 6,
+   "text": " THEN "
+  },
+  {
+   "va": "0x100fed0",
+   "len": 1,
+   "text": ","
+  },
+  {
+   "va": "0x100feb8",
+   "len": 1,
+   "text": "\""
+  },
+  {
+   "va": "0xcd3b0f",
+   "len": 7,
+   "text": "UPDATE "
+  },
+  {
+   "va": "0xcd844f",
+   "len": null,
+   "text": "CASE spaceNoCIDR addressCLAN_REL_VALCONSORT_INFOCONTINUATIONChatProbe=%vCitySentinelCityWarrior2CityWarrior3CityWarrior4CityWarrior5CityWarrior6CityWarrior7CityWarrior8Content TypeContent-TypeCreateEv"
+  },
+  {
+   "va": "0xcd21fb",
+   "len": null,
+   "text": " WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# 共 #\t%#x\n% util%#x/%d%.0f%%%.0f°%.1f°%d %s\n%d 个%d 位%d 条%d 格%d 步%d 种%d(%s)%d..%d%dB %s"
+  },
+  {
+   "va": "0xcd21ef",
+   "len": null,
+   "text": " THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# 共 #\t%#x\n% util%#x/%d%.0f%%%.0f°%.1f°%d %s\n%d 个%d 位%d 条%d 格%d 步%d 种%d(%s)"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  },
+  {
+   "va": "0xcd3b0f",
+   "len": null,
+   "text": "UPDATE UpgradeUpsilonVECTOR2VECTOR3VECTOR4VERSIONWSARecvWSASend[101 0]\"\"/\"zz\"\ttypes \tvalue=__isnan_access_assert_chsize_commit_fileno_isatty_pclose_pragma_setjmp_stat64_strdup_txlock_unlinka\\'b\\\\cabil"
+  },
+  {
+   "va": "0xce1a78",
+   "len": null,
+   "text": " WHERE spaceNo < 0 because dotdotdot in async preempt\n to non-Go memory # MSpan = %d / %d\n# Stack = %d / %d\n# TotalAlloc = %d\n#W你得到了#Y%s%.3f / %.3f / %.3f%s · 纯编排 %s%s 拒绝了你。%s(char=%d eid=%d)(%.2f, %."
+  },
+  {
+   "va": "0xcdc354",
+   "len": null,
+   "text": " SET spaceNo =  is unavailable tagged 重推  yaw=%.1f°(%s) · 口径：%s# DebugGC = %v\n# HeapSys = %d\n# Lookups = %d\n# Mallocs = %d\n# PauseNs = %d\n%#x %#x %#x %#x%04x%04xo.cdata%d repush=false%d(%s)→%d(%s)%s: "
+  }
+ ],
+ "tx2/internal/store.(*Store).noteHashCost": [
+  {
+   "va": "0xd41c4a",
+   "len": null,
+   "text": "⚠ 偏慢：0xC0 在全局锁内持有这么久，并发登录会串行叠加 ⇒ 考虑调低 TW2_PBKDF2_ITERR330 随机属性条数：蓝(星1-2)=1 · 橙(3-4)=2 · 紫(5-6)=3（= 客户端 STARTLS 档 · 星0=不掷）★云雾仙 [传送面板] %s ⇒"
+  },
+  {
+   "va": "0xcf9a63",
+   "len": null,
+   "text": "（登录不排队时无感）  客户端应连      : %s  %s%s 成员求和 = 实测值 %dB%s[0x%X,0x%X] ∩ %s[0x%X,0x%X]%s：%v 之和 %d ≠ 实扣 %d) not in usable address space: ...additional frames elided...\n.lib section in a.out corrupted113686837"
+  },
+  {
+   "va": "0xd2098b",
+   "len": null,
+   "text": "[store] 密码哈希实测 %.1fms/次（pbkdf2-sha256，迭代 %d）%sbytes.Buffer: UnreadByte: previous operation was not a successful readcannot convert slice with length %y to pointer to array with length %xcreateEntity 兜"
+  }
+ ],
+ "tx2/internal/store.(*Store).tableExistsLocked": [
+  {
+   "va": "0xd1907d",
+   "len": null,
+   "text": "SELECT name FROM sqlite_master WHERE type='table' AND name=?TW2_ATTR_MEMBER_PKTS=1/2/3 ⇒ 1/2/3；未设或其它 ⇒ 0TW2_BOAT_FRONT_M=%v 不在 (0,20] —— 按默认 %v 处理TW2_CHAT_DISPLAY=0/off —— 已关闭游戏内聊天显示TW2_SERVED_ALL=1"
+  }
+ ],
+ "tx2/internal/store.StoredPassword": [
+  {
+   "va": "0xcd4bfe",
+   "len": 8,
+   "text": "password"
+  },
+  {
+   "va": "0xcd4bfe",
+   "len": null,
+   "text": "passwordpersonaepetExtraphysiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     "
+  },
+  {
+   "va": "0xcd6a0e",
+   "len": null,
+   "text": "credentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_ask"
+  }
+ ],
+ "tx2/internal/store.TypeExpr.String": [
+  {
+   "va": "0xcd1d65",
+   "len": 5,
+   "text": "blob("
+  },
+  {
+   "va": "0xcd0719",
+   "len": 1,
+   "text": ")"
+  },
+  {
+   "va": "0xcd0d69",
+   "len": 3,
+   "text": "of:"
+  },
+  {
+   "va": "0xcd166a",
+   "len": null,
+   "text": "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinf"
+  },
+  {
+   "va": "0xcd1d65",
+   "len": null,
+   "text": "blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsffabsl"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  },
+  {
+   "va": "0xcd0d69",
+   "len": null,
+   "text": "b'of:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe"
+  }
+ ],
+ "tx2/internal/store.UnmarshalFriends": [
+  {
+   "va": "0xcfe93e",
+   "len": null,
+   "text": "friendList 反序列化失败：%whttp2: aborting request body writehttp: connection has been hijackedhttp: invalid Content-Length of %qhttp: persistConn.readLoop exitinghttp: read on closed response bodyillegal ba"
+  }
+ ],
+ "tx2/internal/store.UnmarshalSkillData": [
+  {
+   "va": "0xc9d760",
+   "len": null,
+   "text": "b'\\xc8'"
+  },
+  {
+   "va": "0xcfceb7",
+   "len": null,
+   "text": "skillData 反序列化失败：%wskill_up() → attachEffect(2067)slice bounds out of range [%x:%y]sql: connection is already closedsqlite3PagerOkToChangeJournalModesqlite3VdbeMemFromBtreeZeroOffsetstackalloc not on "
+  }
+ ],
+ "tx2/internal/store.UnmarshalSouls": [
+  {
+   "va": "0xd00c77",
+   "len": null,
+   "text": "monsterSouls 反序列化失败：%wname %q does not begin with a letterreflect: NumField of non-struct typeremotedb: 连不上数据服 %s：%wruntime: VirtualQuery failed; errno=runtime: bad notifyList size - sync=runtime: inc"
+  }
+ ],
+ "tx2/internal/store.VerifyPassword": [
+  {
+   "va": "0xcd0718",
+   "len": 1,
+   "text": "$"
+  },
+  {
+   "va": "0xcdbbee",
+   "len": null,
+   "text": "pbkdf2-sha256$persistPatternping_on_streampk_prison_timepollCache.lockportalSeq=v120portalStalePosprogDelay=%dmsprotocol errorquest_box_typeread mem statsres_move_wholerestWindow: rwrestorePosSelfrunt"
+  },
+  {
+   "va": "0xcd0718",
+   "len": null,
+   "text": "$)+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCf"
+  }
+ ],
+ "tx2/internal/store.asFloat": [
+  {
+   "va": "0xcd0744",
+   "len": 2,
+   "text": "%g"
+  },
+  {
+   "va": "0x10119c0",
+   "len": null,
+   "text": "b'`P\\xc6'"
+  },
+  {
+   "va": "0xcd0744",
+   "len": null,
+   "text": "%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuMcMeMnMuNdNlNoNuOKOUPPPcPd"
+  }
+ ],
+ "tx2/internal/store.asInt64": [],
+ "tx2/internal/store.asString": [
+  {
+   "va": "0xcd074a",
+   "len": 2,
+   "text": "%v"
+  },
+  {
+   "va": "0xcd074a",
+   "len": null,
+   "text": "%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuMcMeMnMuNdNlNoNuOKOUPPPcPdPePfPi"
+  },
+  {
+   "va": "0xcd1e2d",
+   "len": null,
+   "text": "falsefaultfcntlfgetcfgetsfile:finalfixedflagsfloorfopenfputcfputsfraslfreadfrexpfseekfstatfsyncftellgFreegammagcinggradegrantgscanguideguozihandlhandrhchanheap-host=hpMinhtonlhtonshttpshuweihypotiBase"
+  },
+  {
+   "va": "0xcd17a2",
+   "len": null,
+   "text": "truetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%"
+  }
+ ],
+ "tx2/internal/store.denormalizeValue": [],
+ "tx2/internal/store.encodeSequence": [
+  {
+   "va": "0xc42ea0",
+   "len": 4,
+   "text": "\u0001\u0000\u0000\u0000"
+  },
+  {
+   "va": "0xc42ea0",
+   "len": 0,
+   "text": ""
+  }
+ ],
+ "tx2/internal/store.fixedBytes": [],
+ "tx2/internal/store.glob..func1": [
+  {
+   "va": "0xcdcca5",
+   "len": null,
+   "text": "TW2_PBKDF2_ITERTW2_PET_ATK_SECTW2_PET_TICK_MSTW2_PORTAL_EDGETW2_PORTAL_FPOSTW2_PORTAL_PARKTW2_POSE_LOG_MSTW2_POS_RESTORETW2_PROGRESS_BCTW2_PUBLIC_ADDRTW2_PWD_ENFORCETW2_PWD_GATE_MSTW2_QUEST_PROBETW2_S"
+  }
+ ],
+ "tx2/internal/store.jsArray": [],
+ "tx2/internal/store.jsNumber": [],
+ "tx2/internal/store.jsTrunc": [],
+ "tx2/internal/store.jsonString": [
+  {
+   "va": "0xcd074a",
+   "len": 2,
+   "text": "%v"
+  },
+  {
+   "va": "0xcd074a",
+   "len": null,
+   "text": "%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfCoCsGMHPLlLmLoLtLuMcMeMnMuNdNlNoNuOKOUPPPcPdPePfPi"
+  }
+ ],
+ "tx2/internal/store.loadJSON": [],
+ "tx2/internal/store.nopLogger.Error": [],
+ "tx2/internal/store.nopLogger.Info": [],
+ "tx2/internal/store.normalizeAccountName": [
+  {
+   "va": "0xcd13fe",
+   "len": 4,
+   "text": "acc_"
+  },
+  {
+   "va": "0xcd13fe",
+   "len": null,
+   "text": "acc_acosallgallpaposarg0arg1arg2arg3asinasn1atanatofatoiatolattraumlavupavx2backbankbasebdNobetabidsbindblobbmi1bmi2bodyboolbossbotsbullbusycallcapscas1cas2cas3cas4cas5cas6cashcaskcastcdurceilcentchan"
+  }
+ ],
+ "tx2/internal/store.normalizeValue": [],
+ "tx2/internal/store.nowISO": [
+  {
+   "va": "0xcee0dc",
+   "len": null,
+   "text": "2006-01-02T15:04:05.000Z30 / 60 / 15 / 30 / 100058207660913467407226562560 · 60(描述含 R341)80025d7100284b004b00652e80025d7100284bb44b64652e80027d71004d11274b01732eAll=2066 且逐条一致Azerbaijan Standard TimeB"
+  }
+ ],
+ "tx2/internal/store.pbkdf2Key": [
+  {
+   "va": "0xc42ea0",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0xdbe440",
+   "len": null,
+   "text": "@~v"
+  }
+ ],
+ "tx2/internal/store.primitive": [
+  {
+   "va": "0x1010008",
+   "len": 1,
+   "text": ":"
+  },
+  {
+   "va": "0xcd124e",
+   "len": null,
+   "text": "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJuly"
+  },
+  {
+   "va": "0xcd219d",
+   "len": null,
+   "text": "unsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# "
+  }
+ ],
+ "tx2/internal/store.resolveBlob": [
+  {
+   "va": "0x1010008",
+   "len": 1,
+   "text": ":"
+  },
+  {
+   "va": "0xce2888",
+   "len": null,
+   "text": "blob-type-unknown:boatSameTravelSelfbufio: buffer fullcleantimers: bad pcluster: 空负载connection is idleconnection refusedcontext.Backgrounddata-page=\"notice\"decoding error: %velem align too bigexceeded"
+  },
+  {
+   "va": "0xcd124e",
+   "len": null,
+   "text": "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJuly"
+  },
+  {
+   "va": "0xcd219d",
+   "len": null,
+   "text": "unsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# "
+  },
+  {
+   "va": "0xcd69b4",
+   "len": null,
+   "text": "blob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotal"
+  }
+ ],
+ "tx2/internal/store.resolveName": [
+  {
+   "va": "0xcd3c58",
+   "len": 7,
+   "text": "builtin"
+  },
+  {
+   "va": "0xcd3c58",
+   "len": null,
+   "text": "builtincStatuscash=%dchannelcharAtkcharsetchunkedclampedcntMailcomplexconfstrconnectconsolecontentcpuprofcreatorcskillsd.imagedak_biddawdlerdefDropdelatesderiveddisabledlclosedlerrordossierenabledenga"
+  },
+  {
+   "va": "0xcdd317",
+   "len": null,
+   "text": "opaque-builtin:patch_list3.txtpid=%d model=%dpreempt SPWRITErandomRingQuestrecord overflowrecovery failedringQDAvailableringQuestDoubleruntime error: runtime: frame runtime: max = runtime: min = runti"
+  },
+  {
+   "va": "0xcd124e",
+   "len": null,
+   "text": "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJuly"
+  },
+  {
+   "va": "0xcd219d",
+   "len": null,
+   "text": "unsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# "
+  },
+  {
+   "va": "0xcdabb8",
+   "len": null,
+   "text": "unknown-name:unsupported: use of closeduser canceledvalue method xadd64 failedxchg64 failedxml(0=全图)}\n\tsched={pc:·建后+%dms★N=1 恒等保活 seq=%d公共时段1公共时段2公共时段3击杀者 +%d击败 num=58召唤兽eid=含 0x38 = %v固定档"
+  }
+ ],
+ "tx2/internal/store.resolveSequence": [
+  {
+   "va": "0xcd0d69",
+   "len": 3,
+   "text": "of:"
+  },
+  {
+   "va": "0xcd1d65",
+   "len": 5,
+   "text": "blob("
+  },
+  {
+   "va": "0xcd0719",
+   "len": 1,
+   "text": ")"
+  },
+  {
+   "va": "0x100fd68",
+   "len": 1,
+   "text": "x"
+  },
+  {
+   "va": "0xcbc0a0",
+   "len": null,
+   "text": "\b\u0001"
+  },
+  {
+   "va": "0xcd0d9f",
+   "len": null,
+   "text": "b'seqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe2\\x80\\x98\\xe2\\x80\\x99\\xe2\\x80\\x9a\\xe2\\x80\\x9c\\xe2\\x80\\"
+  },
+  {
+   "va": "0xcd1d29",
+   "len": null,
+   "text": "arrayasinhasympatan2atanhatlasbad nbatchbdquobeginbirthblob blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiams"
+  },
+  {
+   "va": "0xcd0d69",
+   "len": null,
+   "text": "b'of:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj\\xc2\\xb5s\\xce\\xbcs\\xe2\\x80\\x93\\xe2\\x80\\x94\\xe"
+  },
+  {
+   "va": "0xcd166a",
+   "len": null,
+   "text": "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinf"
+  },
+  {
+   "va": "0xcd1d65",
+   "len": null,
+   "text": "blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsffabsl"
+  },
+  {
+   "va": "0xcd0719",
+   "len": null,
+   "text": ")+789;?AMSU_abehimnrstw   # ( + @ P [ \t%T%d%g%q%s%v%x(\") )()\n+-, ---1->.../0/00010X0b0e0o0s0x101214161820232425303236393q414243476069758086929394959798999A9B9C9D9E9F: :]; =#=?=\"> >0?,A0A1A2A3A4CNCcCfC"
+  },
+  {
+   "va": "0xcd8ffb",
+   "len": null,
+   "text": "sequence-of:setSignal[6]short bufferspanSetSpinespawnEnabledsqlite3Errorsqlite3IsNaNsqlite3PExprsqlite3_execsqlite3_freesqlite3_opensqlite3_stepsweepWaiterstbl_BaseStubtbl_Begettertbl_Boatyardtbl_Bout"
+  },
+  {
+   "va": "0xcdd10a",
+   "len": null,
+   "text": "fixed-array-of:font/collectionforce gc (idle)frame[1]=0x%02Xfriend_headStarg_rgSCardRawPciid=\"mAreaCount\"id=\"mPlayerPos\"id=\"mPlayerUse\"id=\"mRouteMode\"id=\"page-skill\"influenceFactorinv4=%v inv5=%vinval"
+  },
+  {
+   "va": "0xcd124e",
+   "len": null,
+   "text": "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJuly"
+  },
+  {
+   "va": "0xcd219d",
+   "len": null,
+   "text": "unsetupsihusageutf-8utimevalidworldwriteyamen→0x全 0单] 尾3B色%d %s=%d B ->  THEN  Value WHEN  addr= alloc and > base  code= ctxt: curg= free  goid  jobs= list= m->p= max=  min=  next= p->m= prev= span=# "
+  }
+ ],
+ "tx2/internal/store.rowToCharacter": [
+  {
+   "va": "0xcd3fdf",
+   "len": 7,
+   "text": "savedAt"
+  },
+  {
+   "va": "0xcd08a0",
+   "len": 2,
+   "text": "id"
+  },
+  {
+   "va": "0xcd3be8",
+   "len": 7,
+   "text": "account"
+  },
+  {
+   "va": "0xcd173e",
+   "len": 4,
+   "text": "slot"
+  },
+  {
+   "va": "0xcd164a",
+   "len": 4,
+   "text": "name"
+  },
+  {
+   "va": "0xcd3eb9",
+   "len": 7,
+   "text": "nameHex"
+  },
+  {
+   "va": "0xcd1f68",
+   "len": 5,
+   "text": "level"
+  },
+  {
+   "va": "0xcd4c16",
+   "len": 8,
+   "text": "physique"
+  },
+  {
+   "va": "0xcd3c43",
+   "len": 7,
+   "text": "birthBP"
+  },
+  {
+   "va": "0xcd56cc",
+   "len": 9,
+   "text": "createdAt"
+  },
+  {
+   "va": "0xcd16a2",
+   "len": 4,
+   "text": "posX"
+  },
+  {
+   "va": "0xcd16a6",
+   "len": 4,
+   "text": "posY"
+  },
+  {
+   "va": "0xcd16aa",
+   "len": 4,
+   "text": "posZ"
+  },
+  {
+   "va": "0xcd17ea",
+   "len": 4,
+   "text": "yawB"
+  },
+  {
+   "va": "0xcd402c",
+   "len": 7,
+   "text": "spaceID"
+  },
+  {
+   "va": "0xcd2afb",
+   "len": 6,
+   "text": "quests"
+  },
+  {
+   "va": "0xcd14aa",
+   "len": 4,
+   "text": "cash"
+  },
+  {
+   "va": "0xcd0ce8",
+   "len": 3,
+   "text": "exp"
+  },
+  {
+   "va": "0xcd584f",
+   "len": 9,
+   "text": "inventory"
+  },
+  {
+   "va": "0xcd572f",
+   "len": 9,
+   "text": "equipment"
+  },
+  {
+   "va": "0xcd2bd9",
+   "len": 6,
+   "text": "skills"
+  },
+  {
+   "va": "0xcd5aa1",
+   "len": 9,
+   "text": "skillData"
+  },
+  {
+   "va": "0xcd6946",
+   "len": null,
+   "text": "avatarDbidavx512bf16avx512gfniavx512ifmaavx512vaesavx512vbmiavx512vnnibidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contention"
+  },
+  {
+   "va": "0xcd3fdf",
+   "len": null,
+   "text": "savedAtschoolsseenDakseenNPCserial:setmodesetvbufsideWaysignal sitdownskippedspaceIDspaceNospawnedsprintfsskillssspointstrcspnstrncmpstrncpystrpbrkstrrchrstrtoulsymlinksyscallsysconftSerialtbl_Dakteam"
+  },
+  {
+   "va": "0xcc6200",
+   "len": null,
+   "text": " \u0003"
+  },
+  {
+   "va": "0xcd08a0",
+   "len": null,
+   "text": "idipivjljnlLleltlvm=mamdmfmsmunNneninsntnuoOokonorpPpippprr2rRs sSspt1t2t3t4t9tltvu8uUuswtxXxiylzbzyzz{}|*}\n¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêë"
+  },
+  {
+   "va": "0xcd3be8",
+   "len": null,
+   "text": "accountactCodealefsymaliasesaoi.xmlarrestsavx512fbad.xmlbaseBoxbattlesbdGradebdSubNobdoUxXvbirthBPbooleanbsearchbuiltincStatuscash=%dchannelcharAtkcharsetchunkedclampedcntMailcomplexconfstrconnectcons"
+  },
+  {
+   "va": "0xcd173e",
+   "len": null,
+   "text": "slotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supeswimsynctanhtcp4tcp6teamtechtermtesttextticktimetruetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazpos"
+  },
+  {
+   "va": "0xcd164a",
+   "len": null,
+   "text": "namenbspneednextnotenpcsnsubnuidnullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesave"
+  },
+  {
+   "va": "0xcd3eb9",
+   "len": null,
+   "text": "nameHexnil keynosniffnumber ok=trueomicronopendiropenptyosxsaveownerIDpacer: panic: passivepatrolMpermapppertypepetNamepk_flagpointAtpragma prisonsprobe-aprobe-bprofilepselectpskillsputcharr352-%dread"
+  },
+  {
+   "va": "0xcd1f68",
+   "len": null,
+   "text": "levellimitlinksllabslog10logonlseeklsquolstatmCashmFirmmSignmatesmblenmdashmheapmicrominusmkdirmknodmonthmutexmwrapnablandashnotesnotinnt-%dntohsocircoeligofferok=%volineomegaoplusotherpallypanicparse"
+  },
+  {
+   "va": "0xcd68f6",
+   "len": null,
+   "text": "appearanceareaSpawn(args shortatomicand8audio/aiffaudio/midiaudio/mpegaudio/waveavatarDbidavx512bf16avx512gfniavx512ifmaavx512vaesavx512vbmiavx512vnnibidderDBIDbidderNamebigRQTimesbirthplaceblob-type:"
+  },
+  {
+   "va": "0xcd4c16",
+   "len": null,
+   "text": "physiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     rbp     rbx     rcx     "
+  },
+  {
+   "va": "0xcd69aa",
+   "len": null,
+   "text": "birthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFile"
+  },
+  {
+   "va": "0xcd3c43",
+   "len": null,
+   "text": "birthBPbooleanbsearchbuiltincStatuscash=%dchannelcharAtkcharsetchunkedclampedcntMailcomplexconfstrconnectconsolecontentcpuprofcreatorcskillsd.imagedak_biddawdlerdefDropdelatesderiveddisabledlclosedler"
+  },
+  {
+   "va": "0xcd56cc",
+   "len": null,
+   "text": "createdAtctxt != 0d.nx != 0d.playersdakBooteddata-sid=data_flowdebugLockdelayRateelement <empty urlequipmenterr=<nil>estabTimeexecutionfeet_starfightTimeflockModefont/wofffresh-eidftruncatefts_closefu"
+  },
+  {
+   "va": "0xcd16a2",
+   "len": null,
+   "text": "posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2"
+  },
+  {
+   "va": "0xcd16a6",
+   "len": null,
+   "text": "posYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3"
+  },
+  {
+   "va": "0xcd16aa",
+   "len": null,
+   "text": "posZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2sup3supe"
+  },
+  {
+   "va": "0xcd17ea",
+   "len": null,
+   "text": "yawBydiryposyumlzdirzetazposzwnj{lv}≥6★[双]  ·  ...\n MB,  SET  and  cnt= max= ms,  ptr  tab= top= →  ⇒ %.0fm%02x %d %s%d,%d%d/%d%d:%d%d:%s%d=%d%d=%s%d金%d铜%d银%q:%q%s %q%s %v%s*%d%s+%d%s/%d%s:%d%s=%g%v/%"
+  },
+  {
+   "va": "0xcd402c",
+   "len": null,
+   "text": "spaceIDspaceNospawnedsprintfsskillssspointstrcspnstrncmpstrncpystrpbrkstrrchrstrtoulsymlinksyscallsysconftSerialtbl_Dakteam_lvtentWayterrainthundertolowertoo-fartouppertrailertriggertx2-106uintptrunkn"
+  },
+  {
+   "va": "0xcd2afb",
+   "len": null,
+   "text": "questsr355-ar355-br355-xr355-yr356-eradiusrandomrdrandrdseedrdtscpreadatrealmsrebelsremoverenamerewindrfloorrhprsprindexroadIDrsaquoscaronscenesschemeschoolsecondselectserialserversetbufsetenvsetjmpse"
+  },
+  {
+   "va": "0xcd6cde",
+   "len": null,
+   "text": "questFlagsr353-otherr355-far-ar355-far-br355-off-ar355-off-brejectTeamres binderres masterresumptionriseHeaderruntime: gs.state = schedtraceschema.sqlselftargetsemacquireset-cookiesetVehiclesetsockopt"
+  },
+  {
+   "va": "0xcd14aa",
+   "len": null,
+   "text": "cashcaskcastcdurceilcentchancirccityclancodecoldconfcongconncopycosfcoshcurrcx16dArrdarrdatadatedbIDdeaddefsdialdistdropdup2eEpPemspenspermsetageumleuroex10ex11exitexp0exp1fabsfacefeetfilefiscfiskfmod"
+  },
+  {
+   "va": "0xcd0ce8",
+   "len": null,
+   "text": "expf32f64farfidfinflvfmafoeftpgc gp i16i32i64id:in intinvip4ip6keylagloglozlrmmapmaxmhpmidmsgmspn/anannavnewnilnotnpcnsvntrnumobjof:offonepc=pctphipivpospowpsiptrrawregrelresrhorlmrprseqsetsexshysidsi"
+  },
+  {
+   "va": "0xcd584f",
+   "len": null,
+   "text": "inventoryipv6-icmpitemTotalkindNameskoboldOffleaveScanlocaltimelstrcmpiAm.anchorXmSpanDeadmSpanFreemammonOffmine_typemkdirtempmkstemp64modelFilemoderatormwrap > 1net/http.not-a-dirnot-an-ipntdll.dllom"
+  },
+  {
+   "va": "0xcd572f",
+   "len": null,
+   "text": "equipmenterr=<nil>estabTimeexecutionfeet_starfightTimeflockModefont/wofffresh-eidftruncatefts_closefuncargs(getrlimitgetrusagegoroutineguardSorthairColorhchanLeafhead_starhpAppliediBuildingiPlacebleid"
+  },
+  {
+   "va": "0xcda82a",
+   "len": null,
+   "text": "questProgressrate_mul.jsonres_move_partresetEntitiesrhp=%d rsp=%dringQuestDataringQuestFlagringQuestTurnrow=%v err=%vruntime: seq=runtime: val=selfcheck_accsend_too_muchsqlite3Atoi64sqlite3Attachsqlit"
+  },
+  {
+   "va": "0xcd2bd9",
+   "len": null,
+   "text": "skillssmoke-smoothsnap_ysocketsocks5sourcespace2spadessqlitesscanfsscostssm_idsstimestall-stat64statesstatusstderrstdoutstrcatstrchrstrcmpstrcpystrdupstreamstrikestringstrlenstrstrstrtodstrtolstructsw"
+  },
+  {
+   "va": "0xcd5aa1",
+   "len": null,
+   "text": "skillDataspaceDatastackpooltarget_idtbl_Flocktbl_Housetbl_Probetbl_Relictbl_Spacetbl_Stonetcgetattrtcsetattrteam_markteam_nametracebacktradeMarktradeOvertrapRadiitruncatedtw2_r311_tw2remoteundefinedun"
+  }
+ ],
+ "tx2/internal/store.scanConsign": [
+  {
+   "va": "0xcb86c0",
+   "len": null,
+   "text": "b'\\xa8'"
+  },
+  {
+   "va": "0xc44040",
+   "len": null,
+   "text": "b'\\xe0'"
+  }
+ ],
+ "tx2/internal/store.spaceRenumberOldKeys": [
+  {
+   "va": "0xc42360",
+   "len": 0,
+   "text": ""
+  },
+  {
+   "va": "0x1014058",
+   "len": null,
+   "text": "b'@\\xcb\\xc6'"
+  }
+ ],
+ "tx2/internal/store.trimSpace": []
+}

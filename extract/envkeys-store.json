@@ -1,0 +1,700 @@
+{
+ "tx2/internal/store.AttribAddJSON": [
+  "[]\" \")\":\";\">\"\"\""
+ ],
+ "tx2/internal/store.ClientPwdDigest": [],
+ "tx2/internal/store.(*Db).AccountActCode": [
+  "c",
+  "SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account=?URI with empty host (%q) cannot be matched against constraintsfound bad pointer in Go heap (incorrect use of unsafe or cgo?)function spawnSelKey(m){ return (m.space | 0) + ':' + m.eid; }gm_ui.ht"
+ ],
+ "tx2/internal/store.(*Db).ActCodeBatchAt": [
+  "b",
+  "SELECT COALESCE(MAX(batch),'') AS b FROM act_codesUnable to open the database file (SQLITE_CANTOPEN)attempt to execute system stack code on user stackchacha20: SetCounter attempted to rollback countercompileCallback: function argument frame too largecrypto"
+ ],
+ "tx2/internal/store.(*Db).All": [],
+ "tx2/internal/store.(*Db).All.func1": [],
+ "tx2/internal/store.(*Db).Close": [],
+ "tx2/internal/store.(*Db).ConsignByDbID": [
+  "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,",
+  "@n"
+ ],
+ "tx2/internal/store.(*Db).ConsumeActCode": [
+  "UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND usedAt IS NULL`TW2_MON_WIRE_Y=state` "
+ ],
+ "tx2/internal/store.(*Db).CountActCodes": [
+  "n",
+  "SELECT COUNT(*) AS n FROM act_codesTOD=%q/%q",
+  " WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous allocCount= "
+ ],
+ "tx2/internal/store.(*Db).CountConsignsByOwner": [
+  "(ownerDBID=0 AND ownerName=?)--bind ",
+  "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10",
+  "SELECT COUNT(*) FROM consign_item",
+  " AND state=? AND endT>=?#W"
+ ],
+ "tx2/internal/store.(*Db).CountDakBids": [
+  "n",
+  "SELECT COUNT(*) AS n FROM dak_bidTOD=%q TOD_ONLY=%q "
+ ],
+ "tx2/internal/store.(*Db).CountDakEscrows": [
+  "n",
+  "SELECT COUNT(*) AS n FROM dak_escrowSELECT value FROM meta WHERE key = ?Time.UnmarshalBinary: invalid lengthUnable to determine system directoryaccessing a corrupted shared libraryaccount.xml "
+ ],
+ "tx2/internal/store.(*Db).CountEntities": [
+  "\"",
+  "\"\"",
+  "n",
+  "SELECT COUNT(*) AS n FROM \"SetChaAtkMul "
+ ],
+ "tx2/internal/store.(*Db).DeleteConsignItem": [
+  "DELETE FROM consign_item WHERE dbId=?DELETE FROM tbl_Shortcut WHERE dbid=?R112 MAX_PP = 90"
+ ],
+ "tx2/internal/store.(*Db).DeleteDakBid": [
+  "DELETE FROM dak_bid WHERE num=? AND slot=? AND outset=?File opened that is not a database file (SQLITE_NOTADB)Insertion failed because database is full (SQLITE_FULL)OrderCoolDownWire=%d"
+ ],
+ "tx2/internal/store.(*Db).DeleteDakEscrow": [
+  "DELETE FROM dak_escrow WHERE roleName=? AND num=? AND slot=? AND outset=?R122 C"
+ ],
+ "tx2/internal/store.(*Db).EntityNames": [
+  ""
+ ],
+ "tx2/internal/store.(*Db).FindCharacterByNameGlobal": [
+  "SELECT * FROM characters WHERE name=? OR nameHex=? ORDER BY id ASC LIMIT 1TW2_CHAT_CHANNELSET_DELAY=%q "
+ ],
+ "tx2/internal/store.(*Db).Get": [],
+ "tx2/internal/store.(*Db).Get.func1": [],
+ "tx2/internal/store.(*Db).GetLocked": [],
+ "tx2/internal/store.(*Db).InsertCharacter": [],
+ "tx2/internal/store.(*Db).InsertCharacter.func1": [],
+ "tx2/internal/store.(*Db).InsertCharacterLocked": [
+  "INSERT INTO characters(account, slot, name, nameHex, level, appearance, physique, birthplace, birthBP, avatarDbid, createdAt, school) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)R163 forcedPosition "
+ ],
+ "tx2/internal/store.(*Db).InsertConsignItem": [
+  "C%d",
+  "INSERT INTO consign_item",
+  "UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndLengthattempted to add zero-sized address rangebinary: varint overflows a 64-bit integerbytes.Buff"
+ ],
+ "tx2/internal/store.(*Db).ListActCodes": [
+  " LIMIT %d",
+  "",
+  "code",
+  "batch",
+  "createdAt",
+  "usedAt",
+  "usedBy",
+  "SELECT code, COALESCE(batch,'') AS batch, COALESCE(createdAt,0) AS createdAt, COALESCE(usedAt,0) AS usedAt, COALESCE(usedBy,'') AS usedBy FROM act_codesR164 ",
+  " WHERE usedAt IS NULL of unexported method pcHeader.textStart=  previous allocCount= "
+ ],
+ "tx2/internal/store.(*Db).LoadBuybackConsignsByOwner": [
+  "(ownerDBID=0 AND ownerName=?)--bind ",
+  "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10",
+  "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,",
+  " AND state=? AND endT+?<=? ORDER BY endT ASC LIMIT ?%d/%d "
+ ],
+ "tx2/internal/store.(*Db).LoadConsignsByOwner": [
+  "(ownerDBID=0 AND ownerName=?)--bind ",
+  "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10",
+  "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,",
+  " AND state IN (?,?) ORDER BY startT ASC, id ASC "
+ ],
+ "tx2/internal/store.(*Db).LoadDakBids": [
+  "",
+  "num",
+  "slot",
+  "outset",
+  "bidderTag",
+  "offer",
+  "feePaid",
+  "price",
+  "income",
+  "SELECT num, slot, outset, bidderTag, bidderName, bidderDBID,",
+  "bidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp ma",
+  "bidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitTh",
+  "incomePaidindex.jsoninvalidptrkeep-alivelen=%d % Xlen=%d % xlocal-addrmSpanInUsemine_modelmine_statemine_stypemkstemps64module tx2msgID=0x83msgID=0xBCno consolenotifyListotherskilloverriddenowner diedpage-skillpersistDirpitchShiftplayerNameposeUpdatepropen"
+ ],
+ "tx2/internal/store.(*Db).LoadDakEscrows": [
+  "",
+  "roleName",
+  "roleDBID",
+  "num",
+  "slot",
+  "outset",
+  "amount",
+  "SELECT roleName, roleDBID, num, slot, outset, amount"
+ ],
+ "tx2/internal/store.(*Db).LoadEntity": [
+  "\"",
+  "\"\"",
+  "SELECT * FROM \"SetCommTimeoutsTUPLE ",
+  "\" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vsscanf__ms_vwscanf_beginthread_endthreadex_findfirst32_localtime64_time_formatabi mismatchadvapi32.dllattrib_pointauthenticateauto-too-faravx5124fmapsavx512bitalgbackStoneOffbad flushGenbad "
+ ],
+ "tx2/internal/store.(*Db).LoadExpiredConsignsByOwner": [
+  "(ownerDBID=0 AND ownerName=?)--bind ",
+  "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))10",
+  "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,",
+  " AND state=? AND endT<=? ORDER BY endT ASC LIMIT ?#W"
+ ],
+ "tx2/internal/store.(*Db).Migrate": [
+  "变更 ",
+  " → ",
+  "\"",
+  "\"\"",
+  "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);R116 GM ",
+  "J}",
+  "SELECT value FROM meta WHERE key = ?Time.UnmarshalBinary: invalid lengthUnable to determine system directoryaccessing a corrupted shared libraryaccount.xml ",
+  "[db] schema \" WHERE id=?__ccgo_dmesg__env_rm_add__isxdigit_l__ms_vfscanf__ms_vsscanf__ms_vwscanf_beginthread_endthreadex_findfirst32_localtime64_time_formatabi mismatchadvapi32.dllattrib_pointauthenticateauto-too-faravx5124fmapsavx512bitalgbackStoneOffbad ",
+  "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tbl\\_%' ESCAPE '\\'TW2_CHAT_CARRIER=%q ",
+  "PRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 ",
+  "DROP TABLE IF EXISTS \"Dateline Standard TimeDdeCreateStringHandleWECDSAWithP256AndSHA256ECDSAWithP384AndSHA384ECDSAWithP521AndSHA512EquipmentInfo.instanceGeorgian Standard TimeGetEnvironmentStringsWGetTimeZoneInformationHawaiian Standard TimeHellReturnEnab",
+  "PRAGMA foreign_keys = ON;PropCounters=%d id=0x%02XQueryPerformanceFrequencyR111 effect(17) ",
+  "INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 "
+ ],
+ "tx2/internal/store.(*Db).Migrate.func1": [],
+ "tx2/internal/store.(*Db).Open": [
+  "\\",
+  "/",
+  "file:",
+  "addr=",
+  "sqlitesscanfsscostssm_idsstimestall-stat64statesstatusstderrstdoutstrcatstrchrstrcmpstrcpystrdupstreamstrikestringstrlenstrstrstrtodstrtolstructsweep sysmonsystemtFinaltItemstargettelnetthanksthere4thinsptickMstimerstw2.dbtypeNotznameuacuteugraveuint16uint",
+  "tw2remoteundefinedunderflowuniversesuserGroupvasprintfvehicleIDversion=\"video/avivideo/mp4vsnprintfwbufSpanswcsrtombswsasendtowsprintfAwsprintfW} stack=[",
+  "PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 ",
+  "PRAGMA foreign_keys = ON;PropCounters=%d id=0x%02XQueryPerformanceFrequencyR111 effect(17) ",
+  "PRAGMA synchronous = NORMAL;Prepended_Concatenation_MarkR112 ",
+  "pragma %q: %wquestProgressrate_mul.jsonres_move_partresetEntitiesrhp=%d rsp=%dringQuestDataringQuestFlagringQuestTurnrow=%v err=%vruntime: seq=runtime: val=selfcheck_accsend_too_muchsqlite3Atoi64sqlite3Attachsqlite3Configsqlite3CteNewsqlite3DbFreesqlite3De"
+ ],
+ "tx2/internal/store.(*Db).ReleaseActCode": [
+  "UPDATE act_codes SET usedAt=NULL, usedBy='' WHERE code=? AND usedBy=?createEntity "
+ ],
+ "tx2/internal/store.(*Db).RenameCharactersAccountLocked": [
+  "UPDATE characters SET account=? WHERE account=?UPDATE characters SET level=?, exp=? WHERE id=?UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 "
+ ],
+ "tx2/internal/store.(*Db).ReplaceActCodes": [
+  "ReplaceActCodes: "
+ ],
+ "tx2/internal/store.(*Db).ReplaceActCodes.func1": [
+  "DELETE FROM act_codesDdeAbandonTransactionDeleteCriticalSectionEastern Standard TimeEntMethodID(3)=0x%02XGetNamedSecurityInfoWGetProfilesDirectoryWGetVolumeInformationAGetVolumeInformationWInscriptional_PahlaviInternal Server ErrorLocationInfo.instanceLook",
+  "INSERT INTO act_codes(code, batch, createdAt, usedAt, usedBy) VALUES(?,?,?,NULL,'')R113 school "
+ ],
+ "tx2/internal/store.(*Db).ResetAllCharacterPP": [
+  "UPDATE characters SET pp=0 WHERE COALESCE(pp,0) <> 0casfrom_Gscanstatus: gp->status is not in scan statecellmap"
+ ],
+ "tx2/internal/store.(*Db).Run": [],
+ "tx2/internal/store.(*Db).Run.func1": [],
+ "tx2/internal/store.(*Db).RunLocked": [],
+ "tx2/internal/store.(*Db).SaveCharacterAttrib": [
+  "UPDATE characters SET attribAdd=?, attribSpent=?, attribPoint=? WHERE id=?bytes.Buffer: UnreadRune: previous operation was not a successful ReadRuneclientPropTable[Dak] %d "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterCash": [
+  "UPDATE characters SET cash=? WHERE id=?account=\"123\" segs"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterDeath": [
+  "UPDATE characters SET dead=?, hp=?, sp=? WHERE id=?[00][BB]["
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterEquipment": [
+  "UPDATE characters SET equipment=? WHERE id=?UPDATE characters SET inventory=? WHERE id=?UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of ma"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterExp": [
+  "UPDATE characters SET level=?, exp=? WHERE id=?UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterFriends": [
+  "UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterInventory": [
+  "UPDATE characters SET inventory=? WHERE id=?UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of mark phaseatk(-5)=%v atk(-6)=%v atk(+1)=%v atk"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterMonsterSouls": [
+  "UPDATE characters SET monsterSouls=? WHERE id=?[FrameWriteRequest stream=%d, ch=%v, writer=%v][R312 "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPP": [
+  "UPDATE characters SET pp=? WHERE id=?_cgo_notify_runtime_init_done missingall goroutines are asleep - deadlock!atk_range=%v bodySize=%v streamLen=%davatarUpdateAliasOnGroundYawPitchRollbytes.Buffer: truncation out of rangecannot create context from nil par"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPhysique": [
+  "UPDATE characters SET physique=? WHERE id=?UPDATE characters SET shortcut=? WHERE id=?["
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterPosition": [
+  "UPDATE characters SET posX=?, posY=?, posZ=?, yawB=?, spaceID=?, savedAt=? WHERE id=?YawByteDeltaDeg "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterQuestProgress": [
+  "UPDATE characters SET questProgress=? WHERE id=?account.xml"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterQuests": [
+  "UPDATE characters SET quests=?, questFlags=? WHERE id=?bit1 "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterRevive": [
+  "UPDATE characters SET dead=0, hp=?, sp=? WHERE id=?UPDATE characters SET dead=?, hp=?, sp=? WHERE id=?[00][BB]["
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSchool": [
+  "UPDATE characters SET school=? WHERE id=?UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndLengthattempted "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterShortcut": [
+  "UPDATE characters SET shortcut=? WHERE id=?[",
+  "SELECT COALESCE(name,'') FROM characters WHERE id=?ScanState's Read should not be called. Use ReadRuneSome kind of disk I/O error occurred (SQLITE_IOERR)UPDATE characters SET dead=0, hp=?, sp=? WHERE id=?UPDATE characters SET dead=?, hp=?, sp=? WHERE id=?["
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSkillData": [
+  "UPDATE characters SET skillData=? WHERE id=?UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of mark phaseatk(-5)=%v atk(-6)=%v atk(+1)=%v atk(+59)=%vboat_spawns.json "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterSkills": [
+  "UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndLengthattempted to add zero-sized address rangebinary: va"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterStoneBackAt": [
+  "UPDATE characters SET stoneBackAt=? WHERE id=?UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.UnreadRune: at beginning of slicecompileCallback: float arguments not supportedcount=1|packed(11)|cPickle"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterStoneRebind": [
+  "UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.UnreadRune: at beginning of slicecompileCallback: float arguments not supportedcount=1|packed(11)|cPickle((1002,0))|mf"
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterVehicle": [
+  "UPDATE characters SET vehicleID=? WHERE id=?Warnings from sqlite3_log() (SQLITE_WARNING)active sweepers found at start of mark phaseatk(-5)=%v atk(-6)=%v atk(+1)=%v atk(+59)=%vboat_spawns.json "
+ ],
+ "tx2/internal/store.(*Db).SaveCharacterVitals": [
+  "UPDATE characters SET hp=?, sp=? WHERE id=?UPDATE characters SET physique=? WHERE id=?UPDATE characters SET shortcut=? WHERE id=?["
+ ],
+ "tx2/internal/store.(*Db).SaveDakBid": [
+  "INSERT INTO dak_bid"
+ ],
+ "tx2/internal/store.(*Db).SaveDakEscrow": [
+  "INSERT INTO dak_escrow"
+ ],
+ "tx2/internal/store.(*Db).SaveEntity": [
+  "\"",
+  "\"\"",
+  ",",
+  "UPDATE ",
+  " SET ",
+  "?,",
+  "INSERT INTO Join_ControlLittleEndianLoadLibraryALoadLibraryWMax-ForwardsMeetei_MayekMime-VersionMulti-StatusNetGetDCNameNoSuchEntityNot ExtendedNot ModifiedOK=%v msg=%qORDER_KOBOLDORDER_MAMMONPOS=2 ",
+  " WHERE id=? exp.) for  freeindex= gcwaiting= idleprocs= in status  mallocing= ms clock,  nBSSRoots= p->status= s.nelems=  schedtick= span.list= timerslen= ",
+  " ( + @ P [ ",
+  ") VALUES (, bound = , limit = /dev/stdin01234567890x%x/len%d0xFFFFFFFF10/10/0/>0100ms / >012207031252006-01-02610351562580024b002e80024b652e:authority<hp>3</hp>ACK seq=%dAFFIX_INFOARREST_VALAcademeManAcademeMngAdditionalArrestStubAttendTentBOOTH_INFOBad va",
+  ")+789;?AMSU_abehimnrstw   # ( + @ P [ "
+ ],
+ "tx2/internal/store.(*Db).SaveShortcutMirror": [
+  "DELETE FROM tbl_Shortcut WHERE dbid=?R112 MAX_PP = 90",
+  "INSERT INTO tbl_Shortcut (dbid,name,seq,val,ival,savedAt) VALUES (?,?,?,?,?,?)R115 PhysiqueWithSchoolHex"
+ ],
+ "tx2/internal/store.(*Db).SaveShortcutMirror.func1": [],
+ "tx2/internal/store.(*Db).SetAccountActCode": [
+  "SetAccountActCode: ",
+  "INSERT INTO accounts(account, actCode, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET actCode=excluded.actCode"
+ ],
+ "tx2/internal/store.(*Db).SetAccountActCode.func1": [],
+ "tx2/internal/store.(*Db).SetAccountPassword": [
+  "UPDATE accounts SET password=? WHERE account=?UPDATE characters SET stoneBackAt=? WHERE id=?UPDATE characters SET stoneRebind=? WHERE id=?bytes.Reader.UnreadByte: at beginning of slicebytes.Reader.UnreadRune: at beginning of slicecompileCallback: float arg"
+ ],
+ "tx2/internal/store.(*Db).SetAccountPassword.func1": [],
+ "tx2/internal/store.(*Db).TableFor": [],
+ "tx2/internal/store.(*Db).Tx": [
+  "BEGIN",
+  "COMMIT",
+  "ROLLBACK",
+  "[db] rollback "
+ ],
+ "tx2/internal/store.(*Db).Tx.func1": [],
+ "tx2/internal/store.(*Db).UpdateCharacterBirthplacePos": [
+  "UPDATE characters SET birthplace=?, posX=?, posY=?, posZ=?, spaceID=?, savedAt=? WHERE id=?gm_ui.html "
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignPriceVendee": [
+  "UPDATE consign_item SET price=?, vendee=? WHERE dbId=?URI with IP (%q) cannot be matched against constraints"
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignRelaunch": [
+  "UPDATE consign_item"
+ ],
+ "tx2/internal/store.(*Db).UpdateConsignState": [
+  "UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?[store] "
+ ],
+ "tx2/internal/store.(*Db).UpsertAccountLocked": [
+  "INSERT INTO accounts(account, credential, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET credential=excluded.credential",
+  "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s "
+ ],
+ "tx2/internal/store.(*Db).UpsertAccountPassword": [],
+ "tx2/internal/store.(*Db).UpsertAccountPassword.func1": [],
+ "tx2/internal/store.(*Db).UpsertAccountPasswordLocked": [
+  "INSERT INTO accounts(account, password, createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET password=excluded.passwordR311 GM "
+ ],
+ "tx2/internal/store.(*Db).backfillCharacterSchool": [
+  "SELECT id, COALESCE(physique,''), school FROM charactersTW2_AOI_DP_WINDOW_MS ",
+  "UPDATE characters SET school=? WHERE id=?UPDATE characters SET skills=? WHERE id=?UPDATE consign_item SET dbId=? WHERE id=?WriteHeader called after Handler finished[00][E8][00 08][02 00 00 00][1E 00 00 00]asn1: internal error in parseTagAndLengthattempted "
+ ],
+ "tx2/internal/store.(*Db).backfillConsignDBID": [
+  "UPDATE consign_item"
+ ],
+ "tx2/internal/store.(*Db).backfillDakDBID": [
+  "UPDATE dak_bid",
+  "UPDATE dak_escrow"
+ ],
+ "tx2/internal/store.(*Db).backfillShortcutMirror": [
+  "SELECT id, COALESCE(name,''), COALESCE(shortcut,'')"
+ ],
+ "tx2/internal/store.(*Db).ensureActCodeTables": [
+  "accounts",
+  "actCode",
+  "TEXT"
+ ],
+ "tx2/internal/store.(*Db).ensureColumn": [
+  ")",
+  "PRAGMA table_info(Permanent RedirectProxy-AuthenticateR204SmokeForTest()R206SmokeForTest()R208SmokeForTest()R209SmokeForTest()R210SmokeForTest()R221SmokeForTest()R222SmokeForTest()R223SmokeForTest()R225SmokeForTest()R226SmokeForTest()R228SmokeForTest()R230",
+  "ALTER TABLE AtkHardLo=%dBID_REC_INFOBidi_ControlCASE spaceNoCIDR addressCLAN_REL_VALCONSORT_INFOCONTINUATIONChatProbe=%vCitySentinelCityWarrior2CityWarrior3CityWarrior4CityWarrior5CityWarrior6CityWarrior7CityWarrior8Content TypeContent-TypeCreateEventACrea",
+  " ADD COLUMN  B ("
+ ],
+ "tx2/internal/store.(*Db).ensureConsignTables": [
+  "ownerDBID",
+  "buyerDBID",
+  "consign_itemcontent-typecontext.TODOcreateEntitycrisesOfFisccrisesOfKingd3c0c4fed5f2d4c6ceedcfc9data_on_idledelateHeaderdoEmote[192]double-leavedrawPlayers(dumping heapdup_trailersend tracegc",
+  "INTEGER NOT NULL DEFAULT 0ItemHyperlinkInfo.instanceLine Islands Standard TimeManage && Income && CorpusNewfoundland Standard TimePRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 ",
+  "CREATE INDEX IF NOT EXISTS idx_consign_owner_dbid ON consign_item(ownerDBID, state)INSERT INTO act_codes(code, batch, createdAt, usedAt, usedBy) VALUES(?,?,?,NULL,'')R113 school "
+ ],
+ "tx2/internal/store.(*Db).ensureDakTables": [
+  "dak_bid",
+  "roleDBID",
+  "bidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitTh",
+  "INTEGER NOT NULL DEFAULT 0ItemHyperlinkInfo.instanceLine Islands Standard TimeManage && Income && CorpusNewfoundland Standard TimePRAGMA foreign_keys = OFF;PRAGMA journal_mode = WAL;PostQueuedCompletionStatusR118 ",
+  "dak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_askfriend_delfts64_openfts64_readgateStatusgetentropygetsockoptgm_ui.htmlgorout"
+ ],
+ "tx2/internal/store.(*Db).ensureServerTables": [
+  " ",
+  "accounts",
+  "PRAGMA table_info(characters)Proxy Authentication RequiredR117 MaxSPForLevel(50) = 1612R118 InvClear ",
+  "ALTER TABLE characters ADD COLUMN Authorization denied (SQLITE_AUTH)Avatar ",
+  "UPDATE characters SET birthBP = birthplace WHERE birthBP IS NULL",
+  "passwordpersonaepetExtraphysiquepk_crazypollDescpowerMaxpriorityprisonerproductsr10     r11     r12     r13     r14     r15     r311tickr352-botr353-farr355-e-ar355-e-br8      r9      raise,uprax     rbp     rbx     rcx     rdi     readfromreadlinkrealpath",
+  "TEXTThaiTrapUumlWORDYumlZeta[G] [S] [V] [W] \\u00",
+  "PRAGMA user_versionPattern_White_SpacePrecondition FailedPrisonInfo.instanceProxy-AuthorizationR120 ",
+  "SELECT id, COALESCE(level,1), COALESCE(exp,0) FROM charactersSpanWare/Custos/SchoolQuestNpc/RingQuestNpc/SecondSkillMasterStoryRevert == EnvNotOff(TW2_DAK_STORY_REVERT) && StoryMS > 0abiRegArgsType needs GC Prog, update methodValueCallFrameObjscreateEntity",
+  "PRAGMA user_version = 1PropCounters=14 id=0xCEQueryPerformanceCounterQyzylorda Standard TimeR118 ",
+  "UPDATE characters SET exp=? WHERE id=?Unable to determine system directory: [store] "
+ ],
+ "tx2/internal/store.(*Db).ensureShortcutTable": [
+  "CREATE TABLE IF NOT EXISTS tbl_Shortcut ("
+ ],
+ "tx2/internal/store.(*Db).loadTableMeta": [
+  "",
+  "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tbl\\_%' ESCAPE '\\'TW2_CHAT_CARRIER=%q "
+ ],
+ "tx2/internal/store.(*Db).queryConsigns": [
+  "@n"
+ ],
+ "tx2/internal/store.(*Db).queryConsigns.func1": [],
+ "tx2/internal/store.(*Db).queryMapsLocked": [
+  ""
+ ],
+ "tx2/internal/store.(*Db).queryMapsLocked.func1": [],
+ "tx2/internal/store.(*Db).queryStringsLocked": [],
+ "tx2/internal/store.(*Db).queryStringsLocked.func1": [],
+ "tx2/internal/store.(*Db).schemaHash": [],
+ "tx2/internal/store.(*Db).tableInfo": [
+  "\"",
+  "\"\"",
+  "name",
+  "type",
+  "PRAGMA table_info(\"PRAGMA user_versionPattern_White_SpacePrecondition FailedPrisonInfo.instanceProxy-AuthorizationR120 "
+ ],
+ "tx2/internal/store.(*Db).tableInfo.func1": [],
+ "tx2/internal/store.(*Db).waitPing": [],
+ "tx2/internal/store.EncodeValue": [
+  "ARRAY of ",
+  "blob ",
+  "i32",
+  "f64",
+  "\u0001\u0000\u0000\u0000",
+  "\u0001\u0000",
+  "\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+  "str",
+  "mat4",
+  "vec2",
+  "vec3",
+  "vec4",
+  "?AMSU_abehimnrstw   # ( + @ P [ ",
+  "encodeValue: %q ",
+  "encodeValue: ",
+  "encodeValue: BLOB "
+ ],
+ "tx2/internal/store.EscapePwd": [
+  ""
+ ],
+ "tx2/internal/store.HashPassword": [
+  "%s$%d$%s$%s%s%s.%s.bak%s(t%d/s%d)%s: %q"
+ ],
+ "tx2/internal/store.ListClientProps": [],
+ "tx2/internal/store.LooksLikePwdDigest": [],
+ "tx2/internal/store.MD5Hex": [],
+ "tx2/internal/store.MarshalFriends": [
+  "friendList "
+ ],
+ "tx2/internal/store.MarshalSkillData": [
+  "skillData "
+ ],
+ "tx2/internal/store.MarshalSouls": [
+  "monsterSouls "
+ ],
+ "tx2/internal/store.New": [
+  " ~",
+  "[store] SQLite %s ",
+  "[store] "
+ ],
+ "tx2/internal/store.NormSQLType": [],
+ "tx2/internal/store.OtherClientIndexes": [],
+ "tx2/internal/store.PhysiqueWithSchoolHex": [],
+ "tx2/internal/store.Resolve": [
+  "of:",
+  "blob(",
+  ")",
+  "missingmodelIDmonstermt_typenameHexnil keynosniffnumber ok=trueomicronopendiropenptyosxsaveownerIDpacer: panic: passivepatrolMpermapppertypepetNamepk_flagpointAtpragma prisonsprobe-aprobe-bprofilepselectpskillsputcharr352-%dreaddirreallocrecordsrefererrefr",
+  "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJulyJuneLEAFLOADLONGLPT1LPT2LPT3LPT4LPT5LPT6LPT7LPT8LPT9Lisu",
+  "type-missingunexpected )unknown portupdateEntityweaponSkillswirep: p->m=with name %qworker mode worldStartMsy",
+  "unsetupsihusageutf-8utimevalidworldwriteyamen",
+  "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2",
+  "unresolveduser-agentuser32.dllvideo/webmws2_32.dllwsCoolDownxml/",
+  "bad-type-expr:belong_to_teambody_write_errbuiltin:UINT16builtin:UINT32builtin:UINT64bytes %d-%d/%dclass=\"cLevel\"console|badpktcontent-lengthcrisesOfActivecrisesOfMemberctx.drawImage(data truncatederr=%v cash=%dexp=%v drop=%vfile too largefinalizer waitfirs"
+ ],
+ "tx2/internal/store.ResolveAccountKey": [],
+ "tx2/internal/store.SchoolOfPhysiqueHex": [],
+ "tx2/internal/store.SchoolOfRow": [],
+ "tx2/internal/store.ShapeOfPwdSlot": [
+  "pbkdf2-sha256$persistPatternping_on_streampk_prison_timepollCache.lockportalSeq=v120portalStalePosprogDelay=%dmsprotocol errorquest_box_typeread mem statsres_move_wholerestWindow: rwrestorePosSelfruntime: full=s.allocCount= schema_versionself-deadlock-self",
+  "md5(32 "
+ ],
+ "tx2/internal/store.ShortcutFields": [
+  ""
+ ],
+ "tx2/internal/store.(*SkillData).Normalize": [],
+ "tx2/internal/store.SkillData.StateOf": [],
+ "tx2/internal/store.SkillState.Normalized": [
+  "\b\u0000\u0000"
+ ],
+ "tx2/internal/store.SkillState.PowerOf": [],
+ "tx2/internal/store.(*Store).AccountState": [
+  "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s "
+ ],
+ "tx2/internal/store.(*Store).AddCharacter": [
+  "SELECT * FROM characters WHERE id=?SELECT COUNT(*) AS n FROM act_codesTOD=%q/%q"
+ ],
+ "tx2/internal/store.(*Store).Close": [],
+ "tx2/internal/store.(*Store).DeleteDakBid": [],
+ "tx2/internal/store.(*Store).DeleteDakEscrow": [],
+ "tx2/internal/store.(*Store).EnsureAvatar": [
+  "petName",
+  "spaceNo",
+  "hp",
+  "sp",
+  "pp",
+  "exp",
+  "cash",
+  "isAlive",
+  "userGroup",
+  "petOption",
+  "aspect",
+  "physique",
+  "Avatar",
+  "UPDATE characters SET avatarDbid=? WHERE id=?UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s ",
+  "[store] "
+ ],
+ "tx2/internal/store.(*Store).FindCharacter": [],
+ "tx2/internal/store.(*Store).FindCharacterByNameGlobal": [],
+ "tx2/internal/store.(*Store).ListCharacterIDs": [
+  ""
+ ],
+ "tx2/internal/store.(*Store).ListCharacters": [
+  "",
+  "SELECT * FROM characters WHERE account=? ORDER BY slot ASC, id ASCportalFPOS=%v"
+ ],
+ "tx2/internal/store.(*Store).LoadEntity": [],
+ "tx2/internal/store.(*Store).Login": [
+  "password",
+  "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s "
+ ],
+ "tx2/internal/store.(*Store).MigrateAccountKey": [
+  " ⇒ ",
+  "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s ",
+  "[store] "
+ ],
+ "tx2/internal/store.(*Store).MigrateAccountKey.func1": [
+  "UPDATE accounts SET account=? WHERE account=?UPDATE characters SET avatarDbid=? WHERE id=?UPDATE characters SET friendList=? WHERE id=?[store] SQLite %s ",
+  "credentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_askfriend_delfts64_openfts64_readgateStatusgetentropygetsoc",
+  "UPDATE accounts SET credential=? WHERE account=?UPDATE characters SET questProgress=? WHERE id=?account.xml",
+  "DELETE FROM accounts WHERE account=?Data type mismatch (SQLITE_MISMATCH)FPosSpace=%q"
+ ],
+ "tx2/internal/store.(*Store).MigrateLegacyMD5Key": [
+  "SELECT * FROM accounts WHERE account=?SitLockFace=true SitRotateResendMS>=50TW2_RESINSERT_PAD=%s "
+ ],
+ "tx2/internal/store.(*Store).MigrateSpaceNumbering": [],
+ "tx2/internal/store.(*Store).MigrateSpaceNumbering.func1": [
+  "db=",
+  " at=",
+  "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);R116 GM ",
+  "SELECT value FROM meta WHERE key=?SetFileCompletionNotificationModesTLS 1.3, client CertificateVerify",
+  "INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 "
+ ],
+ "tx2/internal/store.(*Store).SaveCharacterAttrib": [],
+ "tx2/internal/store.(*Store).SaveCharacterCash": [],
+ "tx2/internal/store.(*Store).SaveCharacterEquipment": [],
+ "tx2/internal/store.(*Store).SaveCharacterExp": [],
+ "tx2/internal/store.(*Store).SaveCharacterFriends": [],
+ "tx2/internal/store.(*Store).SaveCharacterInventory": [],
+ "tx2/internal/store.(*Store).SaveCharacterMonsterSouls": [],
+ "tx2/internal/store.(*Store).SaveCharacterQuestProgress": [],
+ "tx2/internal/store.(*Store).SaveCharacterQuests": [],
+ "tx2/internal/store.(*Store).SaveCharacterShortcut": [],
+ "tx2/internal/store.(*Store).SaveCharacterSkillData": [],
+ "tx2/internal/store.(*Store).SaveCharacterSkills": [],
+ "tx2/internal/store.(*Store).SaveDakBid": [],
+ "tx2/internal/store.(*Store).SaveDakEscrow": [],
+ "tx2/internal/store.(*Store).SaveEntity": [],
+ "tx2/internal/store.(*Store).StripFriendFromCharacterName": [
+  "SELECT * FROM characters WHERE name=? ORDER BY id ASC LIMIT 1SELECT id, COALESCE(level,1), COALESCE(exp,0) FROM charactersSpanWare/Custos/SchoolQuestNpc/RingQuestNpc/SecondSkillMasterStoryRevert == EnvNotOff(TW2_DAK_STORY_REVERT) && StoryMS > 0abiRegArgsTy"
+ ],
+ "tx2/internal/store.(*Store).UpdateCharacterBirthplacePos": [],
+ "tx2/internal/store.(*Store).importLegacyJSONOnce": [
+  "Ej",
+  "SELECT value FROM meta WHERE key=?SetFileCompletionNotificationModesTLS 1.3, client CertificateVerify",
+  "[store] "
+ ],
+ "tx2/internal/store.(*Store).importLegacyJSONOnce.func1": [
+  "Ej",
+  "INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)R113 "
+ ],
+ "tx2/internal/store.(*Store).migrateSpaceNumberingTablesLocked": [
+  "",
+  " WHEN ",
+  " THEN ",
+  ",",
+  "\"",
+  "UPDATE ",
+  "CASE spaceNoCIDR addressCLAN_REL_VALCONSORT_INFOCONTINUATIONChatProbe=%vCitySentinelCityWarrior2CityWarrior3CityWarrior4CityWarrior5CityWarrior6CityWarrior7CityWarrior8Content TypeContent-TypeCreateEventACreateEventWCreateMutexWCreateThreadDAK_BID_INFODEAD",
+  ")+789;?AMSU_abehimnrstw   # ( + @ P [ ",
+  " WHERE spaceNo < 0 because dotdotdot in async preempt",
+  " SET spaceNo =  is unavailable tagged "
+ ],
+ "tx2/internal/store.(*Store).noteHashCost": [
+  "[store] "
+ ],
+ "tx2/internal/store.(*Store).tableExistsLocked": [
+  "SELECT name FROM sqlite_master WHERE type='table' AND name=?TW2_ATTR_MEMBER_PKTS=1/2/3 "
+ ],
+ "tx2/internal/store.StoredPassword": [
+  "password",
+  "credentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/woff2friendListfriend_addfriend_askfriend_delfts64_openfts64_readgateStatusgetentropygetsoc"
+ ],
+ "tx2/internal/store.TypeExpr.String": [
+  "blob(",
+  ")",
+  "of:",
+  "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2"
+ ],
+ "tx2/internal/store.UnmarshalFriends": [
+  "friendList "
+ ],
+ "tx2/internal/store.UnmarshalSkillData": [
+  "skillData "
+ ],
+ "tx2/internal/store.UnmarshalSouls": [
+  "monsterSouls "
+ ],
+ "tx2/internal/store.VerifyPassword": [
+  "$",
+  "pbkdf2-sha256$persistPatternping_on_streampk_prison_timepollCache.lockportalSeq=v120portalStalePosprogDelay=%dmsprotocol errorquest_box_typeread mem statsres_move_wholerestWindow: rwrestorePosSelfruntime: full=s.allocCount= schema_versionself-deadlock-self"
+ ],
+ "tx2/internal/store.asFloat": [
+  "%g",
+  "`P"
+ ],
+ "tx2/internal/store.asInt64": [],
+ "tx2/internal/store.asString": [
+  "%v",
+  "falsefaultfcntlfgetcfgetsfile:finalfixedflagsfloorfopenfputcfputsfraslfreadfrexpfseekfstatfsyncftellgFreegammagcinggradegrantgscanguideguozihandlhandrhchanheap-host=hpMinhtonlhtonshttpshuweihypotiBaseiCelliTenticirciexclimageimap2imap3imapsindexinfininit i",
+  "truetypeuArruarrudp4uintunixuseduumlv120varyvec2vec3vec4viewxdirxn--xposyawBydiryposyumlzdirzetazposzwnj{lv}"
+ ],
+ "tx2/internal/store.denormalizeValue": [],
+ "tx2/internal/store.encodeSequence": [
+  "\u0001\u0000\u0000\u0000",
+  ""
+ ],
+ "tx2/internal/store.fixedBytes": [],
+ "tx2/internal/store.glob..func1": [
+  "TW2_PBKDF2_ITER"
+ ],
+ "tx2/internal/store.jsArray": [],
+ "tx2/internal/store.jsNumber": [],
+ "tx2/internal/store.jsTrunc": [],
+ "tx2/internal/store.jsonString": [
+  "%v"
+ ],
+ "tx2/internal/store.loadJSON": [],
+ "tx2/internal/store.nopLogger.Error": [],
+ "tx2/internal/store.nopLogger.Info": [],
+ "tx2/internal/store.normalizeAccountName": [
+  "acc_"
+ ],
+ "tx2/internal/store.normalizeValue": [],
+ "tx2/internal/store.nowISO": [
+  "2006-01-02T15:04:05.000Z30 / 60 / 15 / 30 / 100058207660913467407226562560 "
+ ],
+ "tx2/internal/store.pbkdf2Key": [
+  "",
+  "@~v"
+ ],
+ "tx2/internal/store.primitive": [
+  ":",
+  "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJulyJuneLEAFLOADLONGLPT1LPT2LPT3LPT4LPT5LPT6LPT7LPT8LPT9Lisu",
+  "unsetupsihusageutf-8utimevalidworldwriteyamen"
+ ],
+ "tx2/internal/store.resolveBlob": [
+  ":",
+  "blob-type-unknown:boatSameTravelSelfbufio: buffer fullcleantimers: bad pcluster: ",
+  "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJulyJuneLEAFLOADLONGLPT1LPT2LPT3LPT4LPT5LPT6LPT7LPT8LPT9Lisu",
+  "unsetupsihusageutf-8utimevalidworldwriteyamen",
+  "blob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat64nanfont/w"
+ ],
+ "tx2/internal/store.resolveName": [
+  "builtin",
+  "opaque-builtin:patch_list3.txtpid=%d model=%dpreempt SPWRITErandomRingQuestrecord overflowrecovery failedringQDAvailableringQuestDoubleruntime error: runtime: frame runtime: max = runtime: min = runtimer: bad pscan missed a gschoolQuestDataschoolQuestFlags",
+  "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJulyJuneLEAFLOADLONGLPT1LPT2LPT3LPT4LPT5LPT6LPT7LPT8LPT9Lisu",
+  "unsetupsihusageutf-8utimevalidworldwriteyamen",
+  "unknown-name:unsupported: use of closeduser canceledvalue method xadd64 failedxchg64 failedxml(0="
+ ],
+ "tx2/internal/store.resolveSequence": [
+  "of:",
+  "blob(",
+  ")",
+  "x",
+  "seqsetsexshysidsimsinsitsshstrsubsumsuptantautcptidtlvttlu00u16u32u64udpulmumlunkviawdfwhoxmlyenzwj",
+  "arrayasinhasympatan2atanhatlasbad nbatchbdquobeginbirthblob blob(blockbonusboothbytesbzerocedilceilfcharschdirchmodcityscloseclubscodescountcrarrctypecwrapdailydbid:deathdefHpdeferdelaydeltadepotdiamsdlsymdodgeecirceid%demoteemptyequipequivexistextrafabsff",
+  "nullopenordfordmoumlpageparapartpathperppetNpetOpipepop3posXposYposZposeprodprofpropputcputsquitquotr312rArrrandrangrankrarrreadrealrecvrelsrestrintrolerootrowssamesavesbrksdotsectseekselfsendsentsinfsinhsitzsizeslotsmtpsortsqrtsse2sse3starstatsubesup1sup2",
+  "sequence-of:setSignal[6]short bufferspanSetSpinespawnEnabledsqlite3Errorsqlite3IsNaNsqlite3PExprsqlite3_execsqlite3_freesqlite3_opensqlite3_stepsweepWaiterstbl_BaseStubtbl_Begettertbl_Boatyardtbl_BoutPoletbl_CityFlagtbl_CityGatetbl_CityStubtbl_ClanStubtbl_",
+  "fixed-array-of:font/collectionforce gc (idle)frame[1]=0x%02Xfriend_headStarg_rgSCardRawPciid=\"mAreaCount\"id=\"mPlayerPos\"id=\"mPlayerUse\"id=\"mRouteMode\"id=\"page-skill\"influenceFactorinv4=%v inv5=%vinvalid argSizeinvalid booleaninvalid pointerkey has expiredm",
+  "BLOBBODYBOOLBOSSBYTEBaitBankBetaBirdBossCESTCHARCOM1COM2COM3COM4COM5COM6COM7COM8COM9ChamCityClanDATADashDateEESTEtagEumlFACEFEETFLAGFishFromGOGCGoneHAIRHANDHEADHOSTHOURHallHostICE_INT8IdleIotaIumlJulyJuneLEAFLOADLONGLPT1LPT2LPT3LPT4LPT5LPT6LPT7LPT8LPT9Lisu",
+  "unsetupsihusageutf-8utimevalidworldwriteyamen"
+ ],
+ "tx2/internal/store.rowToCharacter": [
+  "savedAt",
+  "id",
+  "account",
+  "slot",
+  "name",
+  "nameHex",
+  "level",
+  "physique",
+  "birthBP",
+  "createdAt",
+  "posX",
+  "posY",
+  "posZ",
+  "yawB",
+  "spaceID",
+  "quests",
+  "cash",
+  "exp",
+  "inventory",
+  "equipment",
+  "skills",
+  "skillData",
+  "avatarDbidavx512bf16avx512gfniavx512ifmaavx512vaesavx512vbmiavx512vnnibidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeduct",
+  "appearanceareaSpawn(args shortatomicand8audio/aiffaudio/midiaudio/mpegaudio/waveavatarDbidavx512bf16avx512gfniavx512ifmaavx512vaesavx512vbmiavx512vnnibidderDBIDbidderNamebigRQTimesbirthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckR",
+  "birthplaceblob-type:bytes */%dcash=12345charAtkMincharacterschaseRadiicheckRadiicomplex128contentioncredentialcrossspacedak_escrowdeadcasterdebug calldeductTimedefCharAtkdnsapi.dlldodgeKindseffectFileequipTotalerr != nilexitThreadexp masterfloat32nanfloat6",
+  "questFlagsr353-otherr355-far-ar355-far-br355-off-ar355-off-brejectTeamres binderres masterresumptionriseHeaderruntime: gs.state = schedtraceschema.sqlselftargetsemacquireset-cookiesetVehiclesetsockoptshapeshiftslow-lock-smoke-deadsmoothModestackLargestrcas",
+  "questProgressrate_mul.jsonres_move_partresetEntitiesrhp=%d rsp=%dringQuestDataringQuestFlagringQuestTurnrow=%v err=%vruntime: seq=runtime: val=selfcheck_accsend_too_muchsqlite3Atoi64sqlite3Attachsqlite3Configsqlite3CteNewsqlite3DbFreesqlite3Detachsqlite3Er"
+ ],
+ "tx2/internal/store.scanConsign": [],
+ "tx2/internal/store.spaceRenumberOldKeys": [
+  ""
+ ],
+ "tx2/internal/store.trimSpace": []
+}

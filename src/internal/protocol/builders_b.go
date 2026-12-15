@@ -9,8 +9,10 @@ import (
 )
 
 // BuildCellPlayerHeaderV: [u32 LE field1][u32 LE field2][6 x f32 LE]
-// [u32 LE extraLen][payload] (0x20 header + payload) via
-// BuildClientInterface(msgID 7). Recovered at 0x7dfb73.
+// [payload] (0x20 header + payload, NO length prefix) via
+// BuildClientInterface(msgID 7). Recovered at 0x7dfb73; round-2
+// re-decompile (tw2server 0x800e53) confirms: makeslice(0x20+paylen),
+// f1@0, f2@4, 6xf32@8..0x20, memmove payload@0x20 — no u32 extraLen.
 func BuildCellPlayerHeaderV(f1, f2 uint32, vals [6]float32, payload []byte, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 0x20+len(payload))
 	body = append(body, le32(f1)...)
@@ -18,7 +20,6 @@ func BuildCellPlayerHeaderV(f1, f2 uint32, vals [6]float32, payload []byte, a5, 
 	for i := 0; i < 6; i++ {
 		body = append(body, f32bits(vals[i])...)
 	}
-	body = append(body, le32(uint32(len(payload)))...)
 	body = append(body, payload...)
 	return BuildClientInterface(7, body, len(body), len(body), a5, a6)
 }
