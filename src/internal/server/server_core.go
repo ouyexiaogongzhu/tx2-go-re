@@ -1496,19 +1496,104 @@ func botChatDelay() time.Duration {
 
 // ---------------------------------------------------------------- exp/drop curves
 
+// decompile-verified: tx2/internal/server.ExpNOfLv @ 0xa262c0.
+// Binary: base = max(cfg.ExpN, 1); if cfg.ExpNGrowth <= 0 return base;
+// return max(base, int64(float64(base) * pow(min(max(lv,1),100)-1, growth))).
+// Defaults base=40, growth=2.0 (rate_mul.xml <exp>2</exp>; table A @ 0x13f5380
+// bakes A[2]=40=base*1^g). Config overrides via TX2_EXP_N / TX2_EXP_GROWTH.
 func ExpNOfLv(lv int) int {
+	base := config.EnvIntMin("TX2_EXP_N", 40, 1)
+	growth := config.EnvFloat("TX2_EXP_GROWTH", 2.0)
 	if lv < 1 {
 		lv = 1
 	}
-	return 100 * lv * lv
+	if lv > 100 {
+		lv = 100
+	}
+	if growth <= 0 {
+		return base
+	}
+	v := float64(base) * math.Pow(float64(lv-1), growth)
+	r := int64(v)
+	if r < int64(base) {
+		return base
+	}
+	return int(r)
 }
 
+// decompile-verified: tx2/internal/server.KillMonsterExp @ 0xa26420.
+// Binary: if lv<=0 or expf<=0 -> 0; need=ExpNOfLv(lv); mult=ExpMultiplier();
+// if mult<=0 -> 1; ldf=levelDeltaFactor(lv,lv);
+// v = float64(lv)*expf/float64(need)*mult*ldf + 0.5; r=truncate(v);
+// if r>0 return r; if expf>0 return 1 (min 1).
 func KillMonsterExp(lv int, expf float64) int {
-	if expf <= 0 {
-		expf = 1.0
+	if lv <= 0 || expf <= 0 {
+		return 0
 	}
-	base := 10 + 5*lv
-	return int(float64(base) * expf)
+	need := float64(ExpNOfLv(lv))
+	if need <= 0 {
+		return 1
+	}
+	mult := ExpMultiplier()
+	if mult <= 0 {
+		return 1
+	}
+	ldf := levelDeltaFactor(lv, lv)
+	v := float64(lv) * expf / need * mult * ldf + 0.5
+	r := int64(v)
+	if r > 0 {
+		return int(r)
+	}
+	return 1
+}
+
+// decompile-verified: tx2/internal/server.dropChanceBpsWithDropf @ 0xa2a8a0.
+// Binary: if bps<=0 or dropf<=0 -> 0; chance = bps/10000 * dropf * DropMultiplier();
+// cap 0.8 (g_100f0e8); if chance<=0 -> float64(bps).
+func dropChanceBpsWithDropf(bps int, dropf float64) float64 {
+	if bps <= 0 || dropf <= 0 {
+		return 0
+	}
+	chance := float64(bps) / 10000.0 * dropf * DropMultiplier()
+	if chance > 0.8 {
+		return 0.8
+	}
+	if chance <= 0 {
+		return float64(bps)
+	}
+	return chance
+}
+
+// decompile-verified structure: tx2/internal/server.levelDeltaFactor @ 0xa26580.
+// Binary: if pl<=0||ml<=0 -> 1.0; if ml-pl>=0 -> 1.0; if pl-ml >= threshold -> 0;
+// else table[pl-ml-1]/100.0 (runtime table g_19817e8; default linear decay).
+func levelDeltaFactor(playerLv, monLv int) float64 {
+	if playerLv <= 0 || monLv <= 0 {
+		return 1.0
+	}
+	if monLv-playerLv >= 0 {
+		return 1.0
+	}
+	d := playerLv - monLv
+	if d >= levelDeltaThreshold() {
+		return 0
+	}
+	if d <= 0 {
+		return 1.0
+	}
+	f := float64(levelDeltaThreshold()-d) / 100.0
+	if f < 0 {
+		f = 0
+	}
+	if f > 1 {
+		f = 1
+	}
+	return f
+}
+
+// levelDeltaThreshold mirrors g_1981800 (runtime config; default 10 inferred).
+func levelDeltaThreshold() int {
+	return config.EnvInt("TX2_LEVEL_DELTA_THRESHOLD", 10)
 }
 
 func rollMiscDrop(dropf float64) bool {

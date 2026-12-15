@@ -1,0 +1,4434 @@
+{
+ "meta": {
+  "skillNameOrder": "entities/client/data/skillNameOrder.o",
+  "skillNameMap": "entities/client/data/skillNameMap.o",
+  "module_hash": "7775ee7f",
+  "count": 491,
+  "name_separator": "·",
+  "note": "skillNameMap.data aliases skillNameOrder.data at runtime (2e2f3e69.py).",
+  "source": "py:/home/vincent/rea-work/tx2/unpacked/entities-src/7775ee7f.py"
+ },
+ "skills": [
+  {
+   "id": 301,
+   "name": "大神魔斩·凝心式",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 2,
+   "index": 0
+  },
+  {
+   "id": 302,
+   "name": "灭世五震·不动尊",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 8,
+   "index": 1
+  },
+  {
+   "id": 303,
+   "name": "盾技·铁歌行",
+   "class": "盾牌战技",
+   "page": 5,
+   "sequence": 26,
+   "index": 2
+  },
+  {
+   "id": 304,
+   "name": "霜风劲·挑灯看剑",
+   "class": "破阵刀法",
+   "page": 4,
+   "sequence": 20,
+   "index": 3
+  },
+  {
+   "id": 305,
+   "name": "林野杂卷·风驰篇",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 43,
+   "index": 4
+  },
+  {
+   "id": 306,
+   "name": "刺杀剑法·剑诀",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 56,
+   "index": 5
+  },
+  {
+   "id": 307,
+   "name": "刺客遗篇·心法卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 62,
+   "index": 6
+  },
+  {
+   "id": 308,
+   "name": "通灵涅磐真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 89,
+   "index": 7
+  },
+  {
+   "id": 309,
+   "name": "太清观心符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 76,
+   "index": 8
+  },
+  {
+   "id": 101,
+   "name": "大神魔斩·疾",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 1,
+   "index": 9
+  },
+  {
+   "id": 102,
+   "name": "大神魔斩·伤",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 3,
+   "index": 10
+  },
+  {
+   "id": 103,
+   "name": "大神魔斩·破",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 4,
+   "index": 11
+  },
+  {
+   "id": 104,
+   "name": "大神魔斩·狂",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 5,
+   "index": 12
+  },
+  {
+   "id": 105,
+   "name": "大神魔斩·开",
+   "class": "大神魔斩",
+   "page": 1,
+   "sequence": 6,
+   "index": 13
+  },
+  {
+   "id": 106,
+   "name": "一震山河破",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 7,
+   "index": 14
+  },
+  {
+   "id": 107,
+   "name": "三震金玉碎",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 9,
+   "index": 15
+  },
+  {
+   "id": 108,
+   "name": "四震天地崩",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 11,
+   "index": 16
+  },
+  {
+   "id": 109,
+   "name": "再震鬼神惊",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 10,
+   "index": 17
+  },
+  {
+   "id": 110,
+   "name": "绝震仙魔灭",
+   "class": "灭世五震",
+   "page": 2,
+   "sequence": 12,
+   "index": 18
+  },
+  {
+   "id": 111,
+   "name": "荒炎心法·绽春雷",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 13,
+   "index": 19
+  },
+  {
+   "id": 112,
+   "name": "荒炎心法·惊蛰伏",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 17,
+   "index": 20
+  },
+  {
+   "id": 113,
+   "name": "荒炎心法·盈小满",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 14,
+   "index": 21
+  },
+  {
+   "id": 114,
+   "name": "荒炎心法·芒种热",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 16,
+   "index": 22
+  },
+  {
+   "id": 115,
+   "name": "荒炎心法·阳夏至",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 15,
+   "index": 23
+  },
+  {
+   "id": 116,
+   "name": "荒炎心法·炽大暑",
+   "class": "荒炎心法",
+   "page": 3,
+   "sequence": 18,
+   "index": 24
+  },
+  {
+   "id": 117,
+   "name": "盾技·繁星碎",
+   "class": "盾牌战技",
+   "page": 5,
+   "sequence": 25,
+   "index": 25
+  },
+  {
+   "id": 118,
+   "name": "盾技·飞云断",
+   "class": "盾牌战技",
+   "page": 5,
+   "sequence": 28,
+   "index": 26
+  },
+  {
+   "id": 119,
+   "name": "盾技·金戈吟",
+   "class": "盾牌战技",
+   "page": 5,
+   "sequence": 29,
+   "index": 27
+  },
+  {
+   "id": 120,
+   "name": "盾技·流光鸣",
+   "class": "盾牌战技",
+   "page": 5,
+   "sequence": 27,
+   "index": 28
+  },
+  {
+   "id": 121,
+   "name": "角声哀·暴虎冯河",
+   "class": "盾牌战技",
+   "page": 4,
+   "sequence": 24,
+   "index": 29
+  },
+  {
+   "id": 122,
+   "name": "弦歌地·黄云堆雪",
+   "class": "破阵刀法",
+   "page": 4,
+   "sequence": 19,
+   "index": 30
+  },
+  {
+   "id": 123,
+   "name": "阵云高·狼烟夜举",
+   "class": "破阵刀法",
+   "page": 4,
+   "sequence": 22,
+   "index": 31
+  },
+  {
+   "id": 124,
+   "name": "蛮未灭·铁马秋风",
+   "class": "破阵刀法",
+   "page": 4,
+   "sequence": 21,
+   "index": 32
+  },
+  {
+   "id": 125,
+   "name": "征程暗·关山梦断",
+   "class": "破阵刀法",
+   "page": 4,
+   "sequence": 23,
+   "index": 33
+  },
+  {
+   "id": 126,
+   "name": "盾技·烽火高台",
+   "class": "破阵刀法",
+   "page": 5,
+   "sequence": 30,
+   "index": 34
+  },
+  {
+   "id": 127,
+   "name": "玄天阵地载形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 31,
+   "index": 35
+  },
+  {
+   "id": 128,
+   "name": "玄天阵虎翼形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 33,
+   "index": 36
+  },
+  {
+   "id": 129,
+   "name": "玄天阵云垂形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 35,
+   "index": 37
+  },
+  {
+   "id": 130,
+   "name": "玄天阵蛇蟠形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 32,
+   "index": 38
+  },
+  {
+   "id": 131,
+   "name": "玄天阵鸟翔形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 34,
+   "index": 39
+  },
+  {
+   "id": 132,
+   "name": "玄天阵龙飞形",
+   "class": "玄天阵法",
+   "page": 6,
+   "sequence": 36,
+   "index": 40
+  },
+  {
+   "id": 133,
+   "name": "山川林河箭·芭蕉",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 39,
+   "index": 41
+  },
+  {
+   "id": 134,
+   "name": "山川林河箭·夜狼",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 42,
+   "index": 42
+  },
+  {
+   "id": 135,
+   "name": "山川林河箭·梨花",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 38,
+   "index": 43
+  },
+  {
+   "id": 136,
+   "name": "山川林河箭·倦鸟",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 40,
+   "index": 44
+  },
+  {
+   "id": 137,
+   "name": "山川林河箭·火蜥",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 41,
+   "index": 45
+  },
+  {
+   "id": 138,
+   "name": "山川林河箭·藤葛",
+   "class": "山川林河箭",
+   "page": 7,
+   "sequence": 37,
+   "index": 46
+  },
+  {
+   "id": 139,
+   "name": "林野杂卷·弓术篇",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 47,
+   "index": 47
+  },
+  {
+   "id": 140,
+   "name": "林野杂卷·凝神篇",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 48,
+   "index": 48
+  },
+  {
+   "id": 141,
+   "name": "林野杂卷·发劲篇",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 44,
+   "index": 49
+  },
+  {
+   "id": 142,
+   "name": "林野杂卷·ѱӥƪ",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 45,
+   "index": 50
+  },
+  {
+   "id": 143,
+   "name": "林野杂卷·疾行篇",
+   "class": "林野杂卷",
+   "page": 8,
+   "sequence": 46,
+   "index": 51
+  },
+  {
+   "id": 144,
+   "name": "冻霜寒陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 49,
+   "index": 52
+  },
+  {
+   "id": 145,
+   "name": "萤光虫陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 50,
+   "index": 53
+  },
+  {
+   "id": 146,
+   "name": "噬魔草陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 52,
+   "index": 54
+  },
+  {
+   "id": 147,
+   "name": "火油桐陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 54,
+   "index": 55
+  },
+  {
+   "id": 148,
+   "name": "赤蝎粉陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 53,
+   "index": 56
+  },
+  {
+   "id": 149,
+   "name": "绿蛛丝陷阱",
+   "class": "陷阱技艺",
+   "page": 9,
+   "sequence": 51,
+   "index": 57
+  },
+  {
+   "id": 150,
+   "name": "刺杀剑法·回环",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 55,
+   "index": 58
+  },
+  {
+   "id": 151,
+   "name": "刺杀剑法·饮血",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 57,
+   "index": 59
+  },
+  {
+   "id": 152,
+   "name": "刺杀剑法·残影",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 58,
+   "index": 60
+  },
+  {
+   "id": 153,
+   "name": "刺杀剑法·疾影",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 59,
+   "index": 61
+  },
+  {
+   "id": 154,
+   "name": "刺杀剑法·狂影",
+   "class": "刺杀剑法",
+   "page": 10,
+   "sequence": 60,
+   "index": 62
+  },
+  {
+   "id": 155,
+   "name": "刺客遗篇·化血卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 63,
+   "index": 63
+  },
+  {
+   "id": 156,
+   "name": "刺客遗篇·解体卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 65,
+   "index": 64
+  },
+  {
+   "id": 157,
+   "name": "刺客遗篇·失明卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 61,
+   "index": 65
+  },
+  {
+   "id": 158,
+   "name": "刺客遗篇·暗器卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 64,
+   "index": 66
+  },
+  {
+   "id": 159,
+   "name": "刺客遗篇·影杀卷",
+   "class": "刺客遗篇",
+   "page": 11,
+   "sequence": 66,
+   "index": 67
+  },
+  {
+   "id": 160,
+   "name": "影遁法·地行之术",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 68,
+   "index": 68
+  },
+  {
+   "id": 161,
+   "name": "影遁法·影中之影",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 67,
+   "index": 69
+  },
+  {
+   "id": 162,
+   "name": "影遁法·身外幻身",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 72,
+   "index": 70
+  },
+  {
+   "id": 163,
+   "name": "影遁法·残影势",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 69,
+   "index": 71
+  },
+  {
+   "id": 164,
+   "name": "影遁法·疾影势",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 70,
+   "index": 72
+  },
+  {
+   "id": 165,
+   "name": "影遁法·狂影势",
+   "class": "影遁身法",
+   "page": 12,
+   "sequence": 71,
+   "index": 73
+  },
+  {
+   "id": 166,
+   "name": "火兮离精",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 91,
+   "index": 74
+  },
+  {
+   "id": 167,
+   "name": "炎兮灼热",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 92,
+   "index": 75
+  },
+  {
+   "id": 168,
+   "name": "炙兮阳燧",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 93,
+   "index": 76
+  },
+  {
+   "id": 169,
+   "name": "炽兮燎原",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 94,
+   "index": 77
+  },
+  {
+   "id": 170,
+   "name": "焦兮炼狱",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 96,
+   "index": 78
+  },
+  {
+   "id": 171,
+   "name": "烈兮焚城",
+   "class": "离火仙诀",
+   "page": 13,
+   "sequence": 95,
+   "index": 79
+  },
+  {
+   "id": 172,
+   "name": "水兮泫露",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 97,
+   "index": 80
+  },
+  {
+   "id": 173,
+   "name": "涟兮摇曳",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 98,
+   "index": 81
+  },
+  {
+   "id": 174,
+   "name": "浪兮滔天",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 99,
+   "index": 82
+  },
+  {
+   "id": 175,
+   "name": "潮兮舞雩",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 101,
+   "index": 83
+  },
+  {
+   "id": 176,
+   "name": "漩兮梦回",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 100,
+   "index": 84
+  },
+  {
+   "id": 177,
+   "name": "涛兮拍岸",
+   "class": "坎水仙诀",
+   "page": 14,
+   "sequence": 102,
+   "index": 85
+  },
+  {
+   "id": 178,
+   "name": "风兮翩廻",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 103,
+   "index": 86
+  },
+  {
+   "id": 179,
+   "name": "气兮充盈",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 104,
+   "index": 87
+  },
+  {
+   "id": 180,
+   "name": "云兮飞腾",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 106,
+   "index": 88
+  },
+  {
+   "id": 181,
+   "name": "涡兮卷号",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 105,
+   "index": 89
+  },
+  {
+   "id": 182,
+   "name": "飓兮霾晦",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 107,
+   "index": 90
+  },
+  {
+   "id": 183,
+   "name": "雷兮惊天",
+   "class": "巽风仙诀",
+   "page": 15,
+   "sequence": 108,
+   "index": 91
+  },
+  {
+   "id": 184,
+   "name": "通灵真言·丹鹤",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 82,
+   "index": 92
+  },
+  {
+   "id": 185,
+   "name": "通灵真言·炎凤",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 83,
+   "index": 93
+  },
+  {
+   "id": 186,
+   "name": "通灵真言·青麒",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 81,
+   "index": 94
+  },
+  {
+   "id": 187,
+   "name": "通灵真言·玄龟",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 79,
+   "index": 95
+  },
+  {
+   "id": 188,
+   "name": "通灵真言·白虎",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 80,
+   "index": 96
+  },
+  {
+   "id": 189,
+   "name": "通灵真言·Ӱ",
+   "class": "通灵真言",
+   "page": 17,
+   "sequence": 84,
+   "index": 97
+  },
+  {
+   "id": 190,
+   "name": "通灵巽风真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 88,
+   "index": 98
+  },
+  {
+   "id": 191,
+   "name": "通灵坎水真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 87,
+   "index": 99
+  },
+  {
+   "id": 192,
+   "name": "通灵修身真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 85,
+   "index": 100
+  },
+  {
+   "id": 193,
+   "name": "通灵神元真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 86,
+   "index": 101
+  },
+  {
+   "id": 194,
+   "name": "通灵心魇真诀",
+   "class": "通灵诀",
+   "page": 18,
+   "sequence": 90,
+   "index": 102
+  },
+  {
+   "id": 195,
+   "name": "太阳温火符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 73,
+   "index": 103
+  },
+  {
+   "id": 196,
+   "name": "太阴元真符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 74,
+   "index": 104
+  },
+  {
+   "id": 197,
+   "name": "太虚定魂符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 75,
+   "index": 105
+  },
+  {
+   "id": 198,
+   "name": "太冲噬灵符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 77,
+   "index": 106
+  },
+  {
+   "id": 199,
+   "name": "太徽玄宫符",
+   "class": "太虚符法",
+   "page": 16,
+   "sequence": 78,
+   "index": 107
+  },
+  {
+   "id": 200,
+   "name": "足太阴脾经·止行",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 122,
+   "index": 108
+  },
+  {
+   "id": 201,
+   "name": "手少阴心经·失心",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 123,
+   "index": 109
+  },
+  {
+   "id": 202,
+   "name": "足少阳胆经·错骨",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 121,
+   "index": 110
+  },
+  {
+   "id": 203,
+   "name": "足阳明胃经·放血",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 124,
+   "index": 111
+  },
+  {
+   "id": 204,
+   "name": "手太阴肺经·润脉",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 125,
+   "index": 112
+  },
+  {
+   "id": 205,
+   "name": "手少阳三焦经·调气",
+   "class": "子午针灸经",
+   "page": 21,
+   "sequence": 126,
+   "index": 113
+  },
+  {
+   "id": 206,
+   "name": "岐黄术·妙手回春",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 115,
+   "index": 114
+  },
+  {
+   "id": 207,
+   "name": "岐黄术·心清神明",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 116,
+   "index": 115
+  },
+  {
+   "id": 208,
+   "name": "岐黄术·固本培原",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 117,
+   "index": 116
+  },
+  {
+   "id": 209,
+   "name": "岐黄术·逆转丹行",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 118,
+   "index": 117
+  },
+  {
+   "id": 210,
+   "name": "岐黄术·八门化伤",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 120,
+   "index": 118
+  },
+  {
+   "id": 211,
+   "name": "岐黄术·七星唤魂",
+   "class": "岐黄医经",
+   "page": 20,
+   "sequence": 119,
+   "index": 119
+  },
+  {
+   "id": 212,
+   "name": "鬼哭藤",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 110,
+   "index": 120
+  },
+  {
+   "id": 213,
+   "name": "断肠腐骨草",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 113,
+   "index": 121
+  },
+  {
+   "id": 214,
+   "name": "醉梦仙花",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 112,
+   "index": 122
+  },
+  {
+   "id": 215,
+   "name": "九心海棠",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 109,
+   "index": 123
+  },
+  {
+   "id": 216,
+   "name": "赤孔雀胆",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 111,
+   "index": 124
+  },
+  {
+   "id": 217,
+   "name": "墨罂粟",
+   "class": "毒经",
+   "page": 19,
+   "sequence": 114,
+   "index": 125
+  },
+  {
+   "id": 218,
+   "name": "剑舞天回·炫炎",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 133,
+   "index": 126
+  },
+  {
+   "id": 219,
+   "name": "剑舞天回·听雨",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 134,
+   "index": 127
+  },
+  {
+   "id": 220,
+   "name": "剑舞天回·流风",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 135,
+   "index": 128
+  },
+  {
+   "id": 221,
+   "name": "剑舞天回·归元",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 136,
+   "index": 129
+  },
+  {
+   "id": 222,
+   "name": "剑舞天回·幻心",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 137,
+   "index": 130
+  },
+  {
+   "id": 223,
+   "name": "剑舞天回·兵解",
+   "class": "天回云舞剑",
+   "page": 23,
+   "sequence": 138,
+   "index": 131
+  },
+  {
+   "id": 224,
+   "name": "御剑术·观其妙",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 144,
+   "index": 132
+  },
+  {
+   "id": 225,
+   "name": "御剑术·身自在",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 143,
+   "index": 133
+  },
+  {
+   "id": 226,
+   "name": "御剑术·曲则全",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 142,
+   "index": 134
+  },
+  {
+   "id": 227,
+   "name": "御剑术·道生火",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 139,
+   "index": 135
+  },
+  {
+   "id": 228,
+   "name": "御剑术·有归于无",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 141,
+   "index": 136
+  },
+  {
+   "id": 229,
+   "name": "御剑术·上善若水",
+   "class": "御剑术",
+   "page": 24,
+   "sequence": 140,
+   "index": 137
+  },
+  {
+   "id": 230,
+   "name": "心弈剑·五方浩风诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 129,
+   "index": 138
+  },
+  {
+   "id": 231,
+   "name": "心弈剑·三阳真火诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 127,
+   "index": 139
+  },
+  {
+   "id": 232,
+   "name": "心弈剑·六合寒水诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 128,
+   "index": 140
+  },
+  {
+   "id": 233,
+   "name": "心弈剑·九玄天元诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 132,
+   "index": 141
+  },
+  {
+   "id": 234,
+   "name": "心弈剑·八荒地煞诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 130,
+   "index": 142
+  },
+  {
+   "id": 235,
+   "name": "心弈剑·七曜人寰诀",
+   "class": "仙心弈剑诀",
+   "page": 22,
+   "sequence": 131,
+   "index": 143
+  },
+  {
+   "id": 1501,
+   "name": "初级离火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 144
+  },
+  {
+   "id": 1502,
+   "name": "中级离火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 145
+  },
+  {
+   "id": 1503,
+   "name": "高级离火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 146
+  },
+  {
+   "id": 1504,
+   "name": "初级焰云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 147
+  },
+  {
+   "id": 1505,
+   "name": "中级焰云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 148
+  },
+  {
+   "id": 1506,
+   "name": "高级焰云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 149
+  },
+  {
+   "id": 1507,
+   "name": "玄火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 150
+  },
+  {
+   "id": 1508,
+   "name": "火舞术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 151
+  },
+  {
+   "id": 1509,
+   "name": "高级玄火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 152
+  },
+  {
+   "id": 1510,
+   "name": "高级火舞术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 153
+  },
+  {
+   "id": 1511,
+   "name": "初级坎水术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 154
+  },
+  {
+   "id": 1512,
+   "name": "中级坎水术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 155
+  },
+  {
+   "id": 1513,
+   "name": "高级坎水术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 156
+  },
+  {
+   "id": 1514,
+   "name": "初级怒涛术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 157
+  },
+  {
+   "id": 1515,
+   "name": "中级怒涛术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 158
+  },
+  {
+   "id": 1516,
+   "name": "高级怒涛术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 159
+  },
+  {
+   "id": 1517,
+   "name": "水葬术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 160
+  },
+  {
+   "id": 1518,
+   "name": "骇浪术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 161
+  },
+  {
+   "id": 1519,
+   "name": "高级水葬术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 162
+  },
+  {
+   "id": 1520,
+   "name": "高级骇浪术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 163
+  },
+  {
+   "id": 1521,
+   "name": "初级巽风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 164
+  },
+  {
+   "id": 1522,
+   "name": "中级巽风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 165
+  },
+  {
+   "id": 1523,
+   "name": "高级巽风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 166
+  },
+  {
+   "id": 1524,
+   "name": "初级风旋术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 167
+  },
+  {
+   "id": 1525,
+   "name": "中级风旋术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 168
+  },
+  {
+   "id": 1526,
+   "name": "高级风旋术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 169
+  },
+  {
+   "id": 1527,
+   "name": "飓风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 170
+  },
+  {
+   "id": 1528,
+   "name": "卷云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 171
+  },
+  {
+   "id": 1529,
+   "name": "高级飓风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 172
+  },
+  {
+   "id": 1530,
+   "name": "高级卷云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 173
+  },
+  {
+   "id": 1531,
+   "name": "初级蛊毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 174
+  },
+  {
+   "id": 1532,
+   "name": "中级蛊毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 175
+  },
+  {
+   "id": 1533,
+   "name": "高级蛊毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 176
+  },
+  {
+   "id": 1534,
+   "name": "初级毒云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 177
+  },
+  {
+   "id": 1535,
+   "name": "中级毒云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 178
+  },
+  {
+   "id": 1536,
+   "name": "高级毒云术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 179
+  },
+  {
+   "id": 1537,
+   "name": "猛毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 180
+  },
+  {
+   "id": 1538,
+   "name": "毒环术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 181
+  },
+  {
+   "id": 1539,
+   "name": "高级猛毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 182
+  },
+  {
+   "id": 1540,
+   "name": "高级毒环术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 183
+  },
+  {
+   "id": 1541,
+   "name": "初级冲击术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 184
+  },
+  {
+   "id": 1542,
+   "name": "中级冲击术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 185
+  },
+  {
+   "id": 1543,
+   "name": "高级冲击术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 186
+  },
+  {
+   "id": 1544,
+   "name": "初级气浪术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 187
+  },
+  {
+   "id": 1545,
+   "name": "中级气浪术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 188
+  },
+  {
+   "id": 1546,
+   "name": "高级气浪术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 189
+  },
+  {
+   "id": 1547,
+   "name": "气波术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 190
+  },
+  {
+   "id": 1548,
+   "name": "爆气术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 191
+  },
+  {
+   "id": 1549,
+   "name": "高级气波术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 192
+  },
+  {
+   "id": 1550,
+   "name": "高级爆气术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 193
+  },
+  {
+   "id": 1551,
+   "name": "初级疗伤术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 194
+  },
+  {
+   "id": 1552,
+   "name": "中级疗伤术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 195
+  },
+  {
+   "id": 1553,
+   "name": "高级疗伤术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 196
+  },
+  {
+   "id": 1554,
+   "name": "初级回气术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 197
+  },
+  {
+   "id": 1555,
+   "name": "中级回气术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 198
+  },
+  {
+   "id": 1556,
+   "name": "高级回气术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 199
+  },
+  {
+   "id": 1557,
+   "name": "凝神术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 200
+  },
+  {
+   "id": 1558,
+   "name": "补元术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 201
+  },
+  {
+   "id": 1559,
+   "name": "高级凝神术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 202
+  },
+  {
+   "id": 1560,
+   "name": "高级补元术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 203
+  },
+  {
+   "id": 1561,
+   "name": "定身",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 204
+  },
+  {
+   "id": 1562,
+   "name": "缚体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 205
+  },
+  {
+   "id": 1563,
+   "name": "缓行",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 206
+  },
+  {
+   "id": 1564,
+   "name": "妨足",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 207
+  },
+  {
+   "id": 1565,
+   "name": "挑衅",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 208
+  },
+  {
+   "id": 1566,
+   "name": "吸引",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 209
+  },
+  {
+   "id": 1567,
+   "name": "催眠",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 210
+  },
+  {
+   "id": 1568,
+   "name": "睡雾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 211
+  },
+  {
+   "id": 1569,
+   "name": "眩晕",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 212
+  },
+  {
+   "id": 1570,
+   "name": "眩震",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 213
+  },
+  {
+   "id": 1571,
+   "name": "郁气",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 214
+  },
+  {
+   "id": 1572,
+   "name": "迷魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 215
+  },
+  {
+   "id": 1573,
+   "name": "失力",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 216
+  },
+  {
+   "id": 1574,
+   "name": "乏力咒",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 217
+  },
+  {
+   "id": 1575,
+   "name": "失心",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 218
+  },
+  {
+   "id": 1576,
+   "name": "丧心咒",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 219
+  },
+  {
+   "id": 1577,
+   "name": "无助",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 220
+  },
+  {
+   "id": 1578,
+   "name": "无助咒",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 221
+  },
+  {
+   "id": 1579,
+   "name": "悲苦三重扰",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 222
+  },
+  {
+   "id": 1580,
+   "name": "病痛三重害",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 223
+  },
+  {
+   "id": 1581,
+   "name": "憎怨三重咒",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 224
+  },
+  {
+   "id": 1582,
+   "name": "破魔",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 225
+  },
+  {
+   "id": 1583,
+   "name": "神光破魔",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 226
+  },
+  {
+   "id": 1584,
+   "name": "解封",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 227
+  },
+  {
+   "id": 1585,
+   "name": "高级解封",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 228
+  },
+  {
+   "id": 1586,
+   "name": "聚劲诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 229
+  },
+  {
+   "id": 1587,
+   "name": "怡神诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 230
+  },
+  {
+   "id": 1588,
+   "name": "磐石诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 231
+  },
+  {
+   "id": 1589,
+   "name": "凝心诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 232
+  },
+  {
+   "id": 1590,
+   "name": "百中诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 233
+  },
+  {
+   "id": 1591,
+   "name": "移步诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 234
+  },
+  {
+   "id": 1592,
+   "name": "狂影诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 235
+  },
+  {
+   "id": 1593,
+   "name": "追电诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 236
+  },
+  {
+   "id": 1594,
+   "name": "疾语诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 237
+  },
+  {
+   "id": 1595,
+   "name": "明思诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 238
+  },
+  {
+   "id": 1596,
+   "name": "化雨诀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 239
+  },
+  {
+   "id": 1597,
+   "name": "愈战愈勇",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 240
+  },
+  {
+   "id": 1598,
+   "name": "急中生智",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 241
+  },
+  {
+   "id": 1599,
+   "name": "狗急跳墙",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 242
+  },
+  {
+   "id": 1600,
+   "name": "流星赶月",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 243
+  },
+  {
+   "id": 1601,
+   "name": "拔山盖世",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 244
+  },
+  {
+   "id": 1602,
+   "name": "法力无边",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 245
+  },
+  {
+   "id": 1603,
+   "name": "六神无主",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 246
+  },
+  {
+   "id": 1604,
+   "name": "镇定自若",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 247
+  },
+  {
+   "id": 1605,
+   "name": "心有灵犀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 248
+  },
+  {
+   "id": 1606,
+   "name": "百发百中",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 249
+  },
+  {
+   "id": 1607,
+   "name": "临波微步",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 250
+  },
+  {
+   "id": 1608,
+   "name": "身如铁石",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 251
+  },
+  {
+   "id": 1609,
+   "name": "心如止水",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 252
+  },
+  {
+   "id": 1610,
+   "name": "风狂雨疾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 253
+  },
+  {
+   "id": 1611,
+   "name": "疾风追电",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 254
+  },
+  {
+   "id": 1612,
+   "name": "疾语速念",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 255
+  },
+  {
+   "id": 1613,
+   "name": "神台空明",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 256
+  },
+  {
+   "id": 1614,
+   "name": "春风化雨",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 257
+  },
+  {
+   "id": 1615,
+   "name": "锐不可当",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 258
+  },
+  {
+   "id": 1616,
+   "name": "如梦随行",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 259
+  },
+  {
+   "id": 1617,
+   "name": "看破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 260
+  },
+  {
+   "id": 1701,
+   "name": "螯刺",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 261
+  },
+  {
+   "id": 1702,
+   "name": "失力刺",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 262
+  },
+  {
+   "id": 1703,
+   "name": "麻痹针",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 263
+  },
+  {
+   "id": 1704,
+   "name": "毒针",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 264
+  },
+  {
+   "id": 1705,
+   "name": "百步穿杨",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 265
+  },
+  {
+   "id": 1706,
+   "name": "长河落日",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 266
+  },
+  {
+   "id": 1707,
+   "name": "击月破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 267
+  },
+  {
+   "id": 1708,
+   "name": "魔音飘缈",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 268
+  },
+  {
+   "id": 1709,
+   "name": "秋水流弦",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 269
+  },
+  {
+   "id": 1710,
+   "name": "失魂引",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 270
+  },
+  {
+   "id": 1711,
+   "name": "弹指一梦",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 271
+  },
+  {
+   "id": 1712,
+   "name": "掌心雷",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 272
+  },
+  {
+   "id": 1713,
+   "name": "乌龙顶柱",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 273
+  },
+  {
+   "id": 1714,
+   "name": "火牛冲杀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 274
+  },
+  {
+   "id": 1715,
+   "name": "神角抵天",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 275
+  },
+  {
+   "id": 1716,
+   "name": "冲撞",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 276
+  },
+  {
+   "id": 1717,
+   "name": "惊雷撞地",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 277
+  },
+  {
+   "id": 1718,
+   "name": "铁头功",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 278
+  },
+  {
+   "id": 1719,
+   "name": "碎玉冲",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 279
+  },
+  {
+   "id": 1720,
+   "name": "神雷撞地",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 280
+  },
+  {
+   "id": 1721,
+   "name": "横扫千军",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 281
+  },
+  {
+   "id": 1722,
+   "name": "风卷残云",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 282
+  },
+  {
+   "id": 1723,
+   "name": "流风回雪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 283
+  },
+  {
+   "id": 1724,
+   "name": "伏魔听风",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 284
+  },
+  {
+   "id": 1725,
+   "name": "醉打乾坤",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 285
+  },
+  {
+   "id": 1726,
+   "name": "卷云三叠",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 286
+  },
+  {
+   "id": 1727,
+   "name": "八向发破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 287
+  },
+  {
+   "id": 1728,
+   "name": "神足踏",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 288
+  },
+  {
+   "id": 1729,
+   "name": "地裂山崩",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 289
+  },
+  {
+   "id": 1730,
+   "name": "践天踏地",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 290
+  },
+  {
+   "id": 1731,
+   "name": "捅刺",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 291
+  },
+  {
+   "id": 1732,
+   "name": "灵蛇出洞",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 292
+  },
+  {
+   "id": 1733,
+   "name": "画龙点睛",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 293
+  },
+  {
+   "id": 1734,
+   "name": "紫电穿云",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 294
+  },
+  {
+   "id": 1735,
+   "name": "攒心刺",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 295
+  },
+  {
+   "id": 1736,
+   "name": "拍打",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 296
+  },
+  {
+   "id": 1737,
+   "name": "散花掌",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 297
+  },
+  {
+   "id": 1738,
+   "name": "迷眼拳",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 298
+  },
+  {
+   "id": 1739,
+   "name": "碎梦摇魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 299
+  },
+  {
+   "id": 1740,
+   "name": "一拍两散",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 300
+  },
+  {
+   "id": 1741,
+   "name": "神龙摆尾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 301
+  },
+  {
+   "id": 1742,
+   "name": "红叶舞秋风",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 302
+  },
+  {
+   "id": 1743,
+   "name": "老树盘根",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 303
+  },
+  {
+   "id": 1744,
+   "name": "摧心掌",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 304
+  },
+  {
+   "id": 1745,
+   "name": "啸风破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 305
+  },
+  {
+   "id": 1746,
+   "name": "百叶舞秋风",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 306
+  },
+  {
+   "id": 1747,
+   "name": "劈砍",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 307
+  },
+  {
+   "id": 1748,
+   "name": "流云剑",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 308
+  },
+  {
+   "id": 1749,
+   "name": "裂地斧",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 309
+  },
+  {
+   "id": 1750,
+   "name": "断肠刀",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 310
+  },
+  {
+   "id": 1751,
+   "name": "饮血斩",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 311
+  },
+  {
+   "id": 1752,
+   "name": "烈风破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 312
+  },
+  {
+   "id": 1753,
+   "name": "剑雨削香",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 313
+  },
+  {
+   "id": 1754,
+   "name": "阴风扇",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 314
+  },
+  {
+   "id": 1755,
+   "name": "怒剑狂花",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 315
+  },
+  {
+   "id": 1756,
+   "name": "虐魂割",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 316
+  },
+  {
+   "id": 1757,
+   "name": "力透千均",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 317
+  },
+  {
+   "id": 1758,
+   "name": "神闪剑",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 318
+  },
+  {
+   "id": 1759,
+   "name": "开天劈地",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 319
+  },
+  {
+   "id": 1760,
+   "name": "神剑狂舞",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 320
+  },
+  {
+   "id": 1761,
+   "name": "穿云神闪剑",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 321
+  },
+  {
+   "id": 1762,
+   "name": "噬咬",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 322
+  },
+  {
+   "id": 1763,
+   "name": "毒咬",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 323
+  },
+  {
+   "id": 1764,
+   "name": "魂咬",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 324
+  },
+  {
+   "id": 1765,
+   "name": "吸血",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 325
+  },
+  {
+   "id": 1766,
+   "name": "噬骨",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 326
+  },
+  {
+   "id": 1767,
+   "name": "灵牙断魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 327
+  },
+  {
+   "id": 1768,
+   "name": "猛砸",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 328
+  },
+  {
+   "id": 1769,
+   "name": "无情杖",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 329
+  },
+  {
+   "id": 1770,
+   "name": "离神震",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 330
+  },
+  {
+   "id": 1771,
+   "name": "金光泻地",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 331
+  },
+  {
+   "id": 1772,
+   "name": "锁魂链",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 332
+  },
+  {
+   "id": 1773,
+   "name": "轰天砸",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 333
+  },
+  {
+   "id": 1774,
+   "name": "风雷震",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 334
+  },
+  {
+   "id": 1775,
+   "name": "火龙暴",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 335
+  },
+  {
+   "id": 1776,
+   "name": "雷动九霄",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 336
+  },
+  {
+   "id": 1777,
+   "name": "抓击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 337
+  },
+  {
+   "id": 1778,
+   "name": "扰魂爪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 338
+  },
+  {
+   "id": 1779,
+   "name": "裂骨爪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 339
+  },
+  {
+   "id": 1780,
+   "name": "利刃爪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 340
+  },
+  {
+   "id": 1781,
+   "name": "无痕爪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 341
+  },
+  {
+   "id": 1782,
+   "name": "吸血爪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 342
+  },
+  {
+   "id": 1783,
+   "name": "魔爪撕天",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 343
+  },
+  {
+   "id": 1784,
+   "name": "溅洒",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 344
+  },
+  {
+   "id": 1785,
+   "name": "银河倒泻",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 345
+  },
+  {
+   "id": 1001,
+   "name": "浮空",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 346
+  },
+  {
+   "id": 1002,
+   "name": "神行",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 347
+  },
+  {
+   "id": 1003,
+   "name": "灵敏",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 348
+  },
+  {
+   "id": 1004,
+   "name": "沉着",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 349
+  },
+  {
+   "id": 1005,
+   "name": "明觉",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 350
+  },
+  {
+   "id": 1006,
+   "name": "清心",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 351
+  },
+  {
+   "id": 1007,
+   "name": "暗视",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 352
+  },
+  {
+   "id": 1008,
+   "name": "坚韧",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 353
+  },
+  {
+   "id": 1009,
+   "name": "神灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 354
+  },
+  {
+   "id": 1010,
+   "name": "强劲",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 355
+  },
+  {
+   "id": 1011,
+   "name": "רע",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 356
+  },
+  {
+   "id": 1012,
+   "name": "不屈",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 357
+  },
+  {
+   "id": 1013,
+   "name": "飘逸神行",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 358
+  },
+  {
+   "id": 1014,
+   "name": "心清神明",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 359
+  },
+  {
+   "id": 1015,
+   "name": "身强体健",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 360
+  },
+  {
+   "id": 1016,
+   "name": "如封似闭",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 361
+  },
+  {
+   "id": 1017,
+   "name": "敏之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 362
+  },
+  {
+   "id": 1018,
+   "name": "疾之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 363
+  },
+  {
+   "id": 1019,
+   "name": "力之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 364
+  },
+  {
+   "id": 1020,
+   "name": "魂之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 365
+  },
+  {
+   "id": 1021,
+   "name": "体之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 366
+  },
+  {
+   "id": 1022,
+   "name": "念之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 367
+  },
+  {
+   "id": 1023,
+   "name": "命之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 368
+  },
+  {
+   "id": 1024,
+   "name": "技之源",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 369
+  },
+  {
+   "id": 1025,
+   "name": "弑神",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 370
+  },
+  {
+   "id": 1026,
+   "name": "伏魔",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 371
+  },
+  {
+   "id": 1027,
+   "name": "诛仙",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 372
+  },
+  {
+   "id": 1028,
+   "name": "屠龙",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 373
+  },
+  {
+   "id": 1029,
+   "name": "降妖",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 374
+  },
+  {
+   "id": 1030,
+   "name": "除怪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 375
+  },
+  {
+   "id": 1031,
+   "name": "驱鬼",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 376
+  },
+  {
+   "id": 1032,
+   "name": "捕兽",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 377
+  },
+  {
+   "id": 1033,
+   "name": "食人",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 378
+  },
+  {
+   "id": 1034,
+   "name": "նа",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 379
+  },
+  {
+   "id": 1035,
+   "name": "逆天",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 380
+  },
+  {
+   "id": 1036,
+   "name": "杀生",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 381
+  },
+  {
+   "id": 1037,
+   "name": "附火之击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 382
+  },
+  {
+   "id": 1038,
+   "name": "附水之击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 383
+  },
+  {
+   "id": 1039,
+   "name": "附风之击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 384
+  },
+  {
+   "id": 1040,
+   "name": "附毒之击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 385
+  },
+  {
+   "id": 1041,
+   "name": "附元之击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 386
+  },
+  {
+   "id": 1042,
+   "name": "定身攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 387
+  },
+  {
+   "id": 1043,
+   "name": "缓行攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 388
+  },
+  {
+   "id": 1044,
+   "name": "迟钝攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 389
+  },
+  {
+   "id": 1045,
+   "name": "暴怒攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 390
+  },
+  {
+   "id": 1046,
+   "name": "失忆攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 391
+  },
+  {
+   "id": 1047,
+   "name": "催眠攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 392
+  },
+  {
+   "id": 1048,
+   "name": "盲目攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 393
+  },
+  {
+   "id": 1049,
+   "name": "眩晕攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 394
+  },
+  {
+   "id": 1050,
+   "name": "郁气攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 395
+  },
+  {
+   "id": 1051,
+   "name": "失力攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 396
+  },
+  {
+   "id": 1052,
+   "name": "失心攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 397
+  },
+  {
+   "id": 1053,
+   "name": "无助攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 398
+  },
+  {
+   "id": 1054,
+   "name": "消魔攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 399
+  },
+  {
+   "id": 1055,
+   "name": "破甲攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 400
+  },
+  {
+   "id": 1056,
+   "name": "吸血攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 401
+  },
+  {
+   "id": 1057,
+   "name": "噬灵攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 402
+  },
+  {
+   "id": 1058,
+   "name": "碎甲攻击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 403
+  },
+  {
+   "id": 1059,
+   "name": "挥砍精通",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 404
+  },
+  {
+   "id": 1060,
+   "name": "钝击精通",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 405
+  },
+  {
+   "id": 1061,
+   "name": "穿刺精通",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 406
+  },
+  {
+   "id": 1062,
+   "name": "物理精通",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 407
+  },
+  {
+   "id": 1063,
+   "name": "火之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 408
+  },
+  {
+   "id": 1064,
+   "name": "水之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 409
+  },
+  {
+   "id": 1065,
+   "name": "风之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 410
+  },
+  {
+   "id": 1066,
+   "name": "毒之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 411
+  },
+  {
+   "id": 1067,
+   "name": "元之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 412
+  },
+  {
+   "id": 1068,
+   "name": "法之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 413
+  },
+  {
+   "id": 1069,
+   "name": "耐挥砍",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 414
+  },
+  {
+   "id": 1070,
+   "name": "耐钝击",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 415
+  },
+  {
+   "id": 1071,
+   "name": "耐穿刺",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 416
+  },
+  {
+   "id": 1072,
+   "name": "耐物理",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 417
+  },
+  {
+   "id": 1073,
+   "name": "御火术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 418
+  },
+  {
+   "id": 1074,
+   "name": "御水术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 419
+  },
+  {
+   "id": 1075,
+   "name": "御风术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 420
+  },
+  {
+   "id": 1076,
+   "name": "御毒术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 421
+  },
+  {
+   "id": 1077,
+   "name": "御元术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 422
+  },
+  {
+   "id": 1078,
+   "name": "御法术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 423
+  },
+  {
+   "id": 1079,
+   "name": "吸灵术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 424
+  },
+  {
+   "id": 1080,
+   "name": "吞食术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 425
+  },
+  {
+   "id": 1081,
+   "name": "采集术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 426
+  },
+  {
+   "id": 1082,
+   "name": "中级采集术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 427
+  },
+  {
+   "id": 1083,
+   "name": "高级采集术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 428
+  },
+  {
+   "id": 1084,
+   "name": "寻宝术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 429
+  },
+  {
+   "id": 1085,
+   "name": "中级寻宝术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 430
+  },
+  {
+   "id": 1086,
+   "name": "高级寻宝术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 431
+  },
+  {
+   "id": 1087,
+   "name": "搜魂术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 432
+  },
+  {
+   "id": 1088,
+   "name": "中级搜魂术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 433
+  },
+  {
+   "id": 1089,
+   "name": "高级搜魂术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 434
+  },
+  {
+   "id": 1090,
+   "name": "炼丹术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 435
+  },
+  {
+   "id": 1091,
+   "name": "中级炼丹术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 436
+  },
+  {
+   "id": 1092,
+   "name": "高级炼丹术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 437
+  },
+  {
+   "id": 1093,
+   "name": "闪幻术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 438
+  },
+  {
+   "id": 1094,
+   "name": "中级闪幻术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 439
+  },
+  {
+   "id": 1095,
+   "name": "高级闪幻术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 440
+  },
+  {
+   "id": 1096,
+   "name": "聪颖术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 441
+  },
+  {
+   "id": 1097,
+   "name": "中级聪颖术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 442
+  },
+  {
+   "id": 1098,
+   "name": "高级聪颖术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 443
+  },
+  {
+   "id": 1099,
+   "name": "长生术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 444
+  },
+  {
+   "id": 1100,
+   "name": "中级长生术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 445
+  },
+  {
+   "id": 1101,
+   "name": "高级长生术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 446
+  },
+  {
+   "id": 1102,
+   "name": "聚灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 447
+  },
+  {
+   "id": 1103,
+   "name": "缥缈之灵",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 448
+  },
+  {
+   "id": 1104,
+   "name": "不朽之骨",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 449
+  },
+  {
+   "id": 1105,
+   "name": "神木之体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 450
+  },
+  {
+   "id": 1106,
+   "name": "金石之躯",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 451
+  },
+  {
+   "id": 1107,
+   "name": "天赋：敏",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 452
+  },
+  {
+   "id": 1108,
+   "name": "中级天赋：敏",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 453
+  },
+  {
+   "id": 1109,
+   "name": "高级天赋：敏",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 454
+  },
+  {
+   "id": 1110,
+   "name": "天赋：疾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 455
+  },
+  {
+   "id": 1111,
+   "name": "中级天赋：疾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 456
+  },
+  {
+   "id": 1112,
+   "name": "高级天赋：疾",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 457
+  },
+  {
+   "id": 1113,
+   "name": "天赋：魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 458
+  },
+  {
+   "id": 1114,
+   "name": "中级天赋：魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 459
+  },
+  {
+   "id": 1115,
+   "name": "高级天赋：魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 460
+  },
+  {
+   "id": 1116,
+   "name": "天赋：体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 461
+  },
+  {
+   "id": 1117,
+   "name": "中级天赋：体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 462
+  },
+  {
+   "id": 1118,
+   "name": "高级天赋：体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 463
+  },
+  {
+   "id": 1119,
+   "name": "天赋：力",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 464
+  },
+  {
+   "id": 1120,
+   "name": "中级天赋：力",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 465
+  },
+  {
+   "id": 1121,
+   "name": "高级天赋：力",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 466
+  },
+  {
+   "id": 1122,
+   "name": "天赋：念",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 467
+  },
+  {
+   "id": 1123,
+   "name": "中级天赋：念",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 468
+  },
+  {
+   "id": 1124,
+   "name": "高级天赋：念",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 469
+  },
+  {
+   "id": 1125,
+   "name": "再生术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 470
+  },
+  {
+   "id": 1126,
+   "name": "冥思术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 471
+  },
+  {
+   "id": 1127,
+   "name": "瞬幻术",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 472
+  },
+  {
+   "id": 1128,
+   "name": "瞬间解体",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 473
+  },
+  {
+   "id": 1129,
+   "name": "死战",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 474
+  },
+  {
+   "id": 1130,
+   "name": "轮回",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 475
+  },
+  {
+   "id": 1131,
+   "name": "长生",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 476
+  },
+  {
+   "id": 1132,
+   "name": "宿命",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 477
+  },
+  {
+   "id": 1133,
+   "name": "衰老",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 478
+  },
+  {
+   "id": 2002,
+   "name": "回归",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 479
+  },
+  {
+   "id": 1135,
+   "name": "泯灭",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 480
+  },
+  {
+   "id": 1136,
+   "name": "集气",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 481
+  },
+  {
+   "id": 1137,
+   "name": "无法获取EXP",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 482
+  },
+  {
+   "id": 1138,
+   "name": "换魂",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 483
+  },
+  {
+   "id": 2001,
+   "name": "大清洗",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 484
+  },
+  {
+   "id": 2003,
+   "name": "冥界破",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 485
+  },
+  {
+   "id": 2004,
+   "name": "灵气散尽",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 486
+  },
+  {
+   "id": 2005,
+   "name": "打回原型",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 487
+  },
+  {
+   "id": 2006,
+   "name": "魂飞魄散",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 488
+  },
+  {
+   "id": 2007,
+   "name": "釜底抽薪",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 489
+  },
+  {
+   "id": 2008,
+   "name": "神形俱灭",
+   "class": null,
+   "page": null,
+   "sequence": null,
+   "index": 490
+  }
+ ],
+ "by_id": {
+  "301": "大神魔斩·凝心式",
+  "302": "灭世五震·不动尊",
+  "303": "盾技·铁歌行",
+  "304": "霜风劲·挑灯看剑",
+  "305": "林野杂卷·风驰篇",
+  "306": "刺杀剑法·剑诀",
+  "307": "刺客遗篇·心法卷",
+  "308": "通灵涅磐真诀",
+  "309": "太清观心符",
+  "101": "大神魔斩·疾",
+  "102": "大神魔斩·伤",
+  "103": "大神魔斩·破",
+  "104": "大神魔斩·狂",
+  "105": "大神魔斩·开",
+  "106": "一震山河破",
+  "107": "三震金玉碎",
+  "108": "四震天地崩",
+  "109": "再震鬼神惊",
+  "110": "绝震仙魔灭",
+  "111": "荒炎心法·绽春雷",
+  "112": "荒炎心法·惊蛰伏",
+  "113": "荒炎心法·盈小满",
+  "114": "荒炎心法·芒种热",
+  "115": "荒炎心法·阳夏至",
+  "116": "荒炎心法·炽大暑",
+  "117": "盾技·繁星碎",
+  "118": "盾技·飞云断",
+  "119": "盾技·金戈吟",
+  "120": "盾技·流光鸣",
+  "121": "角声哀·暴虎冯河",
+  "122": "弦歌地·黄云堆雪",
+  "123": "阵云高·狼烟夜举",
+  "124": "蛮未灭·铁马秋风",
+  "125": "征程暗·关山梦断",
+  "126": "盾技·烽火高台",
+  "127": "玄天阵地载形",
+  "128": "玄天阵虎翼形",
+  "129": "玄天阵云垂形",
+  "130": "玄天阵蛇蟠形",
+  "131": "玄天阵鸟翔形",
+  "132": "玄天阵龙飞形",
+  "133": "山川林河箭·芭蕉",
+  "134": "山川林河箭·夜狼",
+  "135": "山川林河箭·梨花",
+  "136": "山川林河箭·倦鸟",
+  "137": "山川林河箭·火蜥",
+  "138": "山川林河箭·藤葛",
+  "139": "林野杂卷·弓术篇",
+  "140": "林野杂卷·凝神篇",
+  "141": "林野杂卷·发劲篇",
+  "142": "林野杂卷·ѱӥƪ",
+  "143": "林野杂卷·疾行篇",
+  "144": "冻霜寒陷阱",
+  "145": "萤光虫陷阱",
+  "146": "噬魔草陷阱",
+  "147": "火油桐陷阱",
+  "148": "赤蝎粉陷阱",
+  "149": "绿蛛丝陷阱",
+  "150": "刺杀剑法·回环",
+  "151": "刺杀剑法·饮血",
+  "152": "刺杀剑法·残影",
+  "153": "刺杀剑法·疾影",
+  "154": "刺杀剑法·狂影",
+  "155": "刺客遗篇·化血卷",
+  "156": "刺客遗篇·解体卷",
+  "157": "刺客遗篇·失明卷",
+  "158": "刺客遗篇·暗器卷",
+  "159": "刺客遗篇·影杀卷",
+  "160": "影遁法·地行之术",
+  "161": "影遁法·影中之影",
+  "162": "影遁法·身外幻身",
+  "163": "影遁法·残影势",
+  "164": "影遁法·疾影势",
+  "165": "影遁法·狂影势",
+  "166": "火兮离精",
+  "167": "炎兮灼热",
+  "168": "炙兮阳燧",
+  "169": "炽兮燎原",
+  "170": "焦兮炼狱",
+  "171": "烈兮焚城",
+  "172": "水兮泫露",
+  "173": "涟兮摇曳",
+  "174": "浪兮滔天",
+  "175": "潮兮舞雩",
+  "176": "漩兮梦回",
+  "177": "涛兮拍岸",
+  "178": "风兮翩廻",
+  "179": "气兮充盈",
+  "180": "云兮飞腾",
+  "181": "涡兮卷号",
+  "182": "飓兮霾晦",
+  "183": "雷兮惊天",
+  "184": "通灵真言·丹鹤",
+  "185": "通灵真言·炎凤",
+  "186": "通灵真言·青麒",
+  "187": "通灵真言·玄龟",
+  "188": "通灵真言·白虎",
+  "189": "通灵真言·Ӱ",
+  "190": "通灵巽风真诀",
+  "191": "通灵坎水真诀",
+  "192": "通灵修身真诀",
+  "193": "通灵神元真诀",
+  "194": "通灵心魇真诀",
+  "195": "太阳温火符",
+  "196": "太阴元真符",
+  "197": "太虚定魂符",
+  "198": "太冲噬灵符",
+  "199": "太徽玄宫符",
+  "200": "足太阴脾经·止行",
+  "201": "手少阴心经·失心",
+  "202": "足少阳胆经·错骨",
+  "203": "足阳明胃经·放血",
+  "204": "手太阴肺经·润脉",
+  "205": "手少阳三焦经·调气",
+  "206": "岐黄术·妙手回春",
+  "207": "岐黄术·心清神明",
+  "208": "岐黄术·固本培原",
+  "209": "岐黄术·逆转丹行",
+  "210": "岐黄术·八门化伤",
+  "211": "岐黄术·七星唤魂",
+  "212": "鬼哭藤",
+  "213": "断肠腐骨草",
+  "214": "醉梦仙花",
+  "215": "九心海棠",
+  "216": "赤孔雀胆",
+  "217": "墨罂粟",
+  "218": "剑舞天回·炫炎",
+  "219": "剑舞天回·听雨",
+  "220": "剑舞天回·流风",
+  "221": "剑舞天回·归元",
+  "222": "剑舞天回·幻心",
+  "223": "剑舞天回·兵解",
+  "224": "御剑术·观其妙",
+  "225": "御剑术·身自在",
+  "226": "御剑术·曲则全",
+  "227": "御剑术·道生火",
+  "228": "御剑术·有归于无",
+  "229": "御剑术·上善若水",
+  "230": "心弈剑·五方浩风诀",
+  "231": "心弈剑·三阳真火诀",
+  "232": "心弈剑·六合寒水诀",
+  "233": "心弈剑·九玄天元诀",
+  "234": "心弈剑·八荒地煞诀",
+  "235": "心弈剑·七曜人寰诀",
+  "1501": "初级离火术",
+  "1502": "中级离火术",
+  "1503": "高级离火术",
+  "1504": "初级焰云术",
+  "1505": "中级焰云术",
+  "1506": "高级焰云术",
+  "1507": "玄火术",
+  "1508": "火舞术",
+  "1509": "高级玄火术",
+  "1510": "高级火舞术",
+  "1511": "初级坎水术",
+  "1512": "中级坎水术",
+  "1513": "高级坎水术",
+  "1514": "初级怒涛术",
+  "1515": "中级怒涛术",
+  "1516": "高级怒涛术",
+  "1517": "水葬术",
+  "1518": "骇浪术",
+  "1519": "高级水葬术",
+  "1520": "高级骇浪术",
+  "1521": "初级巽风术",
+  "1522": "中级巽风术",
+  "1523": "高级巽风术",
+  "1524": "初级风旋术",
+  "1525": "中级风旋术",
+  "1526": "高级风旋术",
+  "1527": "飓风术",
+  "1528": "卷云术",
+  "1529": "高级飓风术",
+  "1530": "高级卷云术",
+  "1531": "初级蛊毒术",
+  "1532": "中级蛊毒术",
+  "1533": "高级蛊毒术",
+  "1534": "初级毒云术",
+  "1535": "中级毒云术",
+  "1536": "高级毒云术",
+  "1537": "猛毒术",
+  "1538": "毒环术",
+  "1539": "高级猛毒术",
+  "1540": "高级毒环术",
+  "1541": "初级冲击术",
+  "1542": "中级冲击术",
+  "1543": "高级冲击术",
+  "1544": "初级气浪术",
+  "1545": "中级气浪术",
+  "1546": "高级气浪术",
+  "1547": "气波术",
+  "1548": "爆气术",
+  "1549": "高级气波术",
+  "1550": "高级爆气术",
+  "1551": "初级疗伤术",
+  "1552": "中级疗伤术",
+  "1553": "高级疗伤术",
+  "1554": "初级回气术",
+  "1555": "中级回气术",
+  "1556": "高级回气术",
+  "1557": "凝神术",
+  "1558": "补元术",
+  "1559": "高级凝神术",
+  "1560": "高级补元术",
+  "1561": "定身",
+  "1562": "缚体",
+  "1563": "缓行",
+  "1564": "妨足",
+  "1565": "挑衅",
+  "1566": "吸引",
+  "1567": "催眠",
+  "1568": "睡雾",
+  "1569": "眩晕",
+  "1570": "眩震",
+  "1571": "郁气",
+  "1572": "迷魂",
+  "1573": "失力",
+  "1574": "乏力咒",
+  "1575": "失心",
+  "1576": "丧心咒",
+  "1577": "无助",
+  "1578": "无助咒",
+  "1579": "悲苦三重扰",
+  "1580": "病痛三重害",
+  "1581": "憎怨三重咒",
+  "1582": "破魔",
+  "1583": "神光破魔",
+  "1584": "解封",
+  "1585": "高级解封",
+  "1586": "聚劲诀",
+  "1587": "怡神诀",
+  "1588": "磐石诀",
+  "1589": "凝心诀",
+  "1590": "百中诀",
+  "1591": "移步诀",
+  "1592": "狂影诀",
+  "1593": "追电诀",
+  "1594": "疾语诀",
+  "1595": "明思诀",
+  "1596": "化雨诀",
+  "1597": "愈战愈勇",
+  "1598": "急中生智",
+  "1599": "狗急跳墙",
+  "1600": "流星赶月",
+  "1601": "拔山盖世",
+  "1602": "法力无边",
+  "1603": "六神无主",
+  "1604": "镇定自若",
+  "1605": "心有灵犀",
+  "1606": "百发百中",
+  "1607": "临波微步",
+  "1608": "身如铁石",
+  "1609": "心如止水",
+  "1610": "风狂雨疾",
+  "1611": "疾风追电",
+  "1612": "疾语速念",
+  "1613": "神台空明",
+  "1614": "春风化雨",
+  "1615": "锐不可当",
+  "1616": "如梦随行",
+  "1617": "看破",
+  "1701": "螯刺",
+  "1702": "失力刺",
+  "1703": "麻痹针",
+  "1704": "毒针",
+  "1705": "百步穿杨",
+  "1706": "长河落日",
+  "1707": "击月破",
+  "1708": "魔音飘缈",
+  "1709": "秋水流弦",
+  "1710": "失魂引",
+  "1711": "弹指一梦",
+  "1712": "掌心雷",
+  "1713": "乌龙顶柱",
+  "1714": "火牛冲杀",
+  "1715": "神角抵天",
+  "1716": "冲撞",
+  "1717": "惊雷撞地",
+  "1718": "铁头功",
+  "1719": "碎玉冲",
+  "1720": "神雷撞地",
+  "1721": "横扫千军",
+  "1722": "风卷残云",
+  "1723": "流风回雪",
+  "1724": "伏魔听风",
+  "1725": "醉打乾坤",
+  "1726": "卷云三叠",
+  "1727": "八向发破",
+  "1728": "神足踏",
+  "1729": "地裂山崩",
+  "1730": "践天踏地",
+  "1731": "捅刺",
+  "1732": "灵蛇出洞",
+  "1733": "画龙点睛",
+  "1734": "紫电穿云",
+  "1735": "攒心刺",
+  "1736": "拍打",
+  "1737": "散花掌",
+  "1738": "迷眼拳",
+  "1739": "碎梦摇魂",
+  "1740": "一拍两散",
+  "1741": "神龙摆尾",
+  "1742": "红叶舞秋风",
+  "1743": "老树盘根",
+  "1744": "摧心掌",
+  "1745": "啸风破",
+  "1746": "百叶舞秋风",
+  "1747": "劈砍",
+  "1748": "流云剑",
+  "1749": "裂地斧",
+  "1750": "断肠刀",
+  "1751": "饮血斩",
+  "1752": "烈风破",
+  "1753": "剑雨削香",
+  "1754": "阴风扇",
+  "1755": "怒剑狂花",
+  "1756": "虐魂割",
+  "1757": "力透千均",
+  "1758": "神闪剑",
+  "1759": "开天劈地",
+  "1760": "神剑狂舞",
+  "1761": "穿云神闪剑",
+  "1762": "噬咬",
+  "1763": "毒咬",
+  "1764": "魂咬",
+  "1765": "吸血",
+  "1766": "噬骨",
+  "1767": "灵牙断魂",
+  "1768": "猛砸",
+  "1769": "无情杖",
+  "1770": "离神震",
+  "1771": "金光泻地",
+  "1772": "锁魂链",
+  "1773": "轰天砸",
+  "1774": "风雷震",
+  "1775": "火龙暴",
+  "1776": "雷动九霄",
+  "1777": "抓击",
+  "1778": "扰魂爪",
+  "1779": "裂骨爪",
+  "1780": "利刃爪",
+  "1781": "无痕爪",
+  "1782": "吸血爪",
+  "1783": "魔爪撕天",
+  "1784": "溅洒",
+  "1785": "银河倒泻",
+  "1001": "浮空",
+  "1002": "神行",
+  "1003": "灵敏",
+  "1004": "沉着",
+  "1005": "明觉",
+  "1006": "清心",
+  "1007": "暗视",
+  "1008": "坚韧",
+  "1009": "神灵",
+  "1010": "强劲",
+  "1011": "רע",
+  "1012": "不屈",
+  "1013": "飘逸神行",
+  "1014": "心清神明",
+  "1015": "身强体健",
+  "1016": "如封似闭",
+  "1017": "敏之源",
+  "1018": "疾之源",
+  "1019": "力之源",
+  "1020": "魂之源",
+  "1021": "体之源",
+  "1022": "念之源",
+  "1023": "命之源",
+  "1024": "技之源",
+  "1025": "弑神",
+  "1026": "伏魔",
+  "1027": "诛仙",
+  "1028": "屠龙",
+  "1029": "降妖",
+  "1030": "除怪",
+  "1031": "驱鬼",
+  "1032": "捕兽",
+  "1033": "食人",
+  "1034": "նа",
+  "1035": "逆天",
+  "1036": "杀生",
+  "1037": "附火之击",
+  "1038": "附水之击",
+  "1039": "附风之击",
+  "1040": "附毒之击",
+  "1041": "附元之击",
+  "1042": "定身攻击",
+  "1043": "缓行攻击",
+  "1044": "迟钝攻击",
+  "1045": "暴怒攻击",
+  "1046": "失忆攻击",
+  "1047": "催眠攻击",
+  "1048": "盲目攻击",
+  "1049": "眩晕攻击",
+  "1050": "郁气攻击",
+  "1051": "失力攻击",
+  "1052": "失心攻击",
+  "1053": "无助攻击",
+  "1054": "消魔攻击",
+  "1055": "破甲攻击",
+  "1056": "吸血攻击",
+  "1057": "噬灵攻击",
+  "1058": "碎甲攻击",
+  "1059": "挥砍精通",
+  "1060": "钝击精通",
+  "1061": "穿刺精通",
+  "1062": "物理精通",
+  "1063": "火之灵",
+  "1064": "水之灵",
+  "1065": "风之灵",
+  "1066": "毒之灵",
+  "1067": "元之灵",
+  "1068": "法之灵",
+  "1069": "耐挥砍",
+  "1070": "耐钝击",
+  "1071": "耐穿刺",
+  "1072": "耐物理",
+  "1073": "御火术",
+  "1074": "御水术",
+  "1075": "御风术",
+  "1076": "御毒术",
+  "1077": "御元术",
+  "1078": "御法术",
+  "1079": "吸灵术",
+  "1080": "吞食术",
+  "1081": "采集术",
+  "1082": "中级采集术",
+  "1083": "高级采集术",
+  "1084": "寻宝术",
+  "1085": "中级寻宝术",
+  "1086": "高级寻宝术",
+  "1087": "搜魂术",
+  "1088": "中级搜魂术",
+  "1089": "高级搜魂术",
+  "1090": "炼丹术",
+  "1091": "中级炼丹术",
+  "1092": "高级炼丹术",
+  "1093": "闪幻术",
+  "1094": "中级闪幻术",
+  "1095": "高级闪幻术",
+  "1096": "聪颖术",
+  "1097": "中级聪颖术",
+  "1098": "高级聪颖术",
+  "1099": "长生术",
+  "1100": "中级长生术",
+  "1101": "高级长生术",
+  "1102": "聚灵",
+  "1103": "缥缈之灵",
+  "1104": "不朽之骨",
+  "1105": "神木之体",
+  "1106": "金石之躯",
+  "1107": "天赋：敏",
+  "1108": "中级天赋：敏",
+  "1109": "高级天赋：敏",
+  "1110": "天赋：疾",
+  "1111": "中级天赋：疾",
+  "1112": "高级天赋：疾",
+  "1113": "天赋：魂",
+  "1114": "中级天赋：魂",
+  "1115": "高级天赋：魂",
+  "1116": "天赋：体",
+  "1117": "中级天赋：体",
+  "1118": "高级天赋：体",
+  "1119": "天赋：力",
+  "1120": "中级天赋：力",
+  "1121": "高级天赋：力",
+  "1122": "天赋：念",
+  "1123": "中级天赋：念",
+  "1124": "高级天赋：念",
+  "1125": "再生术",
+  "1126": "冥思术",
+  "1127": "瞬幻术",
+  "1128": "瞬间解体",
+  "1129": "死战",
+  "1130": "轮回",
+  "1131": "长生",
+  "1132": "宿命",
+  "1133": "衰老",
+  "2002": "回归",
+  "1135": "泯灭",
+  "1136": "集气",
+  "1137": "无法获取EXP",
+  "1138": "换魂",
+  "2001": "大清洗",
+  "2003": "冥界破",
+  "2004": "灵气散尽",
+  "2005": "打回原型",
+  "2006": "魂飞魄散",
+  "2007": "釜底抽薪",
+  "2008": "神形俱灭"
+ }
+}

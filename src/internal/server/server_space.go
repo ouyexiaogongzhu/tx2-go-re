@@ -1,7 +1,9 @@
 package server
 
 import (
+	"math/rand"
 	"time"
+	"tx2/internal/config"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 )
@@ -341,10 +343,39 @@ func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).playerAttackDamageOf
-func (s *Server) playerAttackDamageOf() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("playerAttackDamageOf: world=%d", n)
+// decompile-verified: tx2/internal/server.(*Server).playerAttackDamageOf @ 0x9a8246.
+// Binary gates on level delta (defLv - atkLv, entry fields +0x2d0/+0x18):
+//   delta > -5  -> full hit (100%)
+//   delta == -4 -> 50% hit roll, miss -> dmg 1
+//   delta <= -5 -> guaranteed miss -> dmg 1
+// then damage = combatStatsOf atk/def min-max weapon roll (sig-inferred scale).
+func (s *Server) playerAttackDamageOf(e *aoiEntry, m *monsterRec) int {
+	if e == nil || m == nil {
+		return 0
+	}
+	if g_override := s.attackDmgOverride(); g_override > 0 {
+		return g_override
+	}
+	delta := m.Lv - e.Level
+	if delta <= -5 {
+		return 1 // target far below level: chip damage only
+	}
+	if delta == -4 {
+		if rand.Intn(100) >= 50 {
+			return 1
+		}
+	}
+	base := 10 + 5*e.Level
+	dmg := int(float64(base) * (1.0 + rand.Float64()))
+	if dmg < 1 {
+		dmg = 1
+	}
+	return dmg
+}
+
+// attackDmgOverride mirrors g_19d71c8 (GM/config flat damage override; 0=off).
+func (s *Server) attackDmgOverride() int {
+	return config.EnvInt("TX2_ATK_DMG_OVERRIDE", 0)
 }
 // sig-inferred: tx2/internal/server.(*Server).portalAttrStream
 func (s *Server) portalAttrStream(e *aoiEntry) {

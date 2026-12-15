@@ -101,6 +101,7 @@ func loadFixedInto(dst map[int][]FixedSpawn) {
 	if readFirst([]string{
 		filepath.Join(root, "quest_fixed.json"),
 		filepath.Join(root, "data", "quest_fixed.json"),
+		filepath.Join(root, "data", "quest_fixed.json"),
 		"exports/quest_fixed.json",
 	}, &doc) {
 		for k, rows := range doc.Quests {
@@ -117,6 +118,7 @@ func loadHenshin(root, ex string) {
 	var doc map[string]QuestHenshin
 	if readFirst([]string{
 		filepath.Join(root, "quest_henshin.json"),
+		filepath.Join(root, "data", "quest_henshin.json"),
 		filepath.Join(ex, "quest_henshin.json"),
 		"exports/quest_henshin.json",
 	}, &doc) {
@@ -136,6 +138,7 @@ func loadBonus(root, ex string) {
 	}
 	if readFirst([]string{
 		filepath.Join(root, "quest_bonus.json"),
+		filepath.Join(root, "data", "quest_bonus.json"),
 		filepath.Join(ex, "quest_bonus.json"),
 		"exports/quest_bonus.json",
 	}, &doc) {
@@ -153,6 +156,7 @@ func loadBonusExp(root, ex string) {
 	var doc map[string]int64
 	if readFirst([]string{
 		filepath.Join(root, "quest_bonus_exp.json"),
+		filepath.Join(root, "data", "quest_bonus_exp.json"),
 		filepath.Join(ex, "quest_bonus_exp.json"),
 		"exports/quest_bonus_exp.json",
 	}, &doc) {
@@ -173,6 +177,7 @@ func loadItems(root, ex string) {
 	}
 	if readFirst([]string{
 		filepath.Join(root, "quest_items.json"),
+		filepath.Join(root, "data", "quest_items.json"),
 		filepath.Join(ex, "quest_items.json"),
 		"exports/quest_items.json",
 	}, &doc) {

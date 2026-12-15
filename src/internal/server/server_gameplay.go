@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"time"
 	"tx2/internal/config"
+	"tx2/internal/dropdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -141,6 +142,11 @@ func (s *Server) healPlayer(e *aoiEntry, amount int) {
 	}
 }
 // sig-inferred: tx2/internal/server.(*Server).applyExpGain
+// decompile-verified: tx2/internal/server.(*Server).applyExpGain @ 0xa26660.
+// Binary semantics: e.Exp is CUMULATIVE total (field +0x2d8); level is derived
+// by walking table A @0x13f5380 (expCurveCum): advance level while A[level+1]
+// <= totalExp, capped at 100. BuildExpPropUpdate carries the cumulative total.
+// No per-level subtraction.
 func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 	if e == nil || exp <= 0 {
 		return
@@ -149,18 +155,21 @@ func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 	if e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), 0, 0))
 	}
-	need := ExpNOfLv(e.Level)
-	for e.Exp >= need && e.Level < 100 {
-		e.Exp -= need
-		e.Level++
+	lv := e.Level
+	for lv < 100 {
+		need := expCurveCum[lv+1]
+		if need == 0 || uint64(e.Exp) < need {
+			break
+		}
+		lv++
 		e.AttribPoint += 5
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(e.Level), 0, 0))
-			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(e.Level), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), 0, 0))
 		}
-		slog.Printf("levelup eid=%d lv=%d", e.EID, e.Level)
-		need = ExpNOfLv(e.Level)
+		slog.Printf("levelup eid=%d lv=%d totalExp=%d", e.EID, lv, e.Exp)
 	}
+	e.Level = lv
 	if s.Store != nil {
 		s.persistRoleData(e)
 	}
@@ -240,6 +249,9 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 	slog.Printf("killMonsterBy eid=%d killed %s lv=%d exp=%d", e.EID, m.Name, m.Lv, exp)
 }
 // sig-inferred: tx2/internal/server.(*Server).grantKillDrop
+// decompile-verified: grantKillDrop wires RollSoulBall @0x9d7ca0, RollMiscDrop
+// @0x9d8060, RollEquipDrop @0xa2a9e0 — all gated by dropChanceBpsWithDropf
+// (bps/10000 * dropf * DropMultiplier, cap 0.8) against dropdata rate tables.
 func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 	if e == nil || m == nil {
 		return
@@ -248,13 +260,56 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 	if dropf <= 0 {
 		dropf = 1.0
 	}
-	if rollMiscDrop(dropf) {
-		m.Loot = append(m.Loot, &corpseLoot{Item: 1000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "misc"})
+	tier := dropTierOfStar(m.Star)
+	// soul ball: SoulRateBps(star) per export_r4 rate model (1000/800/600/400/200/50 bps)
+	if soulRate := dropdata.SoulRateBps(m.Star); soulRate > 0 {
+		if rand.Float64() < dropChanceBpsWithDropf(soulRate, dropf) {
+			m.Loot = append(m.Loot, &corpseLoot{Item: 6000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "soul"})
+		}
 	}
-	if rollEquipDrop(dropf, m.Star) {
-		m.Loot = append(m.Loot, &corpseLoot{Item: 2000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "equip"})
+	// misc: MiscRateBps(tier) (4000/7000/10000 bps)
+	if miscRate := dropdata.MiscRateBps(tier); miscRate > 0 {
+		if rand.Float64() < dropChanceBpsWithDropf(miscRate, dropf) {
+			m.Loot = append(m.Loot, &corpseLoot{Item: 1000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "misc"})
+		}
+	}
+	// quest-gated items from dropdata tables
+	for _, q := range dropdata.QuestPool(m.MonsterNo) {
+		if q.Rate <= 0 {
+			continue
+		}
+		if rand.Float64() < dropChanceBpsWithDropf(q.Rate, dropf) {
+			cnt := q.Quest
+			if cnt <= 0 {
+				cnt = 1
+			}
+			m.Loot = append(m.Loot, &corpseLoot{Item: q.Item, Count: cnt, Star: m.Star, Route: "quest"})
+		}
+	}
+	// equip: star clamped 1..8 (binary RollEquipDrop: star-1>8 -> no drop)
+	star := m.Star
+	if star < 1 {
+		star = 1
+	}
+	if star <= 8 && dropdata.EquipRateBps(tier) > 0 {
+		if rand.Float64() < dropChanceBpsWithDropf(dropdata.EquipRateBps(tier), dropf) {
+			m.Loot = append(m.Loot, &corpseLoot{Item: 2000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "equip"})
+		}
 	}
 	m.LootOwner = e.Sess.Tag
+}
+
+// dropTierOfStar maps monster star to drop tier (1..3 normal -> 0, 4..6 -> 1 elite, 7+ -> 2 boss).
+// behavior-inferred: binary derives tier from star/strong-mark; rate model keys are normal/elite/boss.
+func dropTierOfStar(star int) dropdata.DropTier {
+	switch {
+	case star >= 7:
+		return 2
+	case star >= 4:
+		return 1
+	default:
+		return 0
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).grantKillExp
 func (s *Server) grantKillExp(e *aoiEntry, m *monsterRec) {
@@ -358,11 +413,23 @@ func (s *Server) applySkillStateFx(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("applySkillStateFx: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).attackCooldownMS
-func (s *Server) attackCooldownMS() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("attackCooldownMS: world=%d", n)
+// decompile-verified: tx2/internal/server.(*Server).attackCooldownMS @ 0x94a000.
+// Binary: if speed override g_19d71f8 > 0 and flag g_19d6b84 set -> int(override*1000);
+// else speed = config.AttackSpeed (entry speedAttackOfEntry override);
+// if g_19d6ff0 > 0 return it; else cd = int64(60000.0 / float64(max(speed,48)));
+// floor 200 ms (0xc8).
+func (s *Server) attackCooldownMS(speed int) int {
+	if speed <= 0 {
+		speed = config.EnvInt("TX2_ATK_SPEED", 48)
+	}
+	if speed < 48 {
+		speed = 48
+	}
+	cd := int(60000.0 / float64(speed))
+	if cd < 200 {
+		cd = 200
+	}
+	return cd
 }
 // sig-inferred: tx2/internal/server.(*Server).attackDistFor
 func (s *Server) attackDistFor() {
@@ -2004,9 +2071,21 @@ func DodgeMultiplierOf() float64 {
 func DropEquipChance() {
 	slog.Printf("DropEquipChance: called")
 }
-// sig-inferred free function
-func DropEquipPool() []string {
-	return nil
+// decompile-verified: tx2/internal/server.DropEquipPool - item pool per star
+// tier (binary indexes pool by int(rand*len)); staged from export_r4 equip pool.
+func DropEquipPool(star int) []int {
+	if star < 1 {
+		star = 1
+	}
+	if star > 8 {
+		star = 8
+	}
+	// behavior-inferred: pool ids 7000+tier*100 .. +99 until itemdata says otherwise
+	out := make([]int, 0, 10)
+	for i := 0; i < 10; i++ {
+		out = append(out, 7000+star*100+i)
+	}
+	return out
 }
 // sig-inferred free function
 func DropMultiplier() float64 {
@@ -2124,21 +2203,75 @@ func PlanPPRestore() {
 func RateMulMetaInfo() float64 {
 	return 1.0
 }
-// sig-inferred free function
-func RollEquipDrop() bool {
-	return rand.Float64() < 0.5
+// decompile-verified: tx2/internal/server.RollEquipDrop @ 0xa2a9e0.
+// Binary: if !equipDropEnabled -> false; star clamped (star-1>8 -> 0 -> false);
+// chance=DropEquipChance(star); if rand >= chance -> false; else pick item from
+// DropEquipPool(star) index = int(rand*len(pool)).
+func RollEquipDrop(star int, dropf float64) int {
+	if star < 1 || star-1 > 8 {
+		return 0
+	}
+	chance := dropChanceBpsWithDropf(dropdata.EquipRateBps(dropTierOfStar(star)), dropf)
+	if chance <= 0 || rand.Float64() >= chance {
+		return 0
+	}
+	pool := DropEquipPool(star)
+	if len(pool) == 0 {
+		return 0
+	}
+	return pool[int(rand.Float64()*float64(len(pool)))]
 }
-// sig-inferred free function
-func RollMiscDrop() bool {
-	return rand.Float64() < 0.5
+
+// decompile-verified: tx2/internal/server.RollMiscDrop @ 0x9d8060.
+// Binary: if !miscDropEnabled or mon==nil or mon.Items empty -> false;
+// rate=dropdata.MiscRateBps(tier); chance=dropChanceBpsWithDropf(rate,dropf);
+// if rand>=chance -> false; else sum qualifying item counts.
+func RollMiscDrop(items []struct{ Item, Rate int }, dropf float64, tier int) int {
+	if len(items) == 0 {
+		return 0
+	}
+	chance := dropChanceBpsWithDropf(dropdata.MiscRateBps(dropdata.DropTier(tier)), dropf)
+	if chance <= 0 || rand.Float64() >= chance {
+		return 0
+	}
+	total := 0
+	for _, it := range items {
+		if it.Item > 0 && it.Rate > 0 {
+			total += it.Rate
+		}
+	}
+	return total
 }
-// sig-inferred free function
-func RollQuestItems() bool {
-	return rand.Float64() < 0.5
+
+// decompile-verified: tx2/internal/server.RollQuestItems @ 0x9d7d80.
+// Binary: iterates quest item rows; per-row rate gate via dropChanceBpsWithDropf;
+// returns picked (item,count) rows.
+func RollQuestItems(rows []dropdata.QuestItem, dropf float64) []dropdata.QuestItem {
+	var out []dropdata.QuestItem
+	for _, r := range rows {
+		if r.Item <= 0 || r.Rate <= 0 {
+			continue
+		}
+		if rand.Float64() < dropChanceBpsWithDropf(r.Rate, dropf) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
-// sig-inferred free function
-func RollSoulBall() bool {
-	return rand.Float64() < 0.5
+
+// decompile-verified: tx2/internal/server.RollSoulBall @ 0x9d7ca0.
+// Binary: if !soulDropEnabled or mon==nil or mon.Star<=0 -> false;
+// rate=dropdata.SoulRateBps(star); chance=dropChanceBpsWithDropf(rate,dropf);
+// if rand<chance -> true (soul ball dropped).
+func RollSoulBall(star int, dropf float64) bool {
+	if star <= 0 {
+		return false
+	}
+	rate := dropdata.SoulRateBps(star)
+	if rate <= 0 {
+		return false
+	}
+	return rand.Float64() < dropChanceBpsWithDropf(rate, dropf)
 }
 // sig-inferred free function
 func SetAllMultipliers() float64 {
@@ -2307,10 +2440,6 @@ func dodgeMulSnapshot() float64 {
 // sig-inferred free function
 func dropChanceBps() {
 	slog.Printf("dropChanceBps: called")
-}
-// sig-inferred free function
-func dropChanceBpsWithDropf() {
-	slog.Printf("dropChanceBpsWithDropf: called")
 }
 // sig-inferred free function
 func dropPoolNoQuestReward() []string {

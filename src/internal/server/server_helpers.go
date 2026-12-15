@@ -228,10 +228,6 @@ func keepTargetIdle() {
 	slog.Printf("keepTargetIdle: called")
 }
 // sig-inferred free function
-func levelDeltaFactor() int {
-	return 0
-}
-// sig-inferred free function
 func levelRefOf() int {
 	return 0
 }

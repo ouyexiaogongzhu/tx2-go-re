@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/binary"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 )
@@ -237,14 +238,78 @@ func (s *Server) onAcceptQuestIE(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onAttackIE
+// decompile-verified: tx2/internal/server.(*Server).onAttackIE @ 0x9a76e4.
+// Body layout (>= 8 bytes else log+drop): u32 cellEID @0 — conventionally 0
+// (pk-20603134, servconn.cpp:1439: cell messages carry entityID 0; the real
+// target is the OBJECT_ID field), u32 targetObjectID @4.
+// Binary flow: target==0 -> stopSwing + pushCombatOff (combat off);
+// else hellOrderBlocked gate -> cancelProgress -> monsterGet(target)
+// (fallback spawnedGet) -> dead check -> summonAttackVerdict ->
+// playerEIDBySess -> petOwnerAttackMuted -> distance gate (playerMonsterDist
+// vs attackDistFor) -> cooldown gate (atkSinceMS vs attackCooldownMS) ->
+// startSwing -> landHit(sess, playerEID, monsterRec).
 func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
-	slog.Printf("onAttackIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if len(body) < 8 {
+		slog.Printf("onAttackIE: short body len=%d tag=%q", len(body), sessTag(sess))
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
 	}
+	cellEID := binary.LittleEndian.Uint32(body[0:4])
+	targetID := binary.LittleEndian.Uint32(body[4:8])
+	_ = cellEID // pk-20603134: cell entityID always 0 by convention
+	if targetID == 0 {
+		// combat off
+		s.pushCombatOff(e)
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	if e == nil {
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	s.hellOrderBlocked(e)
+	monstersMu.RLock()
+	m := monsters[int32(targetID)]
+	monstersMu.RUnlock()
+	if m == nil || m.Dead {
+		slog.Printf("onAttackIE: monster %d not found or dead (eid=%d)", targetID, e.EID)
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	dmg := s.playerAttackDamageOf(e, m)
+	s.landHitMonster(e, m, dmg)
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+
+// landHitMonster applies player damage to a monsterRec, mirrors landHit
+// @0x9a8280 wire shape (BuildAttackResult result 1=hit 2=kill, dmg blob u32le)
+// and routes kills through killMonsterBy (exp + drops + credit).
+func (s *Server) landHitMonster(atk *aoiEntry, m *monsterRec, dmg int) {
+	if atk == nil || m == nil {
+		return
+	}
+	m.CombatOn = true
+	d := max1(dmg, 0)
+	if int(m.Hp) <= d {
+		m.Hp = 0
+	} else {
+		m.Hp -= uint32(d)
+	}
+	result := uint8(1)
+	if m.Hp == 0 {
+		result = 2
+	}
+	blob := u32le(uint32(d))
+	pkt := protocol.BuildAttackResult(uint32(atk.WireEID), uint32(m.EID), result, 0, uint32(m.EID), 0, blob, 0, 0, 0)
+	if atk.Sess != nil {
+		s.rawSend(atk.Sess, pkt)
+	}
+	s.broadcastToViewersOfPlayer(atk, pkt)
+	slog.Printf("landHitMonster atk=%d mon=%d dmg=%d hp=%d result=%d", atk.EID, m.EID, d, m.Hp, result)
+	if m.Hp == 0 {
+		s.killMonsterBy(atk, m)
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).onBackStone
 func (s *Server) onBackStone(sess *session.Session, body []byte) {

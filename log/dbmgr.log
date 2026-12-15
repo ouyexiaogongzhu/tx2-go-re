@@ -55,3 +55,18 @@
 2026-12-16T04:05:42.294 INFO dbmgr remotedb listening on 127.0.0.1:32220
 2026-12-16T04:05:42.294 INFO dbmgr registry listening on 127.0.0.1:32210
 2026-12-16T04:05:42.294 INFO dbmgr enrolled in registry 127.0.0.1:32210 as dbmgr(dbmgr)
+2026-12-16T05:04:53.609 INFO dbmgr tw2dbmgr starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T05:04:53.620 INFO dbmgr store open /home/vincent/rea-work/tx2-go-re/data/tw2-e2e-20261216-050446.db
+2026-12-16T05:04:53.620 INFO dbmgr remotedb listening on 127.0.0.1:32220
+2026-12-16T05:04:53.620 INFO dbmgr registry listening on 127.0.0.1:32210
+2026-12-16T05:04:53.621 INFO dbmgr enrolled in registry 127.0.0.1:32210 as dbmgr(dbmgr)
+2026-12-16T05:06:59.036 INFO dbmgr tw2dbmgr starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T05:06:59.045 INFO dbmgr store open /home/vincent/rea-work/tx2-go-re/data/tw2-e2e-20261216-050654.db
+2026-12-16T05:06:59.045 INFO dbmgr remotedb listening on 127.0.0.1:32220
+2026-12-16T05:06:59.045 INFO dbmgr registry listening on 127.0.0.1:32210
+2026-12-16T05:06:59.046 INFO dbmgr enrolled in registry 127.0.0.1:32210 as dbmgr(dbmgr)
+2026-12-16T05:08:49.201 INFO dbmgr tw2dbmgr starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T05:08:49.215 INFO dbmgr store open /home/vincent/rea-work/tx2-go-re/data/tw2-e2e-20261216-050843.db
+2026-12-16T05:08:49.215 INFO dbmgr remotedb listening on 127.0.0.1:32220
+2026-12-16T05:08:49.215 INFO dbmgr registry listening on 127.0.0.1:32210
+2026-12-16T05:08:49.216 INFO dbmgr enrolled in registry 127.0.0.1:32210 as dbmgr(dbmgr)

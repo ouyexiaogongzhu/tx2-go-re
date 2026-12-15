@@ -1,0 +1,5 @@
+# server gameplay decompile round 3A (zword 0.2.2) 2026-12-15T20:37:34Z
+# done ok=300 fail=0
+# round 3A gameplay batch: 300 symbols ok=300 fail=0 + 5 extra (ExpNOfLv ExpMultiplier levelDeltaFactor speedAttackOfEntry dropChanceBps)
+# exp curve: extract/exp_curve.txt tables A(0x13f5380,101) B(=A[1..]) C(0x13f56c0,100) verified monotonic
+PROTOCOL_DECOMPILE_DONE

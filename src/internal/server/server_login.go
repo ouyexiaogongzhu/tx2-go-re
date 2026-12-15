@@ -142,6 +142,9 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onQuestNpcTouchIE(sess, ie.Body)
 	case 0x25:
 		s.onAcceptQuestIE(sess, ie.Body)
+	case 0x82:
+		// attack uplink inside b8 bundle (pk-20603134): u32 cellEID(=0) + u32 OBJECT_ID
+		s.onAttackIE(sess, ie.Body)
 	default:
 		s.logUnknownIe(ie.ID, ie.Len)
 	}

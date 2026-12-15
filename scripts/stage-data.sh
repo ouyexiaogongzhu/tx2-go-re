@@ -81,6 +81,20 @@ else
 fi
 stage "$V11/bin/conf/npc_override.json" "$DST/npc_override.json"
 
+# ---- round 3A: export_r4 definitions (authoritative when present) -----------
+R4="$HOME/scratch/tx2dj/export_r4"
+if [[ -d "$R4" ]]; then
+  if [[ -e "$R4/drops_rate_model_r4.json" ]]; then
+    cp -f "$R4/drops_rate_model_r4.json" "$DST/rate_model.json"
+    echo "staged   $DST/rate_model.json <- export_r4"
+  fi
+  # skills.json / loot.json / quest_*.json merged by tools/stage_r4.py (idempotent);
+  # re-run merge so the exports staging above never wins.
+  if [[ -x /usr/bin/python3 ]]; then
+    TX2GO_ROOT="$ROOT" python3 "$ROOT/tools/stage_r4.py" >/dev/null 2>&1 && echo "staged   $DST/{skills,loot,quest_*}.json <- export_r4 merge" || echo "WARN stage_r4 merge failed"
+  fi
+fi
+
 # ---- store / config / worldclock --------------------------------------------
 stage "$V11/data/schema.sql"      "$DST/schema.sql"
 stage "$V11/data/ports.xml"       "$DST/ports.xml"
