@@ -2160,4 +2160,23 @@ func glob_() func() string {
 func init() {
 	// Recovered init: nothing required beyond driver registration (blank
 	// import of modernc.org/sqlite).
+}// ---------------------------------------------------------------------------
+// cmd-main touch-ups (task8): expose the raw *sql.DB and build a Store over a
+// remote (remotedb) connection.
+// ---------------------------------------------------------------------------
+
+// SQLDB returns the underlying *sql.DB (tw2dbmgr serves it over remotedb).
+func (s *Store) SQLDB() *sql.DB {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	return s.db.db
+}
+
+// NewRemote builds a Store over an already-open *sql.DB (e.g. remotedb.Dialable).
+func NewRemote(log Logger, db *sql.DB) *Store {
+	if log == nil {
+		log = (*nopLogger)(nil)
+	}
+	return &Store{log: log, db: &Db{db: db, log: log}, dbFile: "(remote)"}
 }

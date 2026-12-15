@@ -107,6 +107,7 @@ type LoginRequest struct {
     AccountWidth int
     Account    string
     AccountHex string
+    PwdDigest  string // task9: client password digest (md5 hex) after account\0 in the login tail
     Error      string
     Tail       []uint8
     ErrCode    int // +0x78 recovered from ParseLoginRequest pseudocode

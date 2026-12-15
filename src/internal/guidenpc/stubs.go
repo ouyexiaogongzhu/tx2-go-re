@@ -81,7 +81,7 @@ func load() {
 		}
 	}
 	loadShops()
-	LoadOverrides()
+	loadOverridesLocked()
 }
 
 func loadShops() {
@@ -125,6 +125,11 @@ func loadShops() {
 func LoadOverrides() {
 	mu.Lock()
 	defer mu.Unlock()
+	loadOverridesLocked()
+}
+
+// loadOverridesLocked is LoadOverrides without the lock (callers holding mu).
+func loadOverridesLocked() {
 	ovPath = os.Getenv("TX2_NPC_OVERRIDE")
 	if ovPath == "" {
 		root := dataRoot()

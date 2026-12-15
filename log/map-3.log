@@ -1,0 +1,33 @@
+2026-12-16T01:34:52.333 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:34:52.334 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:34:52.334 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:34:52.335 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:35:29.534 INFO map-3 shutting down
+2026-12-16T01:36:18.350 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:36:18.351 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:36:18.352 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:36:18.352 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:37:05.256 INFO map-3 shutting down
+2026-12-16T01:37:30.463 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:37:30.463 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:37:30.464 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:37:30.464 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:37:46.454 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:37:46.455 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:37:46.455 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:37:46.456 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:38:43.414 INFO map-3 shutting down
+2026-12-16T01:38:57.924 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:38:57.924 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:38:57.925 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:38:57.927 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:40:58.842 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:40:58.843 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:40:58.843 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:40:58.844 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:41:34.286 INFO map-3 shutting down
+2026-12-16T01:43:20.417 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:43:20.417 INFO map-3 map port 127.0.0.1:32303
+2026-12-16T01:43:20.418 INFO map-3 store: remotedb 127.0.0.1:32220
+2026-12-16T01:43:20.419 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-16T01:43:44.935 INFO map-3 shutting down

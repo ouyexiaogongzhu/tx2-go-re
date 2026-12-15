@@ -1,0 +1,3117 @@
+[
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3501 掉落機率加總 15333 > 15000",
+    "monster_id": 3501,
+    "prob_sum": 15333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3503 掉落機率加總 17000 > 15000",
+    "monster_id": 3503,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3505 掉落機率加總 18000 > 15000",
+    "monster_id": 3505,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3506 掉落機率加總 20000 > 15000",
+    "monster_id": 3506,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3507 掉落機率加總 19000 > 15000",
+    "monster_id": 3507,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3508 掉落機率加總 16666 > 15000",
+    "monster_id": 3508,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3509 掉落機率加總 16666 > 15000",
+    "monster_id": 3509,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3512 掉落機率加總 18000 > 15000",
+    "monster_id": 3512,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3518 掉落機率加總 16666 > 15000",
+    "monster_id": 3518,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3519 掉落機率加總 18000 > 15000",
+    "monster_id": 3519,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3520 掉落機率加總 15333 > 15000",
+    "monster_id": 3520,
+    "prob_sum": 15333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3526 掉落機率加總 16666 > 15000",
+    "monster_id": 3526,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3531 掉落機率加總 18000 > 15000",
+    "monster_id": 3531,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3532 掉落機率加總 18000 > 15000",
+    "monster_id": 3532,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3533 掉落機率加總 20000 > 15000",
+    "monster_id": 3533,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3536 掉落機率加總 16582 > 15000",
+    "monster_id": 3536,
+    "prob_sum": 16582
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3537 掉落機率加總 20000 > 15000",
+    "monster_id": 3537,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3538 掉落機率加總 20000 > 15000",
+    "monster_id": 3538,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3541 掉落機率加總 16666 > 15000",
+    "monster_id": 3541,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3542 掉落機率加總 23332 > 15000",
+    "monster_id": 3542,
+    "prob_sum": 23332
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3543 掉落機率加總 20000 > 15000",
+    "monster_id": 3543,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3544 掉落機率加總 17500 > 15000",
+    "monster_id": 3544,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3606 掉落機率加總 16666 > 15000",
+    "monster_id": 3606,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3607 掉落機率加總 20000 > 15000",
+    "monster_id": 3607,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3608 掉落機率加總 20000 > 15000",
+    "monster_id": 3608,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3613 掉落機率加總 20000 > 15000",
+    "monster_id": 3613,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3614 掉落機率加總 20000 > 15000",
+    "monster_id": 3614,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3616 掉落機率加總 16000 > 15000",
+    "monster_id": 3616,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3618 掉落機率加總 20000 > 15000",
+    "monster_id": 3618,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3619 掉落機率加總 20000 > 15000",
+    "monster_id": 3619,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3624 掉落機率加總 16000 > 15000",
+    "monster_id": 3624,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3625 掉落機率加總 20000 > 15000",
+    "monster_id": 3625,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3634 掉落機率加總 18333 > 15000",
+    "monster_id": 3634,
+    "prob_sum": 18333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3639 掉落機率加總 30000 > 15000",
+    "monster_id": 3639,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3648 掉落機率加總 20000 > 15000",
+    "monster_id": 3648,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3649 掉落機率加總 20000 > 15000",
+    "monster_id": 3649,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3650 掉落機率加總 17500 > 15000",
+    "monster_id": 3650,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3651 掉落機率加總 17000 > 15000",
+    "monster_id": 3651,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3653 掉落機率加總 20000 > 15000",
+    "monster_id": 3653,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3654 掉落機率加總 20000 > 15000",
+    "monster_id": 3654,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3671 掉落機率加總 16666 > 15000",
+    "monster_id": 3671,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3672 掉落機率加總 18000 > 15000",
+    "monster_id": 3672,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3673 掉落機率加總 20000 > 15000",
+    "monster_id": 3673,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3674 掉落機率加總 20000 > 15000",
+    "monster_id": 3674,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3680 掉落機率加總 20000 > 15000",
+    "monster_id": 3680,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3685 掉落機率加總 20000 > 15000",
+    "monster_id": 3685,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3748 掉落機率加總 20000 > 15000",
+    "monster_id": 3748,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3750 掉落機率加總 20000 > 15000",
+    "monster_id": 3750,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3752 掉落機率加總 20000 > 15000",
+    "monster_id": 3752,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3758 掉落機率加總 16666 > 15000",
+    "monster_id": 3758,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3807 掉落機率加總 20000 > 15000",
+    "monster_id": 3807,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3812 掉落機率加總 20000 > 15000",
+    "monster_id": 3812,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3813 掉落機率加總 20000 > 15000",
+    "monster_id": 3813,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3848 掉落機率加總 18000 > 15000",
+    "monster_id": 3848,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3859 掉落機率加總 20000 > 15000",
+    "monster_id": 3859,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3871 掉落機率加總 16666 > 15000",
+    "monster_id": 3871,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3872 掉落機率加總 16666 > 15000",
+    "monster_id": 3872,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3873 掉落機率加總 16666 > 15000",
+    "monster_id": 3873,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3882 掉落機率加總 16666 > 15000",
+    "monster_id": 3882,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3899 掉落機率加總 16666 > 15000",
+    "monster_id": 3899,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3900 掉落機率加總 20000 > 15000",
+    "monster_id": 3900,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3901 掉落機率加總 20000 > 15000",
+    "monster_id": 3901,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3903 掉落機率加總 18666 > 15000",
+    "monster_id": 3903,
+    "prob_sum": 18666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3904 掉落機率加總 18666 > 15000",
+    "monster_id": 3904,
+    "prob_sum": 18666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3910 掉落機率加總 20000 > 15000",
+    "monster_id": 3910,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3911 掉落機率加總 15333 > 15000",
+    "monster_id": 3911,
+    "prob_sum": 15333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3912 掉落機率加總 20000 > 15000",
+    "monster_id": 3912,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3918 掉落機率加總 16000 > 15000",
+    "monster_id": 3918,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3920 掉落機率加總 17333 > 15000",
+    "monster_id": 3920,
+    "prob_sum": 17333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3924 掉落機率加總 16666 > 15000",
+    "monster_id": 3924,
+    "prob_sum": 16666
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3970 掉落機率加總 15333 > 15000",
+    "monster_id": 3970,
+    "prob_sum": 15333
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3972 掉落機率加總 20000 > 15000",
+    "monster_id": 3972,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3980 掉落機率加總 20000 > 15000",
+    "monster_id": 3980,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3983 掉落機率加總 20000 > 15000",
+    "monster_id": 3983,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 3994 掉落機率加總 20000 > 15000",
+    "monster_id": 3994,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4074 掉落機率加總 20000 > 15000",
+    "monster_id": 4074,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4083 掉落機率加總 20000 > 15000",
+    "monster_id": 4083,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4091 掉落機率加總 20000 > 15000",
+    "monster_id": 4091,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4098 掉落機率加總 20000 > 15000",
+    "monster_id": 4098,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4100 掉落機率加總 20000 > 15000",
+    "monster_id": 4100,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4101 掉落機率加總 16000 > 15000",
+    "monster_id": 4101,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4104 掉落機率加總 20000 > 15000",
+    "monster_id": 4104,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4149 掉落機率加總 17000 > 15000",
+    "monster_id": 4149,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4150 掉落機率加總 18000 > 15000",
+    "monster_id": 4150,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4154 掉落機率加總 20000 > 15000",
+    "monster_id": 4154,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4155 掉落機率加總 20000 > 15000",
+    "monster_id": 4155,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4159 掉落機率加總 20000 > 15000",
+    "monster_id": 4159,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4165 掉落機率加總 17000 > 15000",
+    "monster_id": 4165,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4191 掉落機率加總 20000 > 15000",
+    "monster_id": 4191,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4193 掉落機率加總 16000 > 15000",
+    "monster_id": 4193,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4196 掉落機率加總 16000 > 15000",
+    "monster_id": 4196,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4199 掉落機率加總 20000 > 15000",
+    "monster_id": 4199,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4301 掉落機率加總 20000 > 15000",
+    "monster_id": 4301,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4328 掉落機率加總 18000 > 15000",
+    "monster_id": 4328,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4329 掉落機率加總 18000 > 15000",
+    "monster_id": 4329,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 4363 掉落機率加總 20000 > 15000",
+    "monster_id": 4363,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5000 掉落機率加總 30000 > 15000",
+    "monster_id": 5000,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5001 掉落機率加總 30000 > 15000",
+    "monster_id": 5001,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5002 掉落機率加總 40000 > 15000",
+    "monster_id": 5002,
+    "prob_sum": 40000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5003 掉落機率加總 20000 > 15000",
+    "monster_id": 5003,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5004 掉落機率加總 30000 > 15000",
+    "monster_id": 5004,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5005 掉落機率加總 30000 > 15000",
+    "monster_id": 5005,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5006 掉落機率加總 30000 > 15000",
+    "monster_id": 5006,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5007 掉落機率加總 30000 > 15000",
+    "monster_id": 5007,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5008 掉落機率加總 30000 > 15000",
+    "monster_id": 5008,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5009 掉落機率加總 30000 > 15000",
+    "monster_id": 5009,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5011 掉落機率加總 40000 > 15000",
+    "monster_id": 5011,
+    "prob_sum": 40000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5012 掉落機率加總 30000 > 15000",
+    "monster_id": 5012,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5013 掉落機率加總 40000 > 15000",
+    "monster_id": 5013,
+    "prob_sum": 40000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5014 掉落機率加總 30000 > 15000",
+    "monster_id": 5014,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5015 掉落機率加總 30000 > 15000",
+    "monster_id": 5015,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5016 掉落機率加總 30000 > 15000",
+    "monster_id": 5016,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5017 掉落機率加總 30000 > 15000",
+    "monster_id": 5017,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5018 掉落機率加總 20000 > 15000",
+    "monster_id": 5018,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5019 掉落機率加總 30000 > 15000",
+    "monster_id": 5019,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5020 掉落機率加總 30000 > 15000",
+    "monster_id": 5020,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5021 掉落機率加總 20000 > 15000",
+    "monster_id": 5021,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5022 掉落機率加總 20000 > 15000",
+    "monster_id": 5022,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5023 掉落機率加總 20000 > 15000",
+    "monster_id": 5023,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5024 掉落機率加總 30000 > 15000",
+    "monster_id": 5024,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5025 掉落機率加總 20000 > 15000",
+    "monster_id": 5025,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5026 掉落機率加總 20000 > 15000",
+    "monster_id": 5026,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5027 掉落機率加總 20000 > 15000",
+    "monster_id": 5027,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5028 掉落機率加總 20000 > 15000",
+    "monster_id": 5028,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5029 掉落機率加總 30000 > 15000",
+    "monster_id": 5029,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5030 掉落機率加總 20000 > 15000",
+    "monster_id": 5030,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5031 掉落機率加總 30000 > 15000",
+    "monster_id": 5031,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5032 掉落機率加總 20000 > 15000",
+    "monster_id": 5032,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5033 掉落機率加總 20000 > 15000",
+    "monster_id": 5033,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5034 掉落機率加總 20000 > 15000",
+    "monster_id": 5034,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5035 掉落機率加總 20000 > 15000",
+    "monster_id": 5035,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5036 掉落機率加總 30000 > 15000",
+    "monster_id": 5036,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5037 掉落機率加總 20000 > 15000",
+    "monster_id": 5037,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5038 掉落機率加總 20000 > 15000",
+    "monster_id": 5038,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5039 掉落機率加總 30000 > 15000",
+    "monster_id": 5039,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5040 掉落機率加總 20000 > 15000",
+    "monster_id": 5040,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5041 掉落機率加總 20000 > 15000",
+    "monster_id": 5041,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5042 掉落機率加總 20000 > 15000",
+    "monster_id": 5042,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5043 掉落機率加總 20000 > 15000",
+    "monster_id": 5043,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5044 掉落機率加總 20000 > 15000",
+    "monster_id": 5044,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5045 掉落機率加總 30000 > 15000",
+    "monster_id": 5045,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5046 掉落機率加總 30000 > 15000",
+    "monster_id": 5046,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5047 掉落機率加總 20000 > 15000",
+    "monster_id": 5047,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5048 掉落機率加總 20000 > 15000",
+    "monster_id": 5048,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5049 掉落機率加總 30000 > 15000",
+    "monster_id": 5049,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5050 掉落機率加總 20000 > 15000",
+    "monster_id": 5050,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5051 掉落機率加總 20000 > 15000",
+    "monster_id": 5051,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5052 掉落機率加總 20000 > 15000",
+    "monster_id": 5052,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5053 掉落機率加總 20000 > 15000",
+    "monster_id": 5053,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5054 掉落機率加總 20000 > 15000",
+    "monster_id": 5054,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5055 掉落機率加總 20000 > 15000",
+    "monster_id": 5055,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5056 掉落機率加總 20000 > 15000",
+    "monster_id": 5056,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5057 掉落機率加總 20000 > 15000",
+    "monster_id": 5057,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5058 掉落機率加總 20000 > 15000",
+    "monster_id": 5058,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5059 掉落機率加總 20000 > 15000",
+    "monster_id": 5059,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5060 掉落機率加總 20000 > 15000",
+    "monster_id": 5060,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5061 掉落機率加總 20000 > 15000",
+    "monster_id": 5061,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5062 掉落機率加總 20000 > 15000",
+    "monster_id": 5062,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5063 掉落機率加總 20000 > 15000",
+    "monster_id": 5063,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5064 掉落機率加總 20000 > 15000",
+    "monster_id": 5064,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5065 掉落機率加總 20000 > 15000",
+    "monster_id": 5065,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5066 掉落機率加總 20000 > 15000",
+    "monster_id": 5066,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5067 掉落機率加總 20000 > 15000",
+    "monster_id": 5067,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5068 掉落機率加總 20000 > 15000",
+    "monster_id": 5068,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5069 掉落機率加總 20000 > 15000",
+    "monster_id": 5069,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5070 掉落機率加總 20000 > 15000",
+    "monster_id": 5070,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5071 掉落機率加總 20000 > 15000",
+    "monster_id": 5071,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5072 掉落機率加總 20000 > 15000",
+    "monster_id": 5072,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5073 掉落機率加總 20000 > 15000",
+    "monster_id": 5073,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5074 掉落機率加總 20000 > 15000",
+    "monster_id": 5074,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5075 掉落機率加總 20000 > 15000",
+    "monster_id": 5075,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5077 掉落機率加總 20000 > 15000",
+    "monster_id": 5077,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5078 掉落機率加總 20000 > 15000",
+    "monster_id": 5078,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5079 掉落機率加總 20000 > 15000",
+    "monster_id": 5079,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5080 掉落機率加總 20000 > 15000",
+    "monster_id": 5080,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5081 掉落機率加總 20000 > 15000",
+    "monster_id": 5081,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5082 掉落機率加總 20000 > 15000",
+    "monster_id": 5082,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5083 掉落機率加總 20000 > 15000",
+    "monster_id": 5083,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5084 掉落機率加總 20000 > 15000",
+    "monster_id": 5084,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5085 掉落機率加總 20000 > 15000",
+    "monster_id": 5085,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5086 掉落機率加總 20000 > 15000",
+    "monster_id": 5086,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5087 掉落機率加總 20000 > 15000",
+    "monster_id": 5087,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5088 掉落機率加總 20000 > 15000",
+    "monster_id": 5088,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5089 掉落機率加總 20000 > 15000",
+    "monster_id": 5089,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5090 掉落機率加總 20000 > 15000",
+    "monster_id": 5090,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5091 掉落機率加總 20000 > 15000",
+    "monster_id": 5091,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5104 掉落機率加總 20000 > 15000",
+    "monster_id": 5104,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5105 掉落機率加總 20000 > 15000",
+    "monster_id": 5105,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5106 掉落機率加總 20000 > 15000",
+    "monster_id": 5106,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5107 掉落機率加總 20000 > 15000",
+    "monster_id": 5107,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5108 掉落機率加總 20000 > 15000",
+    "monster_id": 5108,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5109 掉落機率加總 20000 > 15000",
+    "monster_id": 5109,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5110 掉落機率加總 20000 > 15000",
+    "monster_id": 5110,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5111 掉落機率加總 20000 > 15000",
+    "monster_id": 5111,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5112 掉落機率加總 20000 > 15000",
+    "monster_id": 5112,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5113 掉落機率加總 20000 > 15000",
+    "monster_id": 5113,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5114 掉落機率加總 20000 > 15000",
+    "monster_id": 5114,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5115 掉落機率加總 20000 > 15000",
+    "monster_id": 5115,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5119 掉落機率加總 40000 > 15000",
+    "monster_id": 5119,
+    "prob_sum": 40000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5120 掉落機率加總 20000 > 15000",
+    "monster_id": 5120,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5121 掉落機率加總 20000 > 15000",
+    "monster_id": 5121,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5122 掉落機率加總 20000 > 15000",
+    "monster_id": 5122,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5123 掉落機率加總 30000 > 15000",
+    "monster_id": 5123,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5124 掉落機率加總 30000 > 15000",
+    "monster_id": 5124,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5125 掉落機率加總 30000 > 15000",
+    "monster_id": 5125,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5126 掉落機率加總 30000 > 15000",
+    "monster_id": 5126,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5127 掉落機率加總 30000 > 15000",
+    "monster_id": 5127,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5128 掉落機率加總 30000 > 15000",
+    "monster_id": 5128,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5129 掉落機率加總 30000 > 15000",
+    "monster_id": 5129,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5130 掉落機率加總 20000 > 15000",
+    "monster_id": 5130,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5131 掉落機率加總 30000 > 15000",
+    "monster_id": 5131,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5132 掉落機率加總 20000 > 15000",
+    "monster_id": 5132,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5133 掉落機率加總 30000 > 15000",
+    "monster_id": 5133,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5134 掉落機率加總 20000 > 15000",
+    "monster_id": 5134,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5135 掉落機率加總 20000 > 15000",
+    "monster_id": 5135,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5136 掉落機率加總 20000 > 15000",
+    "monster_id": 5136,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5137 掉落機率加總 20000 > 15000",
+    "monster_id": 5137,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5138 掉落機率加總 20000 > 15000",
+    "monster_id": 5138,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5139 掉落機率加總 20000 > 15000",
+    "monster_id": 5139,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5140 掉落機率加總 20000 > 15000",
+    "monster_id": 5140,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5141 掉落機率加總 20000 > 15000",
+    "monster_id": 5141,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5142 掉落機率加總 20000 > 15000",
+    "monster_id": 5142,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5143 掉落機率加總 20000 > 15000",
+    "monster_id": 5143,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5144 掉落機率加總 20000 > 15000",
+    "monster_id": 5144,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5145 掉落機率加總 20000 > 15000",
+    "monster_id": 5145,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5146 掉落機率加總 20000 > 15000",
+    "monster_id": 5146,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5147 掉落機率加總 20000 > 15000",
+    "monster_id": 5147,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5148 掉落機率加總 20000 > 15000",
+    "monster_id": 5148,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5149 掉落機率加總 20000 > 15000",
+    "monster_id": 5149,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5150 掉落機率加總 20000 > 15000",
+    "monster_id": 5150,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5151 掉落機率加總 20000 > 15000",
+    "monster_id": 5151,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5152 掉落機率加總 20000 > 15000",
+    "monster_id": 5152,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5153 掉落機率加總 20000 > 15000",
+    "monster_id": 5153,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5154 掉落機率加總 20000 > 15000",
+    "monster_id": 5154,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5155 掉落機率加總 20000 > 15000",
+    "monster_id": 5155,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5156 掉落機率加總 20000 > 15000",
+    "monster_id": 5156,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5157 掉落機率加總 20000 > 15000",
+    "monster_id": 5157,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5158 掉落機率加總 20000 > 15000",
+    "monster_id": 5158,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5159 掉落機率加總 20000 > 15000",
+    "monster_id": 5159,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5160 掉落機率加總 20000 > 15000",
+    "monster_id": 5160,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5161 掉落機率加總 20000 > 15000",
+    "monster_id": 5161,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5162 掉落機率加總 20000 > 15000",
+    "monster_id": 5162,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5163 掉落機率加總 20000 > 15000",
+    "monster_id": 5163,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5164 掉落機率加總 20000 > 15000",
+    "monster_id": 5164,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5165 掉落機率加總 20000 > 15000",
+    "monster_id": 5165,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5166 掉落機率加總 20000 > 15000",
+    "monster_id": 5166,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5167 掉落機率加總 20000 > 15000",
+    "monster_id": 5167,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5168 掉落機率加總 20000 > 15000",
+    "monster_id": 5168,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5169 掉落機率加總 20000 > 15000",
+    "monster_id": 5169,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5170 掉落機率加總 20000 > 15000",
+    "monster_id": 5170,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5171 掉落機率加總 20000 > 15000",
+    "monster_id": 5171,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5172 掉落機率加總 20000 > 15000",
+    "monster_id": 5172,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5173 掉落機率加總 20000 > 15000",
+    "monster_id": 5173,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5174 掉落機率加總 20000 > 15000",
+    "monster_id": 5174,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5175 掉落機率加總 20000 > 15000",
+    "monster_id": 5175,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5176 掉落機率加總 20000 > 15000",
+    "monster_id": 5176,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5177 掉落機率加總 20000 > 15000",
+    "monster_id": 5177,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5178 掉落機率加總 20000 > 15000",
+    "monster_id": 5178,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5179 掉落機率加總 20000 > 15000",
+    "monster_id": 5179,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5180 掉落機率加總 20000 > 15000",
+    "monster_id": 5180,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5181 掉落機率加總 20000 > 15000",
+    "monster_id": 5181,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5182 掉落機率加總 20000 > 15000",
+    "monster_id": 5182,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5183 掉落機率加總 20000 > 15000",
+    "monster_id": 5183,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5184 掉落機率加總 20000 > 15000",
+    "monster_id": 5184,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5185 掉落機率加總 20000 > 15000",
+    "monster_id": 5185,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5186 掉落機率加總 20000 > 15000",
+    "monster_id": 5186,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5187 掉落機率加總 20000 > 15000",
+    "monster_id": 5187,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5188 掉落機率加總 20000 > 15000",
+    "monster_id": 5188,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5189 掉落機率加總 20000 > 15000",
+    "monster_id": 5189,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5190 掉落機率加總 20000 > 15000",
+    "monster_id": 5190,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5191 掉落機率加總 20000 > 15000",
+    "monster_id": 5191,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5192 掉落機率加總 20000 > 15000",
+    "monster_id": 5192,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5193 掉落機率加總 20000 > 15000",
+    "monster_id": 5193,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5200 掉落機率加總 20000 > 15000",
+    "monster_id": 5200,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5201 掉落機率加總 20000 > 15000",
+    "monster_id": 5201,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5202 掉落機率加總 20000 > 15000",
+    "monster_id": 5202,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5203 掉落機率加總 20000 > 15000",
+    "monster_id": 5203,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5204 掉落機率加總 20000 > 15000",
+    "monster_id": 5204,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5205 掉落機率加總 20000 > 15000",
+    "monster_id": 5205,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5206 掉落機率加總 20000 > 15000",
+    "monster_id": 5206,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5207 掉落機率加總 20000 > 15000",
+    "monster_id": 5207,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5208 掉落機率加總 20000 > 15000",
+    "monster_id": 5208,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5209 掉落機率加總 20000 > 15000",
+    "monster_id": 5209,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5210 掉落機率加總 20000 > 15000",
+    "monster_id": 5210,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5211 掉落機率加總 20000 > 15000",
+    "monster_id": 5211,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5212 掉落機率加總 20000 > 15000",
+    "monster_id": 5212,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5213 掉落機率加總 20000 > 15000",
+    "monster_id": 5213,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5214 掉落機率加總 20000 > 15000",
+    "monster_id": 5214,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5215 掉落機率加總 20000 > 15000",
+    "monster_id": 5215,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5216 掉落機率加總 20000 > 15000",
+    "monster_id": 5216,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5217 掉落機率加總 20000 > 15000",
+    "monster_id": 5217,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5218 掉落機率加總 20000 > 15000",
+    "monster_id": 5218,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5219 掉落機率加總 20000 > 15000",
+    "monster_id": 5219,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5220 掉落機率加總 20000 > 15000",
+    "monster_id": 5220,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5252 掉落機率加總 20000 > 15000",
+    "monster_id": 5252,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5253 掉落機率加總 20000 > 15000",
+    "monster_id": 5253,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5254 掉落機率加總 20000 > 15000",
+    "monster_id": 5254,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5257 掉落機率加總 16000 > 15000",
+    "monster_id": 5257,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5258 掉落機率加總 20000 > 15000",
+    "monster_id": 5258,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5259 掉落機率加總 19000 > 15000",
+    "monster_id": 5259,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5260 掉落機率加總 19000 > 15000",
+    "monster_id": 5260,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5261 掉落機率加總 26000 > 15000",
+    "monster_id": 5261,
+    "prob_sum": 26000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5262 掉落機率加總 19000 > 15000",
+    "monster_id": 5262,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5263 掉落機率加總 16000 > 15000",
+    "monster_id": 5263,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5264 掉落機率加總 25000 > 15000",
+    "monster_id": 5264,
+    "prob_sum": 25000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5265 掉落機率加總 20000 > 15000",
+    "monster_id": 5265,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5266 掉落機率加總 28000 > 15000",
+    "monster_id": 5266,
+    "prob_sum": 28000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5267 掉落機率加總 28000 > 15000",
+    "monster_id": 5267,
+    "prob_sum": 28000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5268 掉落機率加總 28000 > 15000",
+    "monster_id": 5268,
+    "prob_sum": 28000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5269 掉落機率加總 16000 > 15000",
+    "monster_id": 5269,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5270 掉落機率加總 17000 > 15000",
+    "monster_id": 5270,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5271 掉落機率加總 28000 > 15000",
+    "monster_id": 5271,
+    "prob_sum": 28000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5272 掉落機率加總 20000 > 15000",
+    "monster_id": 5272,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5273 掉落機率加總 17000 > 15000",
+    "monster_id": 5273,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5274 掉落機率加總 32000 > 15000",
+    "monster_id": 5274,
+    "prob_sum": 32000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5276 掉落機率加總 23000 > 15000",
+    "monster_id": 5276,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5278 掉落機率加總 20000 > 15000",
+    "monster_id": 5278,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5280 掉落機率加總 20000 > 15000",
+    "monster_id": 5280,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5281 掉落機率加總 30000 > 15000",
+    "monster_id": 5281,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5282 掉落機率加總 32000 > 15000",
+    "monster_id": 5282,
+    "prob_sum": 32000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5283 掉落機率加總 23000 > 15000",
+    "monster_id": 5283,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5285 掉落機率加總 20000 > 15000",
+    "monster_id": 5285,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5286 掉落機率加總 20000 > 15000",
+    "monster_id": 5286,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5287 掉落機率加總 23000 > 15000",
+    "monster_id": 5287,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5288 掉落機率加總 33000 > 15000",
+    "monster_id": 5288,
+    "prob_sum": 33000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5289 掉落機率加總 19000 > 15000",
+    "monster_id": 5289,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5290 掉落機率加總 26000 > 15000",
+    "monster_id": 5290,
+    "prob_sum": 26000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5291 掉落機率加總 20000 > 15000",
+    "monster_id": 5291,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 5292 掉落機率加總 20000 > 15000",
+    "monster_id": 5292,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8000 掉落機率加總 20000 > 15000",
+    "monster_id": 8000,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8001 掉落機率加總 20000 > 15000",
+    "monster_id": 8001,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8002 掉落機率加總 20000 > 15000",
+    "monster_id": 8002,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8100 掉落機率加總 20000 > 15000",
+    "monster_id": 8100,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8101 掉落機率加總 20000 > 15000",
+    "monster_id": 8101,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8102 掉落機率加總 20000 > 15000",
+    "monster_id": 8102,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8110 掉落機率加總 20000 > 15000",
+    "monster_id": 8110,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8112 掉落機率加總 20000 > 15000",
+    "monster_id": 8112,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8116 掉落機率加總 20000 > 15000",
+    "monster_id": 8116,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8117 掉落機率加總 20000 > 15000",
+    "monster_id": 8117,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8118 掉落機率加總 20000 > 15000",
+    "monster_id": 8118,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8119 掉落機率加總 20000 > 15000",
+    "monster_id": 8119,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8120 掉落機率加總 20000 > 15000",
+    "monster_id": 8120,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8121 掉落機率加總 20000 > 15000",
+    "monster_id": 8121,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8122 掉落機率加總 20000 > 15000",
+    "monster_id": 8122,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8123 掉落機率加總 20000 > 15000",
+    "monster_id": 8123,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8124 掉落機率加總 20000 > 15000",
+    "monster_id": 8124,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8125 掉落機率加總 20000 > 15000",
+    "monster_id": 8125,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8126 掉落機率加總 20000 > 15000",
+    "monster_id": 8126,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 8127 掉落機率加總 20000 > 15000",
+    "monster_id": 8127,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10002 掉落機率加總 30000 > 15000",
+    "monster_id": 10002,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10008 掉落機率加總 20000 > 15000",
+    "monster_id": 10008,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10010 掉落機率加總 18000 > 15000",
+    "monster_id": 10010,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10011 掉落機率加總 20000 > 15000",
+    "monster_id": 10011,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10017 掉落機率加總 18000 > 15000",
+    "monster_id": 10017,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10018 掉落機率加總 18000 > 15000",
+    "monster_id": 10018,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10019 掉落機率加總 20000 > 15000",
+    "monster_id": 10019,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10021 掉落機率加總 20000 > 15000",
+    "monster_id": 10021,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10030 掉落機率加總 20000 > 15000",
+    "monster_id": 10030,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10033 掉落機率加總 20000 > 15000",
+    "monster_id": 10033,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10035 掉落機率加總 30000 > 15000",
+    "monster_id": 10035,
+    "prob_sum": 30000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10203 掉落機率加總 17500 > 15000",
+    "monster_id": 10203,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10205 掉落機率加總 20000 > 15000",
+    "monster_id": 10205,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10210 掉落機率加總 15500 > 15000",
+    "monster_id": 10210,
+    "prob_sum": 15500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10218 掉落機率加總 17500 > 15000",
+    "monster_id": 10218,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10221 掉落機率加總 20000 > 15000",
+    "monster_id": 10221,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10223 掉落機率加總 17500 > 15000",
+    "monster_id": 10223,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10225 掉落機率加總 25000 > 15000",
+    "monster_id": 10225,
+    "prob_sum": 25000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10226 掉落機率加總 20000 > 15000",
+    "monster_id": 10226,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10227 掉落機率加總 20000 > 15000",
+    "monster_id": 10227,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10228 掉落機率加總 19500 > 15000",
+    "monster_id": 10228,
+    "prob_sum": 19500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10229 掉落機率加總 19500 > 15000",
+    "monster_id": 10229,
+    "prob_sum": 19500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10230 掉落機率加總 17500 > 15000",
+    "monster_id": 10230,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10231 掉落機率加總 17500 > 15000",
+    "monster_id": 10231,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10234 掉落機率加總 20000 > 15000",
+    "monster_id": 10234,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10236 掉落機率加總 17500 > 15000",
+    "monster_id": 10236,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10239 掉落機率加總 20000 > 15000",
+    "monster_id": 10239,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10279 掉落機率加總 17500 > 15000",
+    "monster_id": 10279,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10280 掉落機率加總 17500 > 15000",
+    "monster_id": 10280,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10286 掉落機率加總 20000 > 15000",
+    "monster_id": 10286,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10291 掉落機率加總 17500 > 15000",
+    "monster_id": 10291,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10292 掉落機率加總 17500 > 15000",
+    "monster_id": 10292,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10293 掉落機率加總 17500 > 15000",
+    "monster_id": 10293,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10296 掉落機率加總 16000 > 15000",
+    "monster_id": 10296,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10297 掉落機率加總 16000 > 15000",
+    "monster_id": 10297,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10298 掉落機率加總 16000 > 15000",
+    "monster_id": 10298,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10299 掉落機率加總 16000 > 15000",
+    "monster_id": 10299,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10300 掉落機率加總 20000 > 15000",
+    "monster_id": 10300,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10302 掉落機率加總 16000 > 15000",
+    "monster_id": 10302,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10303 掉落機率加總 16000 > 15000",
+    "monster_id": 10303,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10304 掉落機率加總 16000 > 15000",
+    "monster_id": 10304,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10305 掉落機率加總 16000 > 15000",
+    "monster_id": 10305,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10306 掉落機率加總 20000 > 15000",
+    "monster_id": 10306,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10308 掉落機率加總 16000 > 15000",
+    "monster_id": 10308,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10309 掉落機率加總 16000 > 15000",
+    "monster_id": 10309,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10310 掉落機率加總 16000 > 15000",
+    "monster_id": 10310,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10311 掉落機率加總 16000 > 15000",
+    "monster_id": 10311,
+    "prob_sum": 16000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10312 掉落機率加總 20000 > 15000",
+    "monster_id": 10312,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10314 掉落機率加總 20000 > 15000",
+    "monster_id": 10314,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10315 掉落機率加總 20000 > 15000",
+    "monster_id": 10315,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10318 掉落機率加總 19000 > 15000",
+    "monster_id": 10318,
+    "prob_sum": 19000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10319 掉落機率加總 20000 > 15000",
+    "monster_id": 10319,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10322 掉落機率加總 20000 > 15000",
+    "monster_id": 10322,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10323 掉落機率加總 20000 > 15000",
+    "monster_id": 10323,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10324 掉落機率加總 20000 > 15000",
+    "monster_id": 10324,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10326 掉落機率加總 20000 > 15000",
+    "monster_id": 10326,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10337 掉落機率加總 17000 > 15000",
+    "monster_id": 10337,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10338 掉落機率加總 17000 > 15000",
+    "monster_id": 10338,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10401 掉落機率加總 17000 > 15000",
+    "monster_id": 10401,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10413 掉落機率加總 18000 > 15000",
+    "monster_id": 10413,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10414 掉落機率加總 18000 > 15000",
+    "monster_id": 10414,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10415 掉落機率加總 18000 > 15000",
+    "monster_id": 10415,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10430 掉落機率加總 18000 > 15000",
+    "monster_id": 10430,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10431 掉落機率加總 18000 > 15000",
+    "monster_id": 10431,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10435 掉落機率加總 17000 > 15000",
+    "monster_id": 10435,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10436 掉落機率加總 20000 > 15000",
+    "monster_id": 10436,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10438 掉落機率加總 20000 > 15000",
+    "monster_id": 10438,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10447 掉落機率加總 18000 > 15000",
+    "monster_id": 10447,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10451 掉落機率加總 18000 > 15000",
+    "monster_id": 10451,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10465 掉落機率加總 20000 > 15000",
+    "monster_id": 10465,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10605 掉落機率加總 18000 > 15000",
+    "monster_id": 10605,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10608 掉落機率加總 20000 > 15000",
+    "monster_id": 10608,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10609 掉落機率加總 20000 > 15000",
+    "monster_id": 10609,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10626 掉落機率加總 18000 > 15000",
+    "monster_id": 10626,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10627 掉落機率加總 23000 > 15000",
+    "monster_id": 10627,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10628 掉落機率加總 23000 > 15000",
+    "monster_id": 10628,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10629 掉落機率加總 23000 > 15000",
+    "monster_id": 10629,
+    "prob_sum": 23000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10630 掉落機率加總 20000 > 15000",
+    "monster_id": 10630,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10631 掉落機率加總 20000 > 15000",
+    "monster_id": 10631,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10643 掉落機率加總 18000 > 15000",
+    "monster_id": 10643,
+    "prob_sum": 18000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10651 掉落機率加總 20000 > 15000",
+    "monster_id": 10651,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10660 掉落機率加總 20000 > 15000",
+    "monster_id": 10660,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10668 掉落機率加總 17000 > 15000",
+    "monster_id": 10668,
+    "prob_sum": 17000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10805 掉落機率加總 20000 > 15000",
+    "monster_id": 10805,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10807 掉落機率加總 20000 > 15000",
+    "monster_id": 10807,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10824 掉落機率加總 20000 > 15000",
+    "monster_id": 10824,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10825 掉落機率加總 20000 > 15000",
+    "monster_id": 10825,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 10826 掉落機率加總 20000 > 15000",
+    "monster_id": 10826,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11003 掉落機率加總 20000 > 15000",
+    "monster_id": 11003,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11004 掉落機率加總 20000 > 15000",
+    "monster_id": 11004,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11005 掉落機率加總 20000 > 15000",
+    "monster_id": 11005,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11015 掉落機率加總 20000 > 15000",
+    "monster_id": 11015,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11017 掉落機率加總 20000 > 15000",
+    "monster_id": 11017,
+    "prob_sum": 20000
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11019 掉落機率加總 17500 > 15000",
+    "monster_id": 11019,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11020 掉落機率加總 17500 > 15000",
+    "monster_id": 11020,
+    "prob_sum": 17500
+  },
+  {
+    "code": "drop_prob_sum",
+    "severity": "warning",
+    "message": "怪物 11021 掉落機率加總 17500 > 15000",
+    "monster_id": 11021,
+    "prob_sum": 17500
+  }
+]

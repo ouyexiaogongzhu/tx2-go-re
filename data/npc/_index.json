@@ -1,0 +1,51 @@
+{
+ "source": "G:/tx2-106/res/entities.wdf :: cdata/guide_data.o (uid 0x701603AF)",
+ "generatedBy": "tools/re/export_npc_maps.py (R641)",
+ "coord": "pos 已是 wire 世界坐标 (x,y,z)，调用方不得再乘任何符号",
+ "note": "model=null 表示客户端表里没有这一行 —— **不是 3043**，客户端会走 iNpc 兜底，那只是渲染兜底值，不是 NPC 数据。★R641 起 415 条**全部有 model**（47 位原本 typeNo=0 的商人由服务端发号，`typeNoGuide=0` 留档），所以再出现 null 就是新 regression",
+ "maps": [
+  {
+   "map": "江南",
+   "spaceNo": 1,
+   "count": 66,
+   "file": "01-江南.json"
+  },
+  {
+   "map": "中原",
+   "spaceNo": 2,
+   "count": 144,
+   "file": "02-中原.json"
+  },
+  {
+   "map": "燕丘",
+   "spaceNo": 3,
+   "count": 47,
+   "file": "03-燕丘.json"
+  },
+  {
+   "map": "巴蜀",
+   "spaceNo": 4,
+   "count": 59,
+   "file": "04-巴蜀.json"
+  },
+  {
+   "map": "雷泽",
+   "spaceNo": 5,
+   "count": 46,
+   "file": "05-雷泽.json"
+  },
+  {
+   "map": "九黎",
+   "spaceNo": 6,
+   "count": 32,
+   "file": "06-九黎.json"
+  },
+  {
+   "map": "云麓",
+   "spaceNo": 16,
+   "count": 21,
+   "file": "16-云麓.json"
+  }
+ ],
+ "total": 415
+}

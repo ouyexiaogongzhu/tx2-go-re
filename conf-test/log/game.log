@@ -1,0 +1,6 @@
+2026-12-16T00:52:14.883 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T00:52:14.883 INFO game worldclock authoritative: worldclock start=1797353534883 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T00:52:14.884 INFO game worldclock worldclock start=1797353534883 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T00:52:15.884 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T00:52:19.884 INFO game worldclock worldclock start=1797353534883 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T00:52:21.470 INFO game shutting down

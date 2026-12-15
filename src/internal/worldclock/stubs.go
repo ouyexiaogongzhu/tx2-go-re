@@ -118,8 +118,10 @@ func ElapsedGameSeconds() float64 {
 func Describe() string {
 	mu.Lock()
 	defer mu.Unlock()
+	// elapsed computed inline: ElapsedGameSeconds re-locks the non-reentrant mu.
+	elapsed := float64(nowMs()-startMs) / 1000.0 * effectiveRate()
 	return fmt.Sprintf("worldclock start=%d rate=%.2f authoritative=%v elapsed=%.0fs",
-		startMs, effectiveRate(), authori, ElapsedGameSeconds())
+		startMs, effectiveRate(), authori, elapsed)
 }
 
 // LogLine returns a one-line clock status.

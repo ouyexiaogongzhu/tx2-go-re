@@ -1,0 +1,436 @@
+{
+ "map": "云麓",
+ "spaceNo": 16,
+ "count": 21,
+ "spawnCount": 21,
+ "npc": [
+  {
+   "placeId": 67,
+   "roleName": "北如是",
+   "nameHex": "b1b1c8e7cac7",
+   "petName": "碧宵阁驭火散仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -160.21,
+    210.95,
+    78.19
+   ],
+   "typeNo": 122,
+   "modelTable": "skill_master_model",
+   "model": 1010,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 68,
+   "roleName": "梵净",
+   "nameHex": "e8f3bebb",
+   "petName": "碧宵阁护水散仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -159.04,
+    210.94,
+    84.28
+   ],
+   "typeNo": 130,
+   "modelTable": "skill_master_model",
+   "model": 1010,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 69,
+   "roleName": "北如迹",
+   "nameHex": "b1b1c8e7bca3",
+   "petName": "碧宵阁司风散仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -139.98,
+    210.94,
+    82.82
+   ],
+   "typeNo": 138,
+   "modelTable": "skill_master_model",
+   "model": 1010,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 70,
+   "roleName": "北如何",
+   "nameHex": "b1b1c8e7bace",
+   "petName": "晴宵阁驭火小仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -145.85,
+    210.68,
+    59.57
+   ],
+   "typeNo": 121,
+   "modelTable": "skill_master_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 71,
+   "roleName": "梵约",
+   "nameHex": "e8f3d4bc",
+   "petName": "晴宵阁护水小仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -151.53,
+    209.15,
+    56.23
+   ],
+   "typeNo": 129,
+   "modelTable": "skill_master_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 72,
+   "roleName": "北如弛",
+   "nameHex": "b1b1c8e7b3da",
+   "petName": "晴宵阁司风小仙",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "云麓仙居",
+   "pos": [
+    -138.51,
+    210.89,
+    66.65
+   ],
+   "typeNo": 137,
+   "modelTable": "skill_master_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 91,
+   "roleName": "齐宝",
+   "nameHex": "c6ebb1a6",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "云麓仙居",
+   "pos": [
+    -183.03,
+    175.3,
+    -84.81
+   ],
+   "typeNo": 5004,
+   "modelTable": "custos_model",
+   "model": 2031,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 106,
+   "roleName": "仙倌坠星",
+   "nameHex": "cfc9d9c4d7b9d0c7",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "云麓仙居",
+   "pos": [
+    -137.2,
+    145.83,
+    -337.92
+   ],
+   "typeNo": 3058,
+   "modelTable": "mentor_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 107,
+   "roleName": "仙倌胡涂",
+   "nameHex": "cfc9d9c4bafacdbf",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "云麓仙居",
+   "pos": [
+    -158.69,
+    145.82,
+    -338.37
+   ],
+   "typeNo": 3053,
+   "modelTable": "mentor_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 124,
+   "roleName": "太斗",
+   "nameHex": "ccabb6b7",
+   "petName": "乾坤传送仙",
+   "function": "传送仙",
+   "entityType": "SpanWare",
+   "clientIndex": 115,
+   "place": "云麓仙居",
+   "pos": [
+    -144.26,
+    137.94,
+    -425.4
+   ],
+   "typeNo": 4013,
+   "modelTable": "span_ware_model_data",
+   "model": 2277,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 4013,
+   "note": "typeNo 原样下发；外观由 span_ware_model_data[typeNo] 决定"
+  },
+  {
+   "placeId": 130,
+   "roleName": "南柯",
+   "nameHex": "c4cfbfc2",
+   "petName": "门派任务宣",
+   "function": "师门任务",
+   "entityType": "SchoolQuestNpc",
+   "clientIndex": 0,
+   "place": "云麓仙居",
+   "pos": [
+    -148.18,
+    211.64,
+    86.64
+   ],
+   "typeNo": 6,
+   "modelTable": "quest_npc_model_data",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 310,
+   "roleName": "方慕真",
+   "nameHex": "b7bdc4bdd5e6",
+   "petName": "仙册看护",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -261.44,
+    179.07,
+    -89.49
+   ],
+   "typeNo": 123,
+   "modelTable": "trader_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 311,
+   "roleName": "康真",
+   "nameHex": "bfb5d5e6",
+   "petName": "法杖商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -170.48,
+    175.3,
+    -111.01
+   ],
+   "typeNo": 118,
+   "modelTable": "trader_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 312,
+   "roleName": "程逸麟",
+   "nameHex": "b3ccd2ddf7eb",
+   "petName": "法袍裁缝",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -125.61,
+    175.3,
+    -111.79
+   ],
+   "typeNo": 119,
+   "modelTable": "trader_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 313,
+   "roleName": "伏印",
+   "nameHex": "b7fcd3a1",
+   "petName": "冠履商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -126.13,
+    175.3,
+    -67.58
+   ],
+   "typeNo": 120,
+   "modelTable": "trader_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 314,
+   "roleName": "杜一味",
+   "nameHex": "b6c5d2bbceb6",
+   "petName": "厨子",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -170.08,
+    175.3,
+    -68.11
+   ],
+   "typeNo": 122,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 315,
+   "roleName": "李梦真",
+   "nameHex": "c0eec3ced5e6",
+   "petName": "仙医",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -34.64,
+    179.42,
+    -89.69
+   ],
+   "typeNo": 121,
+   "modelTable": "trader_model",
+   "model": 1010,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 316,
+   "roleName": "王图",
+   "nameHex": "cdf5cdbc",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -138.32,
+    175.3,
+    -126.66
+   ],
+   "typeNo": 124,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 322,
+   "roleName": "姜景贤",
+   "nameHex": "bdaabeb0cfcd",
+   "petName": "珍兽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -48.0,
+    175.0,
+    -93.0
+   ],
+   "typeNo": 278,
+   "modelTable": "trader_model",
+   "model": 1009,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 364,
+   "roleName": "陈哲",
+   "nameHex": "b3c2d5dc",
+   "petName": "武器配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -172.25,
+    175.3,
+    -108.66
+   ],
+   "typeNo": 1,
+   "modelTable": "trader_model",
+   "model": 2023,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[1] → model 2023（同图不撞脸）"
+  },
+  {
+   "placeId": 365,
+   "roleName": "程小武",
+   "nameHex": "b3ccd0a1cee4",
+   "petName": "衣甲配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "云麓仙居",
+   "pos": [
+    -123.54,
+    175.3,
+    -71.6
+   ],
+   "typeNo": 2,
+   "modelTable": "trader_model",
+   "model": 2037,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[2] → model 2037（同图不撞脸）"
+  }
+ ]
+}

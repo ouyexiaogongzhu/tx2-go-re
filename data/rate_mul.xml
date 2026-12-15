@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ratemul version="1">
+  <exp>2</exp>
+  <drop>1</drop>
+  <atk>0.7</atk>
+  <hp>0.7</hp>
+  <dodge>0.1</dodge>
+  <cha_atk>10</cha_atk>
+  <atk_normal>0.7</atk_normal>
+  <atk_elite>1</atk_elite>
+  <atk_boss>1.2</atk_boss>
+  <hp_normal>0.7</hp_normal>
+  <hp_elite>1</hp_elite>
+  <hp_boss>1.2</hp_boss>
+  <dodge_normal>0.1</dodge_normal>
+  <dodge_elite>0.2</dodge_elite>
+  <dodge_boss>0.3</dodge_boss>
+  <at>2026-11-29 20:11:16</at>
+</ratemul>

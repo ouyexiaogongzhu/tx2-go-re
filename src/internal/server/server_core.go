@@ -192,6 +192,11 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 	s.mu.Unlock()
 	sess.LastSeen = time.Now()
 	s.noteRecv(key)
+	if which == "base" && sess.BasePeer == nil {
+		// task9: first baseapp packet from a peer binds the reply address so
+		// rawSend can deliver (claimSessionForBaseAppLocked had no caller).
+		sess.BasePeer = peer
+	}
 	if which == "login" {
 		s.onLoginPacket(sess, pkt)
 	} else {
@@ -243,6 +248,12 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	sess.AvatarUpdates++
 	if s.baseSock != nil && sess.BasePeer != nil {
 		s.baseSock.WriteToUDP(pkt, sess.BasePeer)
+		return
+	}
+	if s.loginSock != nil && sess.LoginPeer != nil {
+		// task9: monolith/in-process fallback — before the baseapp channel is
+		// bound, replies go back on the socket the login request arrived on.
+		s.loginSock.WriteToUDP(pkt, sess.LoginPeer)
 		return
 	}
 	slog.Printf("send %s %d bytes hex=%x", sess.Tag, len(pkt), pkt)

@@ -1,0 +1,940 @@
+{
+ "map": "雷泽",
+ "spaceNo": 5,
+ "count": 46,
+ "spawnCount": 45,
+ "npc": [
+  {
+   "placeId": 55,
+   "roleName": "夜蛸",
+   "nameHex": "d2b9f2d9",
+   "petName": "十两夺命刺客",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    824.26,
+    -144.58,
+    -440.42
+   ],
+   "typeNo": 73,
+   "modelTable": "skill_master_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 56,
+   "roleName": "夜魅",
+   "nameHex": "d2b9f7c8",
+   "petName": "亡命遗客之微风",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    804.61,
+    -144.58,
+    -440.0
+   ],
+   "typeNo": 81,
+   "modelTable": "skill_master_model",
+   "model": 1008,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 57,
+   "roleName": "夜行",
+   "nameHex": "d2b9d0d0",
+   "petName": "影杀之孤星",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    804.92,
+    -144.58,
+    -443.28
+   ],
+   "typeNo": 89,
+   "modelTable": "skill_master_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 58,
+   "roleName": "夜魄",
+   "nameHex": "d2b9c6c7",
+   "petName": "百两夺命刺客",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    820.52,
+    -142.94,
+    -487.83
+   ],
+   "typeNo": 74,
+   "modelTable": "skill_master_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 59,
+   "roleName": "夜非",
+   "nameHex": "d2b9b7c7",
+   "petName": "亡命遗客之和风",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    807.22,
+    -142.94,
+    -488.08
+   ],
+   "typeNo": 82,
+   "modelTable": "skill_master_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 60,
+   "roleName": "夜奔",
+   "nameHex": "d2b9b1bc",
+   "petName": "影杀之耀星",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "魍魉",
+   "pos": [
+    811.96,
+    -141.1,
+    -492.54
+   ],
+   "typeNo": 90,
+   "modelTable": "skill_master_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 86,
+   "roleName": "齐铜",
+   "nameHex": "c6ebcdad",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "魍魉",
+   "pos": [
+    926.48,
+    -237.65,
+    -236.24
+   ],
+   "typeNo": 5009,
+   "modelTable": "custos_model",
+   "model": 2031,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 87,
+   "roleName": "广财",
+   "nameHex": "b9e3b2c6",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "有个小村",
+   "pos": [
+    -820.36,
+    63.66,
+    1581.91
+   ],
+   "typeNo": 5015,
+   "modelTable": "custos_model",
+   "model": 2022,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 88,
+   "roleName": "望金",
+   "nameHex": "cdfbbdf0",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "南海鱼村",
+   "pos": [
+    1423.59,
+    -51.24,
+    -1278.73
+   ],
+   "typeNo": 5016,
+   "modelTable": "custos_model",
+   "model": 2022,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 102,
+   "roleName": "鬼使叶其刃",
+   "nameHex": "b9edcab9d2b6c6e4c8d0",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "魍魉",
+   "pos": [
+    937.81,
+    -183.12,
+    -135.0
+   ],
+   "typeNo": 3032,
+   "modelTable": "mentor_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 103,
+   "roleName": "鬼使秦忌",
+   "nameHex": "b9edcab9c7d8bcc9",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "魍魉",
+   "pos": [
+    934.21,
+    -183.12,
+    -131.0
+   ],
+   "typeNo": 3038,
+   "modelTable": "mentor_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 122,
+   "roleName": "太斗",
+   "nameHex": "ccabb6b7",
+   "petName": "乾坤传送仙",
+   "function": "传送仙",
+   "entityType": "SpanWare",
+   "clientIndex": 115,
+   "place": "魍魉",
+   "pos": [
+    826.91,
+    -175.33,
+    -57.3
+   ],
+   "typeNo": 4011,
+   "modelTable": "span_ware_model_data",
+   "model": 2277,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 4011,
+   "note": "typeNo 原样下发；外观由 span_ware_model_data[typeNo] 决定"
+  },
+  {
+   "placeId": 128,
+   "roleName": "刹罗仇",
+   "nameHex": "c9b2c2deb3f0",
+   "petName": "门派任务宣",
+   "function": "师门任务",
+   "entityType": "SchoolQuestNpc",
+   "clientIndex": 0,
+   "place": "魍魉",
+   "pos": [
+    842.47,
+    -143.2,
+    -273.02
+   ],
+   "typeNo": 4,
+   "modelTable": "quest_npc_model_data",
+   "model": 2037,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 272,
+   "roleName": "秦剑",
+   "nameHex": "c7d8bda3",
+   "petName": "短剑商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    767.87,
+    -233.2,
+    -327.2
+   ],
+   "typeNo": 111,
+   "modelTable": "trader_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 273,
+   "roleName": "高痕",
+   "nameHex": "b8dfbadb",
+   "petName": "衣甲商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    887.32,
+    -236.41,
+    -331.32
+   ],
+   "typeNo": 112,
+   "modelTable": "trader_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 274,
+   "roleName": "慕容鬼",
+   "nameHex": "c4bdc8ddb9ed",
+   "petName": "秘籍看护",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    891.13,
+    -236.41,
+    -319.68
+   ],
+   "typeNo": 116,
+   "modelTable": "trader_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 275,
+   "roleName": "胡定一",
+   "nameHex": "bafab6a8d2bb",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    917.97,
+    -237.65,
+    -237.29
+   ],
+   "typeNo": 113,
+   "modelTable": "trader_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 276,
+   "roleName": "康素素",
+   "nameHex": "bfb5cbd8cbd8",
+   "petName": "秘医",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    859.17,
+    -242.71,
+    -151.7
+   ],
+   "typeNo": 114,
+   "modelTable": "trader_model",
+   "model": 2084,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 277,
+   "roleName": "高其真",
+   "nameHex": "b8dfc6e4d5e6",
+   "petName": "厨子",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    765.9,
+    -246.44,
+    -163.54
+   ],
+   "typeNo": 115,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 278,
+   "roleName": "何味",
+   "nameHex": "baceceb6",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    760.73,
+    -246.44,
+    -170.75
+   ],
+   "typeNo": 117,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 279,
+   "roleName": "吴虹蝶",
+   "nameHex": "cee2bae7b5fb",
+   "petName": "药品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -767.53,
+    63.68,
+    1557.95
+   ],
+   "typeNo": 159,
+   "modelTable": "trader_model",
+   "model": 3073,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 280,
+   "roleName": "易芳蝶",
+   "nameHex": "d2d7b7bcb5fb",
+   "petName": "食品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -771.48,
+    63.4,
+    1565.68
+   ],
+   "typeNo": 158,
+   "modelTable": "trader_model",
+   "model": 3072,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 281,
+   "roleName": "胡影蝶",
+   "nameHex": "bafad3b0b5fb",
+   "petName": "防具商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -775.36,
+    63.05,
+    1575.44
+   ],
+   "typeNo": 155,
+   "modelTable": "trader_model",
+   "model": 3072,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 282,
+   "roleName": "关逸蝶",
+   "nameHex": "b9d8d2ddb5fb",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -778.44,
+    63.55,
+    1582.13
+   ],
+   "typeNo": 153,
+   "modelTable": "trader_model",
+   "model": 3072,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 283,
+   "roleName": "田秀蝶",
+   "nameHex": "ccefd0e3b5fb",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -786.09,
+    63.94,
+    1555.96
+   ],
+   "typeNo": 156,
+   "modelTable": "trader_model",
+   "model": 3072,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 284,
+   "roleName": "钱梦蝶",
+   "nameHex": "c7aec3ceb5fb",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -788.74,
+    63.93,
+    1581.53
+   ],
+   "typeNo": 154,
+   "modelTable": "trader_model",
+   "model": 3073,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 285,
+   "roleName": "何翠蝶",
+   "nameHex": "baceb4e4b5fb",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -787.12,
+    64.61,
+    1533.77
+   ],
+   "typeNo": 157,
+   "modelTable": "trader_model",
+   "model": 3073,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 286,
+   "roleName": "古佑生",
+   "nameHex": "b9c5d3d3c9fa",
+   "petName": "食品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1395.92,
+    -48.58,
+    -1194.87
+   ],
+   "typeNo": 182,
+   "modelTable": "trader_model",
+   "model": 2053,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 287,
+   "roleName": "金元顺",
+   "nameHex": "bdf0d4aacbb3",
+   "petName": "药品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1392.35,
+    -48.68,
+    -1199.22
+   ],
+   "typeNo": 183,
+   "modelTable": "trader_model",
+   "model": 2054,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 288,
+   "roleName": "潘成",
+   "nameHex": "c5cbb3c9",
+   "petName": "防具商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1406.75,
+    -50.02,
+    -1228.66
+   ],
+   "typeNo": 179,
+   "modelTable": "trader_model",
+   "model": 2033,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 289,
+   "roleName": "赵越",
+   "nameHex": "d5d4d4bd",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1410.19,
+    -50.3,
+    -1240.06
+   ],
+   "typeNo": 180,
+   "modelTable": "trader_model",
+   "model": 2037,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 290,
+   "roleName": "李超意",
+   "nameHex": "c0eeb3acd2e2",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1424.86,
+    -51.62,
+    -1246.76
+   ],
+   "typeNo": 184,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 291,
+   "roleName": "苗起方",
+   "nameHex": "c3e7c6f0b7bd",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1443.2,
+    -52.08,
+    -1254.71
+   ],
+   "typeNo": 177,
+   "modelTable": "trader_model",
+   "model": 2078,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 292,
+   "roleName": "胡起",
+   "nameHex": "bafac6f0",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1445.32,
+    -52.18,
+    -1264.52
+   ],
+   "typeNo": 178,
+   "modelTable": "trader_model",
+   "model": 2048,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 293,
+   "roleName": "金顺生",
+   "nameHex": "bdf0cbb3c9fa",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海鱼村",
+   "pos": [
+    1407.65,
+    -49.58,
+    -1216.45
+   ],
+   "typeNo": 181,
+   "modelTable": "trader_model",
+   "model": 2038,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 294,
+   "roleName": "方天明",
+   "nameHex": "b7bdccecc3f7",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "有个小村",
+   "pos": [
+    -796.26,
+    2.93,
+    1536.12
+   ],
+   "typeNo": 160,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 321,
+   "roleName": "曾怀业",
+   "nameHex": "d4f8bbb3d2b5",
+   "petName": "珍兽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    839.0,
+    -146.0,
+    -409.0
+   ],
+   "typeNo": 277,
+   "modelTable": "trader_model",
+   "model": 1007,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 360,
+   "roleName": "魏怀先",
+   "nameHex": "cebabbb3cfc8",
+   "petName": "武器配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    776.73,
+    -233.2,
+    -339.66
+   ],
+   "typeNo": 1,
+   "modelTable": "trader_model",
+   "model": 2023,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[1] → model 2023（同图不撞脸）"
+  },
+  {
+   "placeId": 361,
+   "roleName": "方天仁",
+   "nameHex": "b7bdccecc8ca",
+   "petName": "衣甲配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "魍魉",
+   "pos": [
+    924.54,
+    -237.66,
+    -247.52
+   ],
+   "typeNo": 3,
+   "modelTable": "trader_model",
+   "model": 2034,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[3] → model 2034（同图不撞脸）"
+  },
+  {
+   "placeId": 381,
+   "roleName": "史志高",
+   "nameHex": "cab7d6beb8df",
+   "petName": "配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "南海渔村",
+   "pos": [
+    1405.89,
+    -47.85,
+    -1221.25
+   ],
+   "typeNo": 13,
+   "modelTable": "trader_model",
+   "model": 2057,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[13] → model 2057（同图不撞脸）"
+  },
+  {
+   "placeId": 399,
+   "roleName": "高猛",
+   "nameHex": "b8dfc3cd",
+   "petName": "游方小贩",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "破水潭",
+   "pos": [
+    208.17,
+    -13.19,
+    1086.98
+   ],
+   "typeNo": 207,
+   "modelTable": "trader_model",
+   "model": 2087,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 400,
+   "roleName": "程风",
+   "nameHex": "b3ccb7e7",
+   "petName": "游方小贩",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "林根寨",
+   "pos": [
+    1686.23,
+    -30.64,
+    -57.44
+   ],
+   "typeNo": 208,
+   "modelTable": "trader_model",
+   "model": 2087,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 401,
+   "roleName": "宋小宝",
+   "nameHex": "cbced0a1b1a6",
+   "petName": "游方小贩",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "岔路口",
+   "pos": [
+    34.57,
+    -27.66,
+    -681.52
+   ],
+   "typeNo": 209,
+   "modelTable": "trader_model",
+   "model": 2087,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 402,
+   "roleName": "苏图",
+   "nameHex": "cbd5cdbc",
+   "petName": "游方小贩",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "废都",
+   "pos": [
+    -571.95,
+    -8.06,
+    -159.68
+   ],
+   "typeNo": 210,
+   "modelTable": "trader_model",
+   "model": 2087,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 403,
+   "roleName": "高虎",
+   "nameHex": "b8dfbba2",
+   "petName": "游方小贩",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "阔水沼泽",
+   "pos": [
+    -1369.16,
+    0.86,
+    766.16
+   ],
+   "typeNo": 211,
+   "modelTable": "trader_model",
+   "model": 2087,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 408,
+   "roleName": "云雾仙",
+   "nameHex": "d4c6ceedcfc9",
+   "petName": "云雾仙",
+   "function": "云雾仙",
+   "entityType": "Boatyard",
+   "clientIndex": 42,
+   "place": "梦源",
+   "pos": [
+    879.61,
+    -10.0,
+    1328.95
+   ],
+   "typeNo": 0,
+   "modelTable": "",
+   "model": 3145,
+   "modelSource": "hardcoded",
+   "spawn": false,
+   "note": "客户端 Boatyard.getItemData() 写死 model=3145"
+  }
+ ]
+}

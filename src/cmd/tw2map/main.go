@@ -1,0 +1,110 @@
+// Command tw2map serves one map space.
+// Recovered: D:/tx2-go/cmd/tw2map (symbols: server/protocol/store/config/cluster/remotedb).
+package main
+
+import (
+	"database/sql"
+	"flag"
+	"fmt"
+	"os"
+	"time"
+
+	"tx2/cmd/svclib"
+	"tx2/internal/cluster"
+	"tx2/internal/config"
+	"tx2/internal/logg"
+	"tx2/internal/remotedb"
+	"tx2/internal/server"
+	"tx2/internal/store"
+)
+
+func main() {
+	space := flag.Int("space", 1, "map space number")
+	name := flag.String("name", "", "service name (default map-<space>)")
+	flag.Parse()
+	if *name == "" {
+		*name = fmt.Sprintf("map-%d", *space)
+	}
+
+	lg := svclib.NewLogger(*name, "")
+	lg.Infof("tw2map starting (%s)", svclib.Version)
+
+	// Bind the space's UDP port from ports.xml unless overridden.
+	mapPort := 0
+	if pf, err := config.LoadPorts(svclib.PortsXML("")); err == nil {
+		for _, m := range pf.Maps {
+			if int(m.Space) == *space {
+				mapPort = m.Port
+			}
+		}
+	}
+	applyMapPorts(lg, mapPort)
+
+	var st *store.Store
+	if addr := config.DBAddr(); addr != "" {
+		if rdb := waitRemotedb(lg, addr, 12); rdb != nil {
+			st = store.NewRemote(lg, rdb)
+			lg.Infof("store: remotedb %s", addr)
+		}
+	}
+	if st == nil {
+		schema := ""
+		if p := svclib.SchemaFile(); p != "" {
+			if b, err := os.ReadFile(p); err == nil {
+				schema = string(b)
+			}
+		}
+		var err error
+		st, err = store.New(lg, svclib.DBFile(), schema)
+		if err != nil {
+			lg.Errorf("store open: %v", err)
+			fmt.Fprintf(os.Stderr, "tw2map: store: %v\n", err)
+			os.Exit(1)
+		}
+		lg.Infof("store: local sqlite %s", svclib.DBFile())
+	}
+
+	srv := server.New(st, lg)
+	srv.Start()
+
+	stop := svclib.Enroll(lg, cluster.KindMap, *name, []uint32{uint32(*space)}, 2000)
+
+	fmt.Fprintf(os.Stdout, "[map-%d] ready port=%d http=%s gm=%s\n", *space, mapPort,
+		config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082"))
+
+	svclib.WaitSignal(func() {
+		lg.Infof("shutting down")
+		stop()
+		srv.Stop()
+		st.Close()
+	})
+}
+
+func applyMapPorts(lg *logg.Logger, mapPort int) {
+	if os.Getenv("TX2_BASE_ADDR") != "" {
+		return
+	}
+	if mapPort <= 0 {
+		return
+	}
+	ip := "0.0.0.0"
+	if pf, err := config.LoadPorts(svclib.PortsXML("")); err == nil && pf.Public.IP != "" {
+		ip = pf.Public.IP
+	}
+	_ = os.Setenv("TX2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, mapPort))
+	lg.Infof("map port %s", os.Getenv("TX2_BASE_ADDR"))
+}
+
+// waitRemotedb dials the remotedb owner with retries (dbmgr may still be
+// migrating its schema). Returns nil when the owner never comes up.
+func waitRemotedb(lg *logg.Logger, addr string, tries int) *sql.DB {
+	for i := 0; i < tries; i++ {
+		if rdb, err := remotedb.Dialable(addr); err == nil {
+			return rdb
+		} else if i == tries-1 {
+			lg.Infof("store: remotedb %s unavailable after %d tries: %v", addr, tries, err)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return nil
+}

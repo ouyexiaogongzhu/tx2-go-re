@@ -1,0 +1,331 @@
+[tw2cluster] tx2-go-re 0.1.0 (task8) root=/home/vincent/rea-work/tx2-go-re conf=/home/vincent/rea-work/tx2-go-re/conf-test/cluster.ini
+[tw2cluster] registry=127.0.0.1:32210 db=127.0.0.1:32220 login=32200 baseapp=32201 gm=8081 maps=9
+[tw2cluster] spawned dbmgr pid=3548188 exe=bin/tw2dbmgr args=--name dbmgr
+[dbmgr] tw2dbmgr: remotedb: listen tcp 127.0.0.1:32220: bind: address already in use
+[tw2cluster] spawned gate pid=3548201 exe=bin/tw2gate args=--space 1
+[gate] [server] 2026/12/16 01:36:16.840833 init: called
+[gate] [server] 2026/12/16 01:36:16.841389 Start: booting (store=0xc00002f5c0)
+[gate] [server] 2026/12/16 01:36:16.841418 LOGIN listening on 127.0.0.1:32200
+[gate] [server] 2026/12/16 01:36:16.841445 BASE listening on 127.0.0.1:32201
+[gate] [server] 2026/12/16 01:36:16.842096 http listening on 127.0.0.1:18081
+[gate] [server] 2026/12/16 01:36:16.842471 gm ui listening on 127.0.0.1:18082
+[gate] [server] 2026/12/16 01:36:16.842479 actcode disabled
+[gate] [server] 2026/12/16 01:36:16.842481 loadNPCsOnce: guide npc table (static data)
+[gate] [server] 2026/12/16 01:36:16.842491 Start: done, spaces=[1]
+[gate] [gate] ready space=1 login=127.0.0.1:32200 baseapp=127.0.0.1:32201 http=127.0.0.1:18081 gm=127.0.0.1:18082
+[tw2cluster] spawned map-1 pid=3548211 exe=bin/tw2map args=--space 1
+[map-1] [server] 2026/12/16 01:36:17.088034 init: called
+[map-1] [server] 2026/12/16 01:36:17.089550 Start: booting (store=0xc0000b7c00)
+[map-1] [server] 2026/12/16 01:36:17.089647 LOGIN listening on [::]:57637
+[map-1] [server] 2026/12/16 01:36:17.089691 BASE listen 127.0.0.1:32301: listen udp 127.0.0.1:32301: bind: address already in use
+[map-1] [server] 2026/12/16 01:36:17.089877 http listen 127.0.0.1:18101: listen tcp 127.0.0.1:18101: bind: address already in use
+[map-1] [server] 2026/12/16 01:36:17.089941 gm listen 127.0.0.1:18201: listen tcp 127.0.0.1:18201: bind: address already in use
+[map-1] [server] 2026/12/16 01:36:17.089952 actcode disabled
+[map-1] [server] 2026/12/16 01:36:17.089954 loadNPCsOnce: guide npc table (static data)
+[map-1] [server] 2026/12/16 01:36:17.089962 Start: done, spaces=[1]
+[map-1] [map-1] ready port=32301 http=127.0.0.1:18101 gm=127.0.0.1:18201
+[tw2cluster] spawned game pid=3548219 exe=bin/tw2game args=--name game
+[game] [game] ready worldclock=authoritative console=
+[gate] [server] 2026/12/16 01:36:17.524209 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:17.524241 sendLoginFail "127.0.0.1:55239": missing account
+[tw2cluster] spawned chat pid=3548229 exe=bin/tw2chat args=--name chat
+[chat] [chat] ready relay=chat console=
+[gate] [server] 2026/12/16 01:36:17.643182 diag: sessions 0->2
+[tw2cluster] spawned team pid=3548238 exe=bin/tw2team args=--name team
+[team] [team] ready registry=in-process console=127.0.0.1:32232
+[tw2cluster] spawned map-2 pid=3548283 exe=bin/tw2map args=--space 2
+[map-2] [server] 2026/12/16 01:36:18.091709 init: called
+[map-2] [server] 2026/12/16 01:36:18.092331 Start: booting (store=0xc00044a300)
+[map-2] [server] 2026/12/16 01:36:18.092442 LOGIN listening on [::]:60029
+[map-2] [server] 2026/12/16 01:36:18.092484 BASE listening on 127.0.0.1:32302
+[map-2] [server] 2026/12/16 01:36:18.093036 http listening on 127.0.0.1:18102
+[map-2] [server] 2026/12/16 01:36:18.093234 gm ui listening on 127.0.0.1:18202
+[map-2] [server] 2026/12/16 01:36:18.093243 actcode disabled
+[map-2] [server] 2026/12/16 01:36:18.093245 loadNPCsOnce: guide npc table (static data)
+[map-2] [server] 2026/12/16 01:36:18.093254 Start: done, spaces=[1]
+[map-2] [map-2] ready port=32302 http=127.0.0.1:18102 gm=127.0.0.1:18202
+[tw2cluster] spawned map-3 pid=3548293 exe=bin/tw2map args=--space 3
+[map-3] [server] 2026/12/16 01:36:18.350777 init: called
+[map-3] [server] 2026/12/16 01:36:18.352239 Start: booting (store=0xc0000aa000)
+[map-3] [server] 2026/12/16 01:36:18.352310 LOGIN listening on [::]:50499
+[map-3] [server] 2026/12/16 01:36:18.352335 BASE listening on 127.0.0.1:32303
+[map-3] [server] 2026/12/16 01:36:18.352523 http listening on 127.0.0.1:18103
+[map-3] [server] 2026/12/16 01:36:18.352551 gm ui listening on 127.0.0.1:18203
+[map-3] [server] 2026/12/16 01:36:18.352555 actcode disabled
+[map-3] [server] 2026/12/16 01:36:18.352556 loadNPCsOnce: guide npc table (static data)
+[map-3] [server] 2026/12/16 01:36:18.352562 Start: done, spaces=[1]
+[map-3] [map-3] ready port=32303 http=127.0.0.1:18103 gm=127.0.0.1:18203
+[gate] [server] 2026/12/16 01:36:18.472238 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:18.472317 sendLoginFail "127.0.0.1:55849": missing account
+[tw2cluster] spawned map-4 pid=3548305 exe=bin/tw2map args=--space 4
+[map-4] [server] 2026/12/16 01:36:18.594603 init: called
+[map-4] [server] 2026/12/16 01:36:18.596470 Start: booting (store=0xc0005841c0)
+[map-4] [server] 2026/12/16 01:36:18.596569 LOGIN listening on [::]:52860
+[map-4] [server] 2026/12/16 01:36:18.596602 BASE listening on 127.0.0.1:32304
+[map-4] [server] 2026/12/16 01:36:18.596867 http listening on 127.0.0.1:18104
+[map-4] [server] 2026/12/16 01:36:18.596906 gm ui listening on 127.0.0.1:18204
+[map-4] [server] 2026/12/16 01:36:18.596913 actcode disabled
+[map-4] [server] 2026/12/16 01:36:18.596915 loadNPCsOnce: guide npc table (static data)
+[map-4] [server] 2026/12/16 01:36:18.596925 Start: done, spaces=[1]
+[map-4] [map-4] ready port=32304 http=127.0.0.1:18104 gm=127.0.0.1:18204
+[gate] [server] 2026/12/16 01:36:18.642676 diag: sessions 2->4
+[tw2cluster] spawned map-5 pid=3548314 exe=bin/tw2map args=--space 5
+[map-5] [server] 2026/12/16 01:36:18.847472 init: called
+[map-5] [server] 2026/12/16 01:36:18.848326 Start: booting (store=0xc0003d2300)
+[map-5] [server] 2026/12/16 01:36:18.848426 LOGIN listening on [::]:33085
+[map-5] [server] 2026/12/16 01:36:18.848461 BASE listening on 127.0.0.1:32305
+[map-5] [server] 2026/12/16 01:36:18.848767 http listening on 127.0.0.1:18105
+[map-5] [server] 2026/12/16 01:36:18.848804 gm ui listening on 127.0.0.1:18205
+[map-5] [server] 2026/12/16 01:36:18.848811 actcode disabled
+[map-5] [server] 2026/12/16 01:36:18.848815 loadNPCsOnce: guide npc table (static data)
+[map-5] [server] 2026/12/16 01:36:18.848823 Start: done, spaces=[1]
+[map-5] [map-5] ready port=32305 http=127.0.0.1:18105 gm=127.0.0.1:18205
+[tw2cluster] spawned map-6 pid=3548346 exe=bin/tw2map args=--space 6
+[map-6] [server] 2026/12/16 01:36:19.105596 init: called
+[map-6] [server] 2026/12/16 01:36:19.106167 Start: booting (store=0xc0000b6040)
+[map-6] [server] 2026/12/16 01:36:19.106287 LOGIN listening on [::]:52876
+[map-6] [server] 2026/12/16 01:36:19.106330 BASE listening on 127.0.0.1:32306
+[map-6] [server] 2026/12/16 01:36:19.106546 http listening on 127.0.0.1:18106
+[map-6] [server] 2026/12/16 01:36:19.106576 gm ui listening on 127.0.0.1:18206
+[map-6] [server] 2026/12/16 01:36:19.106581 actcode disabled
+[map-6] [server] 2026/12/16 01:36:19.106582 loadNPCsOnce: guide npc table (static data)
+[map-6] [server] 2026/12/16 01:36:19.106590 Start: done, spaces=[1]
+[map-6] [map-6] ready port=32306 http=127.0.0.1:18106 gm=127.0.0.1:18206
+[tw2cluster] spawned map-14 pid=3548357 exe=bin/tw2map args=--space 14
+[map-14] [server] 2026/12/16 01:36:19.348438 init: called
+[map-14] [server] 2026/12/16 01:36:19.349477 Start: booting (store=0xc0004aa000)
+[map-14] [server] 2026/12/16 01:36:19.349937 LOGIN listening on [::]:39295
+[map-14] [server] 2026/12/16 01:36:19.349991 BASE listening on 127.0.0.1:32314
+[map-14] [server] 2026/12/16 01:36:19.350212 http listening on 127.0.0.1:18114
+[map-14] [server] 2026/12/16 01:36:19.350240 gm ui listening on 127.0.0.1:18214
+[map-14] [server] 2026/12/16 01:36:19.350245 actcode disabled
+[map-14] [server] 2026/12/16 01:36:19.350246 loadNPCsOnce: guide npc table (static data)
+[map-14] [server] 2026/12/16 01:36:19.350253 Start: done, spaces=[1]
+[map-14] [map-14] ready port=32314 http=127.0.0.1:18114 gm=127.0.0.1:18214
+[gate] [server] 2026/12/16 01:36:19.420157 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:19.420187 sendLoginFail "127.0.0.1:60324": missing account
+[gate] [server] 2026/12/16 01:36:19.442597 diag: sessions 4->6
+[tw2cluster] spawned map-16 pid=3548406 exe=bin/tw2map args=--space 16
+[map-16] [server] 2026/12/16 01:36:19.601035 init: called
+[map-16] [server] 2026/12/16 01:36:19.601809 Start: booting (store=0xc00002fdc0)
+[map-16] [server] 2026/12/16 01:36:19.601905 LOGIN listening on [::]:39583
+[map-16] [server] 2026/12/16 01:36:19.601968 BASE listening on 127.0.0.1:32316
+[map-16] [server] 2026/12/16 01:36:19.602109 http listening on 127.0.0.1:18116
+[map-16] [server] 2026/12/16 01:36:19.602150 gm ui listening on 127.0.0.1:18216
+[map-16] [server] 2026/12/16 01:36:19.602157 actcode disabled
+[map-16] [server] 2026/12/16 01:36:19.602159 loadNPCsOnce: guide npc table (static data)
+[map-16] [server] 2026/12/16 01:36:19.602167 Start: done, spaces=[1]
+[map-16] [map-16] ready port=32316 http=127.0.0.1:18116 gm=127.0.0.1:18216
+[tw2cluster] spawned map-17 pid=3548415 exe=bin/tw2map args=--space 17
+[map-17] [server] 2026/12/16 01:36:19.854319 init: called
+[map-17] [server] 2026/12/16 01:36:19.854920 Start: booting (store=0xc00002fdc0)
+[map-17] [server] 2026/12/16 01:36:19.854996 LOGIN listening on [::]:40254
+[map-17] [server] 2026/12/16 01:36:19.855023 BASE listening on 127.0.0.1:32317
+[map-17] [server] 2026/12/16 01:36:19.855239 http listening on 127.0.0.1:18117
+[map-17] [server] 2026/12/16 01:36:19.855297 gm ui listening on 127.0.0.1:18217
+[map-17] [server] 2026/12/16 01:36:19.855308 actcode disabled
+[map-17] [server] 2026/12/16 01:36:19.855310 loadNPCsOnce: guide npc table (static data)
+[map-17] [server] 2026/12/16 01:36:19.855319 Start: done, spaces=[1]
+[map-17] [map-17] ready port=32317 http=127.0.0.1:18117 gm=127.0.0.1:18217
+[gate] [server] 2026/12/16 01:36:20.366078 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:20.366114 sendLoginFail "127.0.0.1:47312": missing account
+[gate] [server] 2026/12/16 01:36:20.442963 diag: sessions 6->8
+[gate] [server] 2026/12/16 01:36:21.320378 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:21.320404 sendLoginFail "127.0.0.1:47778": missing account
+[gate] [server] 2026/12/16 01:36:21.443314 diag: sessions 8->10
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:22.272281 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:22.272325 sendLoginFail "127.0.0.1:59114": missing account
+[gate] [server] 2026/12/16 01:36:22.442626 diag: sessions 10->12
+[gate] [server] 2026/12/16 01:36:23.225187 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:23.225220 sendLoginFail "127.0.0.1:36069": missing account
+[gate] [server] 2026/12/16 01:36:23.243437 diag: sessions 12->13
+[gate] [server] 2026/12/16 01:36:23.443241 diag: sessions 13->14
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:24.171648 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:24.171696 sendLoginFail "127.0.0.1:40616": missing account
+[gate] [server] 2026/12/16 01:36:24.243026 diag: sessions 14->16
+[gate] [server] 2026/12/16 01:36:25.123433 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:25.123477 sendLoginFail "127.0.0.1:58350": missing account
+[gate] [server] 2026/12/16 01:36:25.242937 diag: sessions 16->18
+[gate] [server] 2026/12/16 01:36:26.070653 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:26.070681 sendLoginFail "127.0.0.1:48881": missing account
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:26.243266 diag: sessions 18->20
+[gate] [server] 2026/12/16 01:36:27.020339 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:27.020365 sendLoginFail "127.0.0.1:60046": missing account
+[gate] [server] 2026/12/16 01:36:27.043565 diag: sessions 20->22
+[gate] [server] 2026/12/16 01:36:27.989135 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:27.989171 sendLoginFail "127.0.0.1:37345": missing account
+[gate] [server] 2026/12/16 01:36:28.043216 diag: sessions 22->24
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:28.971052 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:28.971085 sendLoginFail "127.0.0.1:55234": missing account
+[gate] [server] 2026/12/16 01:36:29.043675 diag: sessions 24->26
+[gate] [server] 2026/12/16 01:36:29.957700 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:29.957732 sendLoginFail "127.0.0.1:35620": missing account
+[gate] [server] 2026/12/16 01:36:30.043110 diag: sessions 26->28
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:30.947012 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:30.947041 sendLoginFail "127.0.0.1:46472": missing account
+[gate] [server] 2026/12/16 01:36:31.042929 diag: sessions 28->30
+[gate] [server] 2026/12/16 01:36:31.931188 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:31.931234 sendLoginFail "127.0.0.1:36538": missing account
+[gate] [server] 2026/12/16 01:36:32.042927 diag: sessions 30->32
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:32.912552 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:32.912583 sendLoginFail "127.0.0.1:47883": missing account
+[gate] [server] 2026/12/16 01:36:33.043645 diag: sessions 32->34
+[gate] [server] 2026/12/16 01:36:33.885216 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:33.885249 sendLoginFail "127.0.0.1:56227": missing account
+[gate] [server] 2026/12/16 01:36:34.043346 diag: sessions 34->36
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:34.872084 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:34.872117 sendLoginFail "127.0.0.1:53508": missing account
+[gate] [server] 2026/12/16 01:36:35.042775 diag: sessions 36->38
+[gate] [server] 2026/12/16 01:36:35.838074 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:35.838107 sendLoginFail "127.0.0.1:34493": missing account
+[gate] [server] 2026/12/16 01:36:35.843304 diag: sessions 38->39
+[gate] [server] 2026/12/16 01:36:36.042944 diag: sessions 39->40
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:36.830031 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:36.830064 sendLoginFail "127.0.0.1:44353": missing account
+[gate] [server] 2026/12/16 01:36:36.843278 diag: sessions 40->41
+[gate] [server] 2026/12/16 01:36:37.042602 diag: sessions 41->42
+[gate] [server] 2026/12/16 01:36:37.796301 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:37.796331 sendLoginFail "127.0.0.1:43625": missing account
+[gate] [server] 2026/12/16 01:36:37.843721 diag: sessions 42->44
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:38.786243 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:38.786275 sendLoginFail "127.0.0.1:58394": missing account
+[gate] [server] 2026/12/16 01:36:38.842946 diag: sessions 44->46
+[gate] [server] 2026/12/16 01:36:39.750522 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:39.750697 sendLoginFail "127.0.0.1:58216": missing account
+[gate] [server] 2026/12/16 01:36:39.843033 diag: sessions 46->48
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:40.746177 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:40.746206 sendLoginFail "127.0.0.1:52127": missing account
+[gate] [server] 2026/12/16 01:36:40.843591 diag: sessions 48->50
+[gate] [server] 2026/12/16 01:36:41.735645 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:41.735672 sendLoginFail "127.0.0.1:55447": missing account
+[gate] [server] 2026/12/16 01:36:41.842968 diag: sessions 50->52
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:42.716821 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:42.716852 sendLoginFail "127.0.0.1:60317": missing account
+[gate] [server] 2026/12/16 01:36:42.844271 diag: sessions 52->54
+[gate] [server] 2026/12/16 01:36:43.678190 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:43.678223 sendLoginFail "127.0.0.1:49383": missing account
+[gate] [server] 2026/12/16 01:36:43.844065 diag: sessions 54->56
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:44.649393 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:44.649425 sendLoginFail "127.0.0.1:56013": missing account
+[gate] [server] 2026/12/16 01:36:44.843403 diag: sessions 56->58
+[gate] [server] 2026/12/16 01:36:45.637834 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:45.637864 sendLoginFail "127.0.0.1:47000": missing account
+[gate] [server] 2026/12/16 01:36:45.643198 diag: sessions 58->59
+[gate] [server] 2026/12/16 01:36:45.844117 diag: sessions 59->60
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:46.616953 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:46.616980 sendLoginFail "127.0.0.1:54631": missing account
+[gate] [server] 2026/12/16 01:36:46.643588 diag: sessions 60->62
+[gate] [server] 2026/12/16 01:36:47.600696 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:47.600727 sendLoginFail "127.0.0.1:40810": missing account
+[gate] [server] 2026/12/16 01:36:47.643429 diag: sessions 62->64
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:48.549085 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:48.549118 sendLoginFail "127.0.0.1:56251": missing account
+[gate] [server] 2026/12/16 01:36:48.643623 diag: sessions 64->66
+[gate] [server] 2026/12/16 01:36:49.537337 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:49.537371 sendLoginFail "127.0.0.1:52483": missing account
+[gate] [server] 2026/12/16 01:36:49.643427 diag: sessions 66->68
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:50.500834 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:50.500864 sendLoginFail "127.0.0.1:59094": missing account
+[gate] [server] 2026/12/16 01:36:50.644272 diag: sessions 68->70
+[gate] [server] 2026/12/16 01:36:51.491242 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:51.491282 sendLoginFail "127.0.0.1:36916": missing account
+[gate] [server] 2026/12/16 01:36:51.643223 diag: sessions 70->72
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:52.483602 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:52.483632 sendLoginFail "127.0.0.1:37902": missing account
+[gate] [server] 2026/12/16 01:36:52.643971 diag: sessions 72->74
+[gate] [server] 2026/12/16 01:36:53.451175 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:53.451208 sendLoginFail "127.0.0.1:52641": missing account
+[gate] [server] 2026/12/16 01:36:53.643929 diag: sessions 74->76
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:54.436890 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:54.436918 sendLoginFail "127.0.0.1:54807": missing account
+[gate] [server] 2026/12/16 01:36:54.443373 diag: sessions 76->77
+[gate] [server] 2026/12/16 01:36:54.644558 diag: sessions 77->78
+[gate] [server] 2026/12/16 01:36:55.428221 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:55.428249 sendLoginFail "127.0.0.1:40095": missing account
+[gate] [server] 2026/12/16 01:36:55.443753 diag: sessions 78->79
+[gate] [server] 2026/12/16 01:36:55.644202 diag: sessions 79->80
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:56.422356 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:56.422386 sendLoginFail "127.0.0.1:46694": missing account
+[gate] [server] 2026/12/16 01:36:56.443757 diag: sessions 80->81
+[gate] [server] 2026/12/16 01:36:56.644361 diag: sessions 81->82
+[gate] [server] 2026/12/16 01:36:57.413531 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:57.413560 sendLoginFail "127.0.0.1:50585": missing account
+[gate] [server] 2026/12/16 01:36:57.443631 diag: sessions 82->84
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:36:58.408378 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:58.408413 sendLoginFail "127.0.0.1:34447": missing account
+[gate] [server] 2026/12/16 01:36:58.443420 diag: sessions 84->86
+[gate] [server] 2026/12/16 01:36:59.381954 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:36:59.381983 sendLoginFail "127.0.0.1:42804": missing account
+[gate] [server] 2026/12/16 01:36:59.443478 diag: sessions 86->88
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:00.356723 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:37:00.356751 sendLoginFail "127.0.0.1:57578": missing account
+[gate] [server] 2026/12/16 01:37:00.443594 diag: sessions 88->90
+[gate] [server] 2026/12/16 01:37:01.338172 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:37:01.338205 sendLoginFail "127.0.0.1:42922": missing account
+[gate] [server] 2026/12/16 01:37:01.443348 diag: sessions 90->92
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:02.327110 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:37:02.327154 sendLoginFail "127.0.0.1:41805": missing account
+[gate] [server] 2026/12/16 01:37:02.443821 diag: sessions 92->94
+[gate] [server] 2026/12/16 01:37:03.328808 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:37:03.328844 sendLoginFail "127.0.0.1:41105": missing account
+[gate] [server] 2026/12/16 01:37:03.443340 diag: sessions 94->96
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:04.303561 onLoginPacket: account="" reqID=0 acks=0
+[gate] [server] 2026/12/16 01:37:04.303594 sendLoginFail "127.0.0.1:36407": missing account
+[gate] [server] 2026/12/16 01:37:04.444271 diag: sessions 96->98
+[tw2cluster] halting 14 children (shutdown_ms=3000)
+[tw2cluster] SIGTERM → map-17
+[tw2cluster] SIGTERM → map-16
+[tw2cluster] SIGTERM → map-14
+[tw2cluster] SIGTERM → map-6
+[map-16] [server] 2026/12/16 01:37:05.252418 Stop: shutting down
+[tw2cluster] SIGTERM → map-5
+[map-14] [server] 2026/12/16 01:37:05.252550 Stop: shutting down
+[tw2cluster] SIGTERM → map-4
+[tw2cluster] SIGTERM → map-3
+[map-16] [server] 2026/12/16 01:37:05.252787 Stop: done
+[tw2cluster] SIGTERM → map-2
+[tw2cluster] SIGTERM → team
+[tw2cluster] SIGTERM → chat
+[map-14] [server] 2026/12/16 01:37:05.252786 Stop: done
+[map-4] [server] 2026/12/16 01:37:05.252877 Stop: shutting down
+[map-4] [server] 2026/12/16 01:37:05.253252 Stop: done
+[tw2cluster] SIGTERM → game
+[tw2cluster] SIGTERM → map-1
+[tw2cluster] SIGTERM → gate
+[tw2cluster] SIGTERM → dbmgr
+[gate] [server] 2026/12/16 01:37:05.253872 Stop: shutting down
+[gate] [server] 2026/12/16 01:37:05.254058 Stop: done
+[map-6] [server] 2026/12/16 01:37:05.253539 Stop: shutting down
+[map-6] [server] 2026/12/16 01:37:05.253718 Stop: done
+[map-17] [server] 2026/12/16 01:37:05.253406 Stop: shutting down
+[map-17] [server] 2026/12/16 01:37:05.253606 Stop: done
+[map-2] [server] 2026/12/16 01:37:05.253301 Stop: shutting down
+[map-2] [server] 2026/12/16 01:37:05.253495 Stop: done
+[map-1] [server] 2026/12/16 01:37:05.254567 Stop: shutting down
+[map-1] [server] 2026/12/16 01:37:05.254804 Stop: done
+[map-5] [server] 2026/12/16 01:37:05.254402 Stop: shutting down
+[map-5] [server] 2026/12/16 01:37:05.254561 Stop: done
+[map-3] [server] 2026/12/16 01:37:05.256519 Stop: shutting down
+[map-3] [server] 2026/12/16 01:37:05.256753 Stop: done

@@ -1,0 +1,119 @@
+2026-12-16T01:34:51.318 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:34:51.318 INFO game worldclock authoritative: worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:34:51.318 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:34:51.318 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:34:56.319 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:35:01.319 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:35:06.320 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:35:11.321 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:35:16.322 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:35:21.323 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:35:26.324 INFO game worldclock worldclock start=1797356091317 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:35:29.536 INFO game shutting down
+2026-12-16T01:35:47.147 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:35:47.148 INFO game worldclock authoritative: worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:35:47.148 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:35:47.148 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:35:52.149 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:35:57.150 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:36:02.151 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:36:07.152 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:36:12.153 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:36:17.153 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:36:17.326 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:36:17.326 INFO game worldclock authoritative: worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:36:17.326 ERROR game game listen 127.0.0.1:32234: listen tcp 127.0.0.1:32234: bind: address already in use
+2026-12-16T01:36:17.326 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:36:17.326 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:36:22.154 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:36:22.327 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:36:27.155 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=40s
+2026-12-16T01:36:27.327 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:36:32.156 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=45s
+2026-12-16T01:36:32.328 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:36:37.157 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=50s
+2026-12-16T01:36:37.329 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:36:42.158 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=55s
+2026-12-16T01:36:42.330 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:36:47.159 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=60s
+2026-12-16T01:36:47.331 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:36:52.160 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=65s
+2026-12-16T01:36:52.332 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:36:57.160 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=70s
+2026-12-16T01:36:57.332 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=40s
+2026-12-16T01:37:02.161 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=75s
+2026-12-16T01:37:02.333 INFO game worldclock worldclock start=1797356177326 rate=1.00 authoritative=true elapsed=45s
+2026-12-16T01:37:05.261 INFO game shutting down
+2026-12-16T01:37:07.162 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=80s
+2026-12-16T01:37:12.163 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=85s
+2026-12-16T01:37:17.164 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=90s
+2026-12-16T01:37:22.165 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=95s
+2026-12-16T01:37:27.165 INFO game worldclock worldclock start=1797356147147 rate=1.00 authoritative=true elapsed=100s
+2026-12-16T01:37:29.436 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:37:29.436 INFO game worldclock authoritative: worldclock start=1797356249436 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:37:29.436 INFO game worldclock worldclock start=1797356249436 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:37:29.436 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:37:34.437 INFO game worldclock worldclock start=1797356249436 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:37:39.437 INFO game worldclock worldclock start=1797356249436 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:37:45.430 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:37:45.430 INFO game worldclock authoritative: worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:37:45.430 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:37:45.431 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:37:50.431 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:37:55.431 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:38:00.432 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:38:05.432 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:38:10.433 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:38:15.434 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:38:20.435 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:38:25.436 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=40s
+2026-12-16T01:38:30.437 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=45s
+2026-12-16T01:38:35.437 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=50s
+2026-12-16T01:38:40.438 INFO game worldclock worldclock start=1797356265430 rate=1.00 authoritative=true elapsed=55s
+2026-12-16T01:38:43.415 INFO game shutting down
+2026-12-16T01:38:56.905 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:38:56.905 INFO game worldclock authoritative: worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:38:56.906 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:38:56.906 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:39:01.907 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:39:06.907 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:39:11.907 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:39:16.908 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:39:21.909 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:39:26.910 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:39:31.911 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:39:36.912 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=40s
+2026-12-16T01:39:41.913 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=45s
+2026-12-16T01:39:46.913 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=50s
+2026-12-16T01:39:51.914 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=55s
+2026-12-16T01:39:56.914 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=60s
+2026-12-16T01:40:01.915 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=65s
+2026-12-16T01:40:06.916 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=70s
+2026-12-16T01:40:11.917 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=75s
+2026-12-16T01:40:16.917 INFO game worldclock worldclock start=1797356336905 rate=1.00 authoritative=true elapsed=80s
+2026-12-16T01:40:57.826 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:40:57.826 INFO game worldclock authoritative: worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:40:57.826 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:40:57.826 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:41:02.827 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:41:07.827 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:41:12.828 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:41:17.829 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:41:22.830 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:41:27.830 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=30s
+2026-12-16T01:41:32.831 INFO game worldclock worldclock start=1797356457825 rate=1.00 authoritative=true elapsed=35s
+2026-12-16T01:41:34.287 INFO game shutting down
+2026-12-16T01:43:19.397 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:43:19.397 INFO game worldclock authoritative: worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:43:19.398 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:43:19.398 INFO game enrolled in registry 127.0.0.1:32210 as game(game)
+2026-12-16T01:43:24.398 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=5s
+2026-12-16T01:43:29.399 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=10s
+2026-12-16T01:43:34.400 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=15s
+2026-12-16T01:43:39.401 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=20s
+2026-12-16T01:43:44.402 INFO game worldclock worldclock start=1797356599397 rate=1.00 authoritative=true elapsed=25s
+2026-12-16T01:43:44.930 INFO game shutting down
+2026-12-16T01:44:23.256 INFO game tw2game starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T01:44:23.256 INFO game worldclock authoritative: worldclock start=1797356663256 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:44:23.257 INFO game worldclock worldclock start=1797356663256 rate=1.00 authoritative=true elapsed=0s
+2026-12-16T01:44:23.259 INFO game enrolled in registry 127.0.0.1:32210 as game(game)

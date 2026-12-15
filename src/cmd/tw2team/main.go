@@ -1,0 +1,34 @@
+// Command tw2team is the party roster service.
+// Recovered: D:/tx2-go/cmd/tw2team (symbols: team/cluster).
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"tx2/cmd/svclib"
+	"tx2/internal/cluster"
+	"tx2/internal/team"
+)
+
+func main() {
+	name := flag.String("name", "team", "service name")
+	flag.Parse()
+
+	lg := svclib.NewLogger(*name, "")
+	lg.Infof("tw2team starting (%s)", svclib.Version)
+
+	reg := team.NewRegistry(6, 30.0, 12)
+	lg.Infof("team registry ready (max=6 dist=30)")
+
+	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TX2_TEAM_ADDR", "127.0.0.1:32232"))
+	stop := svclib.Enroll(lg, cluster.KindTeam, *name, nil, 2000)
+
+	fmt.Fprintf(os.Stdout, "[team] ready registry=%s console=%s\n", "in-process", addr)
+	svclib.WaitSignal(func() {
+		lg.Infof("shutting down")
+		stop()
+		_ = reg
+	})
+}

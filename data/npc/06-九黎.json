@@ -1,0 +1,657 @@
+{
+ "map": "九黎",
+ "spaceNo": 6,
+ "count": 32,
+ "spawnCount": 31,
+ "npc": [
+  {
+   "placeId": 61,
+   "roleName": "塔玛",
+   "nameHex": "cbfec2ea",
+   "petName": "荒火心法侍从",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2112.01,
+    72.16,
+    775.37
+   ],
+   "typeNo": 17,
+   "modelTable": "skill_master_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 62,
+   "roleName": "伊玛",
+   "nameHex": "d2c1c2ea",
+   "petName": "荒火斩斧弟子",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2103.7,
+    72.15,
+    775.77
+   ],
+   "typeNo": 1,
+   "modelTable": "skill_master_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 63,
+   "roleName": "固玛",
+   "nameHex": "b9ccc2ea",
+   "petName": "荒火震锤弟子",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2103.04,
+    71.08,
+    752.34
+   ],
+   "typeNo": 9,
+   "modelTable": "skill_master_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 64,
+   "roleName": "勾邪",
+   "nameHex": "b9b4d0b0",
+   "petName": "荒火斩斧护卫",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2201.24,
+    72.5,
+    762.94
+   ],
+   "typeNo": 2,
+   "modelTable": "skill_master_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 65,
+   "roleName": "勾玉",
+   "nameHex": "b9b4d3f1",
+   "petName": "荒火震锤护卫",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2201.6,
+    72.5,
+    783.38
+   ],
+   "typeNo": 10,
+   "modelTable": "skill_master_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 66,
+   "roleName": "勾月",
+   "nameHex": "b9b4d4c2",
+   "petName": "荒火心法侍奉",
+   "function": "技能师傅",
+   "entityType": "SkillMaster",
+   "clientIndex": 111,
+   "place": "荒火教",
+   "pos": [
+    -2202.23,
+    72.5,
+    798.79
+   ],
+   "typeNo": 18,
+   "modelTable": "skill_master_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 89,
+   "roleName": "齐祥",
+   "nameHex": "c6ebcfe9",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "荒火教",
+   "pos": [
+    -2201.77,
+    72.5,
+    671.09
+   ],
+   "typeNo": 5007,
+   "modelTable": "custos_model",
+   "model": 2031,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 90,
+   "roleName": "丰银",
+   "nameHex": "b7e1d2f8",
+   "petName": "天下钱庄分号",
+   "function": "钱庄",
+   "entityType": "Custos",
+   "clientIndex": 59,
+   "place": "半坡村",
+   "pos": [
+    2091.26,
+    168.97,
+    1631.28
+   ],
+   "typeNo": 5018,
+   "modelTable": "custos_model",
+   "model": 2046,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 104,
+   "roleName": "圣使蓝刹",
+   "nameHex": "caa5cab9c0b6c9b2",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "荒火教",
+   "pos": [
+    -1814.71,
+    51.94,
+    754.78
+   ],
+   "typeNo": 3003,
+   "modelTable": "mentor_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 105,
+   "roleName": "圣使岂玉",
+   "nameHex": "caa5cab9c6f1d3f1",
+   "petName": "拜师入门",
+   "function": "入门师傅",
+   "entityType": "Mentor",
+   "clientIndex": 88,
+   "place": "荒火教",
+   "pos": [
+    -1814.77,
+    51.94,
+    762.05
+   ],
+   "typeNo": 3005,
+   "modelTable": "mentor_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 123,
+   "roleName": "太斗",
+   "nameHex": "ccabb6b7",
+   "petName": "乾坤传送仙",
+   "function": "传送仙",
+   "entityType": "SpanWare",
+   "clientIndex": 115,
+   "place": "荒火教",
+   "pos": [
+    -1596.36,
+    43.46,
+    728.34
+   ],
+   "typeNo": 4016,
+   "modelTable": "span_ware_model_data",
+   "model": 2277,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 4016,
+   "note": "typeNo 原样下发；外观由 span_ware_model_data[typeNo] 决定"
+  },
+  {
+   "placeId": 129,
+   "roleName": "胤齐",
+   "nameHex": "d8b7c6eb",
+   "petName": "门派任务宣",
+   "function": "师门任务",
+   "entityType": "SchoolQuestNpc",
+   "clientIndex": 0,
+   "place": "荒火教",
+   "pos": [
+    -1861.01,
+    52.94,
+    648.26
+   ],
+   "typeNo": 1,
+   "modelTable": "quest_npc_model_data",
+   "model": 2031,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 295,
+   "roleName": "方塔",
+   "nameHex": "b7bdcbfe",
+   "petName": "秘籍看护",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2108.52,
+    72.15,
+    639.23
+   ],
+   "typeNo": 102,
+   "modelTable": "trader_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 296,
+   "roleName": "罗猛",
+   "nameHex": "c2dec3cd",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2201.3,
+    72.5,
+    655.09
+   ],
+   "typeNo": 97,
+   "modelTable": "trader_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 297,
+   "roleName": "方定",
+   "nameHex": "b7bdb6a8",
+   "petName": "衣甲商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2201.48,
+    72.5,
+    637.73
+   ],
+   "typeNo": 98,
+   "modelTable": "trader_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 298,
+   "roleName": "卫罗",
+   "nameHex": "cec0c2de",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2195.9,
+    71.12,
+    645.62
+   ],
+   "typeNo": 99,
+   "modelTable": "trader_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 299,
+   "roleName": "许红丹",
+   "nameHex": "d0edbaecb5a4",
+   "petName": "教医",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2118.72,
+    71.17,
+    644.51
+   ],
+   "typeNo": 100,
+   "modelTable": "trader_model",
+   "model": 1002,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 300,
+   "roleName": "何宽",
+   "nameHex": "bacebfed",
+   "petName": "厨子",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2197.72,
+    71.12,
+    682.8
+   ],
+   "typeNo": 101,
+   "modelTable": "trader_model",
+   "model": 2056,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 301,
+   "roleName": "高华",
+   "nameHex": "b8dfbbaa",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2161.15,
+    71.0,
+    619.9
+   ],
+   "typeNo": 103,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 302,
+   "roleName": "唐元",
+   "nameHex": "ccc6d4aa",
+   "petName": "食品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2049.81,
+    168.03,
+    1613.73
+   ],
+   "typeNo": 166,
+   "modelTable": "trader_model",
+   "model": 2053,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 303,
+   "roleName": "顾盛",
+   "nameHex": "b9cbcaa2",
+   "petName": "药品商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2043.13,
+    168.18,
+    1609.2
+   ],
+   "typeNo": 167,
+   "modelTable": "trader_model",
+   "model": 2054,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 304,
+   "roleName": "古成明",
+   "nameHex": "b9c5b3c9c3f7",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2080.15,
+    168.0,
+    1552.27
+   ],
+   "typeNo": 161,
+   "modelTable": "trader_model",
+   "model": 2078,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 305,
+   "roleName": "何贵",
+   "nameHex": "baceb9f3",
+   "petName": "武器商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2080.54,
+    168.0,
+    1565.64
+   ],
+   "typeNo": 162,
+   "modelTable": "trader_model",
+   "model": 2048,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 306,
+   "roleName": "丁成",
+   "nameHex": "b6a1b3c9",
+   "petName": "防具商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2052.62,
+    168.09,
+    1587.98
+   ],
+   "typeNo": 163,
+   "modelTable": "trader_model",
+   "model": 2033,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 307,
+   "roleName": "乐候",
+   "nameHex": "c0d6baf2",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2047.35,
+    167.85,
+    1562.04
+   ],
+   "typeNo": 164,
+   "modelTable": "trader_model",
+   "model": 2037,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 308,
+   "roleName": "彭乐",
+   "nameHex": "c5edc0d6",
+   "petName": "鞋帽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2045.65,
+    167.93,
+    1571.36
+   ],
+   "typeNo": 165,
+   "modelTable": "trader_model",
+   "model": 2038,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 309,
+   "roleName": "宋生",
+   "nameHex": "cbcec9fa",
+   "petName": "货郎",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "半坡村",
+   "pos": [
+    2037.33,
+    155.44,
+    1490.53
+   ],
+   "typeNo": 168,
+   "modelTable": "trader_model",
+   "model": 2029,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 318,
+   "roleName": "罗百岁",
+   "nameHex": "c2deb0d9cbea",
+   "petName": "珍兽商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2170.0,
+    71.0,
+    608.0
+   ],
+   "typeNo": 274,
+   "modelTable": "trader_model",
+   "model": 1001,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 329,
+   "roleName": "情可情",
+   "nameHex": "c7e9bfc9c7e9",
+   "petName": "逍遥",
+   "function": "任务",
+   "entityType": "RingQuestNpc",
+   "clientIndex": 0,
+   "place": "半坡村",
+   "pos": [
+    1872.0,
+    172.0,
+    1451.0
+   ],
+   "typeNo": 76,
+   "modelTable": "quest_npc_model_data",
+   "model": 2081,
+   "modelSource": "table",
+   "spawn": true
+  },
+  {
+   "placeId": 354,
+   "roleName": "罗超",
+   "nameHex": "c2deb3ac",
+   "petName": "武器配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2125.89,
+    71.0,
+    647.85
+   ],
+   "typeNo": 1,
+   "modelTable": "trader_model",
+   "model": 2023,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[1] → model 2023（同图不撞脸）"
+  },
+  {
+   "placeId": 355,
+   "roleName": "吕孝康",
+   "nameHex": "c2c0d0a2bfb5",
+   "petName": "衣甲配方商人",
+   "function": "商人",
+   "entityType": "SystemTrader",
+   "clientIndex": 122,
+   "place": "荒火教",
+   "pos": [
+    -2124.6,
+    71.0,
+    650.26
+   ],
+   "typeNo": 3,
+   "modelTable": "trader_model",
+   "model": 2034,
+   "modelSource": "table",
+   "spawn": true,
+   "typeNoGuide": 0,
+   "faceAssigned": true,
+   "note": "★R641：guide_data 原版 typeNo=0（客户端无外观键，必落 3043）⇒ 服务端发号 trader_model[3] → model 2034（同图不撞脸）"
+  },
+  {
+   "placeId": 409,
+   "roleName": "云雾仙",
+   "nameHex": "d4c6ceedcfc9",
+   "petName": "云雾仙",
+   "function": "云雾仙",
+   "entityType": "Boatyard",
+   "clientIndex": 42,
+   "place": "九黎",
+   "pos": [
+    749.1,
+    33.03,
+    -121.15
+   ],
+   "typeNo": 0,
+   "modelTable": "",
+   "model": 3145,
+   "modelSource": "hardcoded",
+   "spawn": false,
+   "note": "客户端 Boatyard.getItemData() 写死 model=3145"
+  }
+ ]
+}

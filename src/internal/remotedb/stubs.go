@@ -468,6 +468,23 @@ func errFrame(err error) []byte {
 
 func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 	atomic.AddInt64(&s.statExec, 1)
+	// task9: route write statements straight to Exec — modernc sqlite Query()
+	// on INSERT/UPDATE/DELETE succeeds with an empty row set, which would
+	// encode a rows frame (0x02) where the client ExecContext expects a
+	// result frame (0x01): "remotedb: bad result frame".
+	upperQ := strings.ToUpper(strings.TrimSpace(q))
+	isWrite := strings.HasPrefix(upperQ, "INSERT") || strings.HasPrefix(upperQ, "UPDATE") ||
+		strings.HasPrefix(upperQ, "DELETE") || strings.HasPrefix(upperQ, "REPLACE")
+	if isWrite {
+		res, werr := s.db.Exec(q, args...)
+		if werr != nil {
+			atomic.AddInt64(&s.statErr, 1)
+			return errFrame(werr)
+		}
+		lid, _ := res.LastInsertId()
+		aff, _ := res.RowsAffected()
+		return encodeResult(lid, aff)
+	}
 	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		// maybe a write

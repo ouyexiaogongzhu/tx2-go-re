@@ -1,0 +1,112 @@
+// Command tw2gate is the client login + baseapp proxy.
+// Recovered: D:/tx2-go/cmd/tw2gate (symbols: server/store/protocol/config/cluster/remotedb/itemdata/guidenpc).
+package main
+
+import (
+	"database/sql"
+	"flag"
+	"fmt"
+	"os"
+	"time"
+
+	"tx2/cmd/svclib"
+	"tx2/internal/cluster"
+	"tx2/internal/config"
+	"tx2/internal/logg"
+	"tx2/internal/remotedb"
+	"tx2/internal/server"
+	"tx2/internal/store"
+)
+
+func main() {
+	space := flag.Int("space", 1, "space served")
+	name := flag.String("name", "gate", "service name")
+	flag.Parse()
+
+	lg := svclib.NewLogger(*name, "")
+	lg.Infof("tw2gate starting (%s)", svclib.Version)
+
+	// Bind the client-facing UDP ports from ports.xml when not overridden.
+	applyPorts(lg, *space, 0)
+
+	// Prefer the remotedb owner (tw2dbmgr); fall back to a local SQLite file.
+	var st *store.Store
+	if addr := config.DBAddr(); addr != "" {
+		if rdb := waitRemotedb(lg, addr, 12); rdb != nil {
+			st = store.NewRemote(lg, rdb)
+			lg.Infof("store: remotedb %s", addr)
+		}
+	}
+	if st == nil {
+		schema := ""
+		if p := svclib.SchemaFile(); p != "" {
+			if b, err := os.ReadFile(p); err == nil {
+				schema = string(b)
+			}
+		}
+		var err error
+		st, err = store.New(lg, svclib.DBFile(), schema)
+		if err != nil {
+			lg.Errorf("store open: %v", err)
+			fmt.Fprintf(os.Stderr, "tw2gate: store: %v\n", err)
+			os.Exit(1)
+		}
+		lg.Infof("store: local sqlite %s", svclib.DBFile())
+	}
+
+	srv := server.New(st, lg)
+	srv.Start()
+
+	stop := svclib.Enroll(lg, cluster.KindGate, *name, []uint32{uint32(*space)}, 2000)
+
+	fmt.Fprintf(os.Stdout, "[gate] ready space=%d login=%s baseapp=%s http=%s gm=%s\n",
+		*space, config.EnvStr("TX2_LOGIN_ADDR", "0.0.0.0:32200"), config.EnvStr("TX2_BASE_ADDR", "0.0.0.0:32201"),
+		config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082"))
+
+	svclib.WaitSignal(func() {
+		lg.Infof("shutting down")
+		stop()
+		srv.Stop()
+		st.Close()
+	})
+}
+
+// applyPorts exports TX2_LOGIN_ADDR/TX2_BASE_ADDR from ports.xml unless the
+// environment already sets them.
+func applyPorts(lg *logg.Logger, space, mapPort int) {
+	if os.Getenv("TX2_LOGIN_ADDR") == "" || os.Getenv("TX2_BASE_ADDR") == "" {
+		pf, err := config.LoadPorts(svclib.PortsXML(""))
+		if err != nil {
+			lg.Infof("ports.xml: %v (using server defaults)", err)
+			return
+		}
+		login, base := pf.Ports.Login, pf.Ports.BaseApp
+		if mapPort > 0 {
+			base = mapPort
+		}
+		ip := pf.Public.IP
+		if ip == "" {
+			ip = "0.0.0.0"
+		}
+		if os.Getenv("TX2_LOGIN_ADDR") == "" && login > 0 {
+			_ = os.Setenv("TX2_LOGIN_ADDR", fmt.Sprintf("%s:%d", ip, login))
+		}
+		if os.Getenv("TX2_BASE_ADDR") == "" && base > 0 {
+			_ = os.Setenv("TX2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, base))
+		}
+	}
+}
+
+// waitRemotedb dials the remotedb owner with retries (dbmgr may still be
+// migrating its schema). Returns nil when the owner never comes up.
+func waitRemotedb(lg *logg.Logger, addr string, tries int) *sql.DB {
+	for i := 0; i < tries; i++ {
+		if rdb, err := remotedb.Dialable(addr); err == nil {
+			return rdb
+		} else if i == tries-1 {
+			lg.Infof("store: remotedb %s unavailable after %d tries: %v", addr, tries, err)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return nil
+}

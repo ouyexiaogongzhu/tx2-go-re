@@ -1,0 +1,613 @@
+[tw2cluster] tx2-go-re 0.1.0 (task8) root=/home/vincent/rea-work/tx2-go-re conf=/home/vincent/rea-work/tx2-go-re/conf-test/cluster.ini
+[tw2cluster] registry=127.0.0.1:32210 db=127.0.0.1:32220 login=32200 baseapp=32201 gm=8081 maps=9
+[tw2cluster] spawned dbmgr pid=3552536 exe=bin/tw2dbmgr args=--name dbmgr
+[dbmgr] [dbmgr] ready registry=127.0.0.1:32210 db=127.0.0.1:32220 store=/home/vincent/rea-work/tx2-go-re/data/tw2.db
+[tw2cluster] spawned gate pid=3552545 exe=bin/tw2gate args=--space 1
+[gate] [server] 2026/12/16 01:37:44.939391 init: called
+[gate] [server] 2026/12/16 01:37:44.940744 Start: booting (store=0xc0004901c0)
+[gate] [server] 2026/12/16 01:37:44.940771 LOGIN listening on 127.0.0.1:32200
+[gate] [server] 2026/12/16 01:37:44.940821 BASE listening on 127.0.0.1:32201
+[gate] [server] 2026/12/16 01:37:44.940987 http listening on 127.0.0.1:18081
+[gate] [server] 2026/12/16 01:37:44.941034 gm ui listening on 127.0.0.1:18082
+[gate] [server] 2026/12/16 01:37:44.941045 actcode disabled
+[gate] [server] 2026/12/16 01:37:44.941046 loadNPCsOnce: guide npc table (static data)
+[gate] [server] 2026/12/16 01:37:44.941053 Start: done, spaces=[1]
+[gate] [gate] ready space=1 login=127.0.0.1:32200 baseapp=127.0.0.1:32201 http=127.0.0.1:18081 gm=127.0.0.1:18082
+[tw2cluster] spawned map-1 pid=3552554 exe=bin/tw2map args=--space 1
+[map-1] [server] 2026/12/16 01:37:45.198183 init: called
+[map-1] [server] 2026/12/16 01:37:45.198729 Start: booting (store=0xc00014e000)
+[map-1] [server] 2026/12/16 01:37:45.198804 LOGIN listening on [::]:55868
+[map-1] [server] 2026/12/16 01:37:45.198830 BASE listening on 127.0.0.1:32301
+[map-1] [server] 2026/12/16 01:37:45.198994 http listening on 127.0.0.1:18101
+[map-1] [server] 2026/12/16 01:37:45.199060 gm ui listening on 127.0.0.1:18201
+[map-1] [server] 2026/12/16 01:37:45.199065 actcode disabled
+[map-1] [server] 2026/12/16 01:37:45.199066 loadNPCsOnce: guide npc table (static data)
+[map-1] [server] 2026/12/16 01:37:45.199073 Start: done, spaces=[1]
+[map-1] [map-1] ready port=32301 http=127.0.0.1:18101 gm=127.0.0.1:18201
+[tw2cluster] spawned game pid=3552565 exe=bin/tw2game args=--name game
+[game] [game] ready worldclock=authoritative console=127.0.0.1:32234
+[tw2cluster] spawned chat pid=3552630 exe=bin/tw2chat args=--name chat
+[chat] [chat] ready relay=chat console=127.0.0.1:32231
+[gate] [server] 2026/12/16 01:37:45.821126 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:45.821873 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:45.822310 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:45.822316 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:45.842733 unknown IE 0x00 len=5 count=1
+[tw2cluster] spawned team pid=3552642 exe=bin/tw2team args=--name team
+[team] [team] ready registry=in-process console=127.0.0.1:32232
+[gate] [server] 2026/12/16 01:37:45.942022 diag: sessions 0->2
+[gate] [server] 2026/12/16 01:37:46.023669 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:46.024103 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:46.024410 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:46.024414 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:46.142198 diag: sessions 2->4
+[tw2cluster] spawned map-2 pid=3552652 exe=bin/tw2map args=--space 2
+[map-2] [server] 2026/12/16 01:37:46.196384 init: called
+[map-2] [server] 2026/12/16 01:37:46.197592 Start: booting (store=0xc00002e080)
+[map-2] [server] 2026/12/16 01:37:46.197782 LOGIN listening on [::]:50744
+[map-2] [server] 2026/12/16 01:37:46.197910 BASE listening on 127.0.0.1:32302
+[map-2] [server] 2026/12/16 01:37:46.198760 http listening on 127.0.0.1:18102
+[map-2] [server] 2026/12/16 01:37:46.198832 gm ui listening on 127.0.0.1:18202
+[map-2] [server] 2026/12/16 01:37:46.198839 actcode disabled
+[map-2] [server] 2026/12/16 01:37:46.198841 loadNPCsOnce: guide npc table (static data)
+[map-2] [server] 2026/12/16 01:37:46.198851 Start: done, spaces=[1]
+[map-2] [map-2] ready port=32302 http=127.0.0.1:18102 gm=127.0.0.1:18202
+[tw2cluster] spawned map-3 pid=3552663 exe=bin/tw2map args=--space 3
+[map-3] [server] 2026/12/16 01:37:46.454857 init: called
+[map-3] [server] 2026/12/16 01:37:46.455489 Start: booting (store=0xc0004bc000)
+[map-3] [server] 2026/12/16 01:37:46.455573 LOGIN listening on [::]:42309
+[map-3] [server] 2026/12/16 01:37:46.455599 BASE listening on 127.0.0.1:32303
+[map-3] [server] 2026/12/16 01:37:46.455834 http listening on 127.0.0.1:18103
+[map-3] [server] 2026/12/16 01:37:46.455869 gm ui listening on 127.0.0.1:18203
+[map-3] [server] 2026/12/16 01:37:46.455875 actcode disabled
+[map-3] [server] 2026/12/16 01:37:46.455877 loadNPCsOnce: guide npc table (static data)
+[map-3] [server] 2026/12/16 01:37:46.455885 Start: done, spaces=[1]
+[map-3] [map-3] ready port=32303 http=127.0.0.1:18103 gm=127.0.0.1:18203
+[tw2cluster] spawned map-4 pid=3552675 exe=bin/tw2map args=--space 4
+[map-4] [server] 2026/12/16 01:37:46.704973 init: called
+[map-4] [server] 2026/12/16 01:37:46.705602 Start: booting (store=0xc00002fdc0)
+[map-4] [server] 2026/12/16 01:37:46.705670 LOGIN listening on [::]:37136
+[map-4] [server] 2026/12/16 01:37:46.705690 BASE listening on 127.0.0.1:32304
+[map-4] [server] 2026/12/16 01:37:46.705845 http listening on 127.0.0.1:18104
+[map-4] [server] 2026/12/16 01:37:46.705870 gm ui listening on 127.0.0.1:18204
+[map-4] [server] 2026/12/16 01:37:46.705874 actcode disabled
+[map-4] [server] 2026/12/16 01:37:46.705876 loadNPCsOnce: guide npc table (static data)
+[map-4] [server] 2026/12/16 01:37:46.705882 Start: done, spaces=[1]
+[map-4] [map-4] ready port=32304 http=127.0.0.1:18104 gm=127.0.0.1:18204
+[tw2cluster] spawned map-5 pid=3552686 exe=bin/tw2map args=--space 5
+[map-5] [server] 2026/12/16 01:37:46.948921 init: called
+[map-5] [server] 2026/12/16 01:37:46.949834 Start: booting (store=0xc0000a0000)
+[map-5] [server] 2026/12/16 01:37:46.950086 LOGIN listening on [::]:55770
+[map-5] [server] 2026/12/16 01:37:46.950128 BASE listening on 127.0.0.1:32305
+[map-5] [server] 2026/12/16 01:37:46.950624 http listening on 127.0.0.1:18105
+[map-5] [server] 2026/12/16 01:37:46.950704 gm ui listening on 127.0.0.1:18205
+[map-5] [server] 2026/12/16 01:37:46.950720 actcode disabled
+[map-5] [server] 2026/12/16 01:37:46.950723 loadNPCsOnce: guide npc table (static data)
+[map-5] [server] 2026/12/16 01:37:46.950735 Start: done, spaces=[1]
+[map-5] [map-5] ready port=32305 http=127.0.0.1:18105 gm=127.0.0.1:18205
+[gate] [server] 2026/12/16 01:37:46.970858 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:46.971339 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:46.971661 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:46.971668 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:47.141897 diag: sessions 4->6
+[gate] [server] 2026/12/16 01:37:47.172344 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:47.172768 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:47.173041 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:47.173047 onAccountLogin: account entity sent for "probe"
+[tw2cluster] spawned map-6 pid=3552702 exe=bin/tw2map args=--space 6
+[map-6] [server] 2026/12/16 01:37:47.202676 init: called
+[map-6] [server] 2026/12/16 01:37:47.203234 Start: booting (store=0xc00002fdc0)
+[map-6] [server] 2026/12/16 01:37:47.203306 LOGIN listening on [::]:35935
+[map-6] [server] 2026/12/16 01:37:47.203330 BASE listening on 127.0.0.1:32306
+[map-6] [server] 2026/12/16 01:37:47.203514 http listening on 127.0.0.1:18106
+[map-6] [server] 2026/12/16 01:37:47.203557 gm ui listening on 127.0.0.1:18206
+[map-6] [server] 2026/12/16 01:37:47.203561 actcode disabled
+[map-6] [server] 2026/12/16 01:37:47.203562 loadNPCsOnce: guide npc table (static data)
+[map-6] [server] 2026/12/16 01:37:47.203568 Start: done, spaces=[1]
+[map-6] [map-6] ready port=32306 http=127.0.0.1:18106 gm=127.0.0.1:18206
+[gate] [server] 2026/12/16 01:37:47.341208 diag: sessions 6->8
+[tw2cluster] spawned map-14 pid=3552711 exe=bin/tw2map args=--space 14
+[map-14] [server] 2026/12/16 01:37:47.452197 init: called
+[map-14] [server] 2026/12/16 01:37:47.452779 Start: booting (store=0xc00044a300)
+[map-14] [server] 2026/12/16 01:37:47.452871 LOGIN listening on [::]:53209
+[map-14] [server] 2026/12/16 01:37:47.452892 BASE listening on 127.0.0.1:32314
+[map-14] [server] 2026/12/16 01:37:47.453426 http listening on 127.0.0.1:18114
+[map-14] [server] 2026/12/16 01:37:47.453679 gm ui listening on 127.0.0.1:18214
+[map-14] [server] 2026/12/16 01:37:47.453947 actcode disabled
+[map-14] [server] 2026/12/16 01:37:47.453950 loadNPCsOnce: guide npc table (static data)
+[map-14] [server] 2026/12/16 01:37:47.453962 Start: done, spaces=[1]
+[map-14] [map-14] ready port=32314 http=127.0.0.1:18114 gm=127.0.0.1:18214
+[tw2cluster] spawned map-16 pid=3552722 exe=bin/tw2map args=--space 16
+[map-16] [server] 2026/12/16 01:37:47.701785 init: called
+[map-16] [server] 2026/12/16 01:37:47.702410 Start: booting (store=0xc00044a300)
+[map-16] [server] 2026/12/16 01:37:47.702496 LOGIN listening on [::]:51910
+[map-16] [server] 2026/12/16 01:37:47.702516 BASE listening on 127.0.0.1:32316
+[map-16] [server] 2026/12/16 01:37:47.703061 http listening on 127.0.0.1:18116
+[map-16] [server] 2026/12/16 01:37:47.703182 gm ui listening on 127.0.0.1:18216
+[map-16] [server] 2026/12/16 01:37:47.703190 actcode disabled
+[map-16] [server] 2026/12/16 01:37:47.703217 loadNPCsOnce: guide npc table (static data)
+[map-16] [server] 2026/12/16 01:37:47.703258 Start: done, spaces=[1]
+[map-16] [map-16] ready port=32316 http=127.0.0.1:18116 gm=127.0.0.1:18216
+[tw2cluster] spawned map-17 pid=3552735 exe=bin/tw2map args=--space 17
+[map-17] [server] 2026/12/16 01:37:47.952974 init: called
+[map-17] [server] 2026/12/16 01:37:47.953594 Start: booting (store=0xc00044a300)
+[map-17] [server] 2026/12/16 01:37:47.953745 LOGIN listening on [::]:50980
+[map-17] [server] 2026/12/16 01:37:47.953799 BASE listening on 127.0.0.1:32317
+[map-17] [server] 2026/12/16 01:37:47.954091 http listening on 127.0.0.1:18117
+[map-17] [server] 2026/12/16 01:37:47.954421 gm ui listening on 127.0.0.1:18217
+[map-17] [server] 2026/12/16 01:37:47.954452 actcode disabled
+[map-17] [server] 2026/12/16 01:37:47.954454 loadNPCsOnce: guide npc table (static data)
+[map-17] [server] 2026/12/16 01:37:47.954464 Start: done, spaces=[1]
+[map-17] [map-17] ready port=32317 http=127.0.0.1:18117 gm=127.0.0.1:18217
+[gate] [server] 2026/12/16 01:37:48.125592 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:48.126041 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:48.126401 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:48.126409 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:48.141624 diag: sessions 8->9
+[gate] [server] 2026/12/16 01:37:48.323840 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:48.324531 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:48.324779 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:48.324784 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:48.342502 diag: sessions 9->11
+[gate] [server] 2026/12/16 01:37:48.541192 diag: sessions 11->12
+[gate] [server] 2026/12/16 01:37:49.273718 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:49.274256 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:49.274624 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:49.274630 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:49.341613 diag: sessions 12->14
+[gate] [server] 2026/12/16 01:37:49.473204 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:49.473670 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:49.473990 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:49.473996 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:49.541802 diag: sessions 14->16
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:50.422766 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:50.423339 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:50.423716 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:50.423722 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:50.541482 diag: sessions 16->18
+[gate] [server] 2026/12/16 01:37:50.630113 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:50.630537 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:50.630777 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:50.630795 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:50.742170 diag: sessions 18->20
+[gate] [server] 2026/12/16 01:37:51.573599 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:51.574039 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:51.574307 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:51.574312 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:51.741942 diag: sessions 20->22
+[gate] [server] 2026/12/16 01:37:51.784353 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:51.784760 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:51.785038 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:51.785044 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:51.941621 diag: sessions 22->24
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:52.726561 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:52.727051 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:52.727330 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:52.727336 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:52.741530 diag: sessions 24->25
+[gate] [server] 2026/12/16 01:37:52.934975 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:52.935480 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:52.935769 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:52.935775 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:52.942027 diag: sessions 25->27
+[gate] [server] 2026/12/16 01:37:53.142128 diag: sessions 27->28
+[gate] [server] 2026/12/16 01:37:53.877892 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:53.878356 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:53.878630 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:53.878635 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:53.941470 diag: sessions 28->30
+[gate] [server] 2026/12/16 01:37:54.083978 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:54.084395 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:54.084682 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:54.084687 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:54.141717 diag: sessions 30->32
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:55.054813 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:55.055220 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:55.055450 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:55.055454 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:55.142623 diag: sessions 32->34
+[gate] [server] 2026/12/16 01:37:55.273378 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:55.273900 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:55.274120 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:55.274124 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:55.341975 diag: sessions 34->36
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:56.235097 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:56.235606 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:56.235907 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:56.235913 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:56.342434 diag: sessions 36->38
+[gate] [server] 2026/12/16 01:37:56.443395 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:56.443957 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:56.444283 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:56.444290 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:56.542294 diag: sessions 38->40
+[gate] [server] 2026/12/16 01:37:57.411042 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:57.411430 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:57.411647 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:57.411651 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:57.542269 diag: sessions 40->42
+[gate] [server] 2026/12/16 01:37:57.631680 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:57.632085 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:57.632333 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:57.632338 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:57.742344 diag: sessions 42->44
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:37:58.593408 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:58.593803 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:58.594040 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:58.594045 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:58.741659 diag: sessions 44->46
+[gate] [server] 2026/12/16 01:37:58.824388 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:58.824710 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:58.824937 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:58.824941 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:58.941956 diag: sessions 46->48
+[gate] [server] 2026/12/16 01:37:59.792818 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:37:59.793509 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:37:59.793815 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:37:59.793820 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:37:59.942246 diag: sessions 48->50
+[gate] [server] 2026/12/16 01:38:00.015294 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:00.015667 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:00.015885 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:00.015893 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:00.142036 diag: sessions 50->52
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:00.966731 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:00.967248 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:00.967630 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:00.967642 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:01.142274 diag: sessions 52->54
+[gate] [server] 2026/12/16 01:38:01.222825 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:01.223412 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:01.223858 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:01.223866 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:01.342133 diag: sessions 54->56
+[gate] [server] 2026/12/16 01:38:02.142438 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:02.142833 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:02.143209 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:02.143228 onAccountLogin: account entity sent for "probe"
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:02.341260 diag: sessions 56->58
+[gate] [server] 2026/12/16 01:38:02.389305 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:02.389816 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:02.390055 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:02.390060 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:02.541802 diag: sessions 58->60
+[gate] [server] 2026/12/16 01:38:03.329773 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:03.330118 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:03.330376 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:03.330382 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:03.341628 diag: sessions 60->61
+[gate] [server] 2026/12/16 01:38:03.541833 diag: sessions 61->62
+[gate] [server] 2026/12/16 01:38:03.579111 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:03.579600 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:03.579889 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:03.579894 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:03.741507 diag: sessions 62->64
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:04.509516 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:04.509920 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:04.510184 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:04.510191 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:04.542137 diag: sessions 64->66
+[gate] [server] 2026/12/16 01:38:04.752039 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:04.752472 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:04.752770 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:04.752776 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:04.941383 diag: sessions 66->68
+[gate] [server] 2026/12/16 01:38:05.703452 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:05.703880 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:05.704152 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:05.704158 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:05.741308 diag: sessions 68->70
+[gate] [server] 2026/12/16 01:38:05.944817 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:05.945217 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:05.945529 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:05.945537 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:06.141582 diag: sessions 70->72
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:06.894038 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:06.894448 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:06.894740 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:06.894747 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:06.942553 diag: sessions 72->74
+[gate] [server] 2026/12/16 01:38:07.137805 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:07.138261 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:07.138490 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:07.138496 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:07.141759 diag: sessions 74->75
+[gate] [server] 2026/12/16 01:38:07.342273 diag: sessions 75->76
+[gate] [server] 2026/12/16 01:38:08.073649 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:08.074063 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:08.074330 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:08.074335 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:08.142034 diag: sessions 76->78
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:08.321892 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:08.322279 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:08.322544 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:08.322549 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:08.341991 diag: sessions 78->79
+[gate] [server] 2026/12/16 01:38:08.542708 diag: sessions 79->80
+[gate] [server] 2026/12/16 01:38:09.240334 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:09.240799 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:09.241105 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:09.241110 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:09.342532 diag: sessions 80->82
+[gate] [server] 2026/12/16 01:38:09.501312 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:09.501717 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:09.501971 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:09.501975 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:09.542415 diag: sessions 82->84
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:10.434591 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:10.435015 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:10.435281 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:10.435286 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:10.542571 diag: sessions 84->86
+[gate] [server] 2026/12/16 01:38:10.693353 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:10.693865 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:10.694170 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:10.694176 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:10.741307 diag: sessions 86->88
+[gate] [server] 2026/12/16 01:38:11.605423 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:11.605912 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:11.606166 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:11.606171 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:11.742692 diag: sessions 88->90
+[gate] [server] 2026/12/16 01:38:11.884602 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:11.884907 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:11.885170 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:11.885174 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:11.942113 diag: sessions 90->92
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:12.767426 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:12.767946 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:12.768227 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:12.768233 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:12.942437 diag: sessions 92->94
+[gate] [server] 2026/12/16 01:38:13.052998 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:13.053449 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:13.053713 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:13.053719 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:13.142375 diag: sessions 94->96
+[gate] [server] 2026/12/16 01:38:13.961621 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:13.962014 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:13.962280 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:13.962285 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:14.142440 diag: sessions 96->98
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:14.241671 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:14.242145 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:14.242451 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:14.242457 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:14.343047 diag: sessions 98->100
+[gate] [server] 2026/12/16 01:38:15.152399 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:15.152895 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:15.153152 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:15.153160 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:15.343045 diag: sessions 100->102
+[gate] [server] 2026/12/16 01:38:15.428650 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:15.429074 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:15.429322 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:15.429327 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:15.543112 diag: sessions 102->104
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:16.319663 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:16.320040 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:16.320449 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:16.320457 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:16.342017 diag: sessions 104->106
+[gate] [server] 2026/12/16 01:38:16.622033 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:16.622512 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:16.622763 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:16.622767 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:16.742225 diag: sessions 106->108
+[gate] [server] 2026/12/16 01:38:17.499028 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:17.499507 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:17.499782 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:17.499788 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:17.541791 diag: sessions 108->110
+[gate] [server] 2026/12/16 01:38:17.803364 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:17.804014 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:17.804289 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:17.804294 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:17.943110 diag: sessions 110->112
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:18.692003 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:18.692486 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:18.692744 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:18.692750 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:18.742197 diag: sessions 112->113
+[gate] [server] 2026/12/16 01:38:18.999386 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:18.999820 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:19.000041 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:19.000046 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:19.142504 diag: sessions 113->115
+[gate] [server] 2026/12/16 01:38:19.888969 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:19.889541 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:19.889833 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:19.889842 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:19.941744 diag: sessions 115->117
+[gate] [server] 2026/12/16 01:38:20.192226 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:20.192604 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:20.192849 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:20.192854 onAccountLogin: account entity sent for "probe"
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:20.343349 diag: sessions 117->119
+[gate] [server] 2026/12/16 01:38:21.052219 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:21.052863 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:21.053246 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:21.053254 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:21.141816 diag: sessions 119->121
+[gate] [server] 2026/12/16 01:38:21.369042 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:21.369412 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:21.369629 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:21.369635 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:21.542766 diag: sessions 121->123
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:22.243271 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:22.243748 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:22.244009 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:22.244015 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:22.342685 diag: sessions 123->125
+[gate] [server] 2026/12/16 01:38:22.559007 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:22.559395 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:22.559617 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:22.559623 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:22.742640 diag: sessions 125->127
+[gate] [server] 2026/12/16 01:38:23.412590 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:23.413002 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:23.413250 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:23.413257 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:23.541783 diag: sessions 127->129
+[gate] [server] 2026/12/16 01:38:23.737287 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:23.737803 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:23.738112 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:23.738117 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:23.741611 diag: sessions 129->130
+[gate] [server] 2026/12/16 01:38:23.942657 diag: sessions 130->131
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:24.564427 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:24.564936 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:24.565278 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:24.565284 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:24.743278 diag: sessions 131->133
+[gate] [server] 2026/12/16 01:38:24.922145 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:24.922491 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:24.923178 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:24.923186 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:24.941797 diag: sessions 133->134
+[gate] [server] 2026/12/16 01:38:25.142905 diag: sessions 134->135
+[gate] [server] 2026/12/16 01:38:25.745365 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:25.745840 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:25.746071 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:25.746076 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:25.942694 diag: sessions 135->137
+[gate] [server] 2026/12/16 01:38:26.087762 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:26.088193 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:26.088484 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:26.088488 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:26.141573 diag: sessions 137->139
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:26.935144 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:26.935535 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:26.935773 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:26.935778 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:26.942626 diag: sessions 139->140
+[gate] [server] 2026/12/16 01:38:27.143336 diag: sessions 140->141
+[gate] [server] 2026/12/16 01:38:28.131119 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:28.131537 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:28.131801 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:28.131807 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:28.142498 diag: sessions 141->142
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:28.341581 diag: sessions 142->143
+[gate] [server] 2026/12/16 01:38:29.316576 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:29.316969 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:29.317223 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:29.317227 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:29.341562 diag: sessions 143->145
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:30.507133 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:30.507617 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:30.507970 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:30.507976 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:30.542396 diag: sessions 145->147
+[gate] [server] 2026/12/16 01:38:31.656534 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:31.656970 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:31.657277 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:31.657282 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:31.743908 diag: sessions 147->149
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:32.843736 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:32.844167 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:32.844417 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:32.844423 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:32.943984 diag: sessions 149->151
+[gate] [server] 2026/12/16 01:38:34.007776 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:34.008321 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:34.008651 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:34.008657 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:34.142856 diag: sessions 151->153
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:35.183627 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:35.184060 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:35.184288 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:35.184295 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:35.343765 diag: sessions 153->155
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:36.365789 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:36.366243 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:36.366548 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:36.366554 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:36.543355 diag: sessions 155->157
+[gate] [server] 2026/12/16 01:38:37.546380 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:37.546784 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:37.547035 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:37.547039 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:37.744027 diag: sessions 157->159
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:38.738542 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:38.738925 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:38.739186 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:38.739191 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:38.741939 diag: sessions 159->160
+[gate] [server] 2026/12/16 01:38:38.941888 diag: sessions 160->161
+[gate] [server] 2026/12/16 01:38:39.907621 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:39.908063 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:39.908270 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:39.908275 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:39.942760 diag: sessions 161->163
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:41.073219 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:41.073638 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:41.073871 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:41.073877 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:41.142308 diag: sessions 163->165
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:38:42.261189 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:38:42.261664 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:38:42.261946 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:38:42.261953 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:38:42.342886 diag: sessions 165->167
+[tw2cluster] halting 14 children (shutdown_ms=3000)
+[tw2cluster] SIGTERM → map-17
+[tw2cluster] SIGTERM → map-16
+[tw2cluster] SIGTERM → map-14
+[tw2cluster] SIGTERM → map-6
+[tw2cluster] SIGTERM → map-5
+[tw2cluster] SIGTERM → map-4
+[tw2cluster] SIGTERM → map-3
+[tw2cluster] SIGTERM → map-2
+[tw2cluster] SIGTERM → team
+[tw2cluster] SIGTERM → chat
+[tw2cluster] SIGTERM → game
+[tw2cluster] SIGTERM → map-1
+[tw2cluster] SIGTERM → gate
+[map-17] [server] 2026/12/16 01:38:43.413050 Stop: shutting down
+[map-6] [server] 2026/12/16 01:38:43.412902 Stop: shutting down
+[map-6] [server] 2026/12/16 01:38:43.413011 Stop: done
+[map-5] [server] 2026/12/16 01:38:43.412901 Stop: shutting down
+[map-5] [server] 2026/12/16 01:38:43.413007 Stop: done
+[map-16] [server] 2026/12/16 01:38:43.412845 Stop: shutting down
+[map-16] [server] 2026/12/16 01:38:43.412978 Stop: done
+[tw2cluster] SIGTERM → dbmgr
+[map-17] [server] 2026/12/16 01:38:43.413158 Stop: done
+[map-14] [server] 2026/12/16 01:38:43.413091 Stop: shutting down
+[map-14] [server] 2026/12/16 01:38:43.413189 Stop: done
+[map-4] [server] 2026/12/16 01:38:43.413343 Stop: shutting down
+[map-4] [server] 2026/12/16 01:38:43.413427 Stop: done
+[map-2] [server] 2026/12/16 01:38:43.413327 Stop: shutting down
+[map-2] [server] 2026/12/16 01:38:43.413705 Stop: done
+[map-3] [server] 2026/12/16 01:38:43.414204 Stop: shutting down
+[map-3] [server] 2026/12/16 01:38:43.414333 Stop: done
+[map-1] [server] 2026/12/16 01:38:43.415328 Stop: shutting down
+[map-1] [server] 2026/12/16 01:38:43.415444 Stop: done
+[gate] [server] 2026/12/16 01:38:43.416262 Stop: shutting down
+[gate] [server] 2026/12/16 01:38:43.416347 Stop: done

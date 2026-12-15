@@ -1,0 +1,19 @@
+{
+  "quests_total": 5848,
+  "quests_by_table": {
+    "cq_quest_data": 1357,
+    "cq_ring_quest_data": 661,
+    "cq_school_quest_data": 3830
+  },
+  "npc_spawns": 860,
+  "monster_spawn_hints": 501,
+  "loot_monsters": 1591,
+  "loot_rows": 2248,
+  "quest_chains": 1567,
+  "chain_max_length": 418,
+  "warnings_total": 445,
+  "warnings_by_code": {
+    "drop_prob_sum": 445
+  },
+  "source_db": "/home/vincent/rea-work/bw-cks/index/bwcks.sqlite"
+}

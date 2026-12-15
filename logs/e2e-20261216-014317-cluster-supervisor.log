@@ -1,0 +1,187 @@
+[tw2cluster] tx2-go-re 0.1.0 (task8) root=/home/vincent/rea-work/tx2-go-re conf=/home/vincent/rea-work/tx2-go-re/conf-test/cluster.ini
+[tw2cluster] registry=127.0.0.1:32210 db=127.0.0.1:32220 login=32200 baseapp=32201 gm=8081 maps=9
+[tw2cluster] spawned dbmgr pid=3567728 exe=bin/tw2dbmgr args=--name dbmgr
+[dbmgr] [dbmgr] ready registry=127.0.0.1:32210 db=127.0.0.1:32220 store=/home/vincent/rea-work/tx2-go-re/data/tw2.db
+[tw2cluster] spawned gate pid=3567742 exe=bin/tw2gate args=--space 1
+[gate] [server] 2026/12/16 01:43:18.908291 init: called
+[gate] [server] 2026/12/16 01:43:18.909494 Start: booting (store=0xc000198e80)
+[gate] [server] 2026/12/16 01:43:18.909558 LOGIN listening on 127.0.0.1:32200
+[gate] [server] 2026/12/16 01:43:18.909578 BASE listening on 127.0.0.1:32201
+[gate] [server] 2026/12/16 01:43:18.909902 http listening on 127.0.0.1:18081
+[gate] [server] 2026/12/16 01:43:18.909957 gm ui listening on 127.0.0.1:18082
+[gate] [server] 2026/12/16 01:43:18.909970 actcode disabled
+[gate] [server] 2026/12/16 01:43:18.909972 loadNPCsOnce: guide npc table (static data)
+[gate] [server] 2026/12/16 01:43:18.909986 Start: done, spaces=[1]
+[gate] [gate] ready space=1 login=127.0.0.1:32200 baseapp=127.0.0.1:32201 http=127.0.0.1:18081 gm=127.0.0.1:18082
+[tw2cluster] spawned map-1 pid=3567750 exe=bin/tw2map args=--space 1
+[map-1] [server] 2026/12/16 01:43:19.169787 init: called
+[map-1] [server] 2026/12/16 01:43:19.170380 Start: booting (store=0xc00015a000)
+[map-1] [server] 2026/12/16 01:43:19.170444 LOGIN listening on [::]:45730
+[map-1] [server] 2026/12/16 01:43:19.170464 BASE listening on 127.0.0.1:32301
+[map-1] [server] 2026/12/16 01:43:19.170640 http listening on 127.0.0.1:18101
+[map-1] [server] 2026/12/16 01:43:19.170670 gm ui listening on 127.0.0.1:18201
+[map-1] [server] 2026/12/16 01:43:19.170675 actcode disabled
+[map-1] [server] 2026/12/16 01:43:19.170676 loadNPCsOnce: guide npc table (static data)
+[map-1] [server] 2026/12/16 01:43:19.170683 Start: done, spaces=[1]
+[map-1] [map-1] ready port=32301 http=127.0.0.1:18101 gm=127.0.0.1:18201
+[tw2cluster] spawned game pid=3567787 exe=bin/tw2game args=--name game
+[game] [game] ready worldclock=authoritative console=127.0.0.1:32234
+[tw2cluster] spawned chat pid=3567802 exe=bin/tw2chat args=--name chat
+[chat] [chat] ready relay=chat console=127.0.0.1:32231
+[gate] [server] 2026/12/16 01:43:19.809217 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 01:43:19.809893 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 01:43:19.810382 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 01:43:19.810401 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 01:43:19.838158 sendCharacterListNow: no account for 127.0.0.1:52506
+[gate] [server] 2026/12/16 01:43:19.838168 onAccountLogin: account entity sent for ""
+[gate] [server] 2026/12/16 01:43:19.860124 onLoginPacket: account="e2euser" reqID=89871295 acks=0
+[gate] [server] 2026/12/16 01:43:19.869546 onLoginPacketLocked: account="e2euser" accepted
+[gate] [server] 2026/12/16 01:43:19.869992 sendCharacterListNow: 2 chars for "e2euser" (188 bytes)
+[gate] [server] 2026/12/16 01:43:19.870003 onAccountLogin: account entity sent for "e2euser"
+[gate] [server] 2026/12/16 01:43:19.881019 onCreateCharacter: add "E2EHero20261216-014317": remotedb: constraint failed: UNIQUE constraint failed: characters.account, characters.slot (2067)
+[tw2cluster] spawned team pid=3567861 exe=bin/tw2team args=--name team
+[team] [team] ready registry=in-process console=127.0.0.1:32232
+[gate] [server] 2026/12/16 01:43:19.910078 diag: sessions 0->3
+[tw2cluster] spawned map-2 pid=3567870 exe=bin/tw2map args=--space 2
+[map-2] [server] 2026/12/16 01:43:20.163573 init: called
+[map-2] [server] 2026/12/16 01:43:20.164213 Start: booting (store=0xc00044a300)
+[map-2] [server] 2026/12/16 01:43:20.164326 LOGIN listening on [::]:43228
+[map-2] [server] 2026/12/16 01:43:20.164349 BASE listening on 127.0.0.1:32302
+[map-2] [server] 2026/12/16 01:43:20.164995 http listening on 127.0.0.1:18102
+[map-2] [server] 2026/12/16 01:43:20.165157 gm ui listening on 127.0.0.1:18202
+[map-2] [server] 2026/12/16 01:43:20.165164 actcode disabled
+[map-2] [server] 2026/12/16 01:43:20.165166 loadNPCsOnce: guide npc table (static data)
+[map-2] [server] 2026/12/16 01:43:20.165565 Start: done, spaces=[1]
+[map-2] [map-2] ready port=32302 http=127.0.0.1:18102 gm=127.0.0.1:18202
+[tw2cluster] spawned map-3 pid=3567882 exe=bin/tw2map args=--space 3
+[map-3] [server] 2026/12/16 01:43:20.417572 init: called
+[map-3] [server] 2026/12/16 01:43:20.418185 Start: booting (store=0xc00009a000)
+[map-3] [server] 2026/12/16 01:43:20.418257 LOGIN listening on [::]:39459
+[map-3] [server] 2026/12/16 01:43:20.418294 BASE listening on 127.0.0.1:32303
+[map-3] [server] 2026/12/16 01:43:20.418486 http listening on 127.0.0.1:18103
+[map-3] [server] 2026/12/16 01:43:20.418515 gm ui listening on 127.0.0.1:18203
+[map-3] [server] 2026/12/16 01:43:20.418520 actcode disabled
+[map-3] [server] 2026/12/16 01:43:20.418522 loadNPCsOnce: guide npc table (static data)
+[map-3] [server] 2026/12/16 01:43:20.418529 Start: done, spaces=[1]
+[map-3] [map-3] ready port=32303 http=127.0.0.1:18103 gm=127.0.0.1:18203
+[tw2cluster] spawned map-4 pid=3567894 exe=bin/tw2map args=--space 4
+[map-4] [server] 2026/12/16 01:43:20.666765 init: called
+[map-4] [server] 2026/12/16 01:43:20.667369 Start: booting (store=0xc00009c000)
+[map-4] [server] 2026/12/16 01:43:20.667457 LOGIN listening on [::]:45442
+[map-4] [server] 2026/12/16 01:43:20.667499 BASE listening on 127.0.0.1:32304
+[map-4] [server] 2026/12/16 01:43:20.667728 http listening on 127.0.0.1:18104
+[map-4] [server] 2026/12/16 01:43:20.667767 gm ui listening on 127.0.0.1:18204
+[map-4] [server] 2026/12/16 01:43:20.667773 actcode disabled
+[map-4] [server] 2026/12/16 01:43:20.667775 loadNPCsOnce: guide npc table (static data)
+[map-4] [server] 2026/12/16 01:43:20.667784 Start: done, spaces=[1]
+[map-4] [map-4] ready port=32304 http=127.0.0.1:18104 gm=127.0.0.1:18204
+[tw2cluster] spawned map-5 pid=3567941 exe=bin/tw2map args=--space 5
+[map-5] [server] 2026/12/16 01:43:20.916130 init: called
+[map-5] [server] 2026/12/16 01:43:20.916863 Start: booting (store=0xc00044a300)
+[map-5] [server] 2026/12/16 01:43:20.916956 LOGIN listening on [::]:38105
+[map-5] [server] 2026/12/16 01:43:20.916990 BASE listening on 127.0.0.1:32305
+[map-5] [server] 2026/12/16 01:43:20.917327 http listening on 127.0.0.1:18105
+[map-5] [server] 2026/12/16 01:43:20.917514 gm ui listening on 127.0.0.1:18205
+[map-5] [server] 2026/12/16 01:43:20.917519 actcode disabled
+[map-5] [server] 2026/12/16 01:43:20.917521 loadNPCsOnce: guide npc table (static data)
+[map-5] [server] 2026/12/16 01:43:20.917528 Start: done, spaces=[1]
+[map-5] [map-5] ready port=32305 http=127.0.0.1:18105 gm=127.0.0.1:18205
+[tw2cluster] spawned map-6 pid=3567956 exe=bin/tw2map args=--space 6
+[map-6] [server] 2026/12/16 01:43:21.170766 init: called
+[map-6] [server] 2026/12/16 01:43:21.171288 Start: booting (store=0xc0000a4000)
+[map-6] [server] 2026/12/16 01:43:21.171368 LOGIN listening on [::]:33217
+[map-6] [server] 2026/12/16 01:43:21.171397 BASE listening on 127.0.0.1:32306
+[map-6] [server] 2026/12/16 01:43:21.171607 http listening on 127.0.0.1:18106
+[map-6] [server] 2026/12/16 01:43:21.171648 gm ui listening on 127.0.0.1:18206
+[map-6] [server] 2026/12/16 01:43:21.171659 actcode disabled
+[map-6] [server] 2026/12/16 01:43:21.171661 loadNPCsOnce: guide npc table (static data)
+[map-6] [server] 2026/12/16 01:43:21.171670 Start: done, spaces=[1]
+[map-6] [map-6] ready port=32306 http=127.0.0.1:18106 gm=127.0.0.1:18206
+[tw2cluster] spawned map-14 pid=3567964 exe=bin/tw2map args=--space 14
+[map-14] [server] 2026/12/16 01:43:21.420502 init: called
+[map-14] [server] 2026/12/16 01:43:21.421107 Start: booting (store=0xc00044a300)
+[map-14] [server] 2026/12/16 01:43:21.421199 LOGIN listening on [::]:48201
+[map-14] [server] 2026/12/16 01:43:21.421228 BASE listening on 127.0.0.1:32314
+[map-14] [server] 2026/12/16 01:43:21.421658 http listening on 127.0.0.1:18114
+[map-14] [server] 2026/12/16 01:43:21.421713 gm ui listening on 127.0.0.1:18214
+[map-14] [server] 2026/12/16 01:43:21.421722 actcode disabled
+[map-14] [server] 2026/12/16 01:43:21.421724 loadNPCsOnce: guide npc table (static data)
+[map-14] [server] 2026/12/16 01:43:21.421734 Start: done, spaces=[1]
+[map-14] [map-14] ready port=32314 http=127.0.0.1:18114 gm=127.0.0.1:18214
+[tw2cluster] spawned map-16 pid=3567976 exe=bin/tw2map args=--space 16
+[map-16] [server] 2026/12/16 01:43:21.679391 init: called
+[map-16] [server] 2026/12/16 01:43:21.679952 Start: booting (store=0xc00002fdc0)
+[map-16] [server] 2026/12/16 01:43:21.680029 LOGIN listening on [::]:50616
+[map-16] [server] 2026/12/16 01:43:21.680049 BASE listening on 127.0.0.1:32316
+[map-16] [server] 2026/12/16 01:43:21.680250 http listening on 127.0.0.1:18116
+[map-16] [server] 2026/12/16 01:43:21.680293 gm ui listening on 127.0.0.1:18216
+[map-16] [server] 2026/12/16 01:43:21.680300 actcode disabled
+[map-16] [server] 2026/12/16 01:43:21.680302 loadNPCsOnce: guide npc table (static data)
+[map-16] [server] 2026/12/16 01:43:21.680310 Start: done, spaces=[1]
+[map-16] [map-16] ready port=32316 http=127.0.0.1:18116 gm=127.0.0.1:18216
+[tw2cluster] spawned map-17 pid=3567985 exe=bin/tw2map args=--space 17
+[map-17] [server] 2026/12/16 01:43:21.923971 init: called
+[map-17] [server] 2026/12/16 01:43:21.924700 Start: booting (store=0xc000590000)
+[map-17] [server] 2026/12/16 01:43:21.924811 LOGIN listening on [::]:51400
+[map-17] [server] 2026/12/16 01:43:21.924855 BASE listening on 127.0.0.1:32317
+[map-17] [server] 2026/12/16 01:43:21.925057 http listening on 127.0.0.1:18117
+[map-17] [server] 2026/12/16 01:43:21.925094 gm ui listening on 127.0.0.1:18217
+[map-17] [server] 2026/12/16 01:43:21.925100 actcode disabled
+[map-17] [server] 2026/12/16 01:43:21.925101 loadNPCsOnce: guide npc table (static data)
+[map-17] [server] 2026/12/16 01:43:21.925117 Start: done, spaces=[1]
+[map-17] [map-17] ready port=32317 http=127.0.0.1:18117 gm=127.0.0.1:18217
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[tw2cluster] health: HEALTHY (13/13 probes up) | dbmgr=alive(r0) gate=alive(r0) map-1=alive(r0) game=alive(r0) chat=alive(r0) team=alive(r0) map-2=alive(r0) map-3=alive(r0) map-4=alive(r0) map-5=alive(r0) map-6=alive(r0) map-14=alive(r0) map-16=alive(r0) map-17=alive(r0)
+[gate] [server] 2026/12/16 01:43:44.880767 select "SeedChar" eid=1 space=0
+[gate] [server] 2026/12/16 01:43:44.881205 autoEnter: eid=1 space=0 pos=(0.0,0.0,0.0)
+[gate] [server] 2026/12/16 01:43:44.900816 onC2SSubSlot: enableEntities seq=1
+[gate] [server] 2026/12/16 01:43:44.910349 diag: world 0->1
+[gate] [server] 2026/12/16 01:43:44.921601 onC2SSubSlot: enableEntities seq=1
+[gate] [server] 2026/12/16 01:43:44.921732 onC2SSubSlot: enableEntities seq=2
+[gate] [server] 2026/12/16 01:43:44.921827 onC2SSubSlot: enableEntities seq=3
+[gate] [server] 2026/12/16 01:43:44.921911 onC2SSubSlot: enableEntities seq=4
+[gate] [server] 2026/12/16 01:43:44.922037 onC2SSubSlot: enableEntities seq=5
+[tw2cluster] halting 14 children (shutdown_ms=3000)
+[tw2cluster] SIGTERM → map-17
+[tw2cluster] SIGTERM → map-16
+[tw2cluster] SIGTERM → map-14
+[tw2cluster] SIGTERM → map-6
+[tw2cluster] SIGTERM → map-5
+[map-16] [server] 2026/12/16 01:43:44.927844 Stop: shutting down
+[tw2cluster] SIGTERM → map-4
+[tw2cluster] SIGTERM → map-3
+[tw2cluster] SIGTERM → map-2
+[tw2cluster] SIGTERM → team
+[tw2cluster] SIGTERM → chat
+[map-4] [server] 2026/12/16 01:43:44.928424 Stop: shutting down
+[map-6] [server] 2026/12/16 01:43:44.928118 Stop: shutting down
+[map-6] [server] 2026/12/16 01:43:44.928491 Stop: done
+[map-16] [server] 2026/12/16 01:43:44.928260 Stop: done
+[tw2cluster] SIGTERM → game
+[tw2cluster] SIGTERM → map-1
+[map-2] [server] 2026/12/16 01:43:44.928844 Stop: shutting down
+[map-2] [server] 2026/12/16 01:43:44.929230 Stop: done
+[map-4] [server] 2026/12/16 01:43:44.928734 Stop: done
+[tw2cluster] SIGTERM → gate
+[tw2cluster] SIGTERM → dbmgr
+[map-14] [server] 2026/12/16 01:43:44.929382 Stop: shutting down
+[map-14] [server] 2026/12/16 01:43:44.929700 Stop: done
+[map-17] [server] 2026/12/16 01:43:44.929710 Stop: shutting down
+[map-17] [server] 2026/12/16 01:43:44.929969 Stop: done
+[gate] [server] 2026/12/16 01:43:44.933238 Stop: shutting down
+[gate] [server] 2026/12/16 01:43:44.933571 Stop: done
+[map-3] [server] 2026/12/16 01:43:44.935382 Stop: shutting down
+[map-5] [server] 2026/12/16 01:43:44.934875 Stop: shutting down
+[map-5] [server] 2026/12/16 01:43:44.935198 Stop: done
+[map-3] [server] 2026/12/16 01:43:44.935745 Stop: done
+[map-1] [server] 2026/12/16 01:43:44.938534 Stop: shutting down
+[map-1] [server] 2026/12/16 01:43:44.938790 Stop: done

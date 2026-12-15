@@ -42,7 +42,11 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	// Password validation: when the store knows the account, verify the
 	// client digest; fresh accounts pass through (actcode gate handles codes).
 	if s.Store != nil {
-		if ok, err := s.Store.Login(acct, store.ClientPwdDigest("")); err == nil && !ok {
+		digest := store.ClientPwdDigest("")
+		if pk != nil && pk.PwdDigest != "" {
+			digest = pk.PwdDigest
+		}
+		if ok, err := s.Store.Login(acct, digest); err == nil && !ok {
 			// digest mismatch only rejects when a real password is set
 			if s.accountHasPassword(acct) {
 				sess.Rejected = true
@@ -155,6 +159,9 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 	acc := protocol.BuildCreateEntity(1, 0, [3]float32{0, 0, 0}, [3]float64{0, 0, 0}, nil, 0x06, 0, 0)
 	s.rawSend(sess, acc)
 	sess.Selected = ""
+	// task9: charlist rides the account-login reply (dial2 parity: the client
+	// gets its character page right after loginReply, not only after create).
+	s.sendCharacterListNow(sess)
 	slog.Printf("onAccountLogin: account entity sent for %q", sess.Account)
 }
 
@@ -246,6 +253,13 @@ func (s *Server) onCreateCharacter(sess *session.Session, body []byte) {
 		Level: 1, Appearance: ie.NameHex, Birthplace: ie.Birthplace,
 		CreatedAt: time.Now().Format(time.RFC3339),
 		SpaceID: 1,
+	}
+	// task9: pick the next free slot — Slot defaulted to 0, so a second
+	// create on the same account hit UNIQUE(account, slot).
+	if sqlDB := s.Store.SQLDB(); sqlDB != nil {
+		var nextSlot int
+		_ = sqlDB.QueryRow(`SELECT COALESCE(MAX(slot)+1, 0) FROM characters WHERE account = ?`, sess.Account).Scan(&nextSlot)
+		c.Slot = nextSlot
 	}
 	if err := s.Store.AddCharacter(c); err != nil {
 		slog.Printf("onCreateCharacter: add %q: %v", ie.Name, err)
@@ -374,14 +388,17 @@ func (s *Server) sendAvatarAttributes(e *aoiEntry) {
 	eid := uint32(e.WireEID)
 	ch := uint64(0x40)
 	if e.Level > 0 {
-		s.rawSend(e.Sess, protocol.BuildEntityProperty(eid, 158|ch, u32le(uint32(e.Level)), 0, 0, 0))
+		// task9: BuildEntityProperty nil-drops propType>0x3f (158|0x40=222);
+		// the 0x40 channel family rides BuildAvatarPropUpdate (msgID=propType-0x40)
+		// like exp/cash/speed/lv already do.
+		s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(eid, 158|ch, u32le(uint32(e.Level)), 0, 0, 0))
 	}
 	attrCfg := []byte{}
 	if b, err := hexBytes(e.PhysiqueHex); err == nil && len(b) > 0 {
 		attrCfg = b
 	}
 	stream := protocol.BuildCellPlayerAttrStream(attrCfg, nil, nil)
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(eid, 160|ch, stream, 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(eid, 160|ch, stream, 0, 0, 0))
 	// shapeshift: dataID45=(0,0) explicit; empty block would stick client at <Default> (pk-5567ee94)
 	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(eid, 45, 0, 0, 0))
 	s.rawSend(e.Sess, protocol.BuildRoleNameProperty(eid, e.Name, 0, 0))

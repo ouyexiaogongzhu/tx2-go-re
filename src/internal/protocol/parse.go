@@ -103,6 +103,10 @@ func ParsePoseUpdate(data []byte) (*PoseUpdate, error) {
 	if len(data) >= 0x18 {
 		p.TailRaw[0] = binary.LittleEndian.Uint32(data[0x14:0x18])
 		p.Tail[0] = f64FromF32bits(binary.LittleEndian.Uint32(data[0x14:]))
+	}
+	// task9 fix: Tail[1]/TailRaw[1] read data[0x18:0x1c] — guard on 0x1c so a
+	// 24B pose body no longer panics (Uint32 on an empty slice).
+	if len(data) >= 0x1c {
 		p.Tail[1] = f64FromF32bits(binary.LittleEndian.Uint32(data[0x18:]))
 		p.TailRaw[1] = binary.LittleEndian.Uint32(data[0x18:0x1c])
 	}

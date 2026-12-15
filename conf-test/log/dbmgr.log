@@ -1,0 +1,6 @@
+2026-12-16T00:52:14.383 INFO dbmgr tw2dbmgr starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T00:52:15.121 INFO dbmgr store open /home/vincent/rea-work/tx2-go-re/conf-test/data/tw2.db
+2026-12-16T00:52:15.121 INFO dbmgr remotedb listening on 127.0.0.1:32220
+2026-12-16T00:52:15.121 INFO dbmgr registry listening on 127.0.0.1:32210
+2026-12-16T00:52:15.121 INFO dbmgr enrolled in registry 127.0.0.1:32210 as dbmgr(dbmgr)
+2026-12-16T00:52:21.471 INFO dbmgr shutting down

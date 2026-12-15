@@ -1,0 +1,420 @@
+// Package svclib holds helpers shared by the tw2 cmd mains (tw2cluster,
+// tw2ctl and the service binaries). Recovered layout: D:/tx2-go/cmd/*.
+package svclib
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"tx2/internal/cluster"
+	"tx2/internal/config"
+	"tx2/internal/logg"
+)
+
+// Version is stamped into every binary.
+const Version = "tx2-go-re 0.1.0 (task8)"
+
+// Root resolves the package root: TX2_ROOT env, else the exe dir (or its
+// parent when the exe lives in bin/).
+func Root() string {
+	if r := strings.TrimSpace(os.Getenv("TX2_ROOT")); r != "" {
+		return r
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		d := filepath.Dir(exe)
+		if filepath.Base(d) == "bin" {
+			d = filepath.Dir(d)
+		}
+		return d
+	}
+	wd, _ := os.Getwd()
+	return wd
+}
+
+// Dir joins a path under the package root.
+func Dir(sub string) string { return filepath.Join(Root(), sub) }
+
+// EnsureDir creates and returns a directory under the package root.
+func EnsureDir(sub string) string {
+	d := Dir(sub)
+	_ = os.MkdirAll(d, 0o755)
+	return d
+}
+
+// ConfPath resolves the cluster.ini path.
+func ConfPath(explicit string) string {
+	if explicit != "" {
+		return explicit
+	}
+	if p := strings.TrimSpace(os.Getenv("TX2_CLUSTER_INI")); p != "" {
+		return p
+	}
+	return Dir("conf/cluster.ini")
+}
+
+// PortsXML resolves the ports.xml path.
+func PortsXML(explicit string) string {
+	if explicit != "" {
+		return explicit
+	}
+	if p := strings.TrimSpace(os.Getenv("TX2_PORTS_XML")); p != "" {
+		return p
+	}
+	cand := Dir("data/ports.xml")
+	if _, err := os.Stat(cand); err == nil {
+		return cand
+	}
+	return config.PortsPath()
+}
+
+// ---------------------------------------------------------------- cluster.ini
+
+// Svc is one [section] of cluster.ini.
+type Svc struct {
+	Name   string
+	Enable bool
+	Exe    string
+	Args   []string
+}
+
+// Conf is the parsed cluster.ini.
+type Conf struct {
+	Path       string
+	ShutdownMS int
+	Env        [][2]string
+	Services   []Svc
+}
+
+// LoadConf parses cluster.ini (sections, key = value; the [env] block
+// collects TW2_*/TW2 vars). Tolerates CRLF and ;/# comments.
+func LoadConf(path string) (*Conf, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	c := &Conf{Path: path, ShutdownMS: 8000}
+	section := ""
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section = strings.TrimSpace(line[1 : len(line)-1])
+			continue
+		}
+		i := strings.Index(line, "=")
+		if i < 0 {
+			continue
+		}
+		k := strings.TrimSpace(line[:i])
+		v := strings.TrimSpace(line[i+1:])
+		switch {
+		case section == "cluster" && k == "shutdown_ms":
+			c.ShutdownMS, _ = strconv.Atoi(v)
+		case section == "env":
+			c.Env = append(c.Env, [2]string{k, v})
+		default:
+			switch k {
+			case "enable":
+				on := v == "1" || strings.EqualFold(v, "true") || strings.EqualFold(v, "on")
+				c.ensureSvc(section).Enable = on
+			case "exe":
+				c.ensureSvc(section).Exe = v
+			case "args":
+				c.ensureSvc(section).Args = strings.Fields(v)
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+func (c *Conf) ensureSvc(name string) *Svc {
+	for i := range c.Services {
+		if c.Services[i].Name == name {
+			return &c.Services[i]
+		}
+	}
+	c.Services = append(c.Services, Svc{Name: name, Exe: "bin/tw2" + name})
+	return &c.Services[len(c.Services)-1]
+}
+
+// Enabled returns the enabled services in boot order: dbmgr, gate, maps,
+// game, chat, team, actcode, gm, then anything else.
+func (c *Conf) Enabled() []Svc {
+	byName := map[string]Svc{}
+	for _, s := range c.Services {
+		if s.Enable {
+			byName[s.Name] = s
+		}
+	}
+	var out []Svc
+	take := func(n string) {
+		if s, ok := byName[n]; ok {
+			out = append(out, s)
+			delete(byName, n)
+		}
+	}
+	for _, n := range []string{"dbmgr", "gate"} {
+		take(n)
+	}
+	// map sections (map-1, map-2, ...) come right after gate.
+	for _, s := range c.Services {
+		if s.Enable && strings.HasPrefix(s.Name, "map-") {
+			out = append(out, s)
+			delete(byName, s.Name)
+		}
+	}
+	for _, n := range []string{"game", "chat", "team", "actcode", "gm"} {
+		take(n)
+	}
+	for _, s := range c.Services {
+		if s.Enable {
+			if _, still := byName[s.Name]; still {
+				out = append(out, s)
+				delete(byName, s.Name)
+			}
+		}
+	}
+	return out
+}
+
+// ChildEnv builds the environment for a spawned child: current env plus the
+// [env] block of cluster.ini.
+func (c *Conf) ChildEnv() []string {
+	env := os.Environ()
+	for _, kv := range c.Env {
+		env = append(env, kv[0]+"="+kv[1])
+	}
+	return env
+}
+
+// ---------------------------------------------------------------- topo (maps)
+
+// MapEntry is one <map> of ports.xml.
+type MapEntry struct {
+	Space uint32
+	Name  string
+	Port  int
+}
+
+// LoadMaps reads the map roster from ports.xml.
+func LoadMaps(portsXML string) []MapEntry {
+	pf, err := config.LoadPorts(portsXML)
+	if err != nil || pf == nil {
+		return nil
+	}
+	var out []MapEntry
+	for _, m := range pf.Maps {
+		out = append(out, MapEntry{Space: m.Space, Name: m.Name, Port: m.Port})
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- spawn/pids
+
+// PidPath returns run/<name>.pid.
+func PidPath(name string) string { return filepath.Join(EnsureDir("run"), name+".pid") }
+
+// HaltPath is the run/halt marker (suppresses restarts during shutdown).
+func HaltPath() string { return filepath.Join(EnsureDir("run"), "halt") }
+
+// Spawn starts exe as a detached child, pipes its output to prefix (usually
+// os.Stdout with a per-service tag) and writes run/<name>.pid.
+func Spawn(name, exe string, args, env []string, prefix io.Writer) (*os.Process, error) {
+	abs := exe
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(Root(), exe)
+	}
+	cmd := exec.Command(abs, args...)
+	cmd.Env = env
+	cmd.Dir = Root()
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	r, w, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	cmd.Stdout = w
+	cmd.Stderr = w
+	if err := cmd.Start(); err != nil {
+		_ = r.Close()
+		_ = w.Close()
+		return nil, fmt.Errorf("spawn %s: %w", exe, err)
+	}
+	_ = w.Close()
+	go func() {
+		br := bufio.NewReader(r)
+		tag := "[" + name + "] "
+		for {
+			line, err := br.ReadString('\n')
+			if line != "" {
+				_, _ = fmt.Fprint(prefix, tag+line)
+			}
+			if err != nil {
+				_ = r.Close()
+				return
+			}
+		}
+	}()
+	_ = os.WriteFile(PidPath(name), []byte(strconv.Itoa(cmd.Process.Pid)+"\n"), 0o644)
+	return cmd.Process, nil
+}
+
+// ProcAlive reports whether the pid in run/<name>.pid is alive.
+func ProcAlive(name string) bool {
+	pid, err := ReadPid(name)
+	if err != nil {
+		return false
+	}
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return false
+	}
+	return p.Signal(syscall.Signal(0)) == nil
+}
+
+// ReadPid reads run/<name>.pid.
+func ReadPid(name string) (int, error) {
+	b, err := os.ReadFile(PidPath(name))
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(b)))
+}
+
+// RemovePid deletes run/<name>.pid.
+func RemovePid(name string) { _ = os.Remove(PidPath(name)) }
+
+// Signal sends sig to the pid in run/<name>.pid.
+func Signal(name string, sig syscall.Signal) error {
+	pid, err := ReadPid(name)
+	if err != nil {
+		return err
+	}
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	return p.Signal(sig)
+}
+
+// ---------------------------------------------------------------- logging
+
+// NewLogger builds a rotating logg.Logger for a service; file lives under
+// log/ below the root unless it is absolute.
+func NewLogger(svc string, file string) *logg.Logger {
+	if file == "" {
+		file = filepath.Join(EnsureDir("log"), svc+".log")
+	}
+	return logg.New(svc, true, file)
+}
+
+// ---------------------------------------------------------------- cluster enroll
+
+// Enroll connects to the registry and keeps the hello handshake alive in the
+// background. Returns a stop func. Enrollment failure is logged, not fatal
+// (the registry may still be booting).
+func Enroll(lg *logg.Logger, kind cluster.Kind, name string, spaces []uint32, pingMS int) func() {
+	addr := config.RegistryAddr()
+	stop := make(chan struct{})
+	var stopOnce sync.Once
+	go func() {
+		node, err := cluster.DialRetry(addr, cluster.Hello{Kind: kind, Name: name, Addr: "", Spaces: spaces}, lg, pingMS,
+			nil, nil, nil, stop)
+		if err != nil {
+			lg.Errorf("enroll %s: dial %s: %v", name, addr, err)
+			return
+		}
+		lg.Infof("enrolled in registry %s as %s(%s)", addr, name, cluster.Kind_String(kind))
+		_ = node
+	}()
+	return func() {
+		stopOnce.Do(func() { close(stop) })
+	}
+}
+
+// ---------------------------------------------------------------- wait/signal
+
+// WaitSignal blocks until SIGINT/SIGTERM then calls fn and returns.
+func WaitSignal(fn func()) {
+	ch := make(chan os.Signal, 1)
+	signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
+	<-ch
+	if fn != nil {
+		fn()
+	}
+}
+
+// SleepMS pauses for ms milliseconds.
+func SleepMS(ms int) {
+	if ms <= 0 {
+		return
+	}
+	time.Sleep(time.Duration(ms) * time.Millisecond)
+}
+
+// EnvInt reads an int env var with a default (config.EnvInt wrapper).
+func EnvInt(key string, def int) int { return config.EnvInt(key, def) }
+
+// EnvStr reads a string env var with a default.
+func EnvStr(key, def string) string { return config.EnvStr(key, def) }
+
+// DBFile resolves the SQLite database path (TX2_DB_FILE env or <root>/data/tw2.db).
+func DBFile() string {
+	if p := strings.TrimSpace(os.Getenv("TX2_DB_FILE")); p != "" {
+		return p
+	}
+	return Dir("data/tw2.db")
+}
+
+// SchemaFile resolves the schema SQL path (TX2_SCHEMA env or <root>/data/schema.sql).
+// Returns "" when absent (store.Migrate then only ensures built-in tables).
+func SchemaFile() string {
+	if p := strings.TrimSpace(os.Getenv("TX2_SCHEMA")); p != "" {
+		return p
+	}
+	cand := Dir("data/schema.sql")
+	if _, err := os.Stat(cand); err == nil {
+		return cand
+	}
+	return ""
+}
+
+// ServeTCP binds addr and accepts connections in the background, logging each
+// peer. Used by the thin services (chat/team/actcode/game/gm) so every process
+// has an observable listening port. Returns the bound address.
+func ServeTCP(lg *logg.Logger, name, addr string) string {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		lg.Errorf("%s listen %s: %v", name, addr, err)
+		return ""
+	}
+	go func() {
+		for {
+			nc, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			lg.Infof("%s console conn from %s", name, nc.RemoteAddr())
+			_ = nc.Close()
+		}
+	}()
+	return ln.Addr().String()
+}

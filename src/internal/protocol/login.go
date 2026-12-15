@@ -5,6 +5,9 @@ package protocol
 // tx2/refs/cimmeria/protocol/login-handshake.md wire format.
 
 import (
+	"encoding/hex"
+	"strings"
+
 	_ "unsafe" // offsets recovered from runtime layout; no cgo
 )
 
@@ -68,6 +71,33 @@ func ParseLoginRequest(data []byte) *LoginRequest {
 	if n := int(data[10]); n != 0 && len(data) >= n+11 {
 		lr.Tail = data[11 : 11+n]
 	}
+	// task9: the tail carries the account (and optionally the client password
+	// digest): [account bytes][0x00][32-char md5 hex]. AccountWidth (be16 at
+	// [2:4]) bounds the account when set. Without this the server never learns
+	// the account and onLoginPacketLocked rejects with "missing account".
+	{
+		acc := lr.Tail
+		if lr.AccountWidth > 0 && lr.AccountWidth <= len(acc) {
+			acc = acc[:lr.AccountWidth]
+		}
+		if i := strings.IndexByte(string(acc), 0); i >= 0 {
+			acc = acc[:i]
+		}
+		lr.Account = strings.TrimRight(string(acc), "\x00")
+		lr.AccountHex = hex.EncodeToString([]byte(lr.Account))
+		if lr.Account != "" {
+			if rest := lr.Tail[len(lr.Account):]; len(rest) > 0 {
+				if rest[0] == 0 {
+					rest = rest[1:]
+				}
+				if len(rest) >= 32 {
+					lr.PwdDigest = strings.ToLower(string(rest[:32]))
+				}
+			}
+		}
+	}
+	lr.RequestID = uint32(lr.Declared)
+	lr.HasRequestID = lr.Declared != 0
 	// tail descriptor fields (StripTail): F2C->TailFlag etc. — recovered struct
 	// keeps them in tailHeader; wire them into IE fields when IE parse lands.
 	_ = tail
