@@ -3,10 +3,10 @@ package config
 import "testing"
 
 func TestSmokeConfig(t *testing.T) {
-	t.Setenv("TX2_LISTEN_PORT", "9999")
-	if EnvInt("TX2_LISTEN_PORT", 0) != 9999 { t.Fatal("envint") }
-	if EnvBool("TX2_X", false) != false { t.Fatal("envbool default") }
-	if EnvBool("TX2_X", true) != true { t.Fatal("envbool default2") }
+	t.Setenv("TW2_LISTEN_PORT", "9999")
+	if EnvInt("TW2_LISTEN_PORT", 0) != 9999 { t.Fatal("envint") }
+	if EnvBool("TW2_X", false) != false { t.Fatal("envbool default") }
+	if EnvBool("TW2_X", true) != true { t.Fatal("envbool default2") }
 	ip, err := ValidateListenIP("0.0.0.0")
 	if err != nil || ip != "0.0.0.0" { t.Fatal(ip, err) }
 	if _, err := ValidateExternalIP("127.0.0.1"); err == nil { t.Fatal("loopback should fail") }

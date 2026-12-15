@@ -60,8 +60,8 @@ func main() {
 	stop := svclib.Enroll(lg, cluster.KindGate, *name, []uint32{uint32(*space)}, 2000)
 
 	fmt.Fprintf(os.Stdout, "[gate] ready space=%d login=%s baseapp=%s http=%s gm=%s\n",
-		*space, config.EnvStr("TX2_LOGIN_ADDR", "0.0.0.0:32200"), config.EnvStr("TX2_BASE_ADDR", "0.0.0.0:32201"),
-		config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082"))
+		*space, config.EnvStr("TW2_LOGIN_ADDR", "0.0.0.0:32200"), config.EnvStr("TW2_BASE_ADDR", "0.0.0.0:32201"),
+		config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082"))
 
 	svclib.WaitSignal(func() {
 		lg.Infof("shutting down")
@@ -71,10 +71,10 @@ func main() {
 	})
 }
 
-// applyPorts exports TX2_LOGIN_ADDR/TX2_BASE_ADDR from ports.xml unless the
+// applyPorts exports TW2_LOGIN_ADDR/TW2_BASE_ADDR from ports.xml unless the
 // environment already sets them.
 func applyPorts(lg *logg.Logger, space, mapPort int) {
-	if os.Getenv("TX2_LOGIN_ADDR") == "" || os.Getenv("TX2_BASE_ADDR") == "" {
+	if os.Getenv("TW2_LOGIN_ADDR") == "" || os.Getenv("TW2_BASE_ADDR") == "" {
 		pf, err := config.LoadPorts(svclib.PortsXML(""))
 		if err != nil {
 			lg.Infof("ports.xml: %v (using server defaults)", err)
@@ -88,11 +88,11 @@ func applyPorts(lg *logg.Logger, space, mapPort int) {
 		if ip == "" {
 			ip = "0.0.0.0"
 		}
-		if os.Getenv("TX2_LOGIN_ADDR") == "" && login > 0 {
-			_ = os.Setenv("TX2_LOGIN_ADDR", fmt.Sprintf("%s:%d", ip, login))
+		if os.Getenv("TW2_LOGIN_ADDR") == "" && login > 0 {
+			_ = os.Setenv("TW2_LOGIN_ADDR", fmt.Sprintf("%s:%d", ip, login))
 		}
-		if os.Getenv("TX2_BASE_ADDR") == "" && base > 0 {
-			_ = os.Setenv("TX2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, base))
+		if os.Getenv("TW2_BASE_ADDR") == "" && base > 0 {
+			_ = os.Setenv("TW2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, base))
 		}
 	}
 }

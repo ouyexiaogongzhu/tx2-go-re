@@ -48,12 +48,12 @@ func load() {
 }
 
 func candidates() []string {
-	root := os.Getenv("TX2_ROOT")
+	root := os.Getenv("TW2_ROOT")
 	if root == "" {
 		root = "."
 	}
 	return []string{
-		os.Getenv("TX2_STONES"),
+		os.Getenv("TW2_STONES"),
 		filepath.Join(root, "stones.json"),
 		filepath.Join(root, "data", "stones.json"),
 		"exports/stones.json",

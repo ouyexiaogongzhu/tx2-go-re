@@ -115,7 +115,7 @@ func New(db *store.Db, log store.Logger, daily, hour, length int, logFile string
 	return &Manager{
 		db:      db,
 		log:     log,
-		gen:     NewGen(os.Getenv("TX2_ACTCODE_SEED")),
+		gen:     NewGen(os.Getenv("TW2_ACTCODE_SEED")),
 		daily:   daily,
 		hour:    hour,
 		length:  length,
@@ -205,7 +205,7 @@ func (s *Manager) Consume(code, by string) error {
 
 // Release frees a consumed code.
 func (s *Manager) Release(code string) error {
-	return s.db.ReleaseActCode(Normalize(code))
+	return s.db.ReleaseActCode(Normalize(code), "")
 }
 
 // CountFree returns the number of unused codes in the current batch.

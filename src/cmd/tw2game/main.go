@@ -23,7 +23,7 @@ func main() {
 	lg.Infof("worldclock authoritative: %s", worldclock.Describe())
 
 	stop := svclib.Enroll(lg, cluster.KindGame, *name, nil, 2000)
-	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TX2_GAME_ADDR", "127.0.0.1:32234"))
+	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TW2_GAME_ADDR", "127.0.0.1:32234"))
 
 	// Heartbeat log so the process is observably alive.
 	done := make(chan struct{})

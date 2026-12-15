@@ -41,7 +41,7 @@ func main() {
 
 	// remotedb wire endpoint (:32220 in the shipped ports.xml).
 	dbAddr := config.DBAddr()
-	rdb := remotedb.NewServer(st.SQLDB(), lg, config.EnvInt("TX2_DB_FLUSH_MS", 50))
+	rdb := remotedb.NewServer(st.SQLDB(), lg, config.EnvInt("TW2_DB_FLUSH_MS", 50))
 	if err := rdb.Listen(dbAddr); err != nil {
 		lg.Errorf("remotedb listen %s: %v", dbAddr, err)
 		fmt.Fprintf(os.Stderr, "tw2dbmgr: remotedb: %v\n", err)

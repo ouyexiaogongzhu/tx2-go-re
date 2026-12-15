@@ -64,36 +64,48 @@ func glob_() func() []string {
 
 func init() {
 	// Recovered init: normalize a few well-known env aliases once at startup.
-	for _, k := range []string{"TX2_LISTEN_IP", "TX2_EXTERNAL_IP"} {
+	for _, k := range []string{"TW2_LISTEN_IP", "TW2_EXTERNAL_IP"} {
 		if v := os.Getenv(k); v != "" {
 			os.Setenv(k, strings.TrimSpace(v))
 		}
 	}
 }
 
-// EnvStr reads a string env var with default.
-func EnvStr(key, def string) string { return envOr(key, def) }
+// EnvStr reads a string env var with default. Recovered semantics: the value
+// is lower-cased (binary EnvStr calls strings.ToLower on the env value).
+func EnvStr(key, def string) string {
+	v := os.Getenv(key)
+	if strings.TrimSpace(v) == "" {
+		return def
+	}
+	return strings.ToLower(strings.TrimSpace(v))
+}
 
-// EnvBool reads a boolean env var; accepts 1/0/true/false/yes/off (case-insensitive).
+// EnvBool reads a boolean env var. Recovered semantics: true-set is exactly
+// {1, on, yes, true}; anything else in the set is false; empty falls back to
+// the default.
 func EnvBool(key string, def bool) bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
 	switch v {
 	case "":
 		return def
-	case "1", "true", "yes", "on":
+	case "1", "on", "yes", "true":
 		return true
-	case "0", "false", "no", "off":
-		return false
 	default:
-		envWarn(key, "unparsable bool "+strconv.Quote(v)+", using default")
-		return def
+		return false
 	}
 }
 
-// EnvNotOff reports whether key is set and not explicitly off.
+// EnvNotOff reports whether key is not explicitly off. Recovered semantics:
+// false-set is exactly {0, on, off, false}; empty -> true; "no" -> true.
 func EnvNotOff(key string) bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
-	return v != "" && v != "0" && v != "off" && v != "false" && v != "no"
+	switch v {
+	case "0", "on", "off", "false":
+		return false
+	default:
+		return true
+	}
 }
 
 func envFloatStrict(key string) (float64, bool) {
@@ -196,15 +208,31 @@ func Num(s string) int {
 // ---------------------------------------------------------------------------
 
 func resolveRoot() string {
-	if r := strings.TrimSpace(os.Getenv("TX2_ROOT")); r != "" {
+	if r := strings.TrimSpace(os.Getenv("TW2_ROOT")); r != "" {
+		if abs, err := filepath.Abs(r); err == nil {
+			return abs
+		}
 		return r
 	}
 	if exe, err := os.Executable(); err == nil {
-		return filepath.Dir(exe)
+		dir := filepath.Dir(exe)
+		if up, ok := walkUpForData(dir); ok {
+			return up
+		}
+		if up, ok := walkUpForModule(dir); ok {
+			return up
+		}
+		return dir
 	}
 	wd, err := os.Getwd()
 	if err != nil {
 		return "."
+	}
+	if up, ok := walkUpForData(wd); ok {
+		return up
+	}
+	if up, ok := walkUpForModule(wd); ok {
+		return up
 	}
 	return wd
 }
@@ -241,46 +269,72 @@ func walkUpForModule(start string) (string, bool) {
 	return "", false
 }
 
-func walkOn() bool { return EnvBool("TX2_WALK_ON", true) }
+func walkOn() bool { return EnvBool("TW2_AOI_WALK", true) }
 
-// PortsPath returns the ports XML path (env override, else <root>/ports.xml).
+// PortsPath returns the ports XML path (env TW2_PORTS override, else
+// <root>/data/ports.xml).
 func PortsPath() string {
-	if p := strings.TrimSpace(os.Getenv("TX2_PORTS_XML")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_PORTS")); p != "" {
 		return p
 	}
-	return filepath.Join(resolveRoot(), "ports.xml")
+	return filepath.Join(resolveRoot(), "data", "ports.xml")
 }
 
-// AccountXMLPath returns the account XML path (env override, else <root>/account.xml).
+// AccountXMLPath returns the account XML path (env TW2_ACCOUNT_XML override,
+// else <root>/data/account.xml).
 func AccountXMLPath() string {
-	if p := strings.TrimSpace(os.Getenv("TX2_ACCOUNT_XML")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_ACCOUNT_XML")); p != "" {
 		return p
 	}
-	return filepath.Join(resolveRoot(), "account.xml")
+	return filepath.Join(resolveRoot(), "data", "account.xml")
 }
 
-// AoiRadiusXMLPath returns the AOI radius XML path.
+// AoiRadiusXMLPath returns the AOI radius XML path (env TW2_AOI_XML override,
+// else <root>/data/aoi.xml).
 func AoiRadiusXMLPath() string {
-	if p := strings.TrimSpace(os.Getenv("TX2_AOI_RADIUS_XML")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_AOI_XML")); p != "" {
 		return p
 	}
-	return filepath.Join(resolveRoot(), "aoi_radius.xml")
+	return filepath.Join(resolveRoot(), "data", "aoi.xml")
 }
 
 // ---------------------------------------------------------------------------
 // XML loaders
 // ---------------------------------------------------------------------------
 
-// LoadPorts parses the server ports XML.
+// LoadPorts parses the server ports XML. Path resolution (recovered): env
+// TW2_PORTS (file path) when set, else <TW2_ROOT>/ports.xml. On success the
+// four port env keys are exported (TW2_LOGIN_PORT/TW2_BASEAPP_PORT/
+// TW2_HTTP_PORT/TW2_GM_PORT); empty host fields default to 127.0.0.1.
 func LoadPorts(path string) (*PortsFile, error) {
+	if strings.TrimSpace(path) == "" {
+		path = PortsPath()
+	}
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("读端口表 %s：%w", path, err)
 	}
 	var pf PortsFile
 	if err := xml.Unmarshal(b, &pf); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("解析端口表 %s：%w", path, err)
 	}
+	if pf.Public.IP == "" {
+		pf.Public.IP = "127.0.0.1"
+	}
+	if pf.Registry.Host == "" {
+		pf.Registry.Host = "127.0.0.1"
+	}
+	if pf.DB.Host == "" {
+		pf.DB.Host = "127.0.0.1"
+	}
+	httpPort := pf.Ports.GM
+	if pf.Ports.Update != nil && *pf.Ports.Update > 0 {
+		httpPort = *pf.Ports.Update
+	}
+	envSet("TW2_LOGIN_PORT", strconv.Itoa(pf.Ports.Login))
+	envSet("TW2_BASEAPP_PORT", strconv.Itoa(pf.Ports.BaseApp))
+	envSet("TW2_HTTP_PORT", strconv.Itoa(httpPort))
+	envSet("TW2_GM_PORT", strconv.Itoa(pf.Ports.GM))
 	return &pf, nil
 }
 
@@ -323,9 +377,22 @@ func applyAoiRadius(cfg *AOICfgT, f *AoiRadiusFile) {
 	}
 }
 
-// LoadSlowSpeed loads per-level slow-speed multipliers (one float per line,
-// or comma separated on a single line).
-func LoadSlowSpeed(path string) ([]float64, error) {
+// LoadSlowSpeed reads TW2_LOAD_SLOW_SPEED (recovered): a decimal int,
+// default 150, capped at 0xffff.
+func LoadSlowSpeed() int {
+	n := EnvInt("TW2_LOAD_SLOW_SPEED", 150)
+	if n < 0 {
+		n = 0
+	}
+	if n > 0xffff {
+		n = 0xffff
+	}
+	return n
+}
+
+// LoadSlowSpeedTable loads per-level slow-speed multipliers from a file
+// (one float per line, or comma separated on a single line).
+func LoadSlowSpeedTable(path string) ([]float64, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -353,21 +420,21 @@ func LoadSlowSpeed(path string) ([]float64, error) {
 
 // RegistryAddr returns the registry host:port (env override, else ports default).
 func RegistryAddr() string {
-	if a := strings.TrimSpace(os.Getenv("TX2_REGISTRY_ADDR")); a != "" {
+	if a := strings.TrimSpace(os.Getenv("TW2_REGISTRY_ADDR")); a != "" {
 		return a
 	}
-	host := envOr("TX2_REGISTRY_HOST", "127.0.0.1")
-	port := EnvInt("TX2_REGISTRY_PORT", 8100)
+	host := envOr("TW2_REGISTRY_HOST", "127.0.0.1")
+	port := EnvInt("TW2_REGISTRY_PORT", 8100)
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
 // DBAddr returns the database host:port (env override, else ports default).
 func DBAddr() string {
-	if a := strings.TrimSpace(os.Getenv("TX2_DB_ADDR")); a != "" {
+	if a := strings.TrimSpace(os.Getenv("TW2_DB_ADDR")); a != "" {
 		return a
 	}
-	host := envOr("TX2_DB_HOST", "127.0.0.1")
-	port := EnvInt("TX2_DB_PORT", 3309)
+	host := envOr("TW2_DB_HOST", "127.0.0.1")
+	port := EnvInt("TW2_DB_PORT", 3309)
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
@@ -456,25 +523,38 @@ func parseDPIDs(s string) []int {
 	return out
 }
 
-func dpIDsFromEnv() []int { return parseDPIDs(envOr("TX2_DP_IDS", "")) }
+func dpIDsFromEnv() []int { return parseDPIDs(envOr("TW2_AOI_DP_IDS", "")) }
 
 // DPIDsParseForTest exposes parseDPIDs for tests.
 func DPIDsParseForTest(s string) []int { return parseDPIDs(s) }
 
+// chatScanIDs returns the hardcoded chat-scan entity id set (recovered from
+// the binary): ids 0x3E..0xFF minus an exclusion set, capped at 0xC8 entries.
+// Exclusions: {4,5,6,7,8,0xA,0xB,0xC,0x11,0x3D,0x80,0x81,0x82,0x8C,0xD3,0xD6,0xD7}
+// plus the whole 0x1C..0x3C range.
 func chatScanIDs() []uint8 {
-	b, err := ParseByteList(envOr("TX2_CHAT_SCAN_IDS", ""))
-	if err != nil {
-		return nil
+	excluded := map[uint8]bool{
+		0x04: true, 0x05: true, 0x06: true, 0x07: true, 0x08: true,
+		0x0A: true, 0x0B: true, 0x0C: true, 0x11: true, 0x3D: true,
+		0x80: true, 0x81: true, 0x82: true, 0x8C: true,
+		0xD3: true, 0xD6: true, 0xD7: true,
 	}
-	out := make([]uint8, len(b))
-	for i, v := range b {
-		out[i] = v
+	var out []uint8
+	for id := 0x3E; id <= 0xFF && len(out) < 0xC8; id++ {
+		b := uint8(id)
+		if id >= 0x1C && id <= 0x3C {
+			continue
+		}
+		if excluded[b] {
+			continue
+		}
+		out = append(out, b)
 	}
 	return out
 }
 
 // FPOSScanIDs returns the FPoS scan entity IDs from env.
-func FPOSScanIDs() []int { return parseDPIDs(envOr("TX2_FPOS_SCAN_IDS", "")) }
+func FPOSScanIDs() []int { return parseDPIDs(envOr("TW2_AOI_FPOS_SCAN_IDS", "")) }
 
 // ---------------------------------------------------------------------------
 // dak (auction house) time helpers
@@ -654,7 +734,7 @@ func DakDialogOptionCount(n int) int {
 // actcode helpers
 // ---------------------------------------------------------------------------
 
-func actCodeForceOff() bool { return EnvBool("TX2_ACTCODE_FORCE_OFF", false) }
+func actCodeForceOff() bool { return !EnvNotOff("TW2_ACTCODE") }
 
 // ---------------------------------------------------------------------------
 // wire / entity method ids
@@ -686,7 +766,7 @@ func entMethodID(name string) (uint8, bool) {
 	return id, ok
 }
 
-func lootMsgIDOverride() int { return EnvInt("TX2_LOOT_MSG_ID", 0) }
+func lootMsgIDOverride() int { return EnvInt("TW2_LOOT_MSG_ID", 0) }
 
 // ---------------------------------------------------------------------------
 // animation / ride / shortcut env helpers
@@ -707,20 +787,59 @@ func animAlias(name string) string {
 	return name
 }
 
-func rideLookFromEnv() int { return EnvInt("TX2_RIDE_LOOK", 0) }
-func rideShapeFromEnv() int { return EnvInt("TX2_RIDE_SHAPE", 0) }
+func rideLookFromEnv() int { return EnvInt("TW2_RIDE_LOOK", 0) }
+func rideShapeFromEnv() int { return EnvInt("TW2_RIDE_SHAPE", 0) }
 
 func shortcutArgsFromEnv() []string {
-	v := strings.TrimSpace(os.Getenv("TX2_SHORTCUT_ARGS"))
+	v := strings.TrimSpace(os.Getenv("TW2_SHORTCUT_ARGS"))
 	if v == "" {
 		return nil
 	}
 	return strings.Fields(v)
 }
 
-func shortcutEncFromEnv() string { return envOr("TX2_SHORTCUT_ENC", "gbk") }
+// shortcutEncFromEnv reads TW2_SHORTCUT_ENC: a single char in {t,u,x} selects
+// that encoding; any other non-empty value is taken raw; empty falls back to
+// the default.
+func shortcutEncFromEnv() string {
+	v := strings.TrimSpace(os.Getenv("TW2_SHORTCUT_ENC"))
+	if v == "" {
+		return "gbk"
+	}
+	if len(v) == 1 {
+		switch v[0] {
+		case 't', 'u', 'x':
+			return v
+		}
+	}
+	return v
+}
 
-func ShortcutCntOverride() int { return EnvIntMin("TX2_SHORTCUT_CNT", 0, 0) }
+// ShortcutCntOverride reads TW2_SHORTCUT_CNT: comma-split, exactly 4 ints.
+// Returns the parsed quad, or nil when the env is unset/malformed.
+func ShortcutCntQuad() [4]int {
+	var q [4]int
+	v := strings.TrimSpace(os.Getenv("TW2_SHORTCUT_CNT"))
+	if v == "" {
+		return q
+	}
+	parts := strings.Split(v, ",")
+	if len(parts) != 4 {
+		return q
+	}
+	for i, p := range parts {
+		n, err := strconv.Atoi(strings.TrimSpace(p))
+		if err != nil {
+			return [4]int{}
+		}
+		q[i] = n
+	}
+	return q
+}
+
+// ShortcutCntOverride returns the TW2_SHORTCUT_CNT count (first entry of the
+// recovered quad) for callers that only need a scalar.
+func ShortcutCntOverride() int { return ShortcutCntQuad()[0] }
 
 // ShortcutDrop maps a shortcut slot index to the drop column it reads from
 // env-provided layout; default identity layout.
@@ -735,16 +854,48 @@ func ShortcutDrop(slot int) int {
 // movement / position env helpers
 // ---------------------------------------------------------------------------
 
-func minMoveFromEnv() float64 { return EnvFloatMin("TX2_MIN_MOVE", 0.05, 0) }
-func o2YawFromEnv() bool      { return EnvBool("TX2_O2_YAW", false) }
-func posMSFromEnv() int       { return EnvIntMin("TX2_POS_MS", 100, 10) }
-func posModeFromEnv() string  { return envOr("TX2_POS_MODE", "delta") }
-func turnMinFromEnv() float64 { return EnvFloatMin("TX2_TURN_MIN_DEG", 0, 0) }
-func yawFlipFromEnv() bool    { return EnvBool("TX2_YAW_FLIP", false) }
-func yawSrcFromEnv() string   { return envOr("TX2_YAW_SRC", "server") }
+func minMoveFromEnv() float64 { return EnvFloatMin("TW2_AOI_MIN_MOVE", 0.02, 0) }
+func o2YawFromEnv() bool      { return EnvBool("TW2_AOI_02_YAW", false) }
+func posMSFromEnv() int       { return EnvIntMin("TW2_POS_MS", 100, 10) }
+func posModeFromEnv() string  { return EnvStr("TW2_AOI_POS_MODE", "delta") }
+func turnMinFromEnv() float64 { return EnvFloatMin("TW2_AOI_TURN_MIN", 2.0, 0) }
+func yawFlipFromEnv() bool    { return EnvBool("TW2_AOI_YAW_FLIP", false) }
+func yawSrcFromEnv() string   { return EnvStr("TW2_AOI_YAW_SRC", "server") }
 
-func roleSaveIntervalMS() int { return EnvIntMin("TX2_ROLE_SAVE_MS", 30000, 1000) }
-func timeSyncHz() int         { return EnvIntMin("TX2_TIME_SYNC_HZ", 1, 1) }
+// roleSaveIntervalMS reads TW2_ROLE_SAVE_MS (recovered semantics): default
+// 5000; <0 -> 0 (disabled); 1..499 -> warn + 500; >=500 -> use as-is.
+func roleSaveIntervalMS() int {
+	v := strings.TrimSpace(os.Getenv("TW2_ROLE_SAVE_MS"))
+	if v == "" {
+		return 5000
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		envWarn("TW2_ROLE_SAVE_MS", "unparsable int "+strconv.Quote(v)+", using 5000")
+		return 5000
+	}
+	switch {
+	case n < 0:
+		return 0
+	case n >= 1 && n <= 499:
+		envWarn("TW2_ROLE_SAVE_MS", "below 500ms floor, using 500")
+		return 500
+	default:
+		return n
+	}
+}
+
+// timeSyncHz reads TW2_TIME_SYNC_HZ: default 10, clamped to [1,255].
+func timeSyncHz() int {
+	n := EnvInt("TW2_TIME_SYNC_HZ", 10)
+	if n < 1 {
+		return 1
+	}
+	if n > 255 {
+		return 255
+	}
+	return n
+}
 
 func parsePos3(s string) ([3]float64, bool) {
 	toks := strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
@@ -842,10 +993,22 @@ func AttrPointCostFor(idx, level int) int {
 	return c
 }
 
-func AttrProbeEnabled() bool      { return EnvBool("TX2_ATTR_PROBE", false) }
-func DerivedProbeEnabled() bool   { return EnvBool("TX2_DERIVED_PROBE", false) }
-func AttrPropResendMs() int       { return EnvIntMin("TX2_ATTR_RESEND_MS", 250, 50) }
-func AttrMemberPktsMode() string  { return envOr("TX2_ATTR_MEMBER_PKTS", "merged") }
+func AttrProbeEnabled() bool      { return EnvBool("TW2_ATTR_PROBE", false) }
+func DerivedProbeEnabled() bool   { return EnvBool("TW2_DERIVED_PROBE", false) }
+func AttrPropResendMs() int       { return EnvIntMin("TW2_ATTR_PROP_RESEND_MS", 250, 50) }
+
+// AttrMemberPktsMode reads TW2_ATTR_MEMBER_PKTS: a decimal 0..3 mode code
+// (recovered: EnvInt, clamped to the 0..3 range).
+func AttrMemberPktsMode() int {
+	n := EnvInt("TW2_ATTR_MEMBER_PKTS", 0)
+	if n < 0 {
+		return 0
+	}
+	if n > 3 {
+		return 3
+	}
+	return n
+}
 
 // ChatChannelSetChannels parses the chat-channel set id list from a string.
 func ChatChannelSetChannels(s string) []int { return parseDPIDs(s) }
@@ -1176,7 +1339,7 @@ func RideMoveSpeed(base float64) float64 {
 	return s
 }
 
-func RideAttrTripleLoaded() bool { return EnvBool("TX2_RIDE_ATTR_LOADED", true) }
+func RideAttrTripleLoaded() bool { return EnvBool("TW2_RIDE_ATTR_LOADED", true) }
 
 func SpeedAttackForDogPct(pct int) float64 { return 1 + float64(pct)/100 }
 func SpeedMoveForDogPct(pct int) float64   { return 1 + float64(pct)/100 }
@@ -1210,19 +1373,22 @@ func WeaponAliasQuiver() []string {
 	return []string{"arrow", "bolt"}
 }
 
-// Team reads the team configuration from env into a TeamCfgT.
+// Team reads the team configuration from env into a TeamCfgT (recovered
+// key set: TW2_TEAM_ON/MAX/DIST/EXP/EXP_STEP/EXP_FLOOR/EXP_RATIO/EXP_BASE/
+// MOTION/HARD_HI/PANEL_MS).
 func Team() TeamCfgT {
 	return TeamCfgT{
-		On:      EnvBool("TX2_TEAM_ON", true),
-		Max:     EnvIntMin("TX2_TEAM_MAX", 5, 1),
-		Dist:    EnvFloatMin("TX2_TEAM_DIST", 30, 1),
-		ExpOn:   EnvBool("TX2_TEAM_EXP_ON", true),
-		ExpStep: EnvFloat("TX2_TEAM_EXP_STEP", 0.1),
-		ExpFloor: EnvInt("TX2_TEAM_EXP_FLOOR", 0),
-		ExpBase: envOr("TX2_TEAM_EXP_BASE", "member"),
-		Motion:  EnvBool("TX2_TEAM_MOTION", true),
-		HardHi:  EnvInt("TX2_TEAM_HARD_HI", 60),
-		PanelMS: EnvIntMin("TX2_TEAM_PANEL_MS", 200, 50),
+		On:       EnvNotOff("TW2_TEAM_ON"),
+		Max:      EnvIntMin("TW2_TEAM_MAX", 5, 1),
+		Dist:     EnvFloatMin("TW2_TEAM_DIST", 30, 1),
+		ExpOn:    EnvNotOff("TW2_TEAM_EXP"),
+		ExpStep:  EnvFloatMin("TW2_TEAM_EXP_STEP", 0, 0),
+		ExpFloor: EnvIntMin("TW2_TEAM_EXP_FLOOR", 1, 0),
+		ExpRatio: EnvFloatMin("TW2_TEAM_EXP_RATIO", 0, 0),
+		ExpBase:  EnvStr("TW2_TEAM_EXP_BASE", "member"),
+		Motion:   EnvBool("TW2_TEAM_MOTION", true),
+		HardHi:   EnvIntMin("TW2_TEAM_HARD_HI", 3, 0),
+		PanelMS:  EnvIntMin("TW2_TEAM_PANEL_MS", 2000, 0),
 	}
 }
 

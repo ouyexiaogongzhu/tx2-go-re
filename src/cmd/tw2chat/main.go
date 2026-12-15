@@ -27,7 +27,7 @@ func main() {
 	}
 
 	stop := svclib.Enroll(lg, cluster.KindChat, *name, nil, 2000)
-	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TX2_CHAT_ADDR", "127.0.0.1:32231"))
+	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TW2_CHAT_ADDR", "127.0.0.1:32231"))
 
 	fmt.Fprintf(os.Stdout, "[chat] ready relay=%s console=%s\n", *name, addr)
 	svclib.WaitSignal(func() {

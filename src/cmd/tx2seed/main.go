@@ -85,8 +85,8 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 	if sqlDB == nil {
 		return fmt.Errorf("store has no sql db")
 	}
-	_, err = sqlDB.Exec(`INSERT INTO accounts (account, pwd, created_at) VALUES (?,?,?)
-		ON CONFLICT(account) DO UPDATE SET pwd = excluded.pwd`,
+	_, err = sqlDB.Exec(`INSERT INTO accounts(account,credential,createdAt) VALUES(?,?,?)
+		ON CONFLICT(account) DO UPDATE SET credential=excluded.credential`,
 		strings.TrimSpace(account), stored, time.Now().Format(time.RFC3339))
 	if err != nil {
 		return fmt.Errorf("upsert account: %w", err)
@@ -128,7 +128,7 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 	if err := st.AddCharacter(c); err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			// idempotent re-seed: update the existing row instead
-			_, err = sqlDB.Exec(`UPDATE characters SET name=?, name_hex=?, level=?, appearance=?, physique=?, school=?, birthplace=?
+			_, err = sqlDB.Exec(`UPDATE characters SET name=?, nameHex=?, level=?, appearance=?, physique=?, school=?, birthplace=?
 				WHERE account=? AND slot=?`,
 				charName, nameHex, level, c.Appearance, c.Physique, school, birthplace, account, slot)
 			if err != nil {
@@ -145,9 +145,9 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 		return fmt.Errorf("ensure avatar: %w", err)
 	}
 	// spawn position + space so selectCharacter lands somewhere sane
-	if _, err := sqlDB.Exec(`INSERT INTO character_position (character_id, pos_x, pos_y, pos_z, yaw_b, space_id)
-		VALUES (?,?,?,?,?,?) ON CONFLICT(character_id) DO UPDATE SET pos_x=excluded.pos_x, pos_y=excluded.pos_y, pos_z=excluded.pos_z, space_id=excluded.space_id`,
-		c.ID, 100.0, 0.0, 100.0, 0, 1); err != nil {
+	// (single-table schema: posX/posY/posZ/spaceID live on characters)
+	if _, err := sqlDB.Exec(`UPDATE characters SET posX=?, posY=?, posZ=?, spaceID=?, savedAt=? WHERE id=?`,
+		100.0, 0.0, 100.0, 1, time.Now().Format(time.RFC3339), c.ID); err != nil {
 		return fmt.Errorf("seed position: %w", err)
 	}
 
@@ -158,15 +158,16 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 		codes := gen.Next(numCodes)
 		now := time.Now().Unix()
 		for i, code := range codes {
-			_, err := sqlDB.Exec(`INSERT INTO act_codes (code, batch, created_at, used_at, used_by)
-				VALUES (?,?,?,0,'') ON CONFLICT(code) DO UPDATE SET batch=excluded.batch`,
+			_, err := sqlDB.Exec(`INSERT INTO act_codes (code, batch, createdAt, usedAt, usedBy)
+				VALUES (?,?,?,NULL,'') ON CONFLICT(code) DO UPDATE SET batch=excluded.batch`,
 				code, batch, now+int64(i))
 			if err != nil {
 				return fmt.Errorf("seed actcode %s: %w", code, err)
 			}
 			codeCount++
 		}
-		_, err = sqlDB.Exec(`UPDATE accounts SET act_code=?, act_batch=? WHERE account=?`, codes[0], batch, account)
+		_, err = sqlDB.Exec(`INSERT INTO accounts(account,actCode,createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET actCode=excluded.actCode`,
+			account, codes[0], time.Now().Format(time.RFC3339))
 		if err != nil {
 			return fmt.Errorf("bind actcode: %w", err)
 		}

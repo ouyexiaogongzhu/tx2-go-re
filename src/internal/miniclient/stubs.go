@@ -3,7 +3,9 @@
 package miniclient
 
 import (
+	"crypto/md5"
 	"encoding/binary"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"strings"
@@ -89,57 +91,104 @@ func (s *Session) channelKey() uint32 {
 	return s.requestID ^ s.loginKey
 }
 
+// miniclientSalt is the 32-hex salt constant recovered at VA 0xcfb095
+// (hex.Decode -> 16 bytes embedded in the 163B login frame at 0x8b).
+// salt-candidate-unconfirmed
+const miniclientSaltHex = "28421709430404007434844970703125"
+
 func pwdDigestHex(pwd string) string {
-	// behavior-inferred: client-side digest = FNV-ish hash hex, matching
-	// store.ClientPwdDigest shape when available.
-	h := uint32(2166136261)
-	for _, c := range []byte(pwd) {
-		h ^= uint32(c)
-		h *= 16777619
-	}
-	return fmt.Sprintf("%08x", h)
+	// recovered: lowercase hex(md5(GbkEscape(pwd)))
+	sum := md5sum(gbkEscape([]byte(pwd)))
+	return hex.EncodeToString(sum)
 }
 
-func accountLoginPayload(account, pwdDigest string, seq uint32) []byte {
-	ab := []byte(account)
+// gbkEscape prefixes a backslash (0x5c) before every 0x27 (') and 0x5c (\)
+// byte (recovered GbkEscape).
+func gbkEscape(b []byte) []byte {
 	var out []byte
-	out = append(out, 0x01) // msg: account login
-	out = append(out, byte(len(ab)))
-	out = append(out, ab...)
+	for _, c := range b {
+		if c == 0x27 || c == 0x5c {
+			out = append(out, 0x5c)
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func md5sum(b []byte) []byte {
+	h := md5.New()
+	h.Write(b)
+	return h.Sum(nil)
+}
+
+// gbkField encodes one [len][gbk bytes] field (cap 0xff; empty -> 0x00).
+func gbkField(s string) []byte {
+	ab := gbkEscape([]byte(s))
+	if len(ab) > 0xff {
+		ab = ab[:0xff]
+	}
+	out := []byte{byte(len(ab))}
+	return append(out, ab...)
+}
+
+// accountLoginPayload (recovered): [len][gbk field] x3 (account, pwd digest,
+// trailing empty field; cap 0xff, empty -> 0x00) + trailing seq u32 LE.
+func accountLoginPayload(account, pwdDigest string, seq uint32) []byte {
+	var out []byte
+	out = append(out, gbkField(account)...)
+	out = append(out, gbkField(pwdDigest)...)
+	out = append(out, gbkField("")...)
 	var b [4]byte
 	binary.LittleEndian.PutUint32(b[:], seq)
 	out = append(out, b[:]...)
-	out = append(out, []byte(pwdDigest)...)
 	return out
 }
 
+// buildLoginRequest (recovered, FIXED 163B frame):
+//
+//	[0]=0xa1 kind
+//	[2:4]=0x9300 LE
+//	[4:8]=requestID u32 LE (3rd arg)
+//	[8:0x10]=0
+//	[0xa]=account length byte (cap 34)
+//	[0xb..]=GBK account bytes
+//	[0x8b..]=hex.Decode(salt) -> 16 bytes
+//	[0x9b:0x9d]=u16 1
+//	[0x9f:0xa3]=seq u32 LE (4th arg)
 func buildLoginRequest(account string, seq uint32, requestID uint32) []byte {
-	ab := []byte(account)
-	out := make([]byte, 0, 64+len(ab))
-	out = append(out, 0x00) // msg kind: login request
-	out = append(out, 0x01) // flags
-	var w [2]byte
-	binary.LittleEndian.PutUint16(w[:], uint16(len(ab)))
-	out = append(out, w[:]...) // account width be16
-	var r [4]byte
-	binary.LittleEndian.PutUint32(r[:], requestID)
-	out = append(out, r[:]...) // declared/request id le32
-	var q [2]byte
-	binary.LittleEndian.PutUint16(q[:], uint16(seq))
-	out = append(out, q[:]...) // seq le16
-	out = append(out, byte(len(ab)))
-	out = append(out, ab...)
+	ab := gbkEscape([]byte(account))
+	if len(ab) > 34 {
+		ab = ab[:34]
+	}
+	out := make([]byte, 163)
+	out[0] = 0xa1
+	out[2] = 0x00
+	out[3] = 0x93 // [2:4] = 0x9300 LE
+	binary.LittleEndian.PutUint32(out[4:8], requestID)
+	// [8:0x10] stays zero
+	out[0x0a] = byte(len(ab))
+	copy(out[0x0b:], ab)
+	if salt, err := hex.DecodeString(miniclientSaltHex); err == nil {
+		copy(out[0x8b:], salt)
+	}
+	binary.LittleEndian.PutUint16(out[0x9b:0x9d], 1)
+	binary.LittleEndian.PutUint32(out[0x9f:0xa3], seq)
 	return out
 }
 
-func channelPacket(kind byte, key uint32, body []byte) []byte {
-	out := make([]byte, 0, 8+len(body))
+// channelPacket (recovered): [kind][flags=0x01][key u32 LE][seq u32 LE][payload].
+// kind 0xffffffc0 truncates to the 0xC0 wire byte for the account-login channel.
+func channelPacket(kind byte, key uint32, payload []byte, seq uint32) []byte {
+	out := make([]byte, 0, 14+len(payload))
 	out = append(out, kind)
 	out = append(out, 0x01)
 	var k [4]byte
 	binary.LittleEndian.PutUint32(k[:], key)
 	out = append(out, k[:]...)
-	out = append(out, body...)
+	var q [4]byte
+	binary.LittleEndian.PutUint32(q[:], seq)
+	out = append(out, q[:]...)
+	out = append(out, payload...)
 	return out
 }
 
@@ -165,14 +214,23 @@ func (s *Session) StartLogin() error {
 	}
 	s.conn = conn
 	s.remote = ua
-	s.requestID = uint32(time.Now().UnixNano() & 0x7fffffff)
 	s.setStage("connected")
 	go s.dispatch()
 	return s.sendLoginRequest()
 }
 
 func (s *Session) sendLoginRequest() error {
-	pkt := buildLoginRequest(s.account, s.nextSeq(), s.requestID)
+	// recovered: requestID = (unixnano & 0x3fffffff) + sec*1e9, then
+	// (v18 + 0x3d1a0000) | 1 stored at session+0x80 (loginKey); seq = nextSeq.
+	now := time.Now()
+	sec := now.Unix()
+	nano := now.UnixNano()
+	requestID := uint32((nano & 0x3fffffff) + sec*1000000000)
+	s.mu.Lock()
+	s.loginKey = (requestID + 0x3d1a0000) | 1
+	s.mu.Unlock()
+	s.requestID = requestID
+	pkt := buildLoginRequest(s.account, s.nextSeq(), requestID)
 	return s.sendTo(pkt)
 }
 
@@ -186,7 +244,10 @@ func (s *Session) sendTo(pkt []byte) error {
 
 func (s *Session) SendAccountLogin() error {
 	dig := pwdDigestHex(s.pwd)
-	return s.sendTo(accountLoginPayload(s.account, dig, s.nextSeq()))
+	seq := s.nextSeq()
+	payload := accountLoginPayload(s.account, dig, seq)
+	// recovered: kind 0xffffffc0 truncates to the 0xC0 wire byte.
+	return s.sendTo(channelPacket(0xC0, s.channelKey(), payload, seq))
 }
 
 // SendSelect picks character index i from the charlist.
@@ -195,7 +256,7 @@ func (s *Session) SendSelect(index int) error {
 	var r [4]byte
 	binary.LittleEndian.PutUint32(r[:], s.requestID)
 	body = append(body, r[:]...)
-	return s.sendTo(channelPacket(0x23, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x23, s.channelKey(), body, s.nextSeq()))
 }
 
 // SendCreate creates a character.
@@ -203,7 +264,7 @@ func (s *Session) SendCreate(name string, school, sex int) error {
 	nb := []byte(name)
 	body := []byte{byte(sex), byte(school), byte(len(nb))}
 	body = append(body, nb...)
-	return s.sendTo(channelPacket(0x0A, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x0A, s.channelKey(), body, s.nextSeq()))
 }
 
 // SendMove pushes a position update.
@@ -217,7 +278,7 @@ func (s *Session) SendMove(x, y, z float64, yaw float64) error {
 	s.lastPose = [3]float64{x, y, z}
 	s.lastYaw = yaw
 	s.mu.Unlock()
-	return s.sendTo(channelPacket(0x09, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x09, s.channelKey(), body, s.nextSeq()))
 }
 
 // SendAttack fires at a target eid.
@@ -225,31 +286,31 @@ func (s *Session) SendAttack(targetEID uint32, skillID uint16) error {
 	body := make([]byte, 8)
 	binary.LittleEndian.PutUint32(body[0:], targetEID)
 	binary.LittleEndian.PutUint16(body[4:], skillID)
-	return s.sendTo(channelPacket(0x0C, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x0C, s.channelKey(), body, s.nextSeq()))
 }
 
 // SendChat sends a chat line on a channel.
 func (s *Session) SendChat(channel byte, text string) error {
 	body := []byte{channel, byte(len(text))}
 	body = append(body, []byte(text)...)
-	return s.sendTo(channelPacket(0x25, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x25, s.channelKey(), body, s.nextSeq()))
 }
 
 // SendAvatarUpdate pushes an appearance update.
 func (s *Session) SendAvatarUpdate(payload []byte) error {
-	return s.sendTo(channelPacket(0x03, s.channelKey(), payload))
+	return s.sendTo(channelPacket(0x03, s.channelKey(), payload, s.nextSeq()))
 }
 
 // SendRelive revives after death.
 func (s *Session) SendRelive() error {
-	return s.sendTo(channelPacket(0x21, s.channelKey(), nil))
+	return s.sendTo(channelPacket(0x21, s.channelKey(), nil, s.nextSeq()))
 }
 
 // SendGoToHell triggers the hell-space transition.
 func (s *Session) SendGoToHell(space uint32) error {
 	body := make([]byte, 4)
 	binary.LittleEndian.PutUint32(body, space)
-	return s.sendTo(channelPacket(0x22, s.channelKey(), body))
+	return s.sendTo(channelPacket(0x22, s.channelKey(), body, s.nextSeq()))
 }
 
 // base sends a packet on the base-app channel after login grant.
@@ -277,7 +338,7 @@ func (s *Session) sendBaseAppLogin() error {
 	body := make([]byte, 8)
 	binary.LittleEndian.PutUint32(body[0:], s.baseRequestID)
 	binary.LittleEndian.PutUint32(body[4:], s.baseKey)
-	return s.base(channelPacket(0x02, s.channelKey(), body))
+	return s.base(channelPacket(0x02, s.channelKey(), body, s.nextSeq()))
 }
 
 func (s *Session) startBusiness() {

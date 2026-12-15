@@ -24,12 +24,12 @@ func load() {
 		return
 	}
 	loaded = true
-	root := os.Getenv("TX2_ROOT")
+	root := os.Getenv("TW2_ROOT")
 	if root == "" {
 		root = "."
 	}
 	for _, p := range []string{
-		os.Getenv("TX2_BOATS"),
+		os.Getenv("TW2_BOATS"),
 		filepath.Join(root, "boats.json"),
 		filepath.Join(root, "data", "boats.json"),
 		"data/boats.json",

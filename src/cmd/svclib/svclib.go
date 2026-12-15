@@ -25,10 +25,10 @@ import (
 // Version is stamped into every binary.
 const Version = "tx2-go-re 0.1.0 (task8)"
 
-// Root resolves the package root: TX2_ROOT env, else the exe dir (or its
+// Root resolves the package root: TW2_ROOT env, else the exe dir (or its
 // parent when the exe lives in bin/).
 func Root() string {
-	if r := strings.TrimSpace(os.Getenv("TX2_ROOT")); r != "" {
+	if r := strings.TrimSpace(os.Getenv("TW2_ROOT")); r != "" {
 		return r
 	}
 	exe, err := os.Executable()
@@ -58,7 +58,7 @@ func ConfPath(explicit string) string {
 	if explicit != "" {
 		return explicit
 	}
-	if p := strings.TrimSpace(os.Getenv("TX2_CLUSTER_INI")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_CLUSTER_INI")); p != "" {
 		return p
 	}
 	return Dir("conf/cluster.ini")
@@ -69,7 +69,7 @@ func PortsXML(explicit string) string {
 	if explicit != "" {
 		return explicit
 	}
-	if p := strings.TrimSpace(os.Getenv("TX2_PORTS_XML")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_PORTS_XML")); p != "" {
 		return p
 	}
 	cand := Dir("data/ports.xml")
@@ -376,18 +376,18 @@ func EnvInt(key string, def int) int { return config.EnvInt(key, def) }
 // EnvStr reads a string env var with a default.
 func EnvStr(key, def string) string { return config.EnvStr(key, def) }
 
-// DBFile resolves the SQLite database path (TX2_DB_FILE env or <root>/data/tw2.db).
+// DBFile resolves the SQLite database path (TW2_DB_FILE env or <root>/data/tw2.db).
 func DBFile() string {
-	if p := strings.TrimSpace(os.Getenv("TX2_DB_FILE")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_DB_FILE")); p != "" {
 		return p
 	}
 	return Dir("data/tw2.db")
 }
 
-// SchemaFile resolves the schema SQL path (TX2_SCHEMA env or <root>/data/schema.sql).
+// SchemaFile resolves the schema SQL path (TW2_SCHEMA env or <root>/data/schema.sql).
 // Returns "" when absent (store.Migrate then only ensures built-in tables).
 func SchemaFile() string {
-	if p := strings.TrimSpace(os.Getenv("TX2_SCHEMA")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("TW2_SCHEMA")); p != "" {
 		return p
 	}
 	cand := Dir("data/schema.sql")

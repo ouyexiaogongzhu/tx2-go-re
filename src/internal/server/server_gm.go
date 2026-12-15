@@ -1,6 +1,7 @@
 package server
 
 import (
+	"time"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -62,9 +63,21 @@ func (s *Server) gmNpcApplyHandler(w http.ResponseWriter, r *http.Request) {
 	res := s.gmNpcApply(r.URL.Query().Get("placeId"))
 	gmWriteJSON(w, res)
 }
-// sig-inferred: tx2/internal/server.(*Server).gmBotHandler
+// decompile-verified structure: tx2/internal/server.(*Server).gmBotHandler —
+// ?spawn=1&name=&lv=&school= spawns via gmBotSpawn; ?clear=1 clears; default lists.
 func (s *Server) gmBotHandler(w http.ResponseWriter, r *http.Request) {
-	_ = r
+	if r.URL.Query().Get("clear") == "1" {
+		res := s.gmBotClear()
+		gmWriteJSON(w, res)
+		return
+	}
+	if r.URL.Query().Get("spawn") == "1" {
+		lv, _ := strconv.Atoi(r.URL.Query().Get("lv"))
+		school, _ := strconv.Atoi(r.URL.Query().Get("school"))
+		res := s.gmBotSpawn(r.URL.Query().Get("name"), lv, school)
+		gmWriteJSON(w, res)
+		return
+	}
 	gmWriteJSON(w, map[string]any{"ok": true, "bots": s.gmBotRows(), "count": len(s.bots)})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmGive
@@ -109,13 +122,58 @@ func (s *Server) gmBotRows() []gmBotRow {
 func (s *Server) gmBatchSpawned() gmSpawnResult {
 	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
 }
-// sig-inferred: tx2/internal/server.(*Server).gmBotClear
+// decompile-verified structure: tx2/internal/server.(*Server).gmBotClear @ 0x996921 —
+// binary: botCount + botSnapshot then drops every live bot; Count = cleared.
 func (s *Server) gmBotClear() gmBotResult {
-	return gmBotResult{OK: true, Msg: "bots", Count: len(s.bots)}
+	snapshot := s.botSnapshot()
+	for _, b := range snapshot {
+		s.botRemove(b)
+	}
+	return gmBotResult{OK: true, Msg: "bots", Cleared: len(snapshot), Count: 0}
 }
-// sig-inferred: tx2/internal/server.(*Server).gmBotSpawn
-func (s *Server) gmBotSpawn() gmSpawnResult {
-	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+// decompile-verified structure: tx2/internal/server.(*Server).gmBotSpawn @ 0x992c4a.
+// Binary: bots-disabled env gate (g_19d6b66) => fail msg; bot cap (g_19d7178)
+// => fail msg; lv>9 clamp path; unique name via botRandomName+botNameTaken;
+// botRec registered through botCreate (s.bots map).
+func (s *Server) gmBotSpawn(name string, lv, school int) gmSpawnResult {
+	if lv <= 0 {
+		lv = 1
+	}
+	if lv > 9 {
+		lv = 9
+	}
+	if name == "" {
+		name = botRandomName(func(n string) bool { return s.botNameTakenStr(n) })
+	}
+	if name == "" {
+		return gmSpawnResult{OK: false, Msg: "no unique name", Count: 0}
+	}
+	b := &botRec{
+		Key:    name,
+		School: school,
+		Level:  lv,
+		State:  "idle",
+		BornAt: time.Now(),
+	}
+	s.botCreate(b)
+	eid := int32(0)
+	if b.Entry != nil {
+		eid = int32(b.Entry.EID)
+	}
+	return gmSpawnResult{OK: true, Msg: "spawned", EID: eid, Name: name, Lv: lv, Space: b.Space, Count: 1}
+}
+
+// botNameTakenStr reports whether an online char or live bot already holds name.
+func (s *Server) botNameTakenStr(name string) bool {
+	for _, e := range s.worldValues() {
+		if e.Name == name {
+			return true
+		}
+	}
+	s.botMu.Lock()
+	_, taken := s.bots[name]
+	s.botMu.Unlock()
+	return taken
 }
 // sig-inferred: tx2/internal/server.(*Server).gmDeleteSpawned
 func (s *Server) gmDeleteSpawned() gmSpawnResult {

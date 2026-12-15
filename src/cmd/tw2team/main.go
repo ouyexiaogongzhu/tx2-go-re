@@ -22,7 +22,7 @@ func main() {
 	reg := team.NewRegistry(6, 30.0, 12)
 	lg.Infof("team registry ready (max=6 dist=30)")
 
-	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TX2_TEAM_ADDR", "127.0.0.1:32232"))
+	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TW2_TEAM_ADDR", "127.0.0.1:32232"))
 	stop := svclib.Enroll(lg, cluster.KindTeam, *name, nil, 2000)
 
 	fmt.Fprintf(os.Stdout, "[team] ready registry=%s console=%s\n", "in-process", addr)

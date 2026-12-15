@@ -1,0 +1,22 @@
+# server gameplay part 2 decompile round 3B (zword 0.2.2) 2026-12-15T21:52:20Z
+# round 3B: 329 symbols ok=329 fail=0 (8s)
+# failures:
+# post-batch extras decompiled for divergence adjudication (12):
+#   partyExpShare, applyExpGain, grantKillExp, killExpMembersVisible, schoolExpGate,
+#   corpseLootVerdict, corpseLootOwner, corpseHangLoot, equipDurCurOf, equipDurStateOf,
+#   wearEquipOnAttack, gmBotSpawn, gmBotClear, botUniqueName, botNameTaken
+# round 3B totals: 329 batch (299 new files, 30 pre-existing from 3A) + 15 extras = 344 symbols
+# Go fixes applied (binary wins):
+#   store: consign_item query shapes (ownerDBID/ownerName filter, state IN (0,2) startT order,
+#          buyback endT+interval<=now LIMIT 200, expired state=0 endT<=now, count state=0 endT>=,
+#          insert->C%d dbId backfill, dbId-keyed update/delete/relaunch/state)
+#   server: trade state machine (trades map keyed BEID, 0x20/0x69 state frames, sub-opcode
+#          dispatch 0x6a-0x75 per onTradeSub decompile, swap deduct/grant/cash, cancel giveback)
+#   vitalsRegenDecision/inCombatOf/LoadTierOfEntry real semantics; vitalsRegenTick loop
+#          (pushLoad, decision gate, eat-flag x2 regen, pushCombatOffIdle)
+#   foodTick real loop (dead/seated interrupts w/ binary reason labels, per-tick heal, end log)
+#   playerRevivePct: default pct 20 (not level curve), no fee (復活無費), dead-flag clear
+#   playerDie: soul branch (soulHunPunish/soulEndShift/soulDropIfEmpty), 死亡不掉經驗 confirmed
+#   bots: s.bots map register/delete (botCreate/botDrop/botRemove), botRandomName real pools
+#          (20 surnames x 84 givens recovered verbatim from .data tables), gmBotSpawn/gmBotClear
+PROTOCOL_DECOMPILE_DONE

@@ -27,7 +27,7 @@ var (
 func init() { load() }
 
 func dataRoot() string {
-	if r := os.Getenv("TX2_ROOT"); r != "" {
+	if r := os.Getenv("TW2_ROOT"); r != "" {
 		return r
 	}
 	return "."

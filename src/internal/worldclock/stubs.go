@@ -24,7 +24,7 @@ func ClockFile() string {
 	if file != "" {
 		return file
 	}
-	root := os.Getenv("TX2_ROOT")
+	root := os.Getenv("TW2_ROOT")
 	if root == "" {
 		root = "."
 	}

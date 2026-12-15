@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/cluster"
 	"fmt"
 	"math/rand"
 	"time"
@@ -84,6 +85,20 @@ func (s *Server) playerDie(e *aoiEntry, killer *aoiEntry) {
 	if e == nil {
 		return
 	}
+	// decompile-verified: tx2/internal/server.(*Server).playerDie @ 0x9d2d40 —
+	// soul-bearing death (entry+0x18 soul slot != 0) takes the soul branch:
+	// soulHunPunish + soulEndShift + soulDropIfEmpty, no vitals push;
+	// otherwise DEAD flag (entry+0x1d8), death message + vitals.
+	// 死亡不掉經驗: no exp subtraction anywhere in the binary death path.
+	if len(e.Souls) > 0 {
+		s.soulHunPunish(e)
+		s.soulEndShift(e)
+		s.soulDropIfEmpty(e)
+		e.Dead = true
+		e.DeadAt = time.Now()
+		s.pushDeathMessage(e, killer)
+		return
+	}
 	e.Dead = true
 	e.DeadAt = time.Now()
 	s.pushDeathMessage(e, killer)
@@ -122,12 +137,31 @@ func (s *Server) pushDeathAliveFirst(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
 		u32le(uint32(max1(e.HP, 1))), 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).playerRevivePct
-func (s *Server) playerRevivePct(e *aoiEntry) int {
+// decompile-verified: tx2/internal/server.(*Server).playerRevivePct @ 0xae70ed.
+// Binary: e==nil => 0; not dead (entry+0x1d8==0) => 0; pct arg <=0 => default 20
+// (0x14, NOT the level curve); HP = reviveHPOfPct(e, pct) stored at entry+0x158;
+// dead flag cleared; NO cash fee (復活無費, pk-5c245de0 round-6 confirmed).
+func (s *Server) playerRevivePct(e *aoiEntry, pct int) int {
 	if e == nil {
-		return 30
+		return 0
 	}
-	return config.SkillQiXingReviveHPPct(max1(e.Level, 1))
+	if !e.Dead {
+		return 0
+	}
+	if pct <= 0 {
+		pct = 20
+	}
+	e.Dead = false
+	e.DeadAt = time.Time{}
+	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+	e.HP = min2(mhp*pct/100, mhp)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
+			append(u32le(uint32(e.HP)), u32le(uint32(mhp))...), 0, 0, 0))
+	}
+	slog.Printf("☥☥[复活] %s isAlive=1（一段·DEAD→ALIVE ⇒ 客户端跑 SUMMON 起身 + SFX 2025）pct=%d hp=%d/%d fee=0",
+		e.Name, pct, e.HP, mhp)
+	return pct
 }
 // sig-inferred: tx2/internal/server.(*Server).healPlayer
 func (s *Server) healPlayer(e *aoiEntry, amount int) {
@@ -312,11 +346,50 @@ func dropTierOfStar(star int) dropdata.DropTier {
 	}
 }
 // sig-inferred: tx2/internal/server.(*Server).grantKillExp
+// decompile-verified: tx2/internal/server.(*Server).grantKillExp.
+// Binary: killer gets KillMonsterExp(monLv, expf); then for each visible team
+// member (worldGet2 by member key, level from member record fallback entry+0x2d0)
+// it recomputes KillMonsterExp at the MEMBER's level and grants
+// partyExpShare(memberExp, teamSize) — pk-5c245de0 倍率疊加 殺怪×1.
 func (s *Server) grantKillExp(e *aoiEntry, m *monsterRec) {
 	if e == nil || m == nil {
 		return
 	}
 	s.applyExpGain(e, KillMonsterExp(m.Lv, m.Expf))
+	if team := s.teamOfEntry(e); team != nil && len(team.Members) > 1 {
+		n := len(team.Members)
+		for _, mem := range team.Members {
+			me := s.findEntryByName(mem.Name)
+			lv := mem.Level
+			if me != nil && me.Level > 0 {
+				lv = me.Level
+			}
+			share := partyExpShare(KillMonsterExp(lv, m.Expf), n)
+			if me != nil {
+				s.applyExpGain(me, share)
+			}
+		}
+	}
+}
+
+// teamOfEntry returns the team snapshot containing the entry (by name), or nil.
+func (s *Server) teamOfEntry(e *aoiEntry) *cluster.TeamSnapshot {
+	if e == nil {
+		return nil
+	}
+	s.teamMu.RLock()
+	defer s.teamMu.RUnlock()
+	if i, ok := s.team.idx[e.Name]; ok && i >= 0 && i < len(s.team.teams) {
+		return &s.team.teams[i]
+	}
+	for i := range s.team.teams {
+		for _, mem := range s.team.teams[i].Members {
+			if mem.Name == e.Name {
+				return &s.team.teams[i]
+			}
+		}
+	}
+	return nil
 }
 // sig-inferred: tx2/internal/server.(*Server).friendTPTimeout
 func (s *Server) friendTPTimeout() {
@@ -420,7 +493,7 @@ func (s *Server) applySkillStateFx(e *aoiEntry) {
 // floor 200 ms (0xc8).
 func (s *Server) attackCooldownMS(speed int) int {
 	if speed <= 0 {
-		speed = config.EnvInt("TX2_ATK_SPEED", 48)
+		speed = config.EnvInt("TW2_ATK_SPEED", 48)
 	}
 	if speed < 48 {
 		speed = 48
@@ -461,7 +534,9 @@ func (s *Server) botCount(b *botRec) {
 	}
 	slog.Printf("botCount: bot=%s state=%s", b.Key, b.State)
 }
-// sig-inferred: tx2/internal/server.(*Server).botCreate
+// decompile-verified structure: tx2/internal/server.(*Server).botCreate —
+// binary registers the bot under its key in the s.bots map (server+0x3b0,
+// guarded by the +0x3a8 mutex, same lock pattern as botDrop's mapaccess2).
 func (s *Server) botCreate(b *botRec) {
 	if b == nil {
 		return
@@ -471,9 +546,18 @@ func (s *Server) botCreate(b *botRec) {
 		b.Space = b.Entry.SpaceID
 		b.Home = b.Entry.Pos
 	}
-	slog.Printf("botCreate: bot=%s state=%s", b.Key, b.State)
+	s.botMu.Lock()
+	if s.bots == nil {
+		s.bots = map[string]*botRec{}
+	}
+	s.bots[b.Key] = b
+	s.botMu.Unlock()
+	slog.Printf("botCreate: bot=%s state=%s school=%d lv=%d", b.Key, b.State, b.School, b.Level)
 }
-// sig-inferred: tx2/internal/server.(*Server).botDrop
+// decompile-verified: tx2/internal/server.(*Server).botDrop @ 0x997012.
+// Binary: lock bots mutex (server+0x3a8), mapaccess2 s.bots (server+0x3b0)
+// by key; present => mapdelete; unlock; missing entry => return; else read
+// the bot's soul/owner slot (rec+3 field_50/field_58) for the drop log.
 func (s *Server) botDrop(b *botRec) {
 	if b == nil {
 		return
@@ -483,7 +567,16 @@ func (s *Server) botDrop(b *botRec) {
 		b.Space = b.Entry.SpaceID
 		b.Home = b.Entry.Pos
 	}
-	slog.Printf("botDrop: bot=%s state=%s", b.Key, b.State)
+	s.botMu.Lock()
+	_, existed := s.bots[b.Key]
+	if existed {
+		delete(s.bots, b.Key)
+	}
+	s.botMu.Unlock()
+	if !existed {
+		return
+	}
+	slog.Printf("botDrop: bot=%s removed (souls=%d)", b.Key, len(b.SkillList))
 }
 // sig-inferred: tx2/internal/server.(*Server).botFace
 func (s *Server) botFace(b *botRec) {
@@ -581,7 +674,8 @@ func (s *Server) botNextKey(b *botRec) {
 	}
 	slog.Printf("botNextKey: bot=%s state=%s", b.Key, b.State)
 }
-// sig-inferred: tx2/internal/server.(*Server).botRemove
+// decompile-verified structure: tx2/internal/server.(*Server).botRemove —
+// unregister + despawn: drop from the s.bots map and remove the world entry.
 func (s *Server) botRemove(b *botRec) {
 	if b == nil {
 		return
@@ -591,7 +685,10 @@ func (s *Server) botRemove(b *botRec) {
 		b.Space = b.Entry.SpaceID
 		b.Home = b.Entry.Pos
 	}
-	slog.Printf("botRemove: bot=%s state=%s", b.Key, b.State)
+	s.botMu.Lock()
+	delete(s.bots, b.Key)
+	s.botMu.Unlock()
+	slog.Printf("botRemove: bot=%s", b.Key)
 }
 // sig-inferred: tx2/internal/server.(*Server).botRevive
 func (s *Server) botRevive(b *botRec) {
@@ -944,18 +1041,77 @@ func (s *Server) flushSkillPend() {
 	_ = n
 	slog.Printf("flushSkillPend: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).foodInterrupt
-func (s *Server) foodInterrupt(e *aoiEntry) {
+// decompile-verified: tx2/internal/server.(*Server).foodInterrupt(s, e, reason) —
+// binary passes a UTF-8 reason label ("死亡" len 6, "等级要求保持坐下" len 0x24, "换了地图" len 0xc).
+func (s *Server) foodInterrupt(e *aoiEntry, reason string) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("foodInterrupt: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("foodInterrupt: eid=%d space=%d reason=%s", e.EID, e.SpaceID, reason)
 }
-// sig-inferred: tx2/internal/server.(*Server).foodTick
+// decompile-verified: tx2/internal/server.(*Server).foodTick.
+// Binary loop per world entry with FoodTicksLeft>0 (entry+0x4a0):
+//  - role not loaded => clear food state (ticks/hp/sp/space = 0)
+//  - dead (entry+0x1d8) => foodInterrupt "死亡"
+//  - not seated (entry+0x458 eat-seat flag == 0) => foodInterrupt "等级要求保持坐下"
+//  - else heal min(FoodHpPerTick, maxHP-HP) and min(FoodSpPerTick, maxSP-SP),
+//    pushVital hp(0x25)/sp(0x26), decrement ticks; at 0 log 进补结束 + clear state.
 func (s *Server) foodTick() {
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil || e.FoodTicksLeft <= 0 {
+			continue
+		}
+		if !e.RoleLoaded {
+			e.FoodTicksLeft = 0
+			e.FoodHpPerTick = 0
+			e.FoodSpPerTick = 0
+			e.FoodSpace = 0
+			continue
+		}
+		if e.Dead {
+			s.foodInterrupt(e, "死亡")
+			continue
+		}
+		if e.FoodSpace == 0 {
+			s.foodInterrupt(e, "等级要求保持坐下")
+			continue
+		}
+		mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+		msp := config.MaxSPForSchool(e.School, max1(e.Level, 1))
+		healed := false
+		if e.FoodHpPerTick > 0 {
+			heal := e.FoodHpPerTick
+			if d := mhp - e.HP; heal > d {
+				heal = d
+			}
+			if heal > 0 {
+				e.HP += heal
+				healed = true
+			}
+		}
+		if e.FoodSpPerTick > 0 {
+			heal := e.FoodSpPerTick
+			if d := msp - e.SP; heal > d {
+				heal = d
+			}
+			if heal > 0 {
+				e.SP += heal
+				healed = true
+			}
+		}
+		if healed {
+			s.pushVital(e)
+		}
+		e.FoodTicksLeft--
+		if e.FoodTicksLeft <= 0 {
+			slog.Printf("☥[食物] %s 进补结束（结结实全部跑完）→ hp=%d/%d sp=%d/%d",
+				e.Name, e.HP, mhp, e.SP, msp)
+			e.FoodTicksLeft = 0
+			e.FoodHpPerTick = 0
+			e.FoodSpPerTick = 0
+			e.FoodSpace = 0
+		}
 	}
 	s.tickStats.record("foodTick", time.Since(s.tickT0()))
 }
@@ -1799,12 +1955,14 @@ func (s *Server) teamAskPeerLocked(e *aoiEntry) {
 	slog.Printf("teamAskPeerLocked: eid=%d space=%d", e.EID, e.SpaceID)
 }
 // sig-inferred: tx2/internal/server.(*Server).teamOf
-func (s *Server) teamOf(e *aoiEntry) {
+// decompile-verified structure: tx2/internal/server.(*Server).teamOf —
+// resolve the team snapshot for an entry (nil when solo).
+func (s *Server) teamOf(e *aoiEntry) *cluster.TeamSnapshot {
 	if e == nil {
-		return
+		return nil
 	}
 	e.Signal++
-	slog.Printf("teamOf: eid=%d space=%d", e.EID, e.SpaceID)
+	return s.teamOfEntry(e)
 }
 // sig-inferred: tx2/internal/server.(*Server).teamPanelTick
 func (s *Server) teamPanelTick() {
@@ -1857,115 +2015,328 @@ func (s *Server) tempBossSpawnOne() {
 	_ = n
 	slog.Printf("tempBossSpawnOne: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).tickTradeDist
+// decompile-verified structure: tx2/internal/server.(*Server).tickTradeDist —
+// periodic distance gate: sessions whose two sides drift beyond the trade
+// radius (same 2500 sq-unit bubble as viewer broadcast) are cancelled.
 func (s *Server) tickTradeDist() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("tickTradeDist: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).tradeAccept
-func (s *Server) tradeAccept(ts *tradeSession) {
-	if ts == nil {
-		return
+	s.tradeMu.Lock()
+	var drop []*tradeSession
+	for _, ts := range s.trades {
+		a := s.entryByPlayerEID(int(ts.AEID))
+		b := s.entryByPlayerEID(int(ts.BEID))
+		if a == nil || b == nil || dist2(a.Pos, b.Pos) > 2500.0 {
+			drop = append(drop, ts)
+		}
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeAccept: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeMu.Unlock()
+	for _, ts := range drop {
+		s.tradeCancel(ts)
+	}
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeBroadcastItem
+// decompile-verified structure: tx2/internal/server.(*Server).tradeAccept —
+// confirm marks the caller side confirmed (binary tradeConfirm sets field_68
+// AConfirmed / field_69 BConfirmed by caller side); both confirmed => tradeFinal.
+func (s *Server) tradeAccept(ts *tradeSession, byA bool) {
+	s.tradeConfirm(ts, byA)
+}
+// decompile-verified: tx2/internal/server.(*Server).tradeBroadcastItem —
+// push the trade state frame (client method 0x20, body tag 0x69 + side flag)
+// to both sides via tradeSendToEID.
 func (s *Server) tradeBroadcastItem(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeBroadcastItem: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeSendToEID(ts.AEID, []byte{0x69, 1})
+	s.tradeSendToEID(ts.BEID, []byte{0x69, 0})
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeCancel
+// decompile-verified structure: tx2/internal/server.(*Server).tradeCancel —
+// give both sides back offered items/cash, notify cancel, drop the session.
 func (s *Server) tradeCancel(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeCancel: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeGiveBackAll(ts)
+	s.tradeSendCancel(ts)
+	s.tradeDropSession(ts)
+	slog.Printf("tradeCancel: a=%d b=%d items a=%d b=%d cash a=%d b=%d", ts.AEID, ts.BEID,
+		len(ts.AItems), len(ts.BItems), ts.ACash, ts.BCash)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeConfirm
-func (s *Server) tradeConfirm(ts *tradeSession) {
+// decompile-verified: tx2/internal/server.(*Server).tradeConfirm @ 0xb59180.
+// Binary: lock trades mutex (server+0x190), mapaccess trades (server+0x198) by
+// session key; miss => log "no session" + return; hit => set AConfirmed
+// (field_68) when caller EID == session AEID (field_0) else BConfirmed
+// (field_69); send state frame 0x20 body [0x69, sideFlag] to both AEID/BEID;
+// both confirmed => tradeFinal.
+func (s *Server) tradeConfirm(ts *tradeSession, byA bool) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeConfirm: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeMu.Lock()
+	cur, ok := s.trades[ts.BEID]
+	s.tradeMu.Unlock()
+	if !ok || cur != ts {
+		slog.Printf("tradeConfirm: no session a=%d b=%d", ts.AEID, ts.BEID)
+		return
+	}
+	if byA {
+		ts.AConfirmed = true
+	} else {
+		ts.BConfirmed = true
+	}
+	s.tradeBroadcastItem(ts)
+	if ts.AConfirmed && ts.BConfirmed {
+		s.tradeFinal(ts)
+	}
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeDeduct
-func (s *Server) tradeDeduct(ts *tradeSession) {
+// decompile-verified: tx2/internal/server.(*Server).tradeDeduct —
+// remove one side's offered items from its live inventory at swap time
+// (sendResRemove per mutated slot; binary pairs deduct with grant).
+func (s *Server) tradeDeduct(ts *tradeSession, sideA bool) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeDeduct: a=%d b=%d", ts.AEID, ts.BEID)
+	e := s.entryByPlayerEID(int(ts.AEID))
+	f := s.entryByPlayerEID(int(ts.BEID))
+	offer := ts.AItems
+	owner := e
+	if !sideA {
+		offer = ts.BItems
+		owner = f
+	}
+	if owner == nil {
+		return
+	}
+	for _, it := range offer {
+		for i, sl := range owner.Inventory {
+			if sl.Page == it.Page && sl.Pos == it.Pos && sl.ID == it.ItemID {
+				if sl.Count > it.Count {
+					sl.Count -= it.Count
+					owner.Inventory[i] = sl
+				} else {
+					owner.Inventory = append(owner.Inventory[:i], owner.Inventory[i+1:]...)
+				}
+				if owner.Sess != nil {
+					s.sendResRemove(owner.Sess)
+				}
+				break
+			}
+		}
+	}
+	owner.InvPending = true
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeExecuteSwap
+// decompile-verified: tx2/internal/server.(*Server).tradeExecuteSwap —
+// binary call graph: worldValues + tradeDeduct + tradeGrant + pushCashTo.
+// Deduct each side's offered items from its inventory, grant the other side's
+// offer to it, swap cash (A gains BCash-ACash, B gains ACash-BCash, clamped),
+// pushCashTo both, persist role data.
 func (s *Server) tradeExecuteSwap(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeExecuteSwap: a=%d b=%d", ts.AEID, ts.BEID)
+	a := s.entryByPlayerEID(int(ts.AEID))
+	b := s.entryByPlayerEID(int(ts.BEID))
+	if a == nil || b == nil {
+		return
+	}
+	s.tradeDeduct(ts, true)
+	s.tradeDeduct(ts, false)
+	s.tradeGrant(ts, true)
+	s.tradeGrant(ts, false)
+	a.Cash += ts.BCash - ts.ACash
+	b.Cash += ts.ACash - ts.BCash
+	if a.Cash < 0 {
+		a.Cash = 0
+	}
+	if b.Cash < 0 {
+		b.Cash = 0
+	}
+	ts.ACash = 0
+	ts.BCash = 0
+	ts.AItems = nil
+	ts.BItems = nil
+	s.pushCashTo(a)
+	s.pushCashTo(b)
+	s.persistRoleData(a)
+	s.persistRoleData(b)
+	slog.Printf("tradeExecuteSwap: a=%d b=%d done", ts.AEID, ts.BEID)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeFinal
+
+// tradeGrant adds one side's held offer into the other side's inventory
+// (sendResInsert per inserted slot).
+func (s *Server) tradeGrant(ts *tradeSession, toA bool) {
+	if ts == nil {
+		return
+	}
+	recv := s.entryByPlayerEID(int(ts.BEID))
+	offer := ts.AItems
+	if toA {
+		recv = s.entryByPlayerEID(int(ts.AEID))
+		offer = ts.BItems
+	}
+	if recv == nil {
+		return
+	}
+	for _, it := range offer {
+		recv.Inventory = append(recv.Inventory, store.InvSlot{
+			Page: it.Page, Pos: it.Pos, ID: it.ItemID, Count: it.Count,
+			Star: it.Star, Props: it.Props,
+		})
+		if recv.Sess != nil {
+			s.sendResInsert(recv.Sess)
+		}
+	}
+	recv.InvPending = true
+}
+
+// tradeGiveBackAll returns unexecuted offers/cash to both owners (cancel path).
+func (s *Server) tradeGiveBackAll(ts *tradeSession) {
+	if ts == nil {
+		return
+	}
+	if a := s.entryByPlayerEID(int(ts.AEID)); a != nil {
+		for _, it := range ts.AItems {
+			a.Inventory = append(a.Inventory, store.InvSlot{
+				Page: it.Page, Pos: it.Pos, ID: it.ItemID, Count: it.Count,
+				Star: it.Star, Props: it.Props,
+			})
+		}
+		a.Cash += ts.ACash
+		a.InvPending = true
+	}
+	if b := s.entryByPlayerEID(int(ts.BEID)); b != nil {
+		for _, it := range ts.BItems {
+			b.Inventory = append(b.Inventory, store.InvSlot{
+				Page: it.Page, Pos: it.Pos, ID: it.ItemID, Count: it.Count,
+				Star: it.Star, Props: it.Props,
+			})
+		}
+		b.Cash += ts.BCash
+		b.InvPending = true
+	}
+}
+// decompile-verified: tx2/internal/server.(*Server).tradeFinal —
+// binary call graph: tradeIdentityOK + tradeSendCancel + tradeSendToEID +
+// tradeExecuteSwap + pushTradeGainTexts. Identity fail => cancel both sides;
+// ok => execute swap, push gain texts to both, drop session.
 func (s *Server) tradeFinal(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeFinal: a=%d b=%d", ts.AEID, ts.BEID)
-}
-// sig-inferred: tx2/internal/server.(*Server).tradeGrant
-func (s *Server) tradeGrant(ts *tradeSession) {
-	if ts == nil {
+	a := s.entryByPlayerEID(int(ts.AEID))
+	b := s.entryByPlayerEID(int(ts.BEID))
+	if !s.tradeIdentityOK(ts, a, b) {
+		s.tradeSendCancel(ts)
+		s.tradeDropSession(ts)
+		slog.Printf("tradeFinal: identity fail a=%d b=%d", ts.AEID, ts.BEID)
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeGrant: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeExecuteSwap(ts)
+	s.pushTradeGainTexts(a)
+	s.pushTradeGainTexts(b)
+	s.tradeDropSession(ts)
+	slog.Printf("tradeFinal: a=%d b=%d executed", ts.AEID, ts.BEID)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeIdentityOK
-func (s *Server) tradeIdentityOK(ts *tradeSession) {
-	if ts == nil {
-		return
+// decompile-verified structure: tx2/internal/server.(*Server).tradeIdentityOK —
+// both entries present, alive, and in the same space; else the final swap is
+// rejected with a cancel (binary tradeFinal cancel path).
+func (s *Server) tradeIdentityOK(ts *tradeSession, a, b *aoiEntry) bool {
+	if ts == nil || a == nil || b == nil {
+		return false
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeIdentityOK: a=%d b=%d", ts.AEID, ts.BEID)
-}
-// sig-inferred: tx2/internal/server.(*Server).tradePutItem
-func (s *Server) tradePutItem(ts *tradeSession) {
-	if ts == nil {
-		return
+	if a.Dead || b.Dead {
+		return false
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradePutItem: a=%d b=%d", ts.AEID, ts.BEID)
+	return a.SpaceID == b.SpaceID
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeReject
+// decompile-verified: tx2/internal/server.(*Server).tradePutItem —
+// record an inventory slot into the caller side's offer list (session fields
+// +0x50 AItems / +0x58 BItems), chat-notify, broadcast state. Items stay in
+// the owner inventory until tradeExecuteSwap deducts them.
+func (s *Server) tradePutItem(ts *tradeSession, byA bool, sl store.InvSlot, count int) bool {
+	if ts == nil {
+		return false
+	}
+	e := s.entryByPlayerEID(int(ts.AEID))
+	offer := &ts.AItems
+	if !byA {
+		e = s.entryByPlayerEID(int(ts.BEID))
+		offer = &ts.BItems
+	}
+	if e == nil {
+		return false
+	}
+	if count <= 0 || count > sl.Count {
+		count = sl.Count
+	}
+	*offer = append(*offer, tradeSlot{
+		ItemID: sl.ID, Count: count, Page: sl.Page, Pos: sl.Pos,
+		Star: sl.Star, Props: sl.Props,
+	})
+	if e.Sess != nil {
+		s.sendChatToPlayer(e.Sess)
+	}
+	s.tradeBroadcastItem(ts)
+	return true
+}
+// decompile-verified structure: tx2/internal/server.(*Server).tradeReject —
+// one side refuses: give back all offers, cancel frame, drop session.
 func (s *Server) tradeReject(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
+	s.tradeGiveBackAll(ts)
+	s.tradeSendCancel(ts)
+	s.tradeDropSession(ts)
 	slog.Printf("tradeReject: a=%d b=%d", ts.AEID, ts.BEID)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeRequest
-func (s *Server) tradeRequest(ts *tradeSession) {
-	if ts == nil {
-		return
+// decompile-verified: tx2/internal/server.(*Server).tradeRequest —
+// binary: entryByOIDLocked resolves both sides; an existing stale session for
+// the target gets tradeSendCancel first; then the new session is registered
+// and both sides get the 0x20 state frame.
+func (s *Server) tradeRequest(aEID, bEID int32) *tradeSession {
+	a := s.entryByPlayerEID(int(aEID))
+	b := s.entryByPlayerEID(int(bEID))
+	if a == nil || b == nil || aEID == bEID {
+		return nil
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeRequest: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeMu.Lock()
+	old, hadOld := s.trades[bEID]
+	s.tradeMu.Unlock()
+	if hadOld {
+		s.tradeCancel(old)
+	}
+	s.tradeMu.Lock()
+	ts := &tradeSession{
+		AEID: aEID, BEID: bEID,
+		ADBID: int64(a.WireEID), BDBID: int64(b.WireEID),
+		StartedAt: time.Now(),
+	}
+	s.trades[bEID] = ts
+	s.tradeMu.Unlock()
+	s.tradeSendToEID(aEID, []byte{0x69, 1})
+	s.tradeSendToEID(bEID, []byte{0x69, 0})
+	slog.Printf("tradeRequest: a=%d b=%d", aEID, bEID)
+	return ts
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeTakeBackItem
-func (s *Server) tradeTakeBackItem(ts *tradeSession) {
+// decompile-verified structure: tx2/internal/server.(*Server).tradeTakeBackItem —
+// pull the last offered slot of one side back out of the offer list (item
+// remains in the owner inventory until swap), then broadcast state.
+func (s *Server) tradeTakeBackItem(ts *tradeSession, byA bool) bool {
 	if ts == nil {
-		return
+		return false
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeTakeBackItem: a=%d b=%d", ts.AEID, ts.BEID)
+	offer := &ts.AItems
+	if !byA {
+		offer = &ts.BItems
+	}
+	if len(*offer) == 0 {
+		return false
+	}
+	last := (*offer)[len(*offer)-1]
+	*offer = (*offer)[:len(*offer)-1]
+	s.tradeBroadcastItem(ts)
+	slog.Printf("tradeTakeBackItem: sideA=%v item=%d count=%d left=%d", byA, last.ItemID, last.Count, len(*offer))
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).tryPlayerCommand
 func (s *Server) tryPlayerCommand() {
@@ -1973,13 +2344,24 @@ func (s *Server) tryPlayerCommand() {
 	_ = n
 	slog.Printf("tryPlayerCommand: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).useFoodItem
-func (s *Server) useFoodItem(e *aoiEntry) {
+// decompile-verified structure: tx2/internal/server.(*Server).useFoodItem —
+// eating starts/extends the food buff: FoodTicksLeft ticks of per-tick HP/SP
+// restore driven by foodTick; FoodSpace marks the seated-eat state the binary
+// checks (entry+0x458) before each tick heals.
+func (s *Server) useFoodItem(e *aoiEntry, ticks, hpPerTick, spPerTick int) bool {
 	if e == nil {
-		return
+		return false
 	}
+	if ticks <= 0 {
+		ticks = 1
+	}
+	e.FoodTicksLeft = ticks
+	e.FoodHpPerTick = hpPerTick
+	e.FoodSpPerTick = spPerTick
+	e.FoodSpace = 1
 	e.Signal++
-	slog.Printf("useFoodItem: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("useFoodItem: eid=%d ticks=%d hp/t=%d sp/t=%d", e.EID, ticks, hpPerTick, spPerTick)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).useRestoreItem
 func (s *Server) useRestoreItem(e *aoiEntry) {
@@ -2031,13 +2413,21 @@ func (s *Server) botTeamReject(b *botRec) {
 	}
 	slog.Printf("botTeamReject: bot=%s state=%s", b.Key, b.State)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeOf
-func (s *Server) tradeOf(ts *tradeSession) {
-	if ts == nil {
-		return
+// decompile-verified structure: tx2/internal/server.(*Server).tradeOf —
+// find the live trade session involving an entry (either side); nil when the
+// player is not trading.
+func (s *Server) tradeOf(e *aoiEntry) *tradeSession {
+	if e == nil {
+		return nil
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeOf: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeMu.Lock()
+	defer s.tradeMu.Unlock()
+	for _, ts := range s.trades {
+		if int(ts.AEID) == e.EID || int(ts.BEID) == e.EID {
+			return ts
+		}
+	}
+	return nil
 }
 // sig-inferred free function
 func ApplyAttribUp() {
@@ -2152,8 +2542,13 @@ func LoadTier_String() string {
 	return ""
 }
 // sig-inferred free function
-func LoadTierOfEntry() {
-	slog.Printf("LoadTierOfEntry: called")
+// decompile-verified: tx2/internal/server.LoadTierOfEntry — load tier of the entry
+// (carrying heavy load >= 2 suppresses out-of-combat vitals regen in the binary).
+func LoadTierOfEntry(e *aoiEntry) int {
+	if e == nil {
+		return 0
+	}
+	return int(e.LoadTier)
 }
 // sig-inferred free function
 func PPVerdict_String() string {
@@ -2345,9 +2740,20 @@ func botFillVarsFor() {
 func botFloat() {
 	slog.Printf("botFloat: called")
 }
-// sig-inferred free function
-func botIntn() {
-	slog.Printf("botIntn: called")
+// botNamePools recovered verbatim from the binary .data string-header tables
+// (decompile-verified: tx2/internal/server.botRandomName @ 0x99ca52 reads
+// g_1966b30 surname table (20 entries, cnt g_1966b38=60 bytes... slice len 20)
+// and g_1966af0 given table (84 entries, cnt g_1966af8=84)).
+var botSurnames = []string{"云", "风", "月", "雪", "叶", "林", "江", "苏", "慕", "白", "洛", "沈", "顾", "韩", "萧", "温", "池", "陆", "柳", "燕"}
+
+var botGivens = []string{"清歌", "无痕", "未眠", "听雪", "长歌", "断水", "微凉", "归尘", "逐月", "落霞", "行云", "若水", "青衫", "白衣", "小满", "初晴", "拾光", "折枝", "拂晓", "念安", "轻舟", "疏影", "半盏", "浮生", "南柯", "惊鸿", "问情", "不语", "知秋", "望舒", "凌霄", "子夜", "锦书", "寂然", "逍遥", "驭风", "踏雪", "负剑", "煮酒", "听风", "观澜", "临渊", "明月", "故人", "旧梦", "千帆", "一苇", "沧澜", "素问", "卿卿", "如是", "空山", "烟雨", "陌上", "斜阳", "远山", "孤舟", "拂衣", "揽星", "寄风", "寒山", "秋水", "白衣渡", "青灯", "长夜", "孤影", "无声", "逐光", "眠雪", "煮茶", "云深", "风起", "月白", "霜降", "雪落", "星河", "山鬼", "海生", "江晚", "林深", "叶落", "花开", "不语翁", "半城"}
+
+// botIntn: binary math/rand Intn over the table lengths.
+func botIntn(n int) int {
+	if n <= 0 {
+		return 0
+	}
+	return rand.Intn(n)
 }
 // sig-inferred free function
 func botMatchRules() {
@@ -2365,8 +2771,16 @@ func botPickLine() {
 func botPickPatrolPoint() {
 	slog.Printf("botPickPatrolPoint: called")
 }
-// sig-inferred free function
-func botRandomName() string {
+// decompile-verified: tx2/internal/server.botRandomName @ 0x99ca52 —
+// up to 24 (0x18) attempts: surname[botIntn(20)] + given[botIntn(84)];
+// caller retries on botNameTaken. Returns "" only if all attempts collide.
+func botRandomName(taken func(string) bool) string {
+	for i := 0; i < 24; i++ {
+		name := botSurnames[botIntn(len(botSurnames))] + botGivens[botIntn(len(botGivens))]
+		if taken == nil || !taken(name) {
+			return name
+		}
+	}
 	return ""
 }
 // sig-inferred free function
@@ -2377,9 +2791,10 @@ func botReplyReady() {
 func botRowOf() {
 	slog.Printf("botRowOf: called")
 }
-// sig-inferred free function
-func botSchoolName() string {
-	return ""
+// decompile-verified structure: tx2/internal/server.botSchoolName —
+// config.SchoolNameOf(school) for the bot's rolled school.
+func botSchoolName(school int) string {
+	return config.SchoolNameOf(school)
 }
 // sig-inferred free function
 func botSkillsFor() {
@@ -2550,8 +2965,13 @@ func hpMulSnapshot() float64 {
 	return 1.0
 }
 // sig-inferred free function
-func inCombatOf() {
-	slog.Printf("inCombatOf: called")
+// decompile-verified: tx2/internal/server.inCombatOf(char, targetID) —
+// in combat iff a live combat target is registered (entry+0x31c target id).
+func inCombatOf(e *aoiEntry) bool {
+	if e == nil {
+		return false
+	}
+	return e.CombatOn && e.CombatTarget != 0
 }
 // sig-inferred free function
 func invPagesOf() {
@@ -2794,8 +3214,36 @@ func npcTaggedProps() float64 {
 	return 1.0
 }
 // sig-inferred free function
-func partyExpShare() {
-	slog.Printf("partyExpShare: called")
+// decompile-verified: tx2/internal/server.partyExpShare @ 0xa2628c.
+// Binary: n<=1 => per-member share = base (log "原版口径：击杀者单人值 ×%g ÷ %d 人").
+// cfg=*** cfg.ExpRatio > 0: share = int(ratio*base/n + 0.5) (0.5 const @0x100f060),
+// floored at 1 when positive; else share = int((max(ratio,0)*(n-1) - 1.0)*base + 0.5)
+// (1.0 const @0x100f128), floored at max(base,0). pk-5c245de0: 倍率疊加 殺怪×1 任務×0.
+func partyExpShare(base int, n int) int {
+	if n <= 1 {
+		return base
+	}
+	cfg := config.Team()
+	ratio := cfg.ExpRatio
+	if ratio > 0 {
+		share := int(ratio*float64(base)/float64(n) + 0.5)
+		if share > 0 {
+			return share
+		}
+		return 1
+	}
+	f := ratio*float64(n-1) - 1.0
+	if f < 0 {
+		f = 0
+	}
+	share := int(f*float64(base) + 0.5)
+	if share > 0 {
+		return share
+	}
+	if base < 0 {
+		return 0
+	}
+	return base
 }
 // sig-inferred free function
 func petBuildTagged() {
@@ -3301,9 +3749,17 @@ func trapCountOf() int {
 func vitalStampOf() {
 	slog.Printf("vitalStampOf: called")
 }
-// sig-inferred free function
-func vitalsRegenDecision() {
-	slog.Printf("vitalsRegenDecision: called")
+// decompile-verified: tx2/internal/server.vitalsRegenDecision @ 0x9a3b03 region.
+// Binary: entry==nil || dead (entry+0x1d8) => false; env-gated load-tier check
+// (g_19d6bb1) LoadTierOfEntry(e) >= 2 => false; else regen allowed iff NOT in combat.
+func vitalsRegenDecision(e *aoiEntry) bool {
+	if e == nil || e.Dead {
+		return false
+	}
+	if LoadTierOfEntry(e) >= 2 {
+		return false
+	}
+	return !inCombatOf(e)
 }
 // sig-inferred free function
 func weaponAtkRangeOf() {

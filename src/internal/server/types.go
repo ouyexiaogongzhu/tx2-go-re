@@ -393,6 +393,8 @@ type aoiEntry struct {
     StoneBackCoolPrev int64
     Dead       bool
     DeadAt     time.Time
+    CombatOn   bool
+    CombatTarget int32
     ReliveOfferBy int32
     ReliveOfferAt time.Time
     ReliveOfferRealm int

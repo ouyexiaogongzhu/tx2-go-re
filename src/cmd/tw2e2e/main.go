@@ -139,8 +139,8 @@ func runInProcess(host string, loginPort, basePort int, account, password, charN
 		return err
 	}
 	sqlDB := st.SQLDB()
-	_, err = sqlDB.Exec(`INSERT INTO accounts (account, pwd, created_at) VALUES (?,?,?)
-		ON CONFLICT(account) DO UPDATE SET pwd = excluded.pwd`, account, stored, time.Now().Format(time.RFC3339))
+	_, err = sqlDB.Exec(`INSERT INTO accounts(account,credential,createdAt) VALUES(?,?,?)
+		ON CONFLICT(account) DO UPDATE SET credential=excluded.credential`, account, stored, time.Now().Format(time.RFC3339))
 	if err != nil {
 		return fmt.Errorf("seed account: %w", err)
 	}
@@ -152,29 +152,29 @@ func runInProcess(host string, loginPort, basePort int, account, password, charN
 			look[i] = byte(0x30 + i%10)
 		}
 		physique := []byte{0, 1, 1, 0x00, 0x80, 0x3f, 0, 0, 0}
-		_, err = sqlDB.Exec(`INSERT INTO characters (account, slot, name, name_hex, level, appearance, physique, school, birthplace, birth_bp, created_at)
-			VALUES (?,1,?,?,?,?,?,0,1,?,?)`,
+		_, err = sqlDB.Exec(`INSERT INTO characters(account,slot,name,nameHex,level,appearance,physique,birthplace,birthBP,createdAt)
+			VALUES (?,1,?,?,?,?,?,0,0,?)`,
 			account, charName, hex.EncodeToString([]byte(charName)), 1,
-			hex.EncodeToString(look), hex.EncodeToString(physique), 1, time.Now().Format(time.RFC3339))
+			hex.EncodeToString(look), hex.EncodeToString(physique), time.Now().Format(time.RFC3339))
 		if err != nil {
 			return fmt.Errorf("seed character: %w", err)
 		}
 		var cid int64
 		_ = sqlDB.QueryRow(`SELECT id FROM characters WHERE account=? AND name=?`, account, charName).Scan(&cid)
-		_, err = sqlDB.Exec(`INSERT INTO character_position (character_id, pos_x, pos_y, pos_z, yaw_b, space_id)
-			VALUES (?,100,0,100,0,1) ON CONFLICT(character_id) DO NOTHING`, cid)
+		_, err = sqlDB.Exec(`UPDATE characters SET posX=100, posY=0, posZ=100, spaceID=1, savedAt=? WHERE id=?`,
+			time.Now().Format(time.RFC3339), cid)
 		if err != nil {
 			return fmt.Errorf("seed position: %w", err)
 		}
 	}
 
 	// Bind the server sockets before Start() reads the env.
-	os.Setenv("TX2_LOGIN_ADDR", fmt.Sprintf("%s:%d", loopback(host), loginPort))
-	os.Setenv("TX2_BASE_ADDR", fmt.Sprintf("%s:%d", loopback(host), basePort))
-	os.Setenv("TX2_HTTP_ADDR", "127.0.0.1:0")
-	os.Setenv("TX2_GM_ADDR", "127.0.0.1:0")
-	os.Setenv("TX2_TICK_MS", "100")
-	os.Setenv("TX2_ACTCODE", "0")
+	os.Setenv("TW2_LOGIN_ADDR", fmt.Sprintf("%s:%d", loopback(host), loginPort))
+	os.Setenv("TW2_BASE_ADDR", fmt.Sprintf("%s:%d", loopback(host), basePort))
+	os.Setenv("TW2_HTTP_ADDR", "127.0.0.1:0")
+	os.Setenv("TW2_GM_ADDR", "127.0.0.1:0")
+	os.Setenv("TW2_TICK_MS", "100")
+	os.Setenv("TW2_ACTCODE", "0")
 
 	srv := server.New(st, lg)
 	srv.Start()
@@ -213,18 +213,26 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	defer conn.Close()
 	go d.readLoop()
 
-	// ---- 1. login request --------------------------------------------------
-	digest := md5Hex(password)
-	tail := append([]byte(account), 0x00)
+	// ---- 1. login request (recovered FIXED 163B frame) ----------------------
+	// [0]=0xa1, [2:4]=0x9300 LE, [4:8]=requestID u32 LE, [8:0x10]=0,
+	// [0xa]=tail len, [0xb..]=GBK account + 0x00 + 32-char md5 hex digest,
+	// [0x8b..]=salt(16B), [0x9b:0x9d]=u16 1, [0x9f:0xa3]=seq u32 LE.
+	digest := md5Hex(string(gbkEscape([]byte(password))))
+	tail := append(gbkEscape([]byte(account)), 0x00)
 	tail = append(tail, []byte(digest)...)
-	pkt := []byte{0x00, 0x01}
-	pkt = append(pkt, byte(len(account)>>8), byte(len(account)))
-	var r4 [4]byte
-	binary.LittleEndian.PutUint32(r4[:], d.reqID)
-	pkt = append(pkt, r4[:]...)
-	pkt = append(pkt, 0x01, 0x00) // seq le16 = 1
-	pkt = append(pkt, byte(len(tail)))
-	pkt = append(pkt, tail...)
+	pkt := make([]byte, 163)
+	pkt[0] = 0xa1
+	pkt[2] = 0x00
+	pkt[3] = 0x93
+	binary.LittleEndian.PutUint32(pkt[4:8], d.reqID)
+	pkt[0x0a] = byte(len(tail))
+	copy(pkt[0x0b:], tail)
+	if salt, err := hex.DecodeString("28421709430404007434844970703125"); err == nil {
+		copy(pkt[0x8b:], salt)
+	}
+	pkt[0x9b] = 0x01
+	pkt[0x9c] = 0x00
+	binary.LittleEndian.PutUint32(pkt[0x9f:0xa3], 1) // seq u32 LE
 	if _, err := d.conn.WriteToUDP(pkt, d.login); err != nil {
 		return err
 	}
@@ -571,6 +579,19 @@ func md5Hex(s string) string {
 	// store.ClientPwdDigest is md5 hex; inline to avoid importing crypto here.
 	h := md5sum([]byte(s))
 	return hex.EncodeToString(h)
+}
+
+// gbkEscape prefixes a backslash (0x5c) before every 0x27 (') and 0x5c (\)
+// byte (recovered GbkEscape; the client digest is md5 of the escaped form).
+func gbkEscape(b []byte) []byte {
+	var out []byte
+	for _, c := range b {
+		if c == 0x27 || c == 0x5c {
+			out = append(out, 0x5c)
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 func isB8(f []byte) bool { return len(f) >= 9 && f[0] == 0xb8 && f[1] == 0x01 }

@@ -22,12 +22,12 @@ func load() {
 		return
 	}
 	loaded = true
-	root := os.Getenv("TX2_ROOT")
+	root := os.Getenv("TW2_ROOT")
 	if root == "" {
 		root = "."
 	}
 	for _, p := range []string{
-		os.Getenv("TX2_DAK"),
+		os.Getenv("TW2_DAK"),
 		filepath.Join(root, "dak.json"),
 		filepath.Join(root, "data", "dak.json"),
 		"data/dak.json",

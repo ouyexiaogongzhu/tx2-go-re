@@ -134,6 +134,7 @@ type Db struct {
     remote     string
     tables     map[string]*TableMeta
     tableNames map[string]bool
+    charCols   []string
     schoolBackfilled int
     schoolMismatch int
     shortcutMirrored int

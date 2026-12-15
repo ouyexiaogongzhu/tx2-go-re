@@ -22,7 +22,7 @@ func load() {
 	}
 	loaded = true
 	cands := []string{
-		os.Getenv("TX2_ITEMTIPS"),
+		os.Getenv("TW2_ITEMTIPS"),
 		filepath.Join(dataRoot(), "itemtips.json"),
 		filepath.Join(dataRoot(), "data", "itemtips.json"),
 		"exports/itemtips.json",
@@ -56,7 +56,7 @@ func load() {
 }
 
 func dataRoot() string {
-	if r := os.Getenv("TX2_ROOT"); r != "" {
+	if r := os.Getenv("TW2_ROOT"); r != "" {
 		return r
 	}
 	return "."

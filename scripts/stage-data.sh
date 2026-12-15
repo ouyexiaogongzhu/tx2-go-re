@@ -101,7 +101,7 @@ stage "$V11/data/ports.xml"       "$DST/ports.xml"
 stage "$V11/data/worldclock.json" "$DST/worldclock.json"
 stage "$V11/data/rate_mul.xml"    "$DST/rate_mul.xml"
 
-# ---- spawned-monster persistence (server reads TX2_SPAWNED_DIR/spawned_N.json)
+# ---- spawned-monster persistence (server reads TW2_SPAWNED_DIR/spawned_N.json)
 mkdir -p "$DST/spawned"
 if compgen -G "$V11/data/spawned_monsters_*.json" > /dev/null; then
   for f in "$V11"/data/spawned_monsters_*.json; do

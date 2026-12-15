@@ -61,7 +61,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 	s := &Server{
 		Log:                   lg,
 		Store:                 st,
-		actCodeLogFile:        config.EnvStr("TX2_ACTCODE_LOG", "actcodes.log"),
+		actCodeLogFile:        config.EnvStr("TW2_ACTCODE_LOG", "actcodes.log"),
 		sessions:              map[string]*session.Session{},
 		recvClock:             recvClockT{m: map[string]int64{}},
 		teamVitalFP:           map[string]teamVitalStamp{},
@@ -115,7 +115,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 // Start boots UDP listeners, HTTP/GM consoles and the ticker.
 func (s *Server) Start() {
 	slog.Printf("Start: booting (store=%p)", s.Store)
-	if config.EnvBool("TX2_UDP", true) {
+	if config.EnvBool("TW2_UDP", true) {
 		s.startUDP()
 	}
 	s.startHTTP()
@@ -129,7 +129,7 @@ func (s *Server) Start() {
 
 func (s *Server) startUDP() {
 	mk := func(name string) *net.UDPConn {
-		addr := config.EnvStr("TX2_"+name+"_ADDR", "0.0.0.0:0")
+		addr := config.EnvStr("TW2_"+name+"_ADDR", "0.0.0.0:0")
 		ua, err := net.ResolveUDPAddr("udp", addr)
 		if err != nil {
 			slog.Printf("%s resolve %s: %v", name, addr, err)
@@ -374,7 +374,7 @@ func (s *Server) dropSessionLocked(key string) {
 }
 
 func (s *Server) sweepSessions() {
-	idle := time.Duration(config.EnvInt("TX2_SESSION_IDLE_SEC", 900)) * time.Second
+	idle := time.Duration(config.EnvInt("TW2_SESSION_IDLE_SEC", 900)) * time.Second
 	now := time.Now()
 	for _, ss := range s.sessionsSnapshot() {
 		if now.Sub(ss.LastSeen) > idle {
@@ -722,7 +722,7 @@ func (s *Server) gmMux() *http.ServeMux {
 }
 
 func (s *Server) startHTTP() {
-	addr := config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081")
+	addr := config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081")
 	s.httpSrv = &http.Server{Addr: addr, Handler: s.gmMux()}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -740,7 +740,7 @@ func (s *Server) startHTTP() {
 }
 
 func (s *Server) startGM() {
-	addr := config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082")
+	addr := config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082")
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -763,7 +763,7 @@ func (s *Server) startGM() {
 }
 
 func (s *Server) startTicker() {
-	every := time.Duration(config.EnvInt("TX2_TICK_MS", 200)) * time.Millisecond
+	every := time.Duration(config.EnvInt("TW2_TICK_MS", 200)) * time.Millisecond
 	s.tickStats.setEvery("tick", every)
 	s.wg.Add(1)
 	go func() {
@@ -891,7 +891,7 @@ func (s *Server) startStallWatchdog() {
 	}()
 }
 
-func stallLimit() time.Duration { return time.Duration(config.EnvInt("TX2_STALL_SEC", 120)) * time.Second }
+func stallLimit() time.Duration { return time.Duration(config.EnvInt("TW2_STALL_SEC", 120)) * time.Second }
 
 func (s *Server) dumpReadStall(key string, sess *session.Session) {
 	slog.Printf("stall: %s idle=%s", key, s.recvIdleFor(key))
@@ -916,7 +916,7 @@ func (s *Server) startReadProbe() {
 	}()
 }
 
-func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TX2_READ_PROBE_MS", 5000)) * time.Millisecond }
+func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond }
 
 func (s *Server) readProbeTick() {
 	// baseapp channel keepalive: 2B empty bundle (pk-fdd15921: 30s inactivity)
@@ -1008,7 +1008,7 @@ func (s *Server) startMagicField() {
 }
 
 func (s *Server) StartActCodes() {
-	if !config.EnvNotOff("TX2_ACTCODE") {
+	if !config.EnvNotOff("TW2_ACTCODE") {
 		slog.Printf("actcode disabled")
 		return
 	}
@@ -1034,7 +1034,7 @@ func (s *Server) actCodeBind(code string) bool {
 func (s *Server) actCodeConsumeFor(sess *session.Session) bool { return sess != nil && sess.ActCodeOK }
 
 func (s *Server) actCodeGate(sess *session.Session) bool {
-	if !config.EnvBool("TX2_ACTCODE_GATE", false) {
+	if !config.EnvBool("TW2_ACTCODE_GATE", false) {
 		return true
 	}
 	return sess != nil && sess.ActCodeOK
@@ -1491,7 +1491,7 @@ func schoolNameCN(school int) string { return config.SchoolNameOf(school) }
 func aoiKeyOf(eid int, space uint32) string { return worldKey(eid, space) }
 
 func botChatDelay() time.Duration {
-	return time.Duration(config.EnvInt("TX2_BOT_CHAT_MS", 8000)) * time.Millisecond
+	return time.Duration(config.EnvInt("TW2_BOT_CHAT_MS", 8000)) * time.Millisecond
 }
 
 // ---------------------------------------------------------------- exp/drop curves
@@ -1500,10 +1500,10 @@ func botChatDelay() time.Duration {
 // Binary: base = max(cfg.ExpN, 1); if cfg.ExpNGrowth <= 0 return base;
 // return max(base, int64(float64(base) * pow(min(max(lv,1),100)-1, growth))).
 // Defaults base=40, growth=2.0 (rate_mul.xml <exp>2</exp>; table A @ 0x13f5380
-// bakes A[2]=40=base*1^g). Config overrides via TX2_EXP_N / TX2_EXP_GROWTH.
+// bakes A[2]=40=base*1^g). Config overrides via TW2_EXP_N / TW2_EXP_GROWTH.
 func ExpNOfLv(lv int) int {
-	base := config.EnvIntMin("TX2_EXP_N", 40, 1)
-	growth := config.EnvFloat("TX2_EXP_GROWTH", 2.0)
+	base := config.EnvIntMin("TW2_EXP_N", 40, 1)
+	growth := config.EnvFloat("TW2_EXP_GROWTH", 2.0)
 	if lv < 1 {
 		lv = 1
 	}
@@ -1593,7 +1593,7 @@ func levelDeltaFactor(playerLv, monLv int) float64 {
 
 // levelDeltaThreshold mirrors g_1981800 (runtime config; default 10 inferred).
 func levelDeltaThreshold() int {
-	return config.EnvInt("TX2_LEVEL_DELTA_THRESHOLD", 10)
+	return config.EnvInt("TW2_LEVEL_DELTA_THRESHOLD", 10)
 }
 
 func rollMiscDrop(dropf float64) bool {
@@ -1631,7 +1631,7 @@ func GMUIHTML() string {
 
 // ---------------------------------------------------------------- spawned persistence
 
-func spawnedPersistDir() string { return config.EnvStr("TX2_SPAWNED_DIR", "spawned") }
+func spawnedPersistDir() string { return config.EnvStr("TW2_SPAWNED_DIR", "spawned") }
 
 func spawnedPersistPathOf(space uint32) string {
 	return filepath.Join(spawnedPersistDir(), fmt.Sprintf("spawned_%d.json", space))

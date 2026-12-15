@@ -22,7 +22,7 @@ func main() {
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2gm starting (%s)", svclib.Version)
 
-	addr := config.EnvStr("TX2_GM_WEB_ADDR", "127.0.0.1:8081")
+	addr := config.EnvStr("TW2_GM_WEB_ADDR", "127.0.0.1:8081")
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

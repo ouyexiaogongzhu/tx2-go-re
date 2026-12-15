@@ -64,7 +64,7 @@ func main() {
 	stop := svclib.Enroll(lg, cluster.KindServer, *name, []uint32{1}, 2000)
 
 	fmt.Fprintf(os.Stdout, "[server] monolith ready selfcheck=%d/%d http=%s gm=%s\n", ok, ok+bad,
-		config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082"))
+		config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082"))
 	svclib.WaitSignal(func() {
 		lg.Infof("shutting down")
 		stop()

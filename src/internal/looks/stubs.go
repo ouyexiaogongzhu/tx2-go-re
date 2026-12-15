@@ -26,7 +26,7 @@ func loadBirthplaces() {
 	}
 	loaded = true
 	// behavior-inferred: default table mirrors the 9 client spaces of ports.xml;
-	// TX2_BIRTHPLACES may override with JSON-ish "key,name,x,y,z,spaceNo,clientSpaceNo" lines.
+	// TW2_BIRTHPLACES may override with JSON-ish "key,name,x,y,z,spaceNo,clientSpaceNo" lines.
 	defaults := []Birthplace{
 		{Key: "jn", Name: "江南", Pos: [3]float64{300, 10, 300}, SpaceNo: 1, ClientSpaceNo: 1},
 		{Key: "zy", Name: "中原", Pos: [3]float64{300, 10, 300}, SpaceNo: 2, ClientSpaceNo: 2},
@@ -39,7 +39,7 @@ func loadBirthplaces() {
 		{Key: "tl", Name: "天牢", Pos: [3]float64{300, 10, 300}, SpaceNo: 17, ClientSpaceNo: 17},
 	}
 	birthplaces = defaults
-	if p := os.Getenv("TX2_BIRTHPLACES"); p != "" {
+	if p := os.Getenv("TW2_BIRTHPLACES"); p != "" {
 		b, err := os.ReadFile(p)
 		if err == nil {
 			var out []Birthplace

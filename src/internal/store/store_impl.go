@@ -25,9 +25,20 @@ import (
 )
 
 const (
-	pbkdf2Iters = 8192
 	pbkdf2KeyLen = 32
 )
+
+// pbkdf2Iters reads TW2_PBKDF2_ITER (recovered env key); default 8192.
+func pbkdf2Iters() int {
+	v := strings.TrimSpace(os.Getenv("TW2_PBKDF2_ITER"))
+	if v == "" {
+		return 8192
+	}
+	if n, err := strconv.Atoi(v); err == nil && n > 0 {
+		return n
+	}
+	return 8192
+}
 
 // ---------------------------------------------------------------------------
 // small value helpers
@@ -162,7 +173,7 @@ func MD5Hex(b []byte) string {
 
 func pbkdf2Key(password, salt string, iters, keyLen int) []byte {
 	if iters <= 0 {
-		iters = pbkdf2Iters
+		iters = pbkdf2Iters()
 	}
 	if keyLen <= 0 {
 		keyLen = pbkdf2KeyLen
@@ -194,8 +205,8 @@ func HashPassword(password string) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := pbkdf2Key(password, string(salt), pbkdf2Iters, pbkdf2KeyLen)
-	return fmt.Sprintf("pbkdf2$sha256$%d$%s$%s", pbkdf2Iters, hex.EncodeToString(salt), hex.EncodeToString(key)), nil
+	key := pbkdf2Key(password, string(salt), pbkdf2Iters(), pbkdf2KeyLen)
+	return fmt.Sprintf("pbkdf2$sha256$%d$%s$%s", pbkdf2Iters(), hex.EncodeToString(salt), hex.EncodeToString(key)), nil
 }
 
 // LooksLikePwdDigest reports whether a stored password value is a digest
@@ -221,18 +232,18 @@ func StoredPassword(stored string) string {
 	return stored
 }
 
-// ShapeOfPwdSlot classifies a stored password slot format.
+// ShapeOfPwdSlot classifies a stored password slot format (recovered:
+// len==14 server hash, len==32 md5-hex client form, else plaintext with the
+// char count).
 func ShapeOfPwdSlot(stored string) string {
 	stored = strings.TrimSpace(stored)
-	switch {
-	case strings.HasPrefix(stored, "pbkdf2$"):
-		return "pbkdf2"
-	case strings.HasPrefix(stored, "md5:"):
-		return "md5"
-	case stored == "":
-		return "empty"
+	switch len(stored) {
+	case 14:
+		return "serverhash"
+	case 32:
+		return "md5hex"
 	default:
-		return "plain"
+		return fmt.Sprintf("plaintext(%d 字符)", len(stored))
 	}
 }
 
@@ -814,7 +825,8 @@ func OtherClientIndexes(indexes []ClientProp, self uint8) []uint8 {
 // ---------------------------------------------------------------------------
 
 // Open opens (creating if needed) the SQLite database at file, applies the
-// schema, and verifies connectivity.
+// schema, and verifies connectivity. Recovered pragmas: WAL, foreign_keys=ON,
+// synchronous=NORMAL.
 func Open(file, schemaSQL string, log Logger) (*Db, error) {
 	if log == nil {
 		log = (*nopLogger)(nil)
@@ -828,6 +840,16 @@ func Open(file, schemaSQL string, log Logger) (*Db, error) {
 	if err := s.waitPing(); err != nil {
 		db.Close()
 		return nil, err
+	}
+	for _, pragma := range []string{
+		"PRAGMA journal_mode=WAL",
+		"PRAGMA foreign_keys=ON",
+		"PRAGMA synchronous=NORMAL",
+	} {
+		if _, err := db.Exec(pragma); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("store: %s: %w", pragma, err)
+		}
 	}
 	if err := s.Migrate(); err != nil {
 		db.Close()
@@ -856,7 +878,8 @@ func (s *Db) Close() error {
 	return s.db.Close()
 }
 
-// Migrate applies the schema SQL and ensures all derived tables exist.
+// Migrate applies the recovered schema: meta table, foreign_keys OFF/ON
+// toggle, tbl_* discovery, core tables, and the backfills.
 func (s *Db) Migrate() error {
 	if s.db == nil {
 		return fmt.Errorf("store: nil db")
@@ -865,6 +888,19 @@ func (s *Db) Migrate() error {
 		if _, err := s.db.Exec(s.schemaSQL); err != nil {
 			return fmt.Errorf("store: migrate schema: %w", err)
 		}
+	}
+	// recovered migrate order: CREATE meta, foreign_keys OFF/ON, tbl_% scan
+	if _, err := s.db.Exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
+		return fmt.Errorf("store: create meta: %w", err)
+	}
+	if _, err := s.db.Exec(`PRAGMA foreign_keys=OFF`); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`PRAGMA foreign_keys=ON`); err != nil {
+		return err
+	}
+	if err := s.scanTblTables(); err != nil {
+		return err
 	}
 	for _, fn := range []func() error{
 		s.ensureServerTables,
@@ -885,6 +921,28 @@ func (s *Db) Migrate() error {
 	_ = s.backfillDakDBID()
 	_ = s.backfillShortcutMirror()
 	return nil
+}
+
+// scanTblTables records the dynamically created tbl_* entity tables
+// (recovered: SELECT name FROM sqlite_master WHERE type='table' AND
+// name LIKE 'tbl\_%' ESCAPE '\').
+func (s *Db) scanTblTables() error {
+	if s.tableNames == nil {
+		s.tableNames = map[string]bool{}
+	}
+	rows, err := s.db.Query(`SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tbl\_%' ESCAPE '\'`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return err
+		}
+		s.tableNames[name] = true
+	}
+	return rows.Err()
 }
 
 // Tx runs fn inside a transaction.
@@ -1027,17 +1085,17 @@ func (s *Db) TableFor(entity string) (string, bool) {
 	case "character", "avatar":
 		return "characters", true
 	case "consign":
-		return "consign", true
+		return "consign_item", true
 	case "dakbid", "dak_bid":
-		return "dak_bids", true
+		return "dak_bid", true
 	case "dakescrow", "dak_escrow":
-		return "dak_escrows", true
+		return "dak_escrow", true
 	case "actcode", "act_code":
 		return "act_codes", true
-	case "entity":
-		return "entities", true
 	case "shortcut":
-		return "shortcut_mirror", true
+		return "tbl_Shortcut", true
+	case "account":
+		return "accounts", true
 	default:
 		if s.tableNames != nil {
 			if s.tableNames[entity] {
@@ -1062,31 +1120,27 @@ func (s *Db) ensureColumn(table, column, decl string) error {
 	return err
 }
 
+// characters camelCase ALTER columns (recovered round-2 schema): the single
+// characters table replaces the 20 old side tables. Base columns:
+// id, account, slot, name, nameHex, level, appearance, physique, birthplace,
+// birthBP, avatarDbid, createdAt, dead; then 30 ALTER ADD COLUMNs.
+var characterAlterCols = []struct{ name, decl string }{
+	{"posX", "REAL"}, {"posY", "REAL"}, {"posZ", "REAL"},
+	{"yawB", "INTEGER"}, {"spaceID", "INTEGER"}, {"cash", "INTEGER"}, {"exp", "INTEGER"},
+	{"pp", "INTEGER"}, {"school", "INTEGER"}, {"vehicleID", "INTEGER"}, {"hp", "INTEGER"},
+	{"sp", "INTEGER"}, {"dead", "INTEGER"}, {"attribPoint", "INTEGER"}, {"attribSpent", "INTEGER"},
+	{"stoneBackAt", "INTEGER"}, {"birthBP", "INTEGER"},
+	{"savedAt", "TEXT"}, {"quests", "TEXT"}, {"questFlags", "TEXT"}, {"inventory", "TEXT"},
+	{"questProgress", "TEXT"}, {"equipment", "TEXT"}, {"skills", "TEXT"}, {"shortcut", "TEXT"},
+	{"attribAdd", "TEXT"}, {"stoneRebind", "TEXT"}, {"skillData", "TEXT"},
+	{"monsterSouls", "TEXT"}, {"friendList", "TEXT"},
+}
+
 func (s *Db) ensureServerTables() error {
 	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS characters (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, slot INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, name_hex TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 1, appearance TEXT NOT NULL DEFAULT '', physique TEXT NOT NULL DEFAULT '', school INTEGER, birthplace INTEGER NOT NULL DEFAULT 0, birth_bp INTEGER NOT NULL DEFAULT 0, avatar_dbid INTEGER NOT NULL DEFAULT 0, has_avatar INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT '', saved_at TEXT NOT NULL DEFAULT '', has_saved INTEGER NOT NULL DEFAULT 0, UNIQUE(account, slot), UNIQUE(name))`,
-		`CREATE TABLE IF NOT EXISTS accounts (account TEXT PRIMARY KEY, pwd TEXT NOT NULL DEFAULT '', act_code TEXT NOT NULL DEFAULT '', act_batch TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_attrib (character_id INTEGER PRIMARY KEY, pp INTEGER NOT NULL DEFAULT 0, attrib_add TEXT NOT NULL DEFAULT '', attrib_spent INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_cash (character_id INTEGER PRIMARY KEY, cash INTEGER NOT NULL DEFAULT 0, exp INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_death (character_id INTEGER PRIMARY KEY, dead INTEGER NOT NULL DEFAULT 0, hp INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_vitals (character_id INTEGER PRIMARY KEY, hp INTEGER NOT NULL DEFAULT 0, sp INTEGER NOT NULL DEFAULT 0, food INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_position (character_id INTEGER PRIMARY KEY, pos_x REAL NOT NULL DEFAULT 0, pos_y REAL NOT NULL DEFAULT 0, pos_z REAL NOT NULL DEFAULT 0, yaw_b INTEGER NOT NULL DEFAULT 0, space_id INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_school (character_id INTEGER PRIMARY KEY, school INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_physique (character_id INTEGER PRIMARY KEY, physique TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_equipment (character_id INTEGER PRIMARY KEY, equipment TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_inventory (character_id INTEGER PRIMARY KEY, inventory TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_friends (character_id INTEGER PRIMARY KEY, friends TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_skills (character_id INTEGER PRIMARY KEY, skills TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_skill_data (character_id INTEGER PRIMARY KEY, skill_data TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_monster_souls (character_id INTEGER PRIMARY KEY, souls TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_quest_progress (character_id INTEGER PRIMARY KEY, quest_progress TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_quests (character_id INTEGER PRIMARY KEY, quests TEXT NOT NULL DEFAULT '', quest_flags TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_revive (character_id INTEGER PRIMARY KEY, revive_x REAL NOT NULL DEFAULT 0, revive_y REAL NOT NULL DEFAULT 0, revive_z REAL NOT NULL DEFAULT 0, revive_space INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_shortcut (character_id INTEGER PRIMARY KEY, shortcut TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_vehicle (character_id INTEGER PRIMARY KEY, vehicle_id INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_pp (character_id INTEGER PRIMARY KEY, pp INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE TABLE IF NOT EXISTS character_stone_rebind (character_id INTEGER PRIMARY KEY, stone_rebind TEXT NOT NULL DEFAULT '')`,
-		`CREATE TABLE IF NOT EXISTS character_stone_back_at (character_id INTEGER PRIMARY KEY, stone_back_at INTEGER NOT NULL DEFAULT 0)`,
+		`CREATE TABLE IF NOT EXISTS characters (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, slot INTEGER, name TEXT, nameHex TEXT, level INTEGER DEFAULT 1, appearance TEXT, physique TEXT, birthplace INTEGER, birthBP INTEGER, avatarDbid INTEGER, createdAt TEXT, dead INTEGER DEFAULT 0)`,
+		`CREATE INDEX IF NOT EXISTS idx_characters_account ON characters(account)`,
+		`CREATE TABLE IF NOT EXISTS accounts (account TEXT PRIMARY KEY, credential TEXT, password TEXT, createdAt TEXT)`,
 		`CREATE TABLE IF NOT EXISTS entities (eid INTEGER PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', blob BLOB NOT NULL DEFAULT x'', updated_at TEXT NOT NULL DEFAULT '')`,
 		`CREATE TABLE IF NOT EXISTS maps (space_id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '')`,
 	}
@@ -1095,13 +1149,34 @@ func (s *Db) ensureServerTables() error {
 			return fmt.Errorf("store: ensure server tables: %w", err)
 		}
 	}
+	// 30 camelCase ALTER ADD COLUMNs (idempotent: skip existing columns).
+	tm, err := s.tableInfo("characters")
+	if err != nil {
+		return err
+	}
+	have := map[string]bool{}
+	for _, c := range tm.Columns {
+		have[strings.ToLower(c.Name)] = true
+	}
+	for _, col := range characterAlterCols {
+		if have[strings.ToLower(col.name)] {
+			continue
+		}
+		if _, err := s.db.Exec("ALTER TABLE characters ADD COLUMN " + col.name + " " + col.decl); err != nil {
+			return fmt.Errorf("store: alter characters add %s: %w", col.name, err)
+		}
+	}
+	// accounts.actCode ALTER (recovered).
+	if err := s.ensureColumn("accounts", "actCode", "TEXT"); err != nil {
+		return err
+	}
 	return nil
 }
 
 func (s *Db) ensureActCodeTables() error {
 	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS act_codes (code TEXT PRIMARY KEY, batch TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0, used_at INTEGER NOT NULL DEFAULT 0, used_by TEXT NOT NULL DEFAULT '')`,
-		`CREATE INDEX IF NOT EXISTS idx_act_codes_batch ON act_codes(batch)`,
+		`CREATE TABLE IF NOT EXISTS act_codes (code TEXT PRIMARY KEY, batch TEXT, createdAt INTEGER, usedAt INTEGER, usedBy TEXT)`,
+		`CREATE INDEX IF NOT EXISTS idx_act_codes_used ON act_codes(usedAt)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
@@ -1113,8 +1188,11 @@ func (s *Db) ensureActCodeTables() error {
 
 func (s *Db) ensureConsignTables() error {
 	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS consign (id INTEGER PRIMARY KEY AUTOINCREMENT, db_id TEXT NOT NULL DEFAULT '', owner_tag TEXT NOT NULL DEFAULT '', owner_name TEXT NOT NULL DEFAULT '', owner_dbid INTEGER NOT NULL DEFAULT 0, item_info BLOB NOT NULL DEFAULT x'', price INTEGER NOT NULL DEFAULT 0, vendee TEXT NOT NULL DEFAULT '', interval INTEGER NOT NULL DEFAULT 0, start_t INTEGER NOT NULL DEFAULT 0, end_t INTEGER NOT NULL DEFAULT 0, state INTEGER NOT NULL DEFAULT 0, buyer_name TEXT NOT NULL DEFAULT '', buyer_dbid INTEGER NOT NULL DEFAULT 0)`,
-		`CREATE INDEX IF NOT EXISTS idx_consign_owner ON consign(owner_tag)`,
+		`CREATE TABLE IF NOT EXISTS consign_item (id INTEGER PRIMARY KEY AUTOINCREMENT, dbId TEXT NOT NULL UNIQUE, ownerTag TEXT, ownerName TEXT, itemInfo BLOB, price INTEGER NOT NULL DEFAULT 0, vendee TEXT, interval INTEGER, startT INTEGER, endT INTEGER, state INTEGER, buyerName TEXT, ownerDBID INTEGER NOT NULL DEFAULT 0, buyerDBID INTEGER NOT NULL DEFAULT 0, createdAt TEXT)`,
+		`CREATE INDEX IF NOT EXISTS idx_consign_owner ON consign_item(ownerName)`,
+		`CREATE INDEX IF NOT EXISTS idx_consign_state ON consign_item(state, endT)`,
+		`CREATE INDEX IF NOT EXISTS idx_consign_vendee ON consign_item(vendee)`,
+		`CREATE INDEX IF NOT EXISTS idx_consign_owner_dbid ON consign_item(ownerDBID, state)`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
@@ -1126,8 +1204,8 @@ func (s *Db) ensureConsignTables() error {
 
 func (s *Db) ensureDakTables() error {
 	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS dak_bids (num INTEGER NOT NULL, slot INTEGER NOT NULL, outset INTEGER NOT NULL, bidder_tag TEXT NOT NULL DEFAULT '', bidder_name TEXT NOT NULL DEFAULT '', bidder_dbid INTEGER NOT NULL DEFAULT 0, offer INTEGER NOT NULL DEFAULT 0, fee_paid INTEGER NOT NULL DEFAULT 0, price INTEGER NOT NULL DEFAULT 0, income INTEGER NOT NULL DEFAULT 0, income_paid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(num, slot, outset))`,
-		`CREATE TABLE IF NOT EXISTS dak_escrows (role_name TEXT NOT NULL, role_dbid INTEGER NOT NULL DEFAULT 0, num INTEGER NOT NULL, slot INTEGER NOT NULL, outset INTEGER NOT NULL, amount INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(role_name, num, slot, outset))`,
+		`CREATE TABLE IF NOT EXISTS dak_bid (num INTEGER NOT NULL, slot INTEGER NOT NULL, outset INTEGER NOT NULL, bidderTag TEXT, bidderName TEXT, bidderDBID INTEGER, offer INTEGER, feePaid INTEGER, price INTEGER, income INTEGER, incomePaid INTEGER, updatedAt TEXT, PRIMARY KEY(num, slot, outset))`,
+		`CREATE TABLE IF NOT EXISTS dak_escrow (roleName TEXT NOT NULL, roleDBID INTEGER, num INTEGER NOT NULL, slot INTEGER NOT NULL, outset INTEGER NOT NULL, amount INTEGER, updatedAt TEXT, PRIMARY KEY(roleName, num, slot, outset))`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
@@ -1139,7 +1217,7 @@ func (s *Db) ensureDakTables() error {
 
 func (s *Db) ensureShortcutTable() error {
 	stmts := []string{
-		`CREATE TABLE IF NOT EXISTS shortcut_mirror (character_id INTEGER PRIMARY KEY, account TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', shortcut TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')`,
+		`CREATE TABLE IF NOT EXISTS tbl_Shortcut (dbid INTEGER NOT NULL, name TEXT, seq INTEGER NOT NULL, val TEXT NOT NULL, ival INTEGER, savedAt TEXT, PRIMARY KEY(dbid, seq))`,
 	}
 	for _, stmt := range stmts {
 		if _, err := s.db.Exec(stmt); err != nil {
@@ -1150,24 +1228,45 @@ func (s *Db) ensureShortcutTable() error {
 }
 
 // ---------------------------------------------------------------------------
-// backfills
+// backfills (recovered exact SQL)
 // ---------------------------------------------------------------------------
 
 func (s *Db) backfillCharacterSchool() error {
-	res, err := s.db.Exec(`UPDATE characters SET school = ` +
-		`(CASE physique WHEN '' THEN 0 ELSE CAST(('0x' || substr(physique, -1)) AS INTEGER) & 7 END) ` +
-		`WHERE school IS NULL`)
+	rows, err := s.db.Query(`SELECT id, COALESCE(physique,''), school FROM characters`)
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		s.schoolBackfilled += int(n)
+	type schoolRow struct {
+		id       int64
+		physique string
+		school   sql.NullInt64
+	}
+	var pending []schoolRow
+	for rows.Next() {
+		var r schoolRow
+		if err := rows.Scan(&r.id, &r.physique, &r.school); err != nil {
+			rows.Close()
+			return err
+		}
+		if !r.school.Valid {
+			pending = append(pending, r)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, r := range pending {
+		if _, err := s.db.Exec(`UPDATE characters SET school = ? WHERE id = ?`, SchoolOfPhysiqueHex(r.physique), r.id); err != nil {
+			return err
+		}
+		s.schoolBackfilled++
 	}
 	return nil
 }
 
 func (s *Db) backfillConsignDBID() error {
-	res, err := s.db.Exec(`UPDATE consign SET db_id = 'legacy-' || id WHERE db_id = ''`)
+	res, err := s.db.Exec(`UPDATE consign_item SET ownerDBID = (SELECT id FROM characters WHERE characters.name = consign_item.ownerName) WHERE ownerDBID = 0 AND ownerName IS NOT NULL AND ownerName <> '' AND EXISTS (SELECT 1 FROM characters WHERE characters.name = consign_item.ownerName)`)
 	if err != nil {
 		return err
 	}
@@ -1178,34 +1277,66 @@ func (s *Db) backfillConsignDBID() error {
 }
 
 func (s *Db) backfillDakDBID() error {
-	_, err := s.db.Exec(`UPDATE dak_bids SET bidder_tag = 'dbid-' || bidder_dbid WHERE bidder_tag = '' AND bidder_dbid != 0`)
+	if _, err := s.db.Exec(`UPDATE dak_bid SET bidderDBID = (SELECT id FROM characters WHERE characters.name = dak_bid.bidderName) WHERE COALESCE(bidderDBID,0) = 0 AND bidderName IS NOT NULL AND bidderName <> '' AND EXISTS (SELECT 1 FROM characters WHERE characters.name = dak_bid.bidderName)`); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`UPDATE dak_escrow SET roleDBID = (SELECT id FROM characters WHERE characters.name = dak_escrow.roleName) WHERE COALESCE(roleDBID,0) = 0 AND roleName IS NOT NULL AND roleName <> '' AND EXISTS (SELECT 1 FROM characters WHERE characters.name = dak_escrow.roleName)`)
 	return err
 }
 
 func (s *Db) backfillShortcutMirror() error {
-	res, err := s.db.Exec(`INSERT OR IGNORE INTO shortcut_mirror (character_id, account, name, shortcut, updated_at)
-		SELECT c.id, c.account, c.name, COALESCE(cs.shortcut, ''), ? FROM characters c LEFT JOIN character_shortcut cs ON cs.character_id = c.id`, nowISO())
+	rows, err := s.db.Query(`SELECT id, COALESCE(name,''), COALESCE(shortcut,'') FROM characters`)
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err == nil {
-		s.shortcutMirrored += int(n)
+	type charRow struct {
+		id       int64
+		name     string
+		shortcut string
+	}
+	var chars []charRow
+	for rows.Next() {
+		var r charRow
+		if err := rows.Scan(&r.id, &r.name, &r.shortcut); err != nil {
+			rows.Close()
+			return err
+		}
+		chars = append(chars, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, c := range chars {
+		if strings.TrimSpace(c.shortcut) == "" {
+			continue
+		}
+		_, err := s.db.Exec(`INSERT INTO tbl_Shortcut(dbid,name,seq,val,ival,savedAt) VALUES(?,?,?,?,?,?)`,
+			c.id, c.name, 0, c.shortcut, 0, nowISO())
+		if err != nil {
+			continue // PK(dbid,seq) duplicate: already mirrored
+		}
+		s.shortcutMirrored++
 	}
 	return nil
 }
 
 // ---------------------------------------------------------------------------
-// act codes
+// act codes (recovered exact SQL)
 // ---------------------------------------------------------------------------
 
-func (s *Db) ListActCodes(batch string) ([]ActCodeRow, error) {
-	q := `SELECT code, batch, created_at, used_at, used_by FROM act_codes`
+func (s *Db) ListActCodes(batch string, limit ...int) ([]ActCodeRow, error) {
+	lim := 500
+	if len(limit) > 0 && limit[0] > 0 {
+		lim = limit[0]
+	}
+	q := fmt.Sprintf(`SELECT code, COALESCE(batch,'') AS batch, COALESCE(createdAt,0) AS createdAt, COALESCE(usedAt,0) AS usedAt, COALESCE(usedBy,'') AS usedBy FROM act_codes`)
 	var args []interface{}
 	if batch != "" {
 		q += ` WHERE batch = ?`
 		args = append(args, batch)
 	}
-	q += ` ORDER BY created_at`
+	q += fmt.Sprintf(` ORDER BY COALESCE(createdAt,0) LIMIT %d`, lim)
 	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
@@ -1222,21 +1353,12 @@ func (s *Db) ListActCodes(batch string) ([]ActCodeRow, error) {
 	return out, rows.Err()
 }
 
-func (s *Db) ActCodeBatchAt(batch string, at int64) ([]ActCodeRow, error) {
-	rows, err := s.db.Query(`SELECT code, batch, created_at, used_at, used_by FROM act_codes WHERE batch = ? AND created_at <= ? ORDER BY created_at`, batch, at)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []ActCodeRow
-	for rows.Next() {
-		var r ActCodeRow
-		if err := rows.Scan(&r.Code, &r.Batch, &r.CreatedAt, &r.UsedAt, &r.UsedBy); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
+// ActCodeBatchAt returns the most recent batch name (recovered:
+// SELECT COALESCE(MAX(batch),'') AS b FROM act_codes).
+func (s *Db) ActCodeBatchAt() (string, error) {
+	var b string
+	err := s.db.QueryRow(`SELECT COALESCE(MAX(batch),'') AS b FROM act_codes`).Scan(&b)
+	return b, err
 }
 
 func (s *Db) ReplaceActCodes(rowsIn []ActCodeRow) error {
@@ -1244,7 +1366,7 @@ func (s *Db) ReplaceActCodes(rowsIn []ActCodeRow) error {
 		if _, err := tx.Exec(`DELETE FROM act_codes`); err != nil {
 			return err
 		}
-		stmt, err := tx.Prepare(`INSERT INTO act_codes (code, batch, created_at, used_at, used_by) VALUES (?,?,?,?,?)`)
+		stmt, err := tx.Prepare(`INSERT INTO act_codes (code, batch, createdAt, usedAt, usedBy) VALUES (?,?,?,?,?)`)
 		if err != nil {
 			return err
 		}
@@ -1259,54 +1381,76 @@ func (s *Db) ReplaceActCodes(rowsIn []ActCodeRow) error {
 }
 
 func (s *Db) CountActCodes(batch string) (int, error) {
-	q := `SELECT COUNT(*) FROM act_codes`
-	var args []interface{}
-	if batch != "" {
-		q += ` WHERE batch = ?`
-		args = append(args, batch)
-	}
 	var n int
-	if err := s.db.QueryRow(q, args...).Scan(&n); err != nil {
-		return 0, err
-	}
-	return n, nil
+	err := s.db.QueryRow(`SELECT COUNT(*) AS n FROM act_codes WHERE usedAt IS NULL`).Scan(&n)
+	return n, err
 }
 
-func (s *Db) SetAccountActCode(account, code, batch string) error {
-	_, err := s.db.Exec(`UPDATE accounts SET act_code = ?, act_batch = ? WHERE account = ?`, code, batch, normalizeAccountName(account))
+func (s *Db) SetAccountActCode(account, code, createdAt string) error {
+	_, err := s.db.Exec(`INSERT INTO accounts(account,actCode,createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET actCode=excluded.actCode`,
+		normalizeAccountName(account), code, createdAt)
 	return err
 }
 
-func (s *Db) AccountActCode(account string) (ActCodeRow, error) {
-	var r ActCodeRow
-	err := s.db.QueryRow(`SELECT ac.code, ac.batch, ac.created_at, ac.used_at, ac.used_by
-		FROM act_codes ac JOIN accounts a ON a.act_code = ac.code WHERE a.account = ?`, normalizeAccountName(account)).
-		Scan(&r.Code, &r.Batch, &r.CreatedAt, &r.UsedAt, &r.UsedBy)
-	return r, err
+// AccountActCode returns the act code bound to an account (recovered:
+// SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account=?).
+func (s *Db) AccountActCode(account string) (string, error) {
+	var c string
+	err := s.db.QueryRow(`SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account = ?`, normalizeAccountName(account)).Scan(&c)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	return c, err
 }
 
 func (s *Db) ConsumeActCode(code, by string) error {
-	_, err := s.db.Exec(`UPDATE act_codes SET used_at = ?, used_by = ? WHERE code = ? AND used_at = 0`, time.Now().Unix(), by, code)
+	_, err := s.db.Exec(`UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND usedAt IS NULL`, time.Now().Unix(), by, code)
 	return err
 }
 
-func (s *Db) ReleaseActCode(code string) error {
-	_, err := s.db.Exec(`UPDATE act_codes SET used_at = 0, used_by = '' WHERE code = ?`, code)
+func (s *Db) ReleaseActCode(code, by string) error {
+	_, err := s.db.Exec(`UPDATE act_codes SET usedAt=NULL, usedBy='' WHERE code=? AND usedBy=?`, code, by)
 	return err
 }
 
 // ---------------------------------------------------------------------------
-// characters
+// characters (single table, recovered round-2 schema)
 // ---------------------------------------------------------------------------
 
-const characterCols = `id, account, slot, name, name_hex, level, appearance, physique,
-	COALESCE(school, 0), birthplace, birth_bp, avatar_dbid, has_avatar, created_at, saved_at, has_saved`
+// characterColsOrdered returns the physical column order of the characters
+// table (PRAGMA table_info), cached. SELECT * scans depend on this order.
+func (s *Db) characterColsOrdered() ([]string, error) {
+	if len(s.charCols) > 0 {
+		return s.charCols, nil
+	}
+	rows, err := s.db.Query(`PRAGMA table_info(characters)`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var cols []string
+	for rows.Next() {
+		var cid, notnull, pk int
+		var name, colType string
+		var dflt interface{}
+		if err := rows.Scan(&cid, &name, &colType, &notnull, &dflt, &pk); err != nil {
+			return nil, err
+		}
+		cols = append(cols, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	s.charCols = cols
+	return cols, nil
+}
+
+const insertCharacterSQL = `INSERT INTO characters(account,slot,name,nameHex,level,appearance,physique,birthplace,birthBP,avatarDbid,createdAt,school) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`
 
 func (s *Db) InsertCharacter(c *Character) (int64, error) {
-	res, err := s.db.Exec(`INSERT INTO characters (account, slot, name, name_hex, level, appearance, physique, school, birthplace, birth_bp, avatar_dbid, has_avatar, created_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := s.db.Exec(insertCharacterSQL,
 		normalizeAccountName(c.Account), c.Slot, c.Name, c.NameHex, c.Level, c.Appearance, c.Physique,
-		c.School, c.Birthplace, c.BirthBP, c.AvatarDbid, b2i(c.HasAvatar), nowISO())
+		c.Birthplace, c.BirthBP, c.AvatarDbid, nowISO(), c.School)
 	if err != nil {
 		return 0, err
 	}
@@ -1314,10 +1458,9 @@ func (s *Db) InsertCharacter(c *Character) (int64, error) {
 }
 
 func (s *Db) InsertCharacterLocked(tx *sql.Tx, c *Character) (int64, error) {
-	res, err := tx.Exec(`INSERT INTO characters (account, slot, name, name_hex, level, appearance, physique, school, birthplace, birth_bp, avatar_dbid, has_avatar, created_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+	res, err := tx.Exec(insertCharacterSQL,
 		normalizeAccountName(c.Account), c.Slot, c.Name, c.NameHex, c.Level, c.Appearance, c.Physique,
-		c.School, c.Birthplace, c.BirthBP, c.AvatarDbid, b2i(c.HasAvatar), nowISO())
+		c.Birthplace, c.BirthBP, c.AvatarDbid, nowISO(), c.School)
 	if err != nil {
 		return 0, err
 	}
@@ -1333,19 +1476,24 @@ func b2i(b bool) int {
 
 func i2b(i int) bool { return i != 0 }
 
-func (s *Db) RenameCharactersAccountLocked(tx *sql.Tx, account, oldName, newName string) error {
-	_, err := tx.Exec(`UPDATE characters SET name = ? WHERE account = ? AND name = ?`, newName, normalizeAccountName(account), oldName)
+func (s *Db) RenameCharactersAccountLocked(tx *sql.Tx, newAccount, oldAccount string) error {
+	_, err := tx.Exec(`UPDATE characters SET account = ? WHERE account = ?`, normalizeAccountName(newAccount), normalizeAccountName(oldAccount))
 	return err
 }
 
 func (s *Db) ResetAllCharacterPP() error {
-	_, err := s.db.Exec(`UPDATE character_attrib SET pp = 0`)
+	_, err := s.db.Exec(`UPDATE characters SET pp = 0 WHERE COALESCE(pp,0) <> 0`)
 	return err
 }
 
 func (s *Db) FindCharacterByNameGlobal(name string) (*Character, error) {
-	row := s.db.QueryRow(`SELECT `+characterCols+` FROM characters WHERE name = ?`, name)
-	return scanCharacter(row)
+	cols, err := s.characterColsOrdered()
+	if err != nil {
+		return nil, err
+	}
+	q := `SELECT ` + strings.Join(cols, ",") + ` FROM characters WHERE name = ? OR nameHex = ? ORDER BY id ASC LIMIT 1`
+	row := s.db.QueryRow(q, name, name)
+	return scanCharacterRow(row, cols)
 }
 
 func (s *Db) queryStringsLocked(query string, args ...interface{}) ([]string, error) {
@@ -1387,33 +1535,99 @@ func (s *Db) queryMapsLocked() (map[uint32]string, error) {
 	return out, rows.Err()
 }
 
-func scanCharacter(row *sql.Row) (*Character, error) {
-	var (
-		c         Character
-		school    sql.NullInt64
-		hasAvatar int
-		hasSaved  int
-	)
-	err := row.Scan(&c.ID, &c.Account, &c.Slot, &c.Name, &c.NameHex, &c.Level, &c.Appearance, &c.Physique,
-		&school, &c.Birthplace, &c.BirthBP, &c.AvatarDbid, &hasAvatar, &c.CreatedAt, &c.SavedAt, &hasSaved)
-	if err != nil {
+// scanCharacterRow scans a full characters row (columns in the given order)
+// into a Character. All columns are read as nullable and mapped by name.
+func scanCharacterRow(row *sql.Row, cols []string) (*Character, error) {
+	vals := make([]interface{}, len(cols))
+	for i := range vals {
+		vals[i] = new(interface{})
+	}
+	if err := row.Scan(vals...); err != nil {
 		return nil, err
 	}
-	c.School = int(school.Int64)
-	c.HasAvatar = hasAvatar != 0
-	c.HasSaved = hasSaved != 0
-	return &c, nil
+	return characterFromVals(cols, vals), nil
 }
 
-func rowToCharacter(row *sql.Row) (*Character, error) { return scanCharacter(row) }
+func characterFromVals(cols []string, vals []interface{}) *Character {
+	c := &Character{}
+	get := func(name string) interface{} {
+		for i, col := range cols {
+			if strings.EqualFold(col, name) {
+				v := *(vals[i].(*interface{}))
+				if v == nil {
+					return nil
+				}
+				return v
+			}
+		}
+		return nil
+	}
+	str := func(name string) string { return asString(get(name)) }
+	num := func(name string) int64 { return asInt64(get(name)) }
+	fnum := func(name string) float64 { return asFloat(get(name)) }
+	c.ID = num("id")
+	c.Account = str("account")
+	c.Slot = int(num("slot"))
+	c.Name = str("name")
+	c.NameHex = str("nameHex")
+	c.Level = int(num("level"))
+	c.Appearance = str("appearance")
+	c.Physique = str("physique")
+	c.Birthplace = int(num("birthplace"))
+	c.BirthBP = int(num("birthBP"))
+	c.AvatarDbid = num("avatarDbid")
+	c.HasAvatar = c.AvatarDbid != 0
+	c.CreatedAt = str("createdAt")
+	c.PosX = fnum("posX")
+	c.PosY = fnum("posY")
+	c.PosZ = fnum("posZ")
+	c.YawB = int8(num("yawB"))
+	c.SpaceID = uint32(num("spaceID"))
+	c.SavedAt = str("savedAt")
+	c.HasSaved = c.SavedAt != ""
+	c.Cash = int(num("cash"))
+	c.Exp = int(num("exp"))
+	c.PP = int(num("pp"))
+	c.School = int(num("school"))
+	c.VehicleID = int(num("vehicleID"))
+	c.HP = int(num("hp"))
+	c.SP = int(num("sp"))
+	c.Dead = num("dead") != 0
+	c.AttribPoint = int(num("attribPoint"))
+	c.AttribSpent = int(num("attribSpent"))
+	c.StoneBackAt = num("stoneBackAt")
+	unmarshalCol := func(col string, dest interface{}) {
+		if s := strings.TrimSpace(str(col)); s != "" {
+			_ = json.Unmarshal([]byte(s), dest)
+		}
+	}
+	unmarshalCol("quests", &c.Quests)
+	unmarshalCol("questFlags", &c.QuestFlags)
+	unmarshalCol("inventory", &c.Inventory)
+	unmarshalCol("questProgress", &c.QuestProgress)
+	unmarshalCol("equipment", &c.Equipment)
+	unmarshalCol("skills", &c.Skills)
+	unmarshalCol("skillData", &c.SkillData)
+	unmarshalCol("monsterSouls", &c.Souls)
+	unmarshalCol("friendList", &c.Friends)
+	unmarshalCol("shortcut", &c.Shortcut)
+	unmarshalCol("stoneRebind", &c.StoneRebind)
+	if s := strings.TrimSpace(str("attribAdd")); s != "" {
+		var arr [6]int
+		_ = json.Unmarshal([]byte(s), &arr)
+		c.AttribAdd = arr
+	}
+	return c
+}
+
+func rowToCharacter(row *sql.Row, cols []string) (*Character, error) { return scanCharacterRow(row, cols) }
 
 // ---------------------------------------------------------------------------
-// per-character blob saves
+// per-character saves: UPDATE characters SET <camelCol>=? WHERE id=?
 // ---------------------------------------------------------------------------
 
-func upsertCharTable(table string, id int64, col string, val interface{}) error {
-	_, err := globalDB.Exec(fmt.Sprintf(`INSERT INTO %s (character_id, %s) VALUES (?, ?)
-		ON CONFLICT(character_id) DO UPDATE SET %s = excluded.%s`, table, col, col, col), id, val)
+func updateCharCol(id int64, col string, val interface{}) error {
+	_, err := globalDB.Exec(fmt.Sprintf(`UPDATE characters SET %s = ? WHERE id = ?`, col), val, id)
 	return err
 }
 
@@ -1423,53 +1637,52 @@ var globalDB *sql.DB
 
 func (s *Db) bindGlobal() { globalDB = s.db }
 
-func (s *Db) saveCharSimple(table, col string, id int64, val interface{}) error {
+func (s *Db) saveCharSimple(_table, col string, id int64, val interface{}) error {
 	s.bindGlobal()
-	return upsertCharTable(table, id, col, val)
+	return updateCharCol(id, col, val)
 }
 
 func (s *Db) SaveCharacterAttrib(c *Character) error {
-	return s.saveCharSimple("character_attrib", "attrib_add", c.ID, AttribAddJSON(c.AttribAdd))
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET attribAdd = ?, attribSpent = ?, attribPoint = ? WHERE id = ?`,
+		AttribAddJSON(c.AttribAdd), c.AttribSpent, c.AttribPoint, c.ID)
+	return err
 }
 
 func (s *Db) SaveCharacterCash(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_cash (character_id, cash, exp) VALUES (?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET cash = excluded.cash, exp = excluded.exp`, c.ID, c.Cash, c.Exp)
-	return err
+	return s.saveCharSimple("characters", "cash", c.ID, c.Cash)
 }
 
 func (s *Db) SaveCharacterExp(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_cash (character_id, exp) VALUES (?,?)
-		ON CONFLICT(character_id) DO UPDATE SET exp = excluded.exp`, c.ID, c.Exp)
-	return err
+	return s.saveCharSimple("characters", "exp", c.ID, c.Exp)
 }
 
 func (s *Db) SaveCharacterDeath(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_death (character_id, dead, hp, sp) VALUES (?,?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET dead = excluded.dead, hp = excluded.hp, sp = excluded.sp`,
-		c.ID, b2i(c.Dead), c.HP, c.SP)
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET dead = ?, hp = ?, sp = ? WHERE id = ?`,
+		b2i(c.Dead), c.HP, c.SP, c.ID)
 	return err
 }
 
 func (s *Db) SaveCharacterVitals(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_vitals (character_id, hp, sp) VALUES (?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET hp = excluded.hp, sp = excluded.sp`, c.ID, c.HP, c.SP)
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET hp = ?, sp = ? WHERE id = ?`, c.HP, c.SP, c.ID)
 	return err
 }
 
 func (s *Db) SaveCharacterPosition(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_position (character_id, pos_x, pos_y, pos_z, yaw_b, space_id) VALUES (?,?,?,?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET pos_x = excluded.pos_x, pos_y = excluded.pos_y, pos_z = excluded.pos_z, yaw_b = excluded.yaw_b, space_id = excluded.space_id`,
-		c.ID, c.PosX, c.PosY, c.PosZ, c.YawB, c.SpaceID)
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, yawB = ?, spaceID = ?, savedAt = ? WHERE id = ?`,
+		c.PosX, c.PosY, c.PosZ, c.YawB, c.SpaceID, nowISO(), c.ID)
 	return err
 }
 
 func (s *Db) SaveCharacterSchool(c *Character) error {
-	return s.saveCharSimple("character_school", "school", c.ID, c.School)
+	return s.saveCharSimple("characters", "school", c.ID, c.School)
 }
 
 func (s *Db) SaveCharacterPhysique(c *Character) error {
-	return s.saveCharSimple("character_physique", "physique", c.ID, c.Physique)
+	return s.saveCharSimple("characters", "physique", c.ID, c.Physique)
 }
 
 func (s *Db) SaveCharacterEquipment(c *Character) error {
@@ -1477,7 +1690,7 @@ func (s *Db) SaveCharacterEquipment(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_equipment", "equipment", c.ID, string(b))
+	return s.saveCharSimple("characters", "equipment", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterInventory(c *Character) error {
@@ -1485,7 +1698,7 @@ func (s *Db) SaveCharacterInventory(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_inventory", "inventory", c.ID, string(b))
+	return s.saveCharSimple("characters", "inventory", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterFriends(c *Character) error {
@@ -1493,7 +1706,7 @@ func (s *Db) SaveCharacterFriends(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_friends", "friends", c.ID, b)
+	return s.saveCharSimple("characters", "friendList", c.ID, b)
 }
 
 func (s *Db) SaveCharacterSkills(c *Character) error {
@@ -1501,7 +1714,7 @@ func (s *Db) SaveCharacterSkills(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_skills", "skills", c.ID, string(b))
+	return s.saveCharSimple("characters", "skills", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterSkillData(c *Character) error {
@@ -1509,7 +1722,7 @@ func (s *Db) SaveCharacterSkillData(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_skill_data", "skill_data", c.ID, b)
+	return s.saveCharSimple("characters", "skillData", c.ID, b)
 }
 
 func (s *Db) SaveCharacterMonsterSouls(c *Character) error {
@@ -1517,7 +1730,7 @@ func (s *Db) SaveCharacterMonsterSouls(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_monster_souls", "souls", c.ID, b)
+	return s.saveCharSimple("characters", "monsterSouls", c.ID, b)
 }
 
 func (s *Db) SaveCharacterQuestProgress(c *Character) error {
@@ -1525,7 +1738,7 @@ func (s *Db) SaveCharacterQuestProgress(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_quest_progress", "quest_progress", c.ID, string(b))
+	return s.saveCharSimple("characters", "questProgress", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterQuests(c *Character) error {
@@ -1537,16 +1750,16 @@ func (s *Db) SaveCharacterQuests(c *Character) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`INSERT INTO character_quests (character_id, quests, quest_flags) VALUES (?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET quests = excluded.quests, quest_flags = excluded.quest_flags`,
-		c.ID, string(qb), string(fb))
+	s.bindGlobal()
+	_, err = globalDB.Exec(`UPDATE characters SET quests = ?, questFlags = ? WHERE id = ?`,
+		string(qb), string(fb), c.ID)
 	return err
 }
 
 func (s *Db) SaveCharacterRevive(c *Character) error {
-	_, err := s.db.Exec(`INSERT INTO character_revive (character_id, revive_x, revive_y, revive_z, revive_space) VALUES (?,?,?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET revive_x = excluded.revive_x, revive_y = excluded.revive_y, revive_z = excluded.revive_z, revive_space = excluded.revive_space`,
-		c.ID, c.PosX, c.PosY, c.PosZ, c.SpaceID)
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, spaceID = ? WHERE id = ?`,
+		c.PosX, c.PosY, c.PosZ, c.SpaceID, c.ID)
 	return err
 }
 
@@ -1555,15 +1768,15 @@ func (s *Db) SaveCharacterShortcut(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_shortcut", "shortcut", c.ID, string(b))
+	return s.saveCharSimple("characters", "shortcut", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterVehicle(c *Character) error {
-	return s.saveCharSimple("character_vehicle", "vehicle_id", c.ID, c.VehicleID)
+	return s.saveCharSimple("characters", "vehicleID", c.ID, c.VehicleID)
 }
 
 func (s *Db) SaveCharacterPP(c *Character) error {
-	return s.saveCharSimple("character_pp", "pp", c.ID, c.PP)
+	return s.saveCharSimple("characters", "pp", c.ID, c.PP)
 }
 
 func (s *Db) SaveCharacterStoneRebind(c *Character) error {
@@ -1571,46 +1784,70 @@ func (s *Db) SaveCharacterStoneRebind(c *Character) error {
 	if err != nil {
 		return err
 	}
-	return s.saveCharSimple("character_stone_rebind", "stone_rebind", c.ID, string(b))
+	return s.saveCharSimple("characters", "stoneRebind", c.ID, string(b))
 }
 
 func (s *Db) SaveCharacterStoneBackAt(c *Character) error {
-	return s.saveCharSimple("character_stone_back_at", "stone_back_at", c.ID, c.StoneBackAt)
+	return s.saveCharSimple("characters", "stoneBackAt", c.ID, c.StoneBackAt)
 }
 
 func (s *Db) UpdateCharacterBirthplacePos(id int64, birthplace int, x, y, z float64) error {
-	_, err := s.db.Exec(`UPDATE characters SET birthplace = ? WHERE id = ?`, birthplace, id)
+	s.bindGlobal()
+	_, err := globalDB.Exec(`UPDATE characters SET birthplace = ?, posX = ?, posY = ?, posZ = ? WHERE id = ?`,
+		birthplace, x, y, z, id)
+	return err
+}
+
+// SaveShortcutMirror mirrors a character shortcut blob into tbl_Shortcut
+// (recovered table: dbid,name,seq,val,ival,savedAt).
+func (s *Db) SaveShortcutMirror(account, name string, shortcut []byte) error {
+	var id int64
+	err := s.db.QueryRow(`SELECT id FROM characters WHERE name = ? OR nameHex = ? ORDER BY id ASC LIMIT 1`, name, hex.EncodeToString([]byte(name))).Scan(&id)
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`INSERT INTO character_position (character_id, pos_x, pos_y, pos_z) VALUES (?,?,?,?)
-		ON CONFLICT(character_id) DO UPDATE SET pos_x = excluded.pos_x, pos_y = excluded.pos_y, pos_z = excluded.pos_z`,
-		id, x, y, z)
-	return err
-}
-
-func (s *Db) SaveShortcutMirror(account, name string, shortcut []byte) error {
-	_, err := s.db.Exec(`INSERT INTO shortcut_mirror (character_id, account, name, shortcut, updated_at)
-		VALUES (0, ?, ?, ?, ?)
-		ON CONFLICT(character_id) DO UPDATE SET account = excluded.account, name = excluded.name, shortcut = excluded.shortcut, updated_at = excluded.updated_at`,
-		normalizeAccountName(account), name, string(shortcut), nowISO())
+	_, err = s.db.Exec(`INSERT INTO tbl_Shortcut(dbid,name,seq,val,ival,savedAt) VALUES(?,?,?,?,?,?)
+		ON CONFLICT(dbid,seq) DO UPDATE SET val = excluded.val, ival = excluded.ival, savedAt = excluded.savedAt`,
+		id, name, 0, string(shortcut), 0, nowISO())
 	return err
 }
 
 // ---------------------------------------------------------------------------
-// entities
+// entities (dynamic tbl_ tables via TableFor + strings.Replace)
 // ---------------------------------------------------------------------------
+
+const entityUpsertSQL = `INSERT INTO %s (id, blob, updatedAt) VALUES (?,?,?)
+	ON CONFLICT(id) DO UPDATE SET blob = excluded.blob, updatedAt = excluded.updatedAt`
+
+func (s *Db) entityTable(kind string) string {
+	if t, ok := s.TableFor(kind); ok {
+		return t
+	}
+	k := strings.ToLower(kind)
+	if k == "" {
+		return "tbl_entity"
+	}
+	return "tbl_" + strings.ToUpper(k[:1]) + k[1:]
+}
 
 func (s *Db) SaveEntity(eid int64, kind string, blob []byte) error {
-	_, err := s.db.Exec(`INSERT INTO entities (eid, kind, blob, updated_at) VALUES (?,?,?,?)
-		ON CONFLICT(eid) DO UPDATE SET kind = excluded.kind, blob = excluded.blob, updated_at = excluded.updated_at`,
-		eid, kind, blob, nowISO())
+	tbl := s.entityTable(kind)
+	q := fmt.Sprintf(entityUpsertSQL, tbl)
+	_, err := s.db.Exec(q, eid, blob, nowISO())
+	if err != nil {
+		// table may not exist yet (dynamic): create a minimal one and retry
+		if _, cerr := s.db.Exec(`CREATE TABLE IF NOT EXISTS ` + tbl + ` (id INTEGER PRIMARY KEY, blob BLOB, updatedAt TEXT)`); cerr != nil {
+			return err
+		}
+		_, err = s.db.Exec(q, eid, blob, nowISO())
+	}
 	return err
 }
 
-func (s *Db) LoadEntity(eid int64) ([]byte, error) {
+func (s *Db) LoadEntity(eid int64, kind string) ([]byte, error) {
+	tbl := s.entityTable(kind)
 	var blob []byte
-	err := s.db.QueryRow(`SELECT blob FROM entities WHERE eid = ?`, eid).Scan(&blob)
+	err := s.db.QueryRow(`SELECT blob FROM `+tbl+` WHERE id = ?`, eid).Scan(&blob)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -1628,27 +1865,29 @@ func (s *Db) EntityNames() ([]string, error) {
 }
 
 // ---------------------------------------------------------------------------
-// consign
+// consign (consign_item, recovered camelCase columns)
 // ---------------------------------------------------------------------------
 
-const consignCols = `id, db_id, owner_tag, owner_name, owner_dbid, item_info, price, vendee, interval, start_t, end_t, state, buyer_name, buyer_dbid`
+// consignCols matches the binary SELECT column order exactly
+// (decompile-verified store.scanConsign: id, dbId, ownerTag, ownerName, itemInfo,
+// price, vendee, interval, startT, endT, state, buyerName, ownerDBID, buyerDBID).
+const consignCols = `id, dbId, ownerTag, ownerName, itemInfo, price, vendee, interval, startT, endT, state, buyerName, ownerDBID, buyerDBID`
 
 func scanConsign(rows *sql.Rows) (ConsignRec, error) {
 	var r ConsignRec
 	var info []byte
-	err := rows.Scan(&r.ID, &r.DbID, &r.OwnerTag, &r.OwnerName, &r.OwnerDBID, &info, &r.Price, &r.Vendee,
-		&r.Interval, &r.StartT, &r.EndT, &r.State, &r.BuyerName, &r.BuyerDBID)
+	err := rows.Scan(&r.ID, &r.DbID, &r.OwnerTag, &r.OwnerName, &info, &r.Price, &r.Vendee,
+		&r.Interval, &r.StartT, &r.EndT, &r.State, &r.BuyerName, &r.OwnerDBID, &r.BuyerDBID)
 	r.ItemInfo = info
 	return r, err
 }
 
-func (s *Db) queryConsigns(where string, args ...interface{}) ([]ConsignRec, error) {
-	q := `SELECT ` + consignCols + ` FROM consign`
-	if where != "" {
-		q += ` WHERE ` + where
-	}
-	q += ` ORDER BY end_t`
-	rows, err := s.db.Query(q, args...)
+// queryConsigns runs a full SELECT (caller owns WHERE + ORDER BY, matching the
+// binary: concatstring3 builds the whole "SELECT ... FROM consign_item WHERE
+// <filter> <tail>" string and hands it to queryConsigns).
+// decompile-verified: tx2/internal/store.(*Db).queryConsigns @ 0x76faa0.
+func (s *Db) queryConsigns(query string, args ...interface{}) ([]ConsignRec, error) {
+	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1664,20 +1903,54 @@ func (s *Db) queryConsigns(where string, args ...interface{}) ([]ConsignRec, err
 	return out, rows.Err()
 }
 
-func (s *Db) LoadConsignsByOwner(ownerTag string) ([]ConsignRec, error) {
-	return s.queryConsigns(`owner_tag = ? AND state < 3`, ownerTag)
+const consignSelectHead = "SELECT id, dbId, ownerTag, ownerName, itemInfo, price, vendee,\n" +
+	"        interval, startT, endT, state, buyerName, ownerDBID, buyerDBID FROM consign_item\n" +
+	"        WHERE "
+
+// consignOwnerFilter mirrors the binary's two branches (g_cf685c / g_d0bea0):
+// ownerDBID<=0 -> "(ownerDBID=0 AND ownerName=?)" 1 arg;
+// else "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))" 2 args.
+func consignOwnerFilter(ownerDBID int64, ownerName string) (string, []interface{}) {
+	if ownerDBID <= 0 {
+		return "(ownerDBID=0 AND ownerName=?)", []interface{}{ownerName}
+	}
+	return "(ownerDBID=? OR (ownerDBID=0 AND ownerName=?))", []interface{}{ownerDBID, ownerName}
 }
 
-func (s *Db) LoadBuybackConsignsByOwner(ownerTag string) ([]ConsignRec, error) {
-	return s.queryConsigns(`owner_tag = ? AND state = 3`, ownerTag)
+// decompile-verified: tx2/internal/store.(*Db).LoadConsignsByOwner —
+// filter + " AND state IN (0,2) ORDER BY startT ASC, id ASC" (states g_100fe88=0, g_100fbe0=2).
+func (s *Db) LoadConsignsByOwner(ownerDBID int64, ownerName string) ([]ConsignRec, error) {
+	f, args := consignOwnerFilter(ownerDBID, ownerName)
+	q := consignSelectHead + f + " AND state IN (0,2) ORDER BY startT ASC, id ASC"
+	return s.queryConsigns(q, append(args, 0, 2)...)
 }
 
-func (s *Db) LoadExpiredConsignsByOwner(ownerTag string, now int64) ([]ConsignRec, error) {
-	return s.queryConsigns(`owner_tag = ? AND end_t != 0 AND end_t < ? AND state < 3`, ownerTag, now)
+// decompile-verified: tx2/internal/store.(*Db).LoadBuybackConsignsByOwner —
+// filter + " AND state=2 AND endT+interval<=now ORDER BY endT ASC LIMIT ?" (limit default 200).
+func (s *Db) LoadBuybackConsignsByOwner(ownerDBID int64, ownerName string, now int64, limit int) ([]ConsignRec, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	f, args := consignOwnerFilter(ownerDBID, ownerName)
+	q := consignSelectHead + f + " AND state=2 AND endT+interval<=? ORDER BY endT ASC LIMIT ?"
+	return s.queryConsigns(q, append(args, now, limit)...)
 }
 
+// decompile-verified: tx2/internal/store.(*Db).LoadExpiredConsignsByOwner —
+// filter + " AND state=0 AND endT<=now ORDER BY endT ASC LIMIT ?" (limit default 200).
+func (s *Db) LoadExpiredConsignsByOwner(ownerDBID int64, ownerName string, now int64, limit int) ([]ConsignRec, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	f, args := consignOwnerFilter(ownerDBID, ownerName)
+	q := consignSelectHead + f + " AND state=0 AND endT<=? ORDER BY endT ASC LIMIT ?"
+	return s.queryConsigns(q, append(args, now, limit)...)
+}
+
+// decompile-verified: tx2/internal/store.(*Db).ConsignByDbID — "WHERE dbId=?" (no ORDER BY).
 func (s *Db) ConsignByDbID(dbID string) (ConsignRec, error) {
-	rows, err := s.queryConsigns(`db_id = ?`, dbID)
+	q := consignSelectHead + "dbId=?"
+	rows, err := s.queryConsigns(q, dbID)
 	if err != nil {
 		return ConsignRec{}, err
 	}
@@ -1687,86 +1960,111 @@ func (s *Db) ConsignByDbID(dbID string) (ConsignRec, error) {
 	return rows[0], nil
 }
 
-func (s *Db) CountConsignsByOwner(ownerTag string) (int, error) {
+// decompile-verified: tx2/internal/store.(*Db).CountConsignsByOwner —
+// "SELECT COUNT(*) FROM consign_item WHERE <filter> AND state=0 AND endT>=?".
+func (s *Db) CountConsignsByOwner(ownerDBID int64, ownerName string, endTFrom int64) (int, error) {
+	f, args := consignOwnerFilter(ownerDBID, ownerName)
+	q := "SELECT COUNT(*) FROM consign_item\n        WHERE " + f + " AND state=0 AND endT>=?"
 	var n int
-	err := s.db.QueryRow(`SELECT COUNT(*) FROM consign WHERE owner_tag = ?`, ownerTag).Scan(&n)
+	err := s.db.QueryRow(q, append(args, endTFrom)...).Scan(&n)
 	return n, err
 }
 
+// decompile-verified: tx2/internal/store.(*Db).InsertConsignItem —
+// INSERT 14 cols -> LastInsertId -> dbId=Sprintf("C%d", id) -> UPDATE consign_item SET dbId=? WHERE id=? -> return id.
 func (s *Db) InsertConsignItem(r ConsignRec) (int64, error) {
-	res, err := s.db.Exec(`INSERT INTO consign (db_id, owner_tag, owner_name, owner_dbid, item_info, price, vendee, interval, start_t, end_t, state, buyer_name, buyer_dbid)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		r.DbID, r.OwnerTag, r.OwnerName, r.OwnerDBID, r.ItemInfo, r.Price, r.Vendee, r.Interval, r.StartT, r.EndT, r.State, r.BuyerName, r.BuyerDBID)
+	res, err := s.db.Exec("INSERT INTO consign_item\n"+
+		"        (dbId, ownerTag, ownerName, itemInfo, price, vendee, interval, startT, endT, state, buyerName,\n"+
+		"         ownerDBID, buyerDBID, createdAt)\n"+
+		"        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+		r.DbID, r.OwnerTag, r.OwnerName, r.ItemInfo, r.Price, r.Vendee, r.Interval, r.StartT, r.EndT, r.State, r.BuyerName,
+		r.OwnerDBID, r.BuyerDBID, nowISO())
 	if err != nil {
 		return 0, err
 	}
-	return res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	dbID := fmt.Sprintf("C%d", id)
+	if _, err := s.db.Exec("UPDATE consign_item SET dbId=? WHERE id=?", dbID, id); err != nil {
+		return 0, err
+	}
+	return id, nil
 }
 
-func (s *Db) DeleteConsignItem(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM consign WHERE id = ?`, id)
+// decompile-verified: tx2/internal/store.(*Db).DeleteConsignItem — "DELETE FROM consign_item WHERE dbId=?" (keyed by dbId).
+func (s *Db) DeleteConsignItem(dbID string) error {
+	_, err := s.db.Exec("DELETE FROM consign_item WHERE dbId=?", dbID)
 	return err
 }
 
-func (s *Db) UpdateConsignPriceVendee(id int64, price int, vendee string) error {
-	_, err := s.db.Exec(`UPDATE consign SET price = ?, vendee = ? WHERE id = ?`, price, vendee, id)
+// decompile-verified: tx2/internal/store.(*Db).UpdateConsignPriceVendee — "UPDATE consign_item SET price=?, vendee=? WHERE dbId=?".
+func (s *Db) UpdateConsignPriceVendee(dbID string, price int, vendee string) error {
+	_, err := s.db.Exec("UPDATE consign_item SET price=?, vendee=? WHERE dbId=?", price, vendee, dbID)
 	return err
 }
 
-func (s *Db) UpdateConsignRelaunch(id int64, startT, endT int64) error {
-	_, err := s.db.Exec(`UPDATE consign SET start_t = ?, end_t = ?, state = 0 WHERE id = ?`, startT, endT, id)
+// decompile-verified: tx2/internal/store.(*Db).UpdateConsignRelaunch —
+// "UPDATE consign_item SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName='' WHERE dbId=?".
+func (s *Db) UpdateConsignRelaunch(dbID string, price int, vendee string, interval int, startT, endT int64, state int) error {
+	_, err := s.db.Exec("UPDATE consign_item\n"+
+		"        SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName=''\n"+
+		"        WHERE dbId=?", price, vendee, interval, startT, endT, state, dbID)
 	return err
 }
 
-func (s *Db) UpdateConsignState(id int64, state int) error {
-	_, err := s.db.Exec(`UPDATE consign SET state = ? WHERE id = ?`, state, id)
+// decompile-verified: tx2/internal/store.(*Db).UpdateConsignState —
+// "UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?".
+func (s *Db) UpdateConsignState(dbID string, state int, buyerName string, buyerDBID int64) error {
+	_, err := s.db.Exec("UPDATE consign_item SET state=?, buyerName=?, buyerDBID=? WHERE dbId=?", state, buyerName, buyerDBID, dbID)
 	return err
 }
 
 // ---------------------------------------------------------------------------
-// dak
+// dak (dak_bid / dak_escrow, recovered camelCase columns)
 // ---------------------------------------------------------------------------
 
 func (s *Db) SaveDakBid(r DakBidRec) error {
-	_, err := s.db.Exec(`INSERT INTO dak_bids (num, slot, outset, bidder_tag, bidder_name, bidder_dbid, offer, fee_paid, price, income, income_paid)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(num, slot, outset) DO UPDATE SET bidder_tag = excluded.bidder_tag, bidder_name = excluded.bidder_name, bidder_dbid = excluded.bidder_dbid,
-		offer = excluded.offer, fee_paid = excluded.fee_paid, price = excluded.price, income = excluded.income, income_paid = excluded.income_paid`,
-		r.Num, r.Slot, r.Outset, r.BidderTag, r.BidderName, r.BidderDBID, r.Offer, r.FeePaid, r.Price, r.Income, b2i(r.IncomePaid))
+	_, err := s.db.Exec(`INSERT INTO dak_bid (num, slot, outset, bidderTag, bidderName, bidderDBID, offer, feePaid, price, income, incomePaid, updatedAt)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(num, slot, outset) DO UPDATE SET bidderTag = excluded.bidderTag, bidderName = excluded.bidderName, bidderDBID = excluded.bidderDBID,
+		offer = excluded.offer, feePaid = excluded.feePaid, price = excluded.price, income = excluded.income, incomePaid = excluded.incomePaid, updatedAt = excluded.updatedAt`,
+		r.Num, r.Slot, r.Outset, r.BidderTag, r.BidderName, r.BidderDBID, r.Offer, r.FeePaid, r.Price, r.Income, b2i(r.IncomePaid), nowISO())
 	return err
 }
 
 func (s *Db) SaveDakEscrow(r DakEscrowRec) error {
-	_, err := s.db.Exec(`INSERT INTO dak_escrows (role_name, role_dbid, num, slot, outset, amount) VALUES (?,?,?,?,?,?)
-		ON CONFLICT(role_name, num, slot, outset) DO UPDATE SET role_dbid = excluded.role_dbid, amount = excluded.amount`,
-		r.RoleName, r.RoleDBID, r.Num, r.Slot, r.Outset, r.Amount)
+	_, err := s.db.Exec(`INSERT INTO dak_escrow (roleName, roleDBID, num, slot, outset, amount, updatedAt) VALUES (?,?,?,?,?,?,?)
+		ON CONFLICT(roleName, num, slot, outset) DO UPDATE SET roleDBID = excluded.roleDBID, amount = excluded.amount, updatedAt = excluded.updatedAt`,
+		r.RoleName, r.RoleDBID, r.Num, r.Slot, r.Outset, r.Amount, nowISO())
 	return err
 }
 
 func (s *Db) DeleteDakBid(num, slot int, outset int64) error {
-	_, err := s.db.Exec(`DELETE FROM dak_bids WHERE num = ? AND slot = ? AND outset = ?`, num, slot, outset)
+	_, err := s.db.Exec(`DELETE FROM dak_bid WHERE num = ? AND slot = ? AND outset = ?`, num, slot, outset)
 	return err
 }
 
 func (s *Db) DeleteDakEscrow(roleName string, num, slot int, outset int64) error {
-	_, err := s.db.Exec(`DELETE FROM dak_escrows WHERE role_name = ? AND num = ? AND slot = ? AND outset = ?`, roleName, num, slot, outset)
+	_, err := s.db.Exec(`DELETE FROM dak_escrow WHERE roleName = ? AND num = ? AND slot = ? AND outset = ?`, roleName, num, slot, outset)
 	return err
 }
 
 func (s *Db) CountDakBids() (int, error) {
 	var n int
-	err := s.db.QueryRow(`SELECT COUNT(*) FROM dak_bids`).Scan(&n)
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM dak_bid`).Scan(&n)
 	return n, err
 }
 
 func (s *Db) CountDakEscrows() (int, error) {
 	var n int
-	err := s.db.QueryRow(`SELECT COUNT(*) FROM dak_escrows`).Scan(&n)
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM dak_escrow`).Scan(&n)
 	return n, err
 }
 
 func (s *Db) LoadDakBids() ([]DakBidRec, error) {
-	rows, err := s.db.Query(`SELECT num, slot, outset, bidder_tag, bidder_name, bidder_dbid, offer, fee_paid, price, income, income_paid FROM dak_bids ORDER BY num, slot, outset`)
+	rows, err := s.db.Query(`SELECT num, slot, outset, bidderTag, bidderName, bidderDBID, offer, feePaid, price, income, incomePaid FROM dak_bid ORDER BY num, slot, outset`)
 	if err != nil {
 		return nil, err
 	}
@@ -1774,18 +2072,18 @@ func (s *Db) LoadDakBids() ([]DakBidRec, error) {
 	var out []DakBidRec
 	for rows.Next() {
 		var r DakBidRec
-		var ip int
+		var ip sql.NullInt64
 		if err := rows.Scan(&r.Num, &r.Slot, &r.Outset, &r.BidderTag, &r.BidderName, &r.BidderDBID, &r.Offer, &r.FeePaid, &r.Price, &r.Income, &ip); err != nil {
 			return nil, err
 		}
-		r.IncomePaid = ip != 0
+		r.IncomePaid = ip.Int64 != 0
 		out = append(out, r)
 	}
 	return out, rows.Err()
 }
 
 func (s *Db) LoadDakEscrows() ([]DakEscrowRec, error) {
-	rows, err := s.db.Query(`SELECT role_name, role_dbid, num, slot, outset, amount FROM dak_escrows ORDER BY num, slot, outset`)
+	rows, err := s.db.Query(`SELECT roleName, roleDBID, num, slot, outset, amount FROM dak_escrow ORDER BY num, slot, outset`)
 	if err != nil {
 		return nil, err
 	}
@@ -1802,13 +2100,13 @@ func (s *Db) LoadDakEscrows() ([]DakEscrowRec, error) {
 }
 
 // ---------------------------------------------------------------------------
-// accounts
+// accounts (recovered: account/credential/password/createdAt + actCode ALTER)
 // ---------------------------------------------------------------------------
 
 func (s *Db) UpsertAccountLocked(tx *sql.Tx, account, key string) error {
 	account = normalizeAccountName(account)
-	_, err := tx.Exec(`INSERT INTO accounts (account, pwd, created_at) VALUES (?,?,?)
-		ON CONFLICT(account) DO UPDATE SET pwd = excluded.pwd`, account, key, nowISO())
+	_, err := tx.Exec(`INSERT INTO accounts(account,credential,createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET credential=excluded.credential`,
+		account, key, nowISO())
 	return err
 }
 
@@ -1820,13 +2118,13 @@ func (s *Db) UpsertAccountPassword(account, pwd string) error {
 
 func (s *Db) UpsertAccountPasswordLocked(tx *sql.Tx, account, pwd string) error {
 	account = normalizeAccountName(account)
-	_, err := tx.Exec(`INSERT INTO accounts (account, pwd, created_at) VALUES (?,?,?)
-		ON CONFLICT(account) DO UPDATE SET pwd = excluded.pwd`, account, pwd, nowISO())
+	_, err := tx.Exec(`INSERT INTO accounts(account,password,createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET password=excluded.password`,
+		account, pwd, nowISO())
 	return err
 }
 
 func (s *Db) SetAccountPassword(account, pwd string) error {
-	_, err := s.db.Exec(`UPDATE accounts SET pwd = ? WHERE account = ?`, pwd, normalizeAccountName(account))
+	_, err := s.db.Exec(`UPDATE accounts SET password = ? WHERE account = ?`, pwd, normalizeAccountName(account))
 	return err
 }
 
@@ -1854,12 +2152,12 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) AccountState(account string) (string, error) {
-	var pwd string
-	err := s.db.db.QueryRow(`SELECT pwd FROM accounts WHERE account = ?`, normalizeAccountName(account)).Scan(&pwd)
+	var cred string
+	err := s.db.db.QueryRow(`SELECT COALESCE(credential,'') FROM accounts WHERE account = ?`, normalizeAccountName(account)).Scan(&cred)
 	if err != nil {
 		return "", err
 	}
-	return pwd, nil
+	return cred, nil
 }
 
 func (s *Store) Login(account, password string) (bool, error) {
@@ -1883,33 +2181,31 @@ func (s *Store) AddCharacter(c *Character) error {
 }
 
 func (s *Store) ListCharacters(account string) ([]*Character, error) {
-	rows, err := s.db.db.Query(`SELECT `+characterCols+` FROM characters WHERE account = ? ORDER BY slot`, normalizeAccountName(account))
+	cols, err := s.db.characterColsOrdered()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.db.Query(`SELECT `+strings.Join(cols, ",")+` FROM characters WHERE account = ? ORDER BY slot ASC, id ASC`, normalizeAccountName(account))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []*Character
 	for rows.Next() {
-		var (
-			c         Character
-			school    sql.NullInt64
-			hasAvatar int
-			hasSaved  int
-		)
-		if err := rows.Scan(&c.ID, &c.Account, &c.Slot, &c.Name, &c.NameHex, &c.Level, &c.Appearance, &c.Physique,
-			&school, &c.Birthplace, &c.BirthBP, &c.AvatarDbid, &hasAvatar, &c.CreatedAt, &c.SavedAt, &hasSaved); err != nil {
+		vals := make([]interface{}, len(cols))
+		for i := range vals {
+			vals[i] = new(interface{})
+		}
+		if err := rows.Scan(vals...); err != nil {
 			return nil, err
 		}
-		c.School = int(school.Int64)
-		c.HasAvatar = hasAvatar != 0
-		c.HasSaved = hasSaved != 0
-		out = append(out, &c)
+		out = append(out, characterFromVals(cols, vals))
 	}
 	return out, rows.Err()
 }
 
 func (s *Store) ListCharacterIDs(account string) ([]int64, error) {
-	rows, err := s.db.db.Query(`SELECT id FROM characters WHERE account = ? ORDER BY slot`, normalizeAccountName(account))
+	rows, err := s.db.db.Query(`SELECT id FROM characters WHERE account = ? ORDER BY slot ASC, id ASC`, normalizeAccountName(account))
 	if err != nil {
 		return nil, err
 	}
@@ -1926,8 +2222,12 @@ func (s *Store) ListCharacterIDs(account string) ([]int64, error) {
 }
 
 func (s *Store) FindCharacter(account string, slot int) (*Character, error) {
-	row := s.db.db.QueryRow(`SELECT `+characterCols+` FROM characters WHERE account = ? AND slot = ?`, normalizeAccountName(account), slot)
-	return scanCharacter(row)
+	cols, err := s.db.characterColsOrdered()
+	if err != nil {
+		return nil, err
+	}
+	row := s.db.db.QueryRow(`SELECT `+strings.Join(cols, ",")+` FROM characters WHERE account = ? AND slot = ? ORDER BY id ASC LIMIT 1`, normalizeAccountName(account), slot)
+	return scanCharacterRow(row, cols)
 }
 
 func (s *Store) FindCharacterByNameGlobal(name string) (*Character, error) {
@@ -1941,12 +2241,12 @@ func (s *Store) EnsureAvatar(c *Character) error {
 		return nil
 	}
 	var maxDBID int64
-	if err := s.db.db.QueryRow(`SELECT COALESCE(MAX(avatar_dbid), 0) FROM characters`).Scan(&maxDBID); err != nil {
+	if err := s.db.db.QueryRow(`SELECT COALESCE(MAX(avatarDbid), 0) FROM characters`).Scan(&maxDBID); err != nil {
 		return err
 	}
 	c.AvatarDbid = maxDBID + 1
 	c.HasAvatar = true
-	_, err := s.db.db.Exec(`UPDATE characters SET avatar_dbid = ?, has_avatar = 1 WHERE id = ?`, c.AvatarDbid, c.ID)
+	_, err := s.db.db.Exec(`UPDATE characters SET avatarDbid = ? WHERE id = ?`, c.AvatarDbid, c.ID)
 	return err
 }
 
@@ -1994,7 +2294,7 @@ func (s *Store) SaveEntity(eid int64, kind string, blob []byte) error {
 	return s.db.SaveEntity(eid, kind, blob)
 }
 
-func (s *Store) LoadEntity(eid int64) ([]byte, error) { return s.db.LoadEntity(eid) }
+func (s *Store) LoadEntity(eid int64, kind string) ([]byte, error) { return s.db.LoadEntity(eid, kind) }
 
 func (s *Store) UpdateCharacterBirthplacePos(id int64, birthplace int, x, y, z float64) error {
 	return s.db.UpdateCharacterBirthplacePos(id, birthplace, x, y, z)
@@ -2021,20 +2321,22 @@ func (s *Store) noteHashCost(cost time.Duration) {
 }
 
 // MigrateAccountKey upgrades plaintext/md5 account passwords to pbkdf2 in
-// place.
+// place (recovered: SELECT * FROM accounts WHERE account=? then
+// UPDATE account/credential/password + DELETE of legacy rows).
 func (s *Store) MigrateAccountKey() error {
-	rows, err := s.db.db.Query(`SELECT account, pwd FROM accounts`)
+	rows, err := s.db.db.Query(`SELECT account, COALESCE(credential,''), COALESCE(password,'') FROM accounts`)
 	if err != nil {
 		return err
 	}
 	type acct struct {
-		account string
-		pwd     string
+		account  string
+		credential string
+		password string
 	}
 	var accts []acct
 	for rows.Next() {
 		var a acct
-		if err := rows.Scan(&a.account, &a.pwd); err != nil {
+		if err := rows.Scan(&a.account, &a.credential, &a.password); err != nil {
 			rows.Close()
 			return err
 		}
@@ -2045,15 +2347,18 @@ func (s *Store) MigrateAccountKey() error {
 		return err
 	}
 	for _, a := range accts {
-		if LooksLikePwdDigest(a.pwd) {
+		if a.credential == "" {
+			continue
+		}
+		if LooksLikePwdDigest(a.credential) {
 			continue
 		}
 		// treat stored value as plaintext; rehash
-		hashed, err := HashPassword(a.pwd)
+		hashed, err := HashPassword(a.credential)
 		if err != nil {
 			return err
 		}
-		if _, err := s.db.db.Exec(`UPDATE accounts SET pwd = ? WHERE account = ?`, hashed, a.account); err != nil {
+		if _, err := s.db.db.Exec(`UPDATE accounts SET credential = ? WHERE account = ?`, hashed, a.account); err != nil {
 			return err
 		}
 	}
@@ -2063,7 +2368,7 @@ func (s *Store) MigrateAccountKey() error {
 // MigrateLegacyMD5Key converts legacy "md5:<hex>" stored passwords into
 // pbkdf2 digests of the md5 hex (the value the client actually sends).
 func (s *Store) MigrateLegacyMD5Key() error {
-	rows, err := s.db.db.Query(`SELECT account, pwd FROM accounts WHERE pwd LIKE 'md5:%'`)
+	rows, err := s.db.db.Query(`SELECT account, credential FROM accounts WHERE credential LIKE 'md5:%'`)
 	if err != nil {
 		return err
 	}
@@ -2089,7 +2394,7 @@ func (s *Store) MigrateLegacyMD5Key() error {
 		if err != nil {
 			return err
 		}
-		if _, err := s.db.db.Exec(`UPDATE accounts SET pwd = ? WHERE account = ?`, hashed, a.account); err != nil {
+		if _, err := s.db.db.Exec(`UPDATE accounts SET credential = ? WHERE account = ?`, hashed, a.account); err != nil {
 			return err
 		}
 	}
@@ -2105,19 +2410,19 @@ func (s *Store) MigrateSpaceNumbering() error {
 }
 
 func (s *Store) migrateSpaceNumberingTablesLocked(tx *sql.Tx) error {
-	if _, err := tx.Exec(`UPDATE character_position SET space_id = space_id + 1000 WHERE space_id < 0`); err != nil {
+	if _, err := tx.Exec(`UPDATE characters SET spaceID = spaceID + 1000 WHERE spaceID < 0`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE characters SET birth_bp = birth_bp WHERE 0`); err != nil {
+	if _, err := tx.Exec(`UPDATE characters SET birthBP = birthplace WHERE birthBP IS NULL`); err != nil {
 		return err
 	}
-	_, err := tx.Exec(`INSERT OR IGNORE INTO maps (space_id, name) SELECT space_id, 'm'||space_id FROM character_position WHERE space_id != 0`)
+	_, err := tx.Exec(`INSERT OR IGNORE INTO maps (space_id, name) SELECT spaceID, 'm'||spaceID FROM characters WHERE COALESCE(spaceID,0) != 0`)
 	return err
 }
 
 func spaceRenumberOldKeys(tx *sql.Tx, mapping map[uint32]uint32) error {
 	for oldID, newID := range mapping {
-		if _, err := tx.Exec(`UPDATE character_position SET space_id = ? WHERE space_id = ?`, newID, oldID); err != nil {
+		if _, err := tx.Exec(`UPDATE characters SET spaceID = ? WHERE spaceID = ?`, newID, oldID); err != nil {
 			return err
 		}
 	}
@@ -2141,13 +2446,13 @@ func (s *Store) importLegacyJSONOnce(path string) error {
 	}
 	return s.db.Tx(func(tx *sql.Tx) error {
 		for _, lc := range chars {
-			if _, err := tx.Exec(`INSERT OR IGNORE INTO characters (account, slot, name, name_hex, level, appearance, physique, birthplace)
-				VALUES (?,?,?,?,?,?,?,?)`,
-				normalizeAccountName(lc.Account), lc.Slot, lc.Name, lc.NameHex, lc.Level, lc.Appearance, lc.Physique, lc.Birthplace); err != nil {
+			if _, err := tx.Exec(`INSERT OR IGNORE INTO characters (account, slot, name, nameHex, level, appearance, physique, birthplace, birthBP)
+				VALUES (?,?,?,?,?,?,?,?,?)`,
+				normalizeAccountName(lc.Account), lc.Slot, lc.Name, lc.NameHex, lc.Level, lc.Appearance, lc.Physique, lc.Birthplace, lc.Birthplace); err != nil {
 				return err
 			}
 		}
-		_, err := tx.Exec(`INSERT OR REPLACE INTO accounts (account, pwd, created_at) VALUES ('__legacy_import_done', '', ?)`, nowISO())
+		_, err := tx.Exec(`INSERT OR REPLACE INTO accounts (account, credential, createdAt) VALUES ('__legacy_import_done', '', ?)`, nowISO())
 		return err
 	})
 }

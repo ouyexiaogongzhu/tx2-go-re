@@ -22,7 +22,7 @@ var (
 )
 
 func dataRoot() string {
-	if r := os.Getenv("TX2_ROOT"); r != "" {
+	if r := os.Getenv("TW2_ROOT"); r != "" {
 		return r
 	}
 	return "."
@@ -121,7 +121,7 @@ func loadShops() {
 	}
 }
 
-// LoadOverrides reads the runtime override file (env TX2_NPC_OVERRIDE).
+// LoadOverrides reads the runtime override file (env TW2_NPC_OVERRIDE).
 func LoadOverrides() {
 	mu.Lock()
 	defer mu.Unlock()
@@ -130,7 +130,7 @@ func LoadOverrides() {
 
 // loadOverridesLocked is LoadOverrides without the lock (callers holding mu).
 func loadOverridesLocked() {
-	ovPath = os.Getenv("TX2_NPC_OVERRIDE")
+	ovPath = os.Getenv("TW2_NPC_OVERRIDE")
 	if ovPath == "" {
 		root := dataRoot()
 		for _, p := range []string{

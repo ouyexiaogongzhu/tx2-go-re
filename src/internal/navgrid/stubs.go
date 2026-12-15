@@ -22,7 +22,7 @@ func init() {
 func loadTerrain(dir string) *Terrain {
 	terr := &Terrain{files: map[[2]int]string{}, cache: map[[2]int]*terrainChunk{}}
 	if dir == "" {
-		dir = os.Getenv("TX2_NAV_DIR")
+		dir = os.Getenv("TW2_NAV_DIR")
 	}
 	if dir == "" {
 		dir = filepath.Join(dataRoot(), "nav")
@@ -59,7 +59,7 @@ func navKeyFor(name string) ([2]int, bool) {
 }
 
 func dataRoot() string {
-	if r := os.Getenv("TX2_ROOT"); r != "" {
+	if r := os.Getenv("TW2_ROOT"); r != "" {
 		return r
 	}
 	return "."
@@ -100,7 +100,7 @@ func Load(dir string) *Nav {
 		storeTerr = loadTerrain(dir)
 	}
 	cm := 2.0
-	if v := os.Getenv("TX2_NAV_CELL_M"); v != "" {
+	if v := os.Getenv("TW2_NAV_CELL_M"); v != "" {
 		if f, err := parseFloat(v); err == nil && f > 0 {
 			cm = f
 		}

@@ -375,7 +375,7 @@ func (s *Server) playerAttackDamageOf(e *aoiEntry, m *monsterRec) int {
 
 // attackDmgOverride mirrors g_19d71c8 (GM/config flat damage override; 0=off).
 func (s *Server) attackDmgOverride() int {
-	return config.EnvInt("TX2_ATK_DMG_OVERRIDE", 0)
+	return config.EnvInt("TW2_ATK_DMG_OVERRIDE", 0)
 }
 // sig-inferred: tx2/internal/server.(*Server).portalAttrStream
 func (s *Server) portalAttrStream(e *aoiEntry) {

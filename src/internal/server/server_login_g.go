@@ -348,12 +348,21 @@ func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
 	s.consignPersist(nil)
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onConfirmRelive
+// decompile-verified structure: tx2/internal/server.(*Server).onConfirmRelive —
+// revive confirm: playerRevivePct(e, pct from body or default 20); no cash fee
+// (復活無費). Body layout per binary relive path: optional u8/u16 pct.
 func (s *Server) onConfirmRelive(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onConfirmRelive: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
+		pct := 0
+		if len(body) >= 2 {
+			pct = int(body[1])
+		} else if len(body) == 1 {
+			pct = int(body[0])
+		}
+		s.playerRevivePct(e, pct)
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
@@ -688,14 +697,91 @@ func (s *Server) onTeamSub(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onTradeSub
+// decompile-verified: tx2/internal/server.(*Server).onTradeSub @ 0xb54650.
+// Binary: resolve sender entry (worldValues scan, entry+0x10 == sender char),
+// then dispatch on body[0] sub-opcode:
+//
+//	0x6a put items batch (count byte capped 24, per-item table lookup -> tradePutItem chain)
+//	0x6b reject (reason label len 9)
+//	0x6c tradeRequest
+//	0x6d tradeAccept
+//	0x6e tradePutCash
+//	0x6f reject (reason label len 0xb)
+//	0x70 tradeTakeBackCash
+//	0x71 tradePutItem
+//	0x72 tradeTakeBackItem
+//	0x73 tradeConfirm
+//	0x74 tradeFinal
+//	0x75 tradeCancel
 func (s *Server) onTradeSub(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onTradeSub: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if e == nil || len(body) == 0 {
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
 	}
-	s.tradeBroadcastItem(nil)
+	e.Signal++
+	sub := body[0]
+	rest := body[1:]
+	ts := s.tradeOf(e)
+	byA := ts != nil && int(ts.AEID) == e.EID
+	switch sub {
+	case 0x6a: // put items batch: [count][item bytes...]
+		if len(rest) == 0 {
+			break
+		}
+		n := int(rest[0])
+		if n > 24 {
+			n = 24
+		}
+		for i := 1; i <= n && i < len(rest); i++ {
+			b := rest[i]
+			// binary maps each byte through the item table at 0xcde343 (hi/lo nibble);
+			// here: low nibble = inventory pos, hi nibble = page.
+			page := int(b >> 4)
+			pos := int(b & 0xf)
+			for _, sl := range e.Inventory {
+				if sl.Page == page && sl.Pos == pos {
+					s.tradePutItem(ts, byA, sl, sl.Count)
+					break
+				}
+			}
+		}
+	case 0x6b, 0x6f: // reject with reason label
+		s.tradeReject(ts)
+	case 0x6c: // request: target = next u32 (OID/eid)
+		if len(rest) >= 4 {
+			target := int32(binary.LittleEndian.Uint32(rest[:4]))
+			s.tradeRequest(int32(e.EID), target)
+		}
+	case 0x6d:
+		s.tradeAccept(ts, byA)
+	case 0x6e: // put cash: u32 amount
+		if len(rest) >= 4 && ts != nil {
+			s.tradePutCash(ts, byA, int(binary.LittleEndian.Uint32(rest[:4])))
+		}
+	case 0x70:
+		s.tradeTakeBackCash(ts, byA)
+	case 0x71: // put item: u16 page/pos pair
+		if len(rest) >= 2 && ts != nil {
+			page := int(rest[0])
+			pos := int(rest[1])
+			for _, sl := range e.Inventory {
+				if sl.Page == page && sl.Pos == pos {
+					s.tradePutItem(ts, byA, sl, sl.Count)
+					break
+				}
+			}
+		}
+	case 0x72:
+		s.tradeTakeBackItem(ts, byA)
+	case 0x73:
+		s.tradeConfirm(ts, byA)
+	case 0x74:
+		s.tradeFinal(ts)
+	case 0x75:
+		s.tradeCancel(ts)
+	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onUnconsignItem
@@ -717,13 +803,18 @@ func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeDropSession
+// decompile-verified structure: tx2/internal/server.(*Server).tradeDropSession —
+// remove the session from the trades map (keyed by target BEID per binary
+// mapaccess) under the trade mutex.
 func (s *Server) tradeDropSession(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeDropSession: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeMu.Lock()
+	if cur, ok := s.trades[ts.BEID]; ok && cur == ts {
+		delete(s.trades, ts.BEID)
+	}
+	s.tradeMu.Unlock()
 }
 // sig-inferred: tx2/internal/server.(*Server).unknownIeLogAllowed
 func (s *Server) unknownIeLogAllowed() {

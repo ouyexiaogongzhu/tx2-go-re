@@ -2,15 +2,17 @@
 // one database owner (tw2dbmgr). Wire protocol: length-prefixed frames.
 //
 // Frame: u32 LE length + payload.
-// Client->server payloads:
+// Client->server payloads (recovered round-2 wire):
 //
-//	'Q' + query + u16 argCount + args (tagged: 'i' int64, 's' string, 'f' float64, 'n' nil, 'b' bool)
-//	'B' begin, 'C' commit, 'R' rollback
-//	'P' ping
-//	Server->client:
+//	0x40 + stmt: query (u32-len string) + u16 argCount + args
+//	  args tagged with a 1-byte type tag: 0=nil, 1=int64, 2=float64,
+//	  3=string (u32-len), 4=blob (u32-len)
+//	0x42 begin, 0x43 commit, default -> Sprintf error frame
+//	Server->client: ALL responses prefixed 0x44 (D) then the body:
 //		0x01 ok + u64 lastInsertID + u64 affected   (exec/result)
 //		0x02 rows: u16 colCount + cols + u64 rowCount + row data
 //		0x03 err + string
+//	Counters live at server struct offsets +0xa8 (exec) / +0xb8 (query).
 package remotedb
 
 import (
@@ -89,9 +91,26 @@ func (s *br) str() string {
 
 func putU32(b []byte, v uint32) { binary.LittleEndian.PutUint32(b, v) }
 
+// wire tags (recovered): 1-byte type tags for values.
+const (
+	tagNil    = 0
+	tagInt    = 1
+	tagFloat  = 2
+	tagString = 3
+	tagBlob   = 4
+)
+
+// frame tags (recovered): client->server dispatch bytes.
+const (
+	frameStmt  = 0x40
+	frameBegin = 0x42
+	frameCommit = 0x43
+	frameResp  = 0x44 // D: every server response is prefixed with this byte
+)
+
 func encodeStmt(query string, args []interface{}) []byte {
 	out := make([]byte, 0, len(query)+32)
-	out = append(out, 'Q')
+	out = append(out, frameStmt)
 	var l [4]byte
 	binary.LittleEndian.PutUint32(l[:], uint32(len(query)))
 	out = append(out, l[:]...)
@@ -107,7 +126,7 @@ func encodeStmt(query string, args []interface{}) []byte {
 
 func decodeStmt(payload []byte) (string, []interface{}, error) {
 	r := &br{b: payload}
-	if len(payload) < 5 || payload[0] != 'Q' {
+	if len(payload) < 5 || payload[0] != frameStmt {
 		return "", nil, errors.New("remotedb: bad stmt frame")
 	}
 	r.off = 1
@@ -132,32 +151,37 @@ func decodeStmt(payload []byte) (string, []interface{}, error) {
 func putVal(v interface{}) []byte {
 	switch x := v.(type) {
 	case nil:
-		return []byte{'n'}
+		return []byte{tagNil}
 	case int:
-		return append([]byte{'i'}, int64bytes(int64(x))...)
+		return append([]byte{tagInt}, int64bytes(int64(x))...)
 	case int64:
-		return append([]byte{'i'}, int64bytes(x)...)
+		return append([]byte{tagInt}, int64bytes(x)...)
 	case float64:
-		return append([]byte{'f'}, float64bytes(x)...)
+		return append([]byte{tagFloat}, float64bytes(x)...)
 	case string:
-		out := []byte{'s'}
+		out := []byte{tagString}
 		var l [4]byte
 		binary.LittleEndian.PutUint32(l[:], uint32(len(x)))
 		out = append(out, l[:]...)
 		return append(out, x...)
 	case bool:
 		if x {
-			return []byte{'b', 1}
+			return append([]byte{tagInt}, int64bytes(1)...)
 		}
-		return []byte{'b', 0}
+		return append([]byte{tagInt}, int64bytes(0)...)
 	case []byte:
-		out := []byte{'y'}
+		out := []byte{tagBlob}
 		var l [4]byte
 		binary.LittleEndian.PutUint32(l[:], uint32(len(x)))
 		out = append(out, l[:]...)
 		return append(out, x...)
 	default:
-		return append([]byte{'s'}, strconv.Quote(fmt.Sprint(x))...)
+		s := strconv.Quote(fmt.Sprint(x))
+		out := []byte{tagString}
+		var l [4]byte
+		binary.LittleEndian.PutUint32(l[:], uint32(len(s)))
+		out = append(out, l[:]...)
+		return append(out, s...)
 	}
 }
 
@@ -178,19 +202,19 @@ func getVal(b []byte) (interface{}, int, error) {
 		return nil, 0, io.ErrUnexpectedEOF
 	}
 	switch b[0] {
-	case 'n':
+	case tagNil:
 		return nil, 1, nil
-	case 'i':
+	case tagInt:
 		if len(b) < 9 {
 			return nil, 0, io.ErrUnexpectedEOF
 		}
 		return int64(binary.LittleEndian.Uint64(b[1:9])), 9, nil
-	case 'f':
+	case tagFloat:
 		if len(b) < 9 {
 			return nil, 0, io.ErrUnexpectedEOF
 		}
 		return math_Float64frombits(binary.LittleEndian.Uint64(b[1:9])), 9, nil
-	case 's':
+	case tagString:
 		if len(b) < 5 {
 			return nil, 0, io.ErrUnexpectedEOF
 		}
@@ -199,12 +223,7 @@ func getVal(b []byte) (interface{}, int, error) {
 			return nil, 0, io.ErrUnexpectedEOF
 		}
 		return string(b[5 : 5+n]), 5 + n, nil
-	case 'b':
-		if len(b) < 2 {
-			return nil, 0, io.ErrUnexpectedEOF
-		}
-		return b[1] != 0, 2, nil
-	case 'y':
+	case tagBlob:
 		if len(b) < 5 {
 			return nil, 0, io.ErrUnexpectedEOF
 		}
@@ -214,7 +233,7 @@ func getVal(b []byte) (interface{}, int, error) {
 		}
 		return append([]byte(nil), b[5:5+n]...), 5 + n, nil
 	}
-	return nil, 0, fmt.Errorf("remotedb: bad value tag %q", b[0])
+	return nil, 0, fmt.Errorf("remotedb: bad value tag %d", b[0])
 }
 
 func math_Float64frombits(u uint64) float64 { return math.Float64frombits(u) }
@@ -223,6 +242,19 @@ func encodeResult(lastID, affected int64) []byte {
 	out := []byte{0x01}
 	out = append(out, int64bytes(lastID)...)
 	return append(out, int64bytes(affected)...)
+}
+
+// respPrefix wraps a response body with the recovered 0x44 (D) prefix.
+func respPrefix(body []byte) []byte {
+	return append([]byte{frameResp}, body...)
+}
+
+// stripResp removes the 0x44 (D) response prefix when present.
+func stripResp(payload []byte) []byte {
+	if len(payload) > 0 && payload[0] == frameResp {
+		return payload[1:]
+	}
+	return payload
 }
 
 func decodeResult(payload []byte) (int64, int64, error) {
@@ -436,34 +468,36 @@ func (s *Server) dispatch(nc net.Conn) {
 
 func (s *Server) handleFrame(id uint64, payload []byte) []byte {
 	if len(payload) == 0 {
-		return []byte{0x03, 4, 0, 0, 0, 'e', 'm', 'p', 't', 'y'}
+		return respPrefix([]byte{0x03, 4, 0, 0, 0, 'e', 'm', 'p', 't', 'y'})
 	}
 	switch payload[0] {
-	case 'P':
-		return encodeResult(0, 0)
-	case 'Q':
+	case frameStmt:
 		q, args, err := decodeStmt(payload)
 		if err != nil {
-			return errFrame(err)
+			return respPrefix(errBody(err))
 		}
-		return s.exec(id, q, args)
-	case 'B':
-		return encodeResult(0, 0)
-	case 'C':
-		return encodeResult(0, 0)
-	case 'R':
-		return encodeResult(0, 0)
+		return respPrefix(s.exec(id, q, args))
+	case frameBegin:
+		return respPrefix(encodeResult(0, 0))
+	case frameCommit:
+		return respPrefix(encodeResult(0, 0))
+	default:
+		// recovered: default branch Sprintf's an unknown-frame error
+		return respPrefix(errBody(fmt.Errorf("remotedb: unknown frame 0x%02x", payload[0])))
 	}
-	return errFrame(fmt.Errorf("remotedb: unknown frame %q", payload[0]))
 }
 
-func errFrame(err error) []byte {
+func errBody(err error) []byte {
 	msg := err.Error()
 	out := []byte{0x03}
 	var l [4]byte
 	binary.LittleEndian.PutUint32(l[:], uint32(len(msg)))
 	out = append(out, l[:]...)
 	return append(out, msg...)
+}
+
+func errFrame(err error) []byte {
+	return respPrefix(errBody(err))
 }
 
 func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
@@ -479,7 +513,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 		res, werr := s.db.Exec(q, args...)
 		if werr != nil {
 			atomic.AddInt64(&s.statErr, 1)
-			return errFrame(werr)
+			return errBody(werr)
 		}
 		lid, _ := res.LastInsertId()
 		aff, _ := res.RowsAffected()
@@ -491,7 +525,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 		res, werr := s.db.Exec(q, args...)
 		if werr != nil {
 			atomic.AddInt64(&s.statErr, 1)
-			return errFrame(werr)
+			return errBody(werr)
 		}
 		lid, _ := res.LastInsertId()
 		aff, _ := res.RowsAffected()
@@ -500,7 +534,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 	defer rows.Close()
 	cols, err := rows.Columns()
 	if err != nil {
-		return errFrame(err)
+		return errBody(err)
 	}
 	var data [][]interface{}
 	for rows.Next() {
@@ -509,7 +543,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 			vals[i] = new(interface{})
 		}
 		if err := rows.Scan(vals...); err != nil {
-			return errFrame(err)
+			return errBody(err)
 		}
 		row := make([]interface{}, len(cols))
 		for i, v := range vals {
@@ -721,14 +755,14 @@ func (c *tConn) rt(payload []byte) ([]byte, error) {
 }
 
 func (c *tConn) Ping(ctx context.Context) error {
-	_, err := c.rt([]byte{'P'})
+	_, err := c.rt(encodeStmt("SELECT 1", nil))
 	return err
 }
 
 func (c *tConn) Close() error { return c.nc.Close() }
 
 func (c *tConn) Begin() (driver.Tx, error) {
-	if _, err := c.rt([]byte{'B'}); err != nil {
+	if _, err := c.rt([]byte{frameBegin}); err != nil {
 		return nil, err
 	}
 	c.inTx = true
@@ -752,6 +786,7 @@ func (c *tConn) ExecContext(ctx context.Context, query string, args []driver.Nam
 	if err != nil {
 		return nil, err
 	}
+	resp = stripResp(resp)
 	if len(resp) > 0 && resp[0] == 0x03 {
 		return nil, decodeErrFrame(resp)
 	}
@@ -771,6 +806,7 @@ func (c *tConn) QueryContext(ctx context.Context, query string, args []driver.Na
 	if err != nil {
 		return nil, err
 	}
+	resp = stripResp(resp)
 	if len(resp) > 0 && resp[0] == 0x03 {
 		return nil, decodeErrFrame(resp)
 	}
@@ -833,8 +869,8 @@ func convNamed(args []driver.Value) []driver.NamedValue {
 	return out
 }
 
-func (s *tTx) Commit() error   { s.c.inTx = false; _, err := s.c.rt([]byte{'C'}); return err }
-func (s *tTx) Rollback() error { s.c.inTx = false; _, err := s.c.rt([]byte{'R'}); return err }
+func (s *tTx) Commit() error   { s.c.inTx = false; _, err := s.c.rt([]byte{frameCommit}); return err }
+func (s *tTx) Rollback() error { s.c.inTx = false; _, err := s.c.rt([]byte{frameCommit}); return err }
 
 func (s *wbResult) LastInsertId() (int64, error) { return 0, nil }
 func (s *wbResult) RowsAffected() (int64, error) { return 0, nil }

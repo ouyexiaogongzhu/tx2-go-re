@@ -62,8 +62,8 @@ func newSup(cfg *svclib.Conf, tp *topo) *Sup {
 func (s *Sup) bootstrap() {
 	// Export topo endpoints so children resolve registry/db without ports.xml
 	// path assumptions.
-	_ = os.Setenv("TX2_REGISTRY_ADDR", s.topo.registry)
-	_ = os.Setenv("TX2_DB_ADDR", s.topo.db)
+	_ = os.Setenv("TW2_REGISTRY_ADDR", s.topo.registry)
+	_ = os.Setenv("TW2_DB_ADDR", s.topo.db)
 
 	// dbmgr + gate + roster services from cluster.ini. A [map] section is a
 	// template for the ports.xml map roster, not a process of its own.
@@ -126,8 +126,8 @@ func (s *Sup) spawn(name, exe string, args []string) {
 		var space int
 		if _, err := fmt.Sscanf(name, "map-%d", &space); err == nil {
 			env = append(env,
-				fmt.Sprintf("TX2_HTTP_ADDR=127.0.0.1:%d", 18100+space),
-				fmt.Sprintf("TX2_GM_ADDR=127.0.0.1:%d", 18200+space))
+				fmt.Sprintf("TW2_HTTP_ADDR=127.0.0.1:%d", 18100+space),
+				fmt.Sprintf("TW2_GM_ADDR=127.0.0.1:%d", 18200+space))
 		}
 	}
 	proc, err := svclib.Spawn(name, exe, args, env, os.Stdout)

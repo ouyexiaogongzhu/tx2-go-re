@@ -26,7 +26,7 @@ func loadExtra() {
 	}
 	loaded = true
 	for _, p := range []string{
-		os.Getenv("TX2_NAMEFILTER"),
+		os.Getenv("TW2_NAMEFILTER"),
 		"data/namefilter.txt",
 		"../data/namefilter.txt",
 	} {

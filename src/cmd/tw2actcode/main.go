@@ -47,7 +47,7 @@ func main() {
 	mgr.Start()
 	lg.Infof("actcode manager started (daily=1 hour=4 length=100)")
 
-	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TX2_ACTCODE_ADDR", "127.0.0.1:32233"))
+	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TW2_ACTCODE_ADDR", "127.0.0.1:32233"))
 	stop := svclib.Enroll(lg, cluster.KindActCode, *name, nil, 2000)
 
 	fmt.Fprintf(os.Stdout, "[actcode] ready serve console=%s free=%d\n", addr, mgr.CountFree())

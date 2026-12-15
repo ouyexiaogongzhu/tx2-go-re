@@ -2,6 +2,7 @@ package server
 
 import (
 	"time"
+	"tx2/internal/config"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -1045,45 +1046,70 @@ func (s *Server) tempBossExpireNow() {
 	_ = n
 	slog.Printf("tempBossExpireNow: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeBroadcastCash
+// decompile-verified structure: tx2/internal/server.(*Server).tradeBroadcastCash —
+// cash offer changed: rebroadcast the 0x20 state frame to both sides.
 func (s *Server) tradeBroadcastCash(ts *tradeSession) {
-	if ts == nil {
-		return
-	}
-	ts.AConfirmed = true
-	slog.Printf("tradeBroadcastCash: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeBroadcastItem(ts)
 }
-// sig-inferred: tx2/internal/server.(*Server).tradePutCash
-func (s *Server) tradePutCash(ts *tradeSession) {
-	if ts == nil {
-		return
+// decompile-verified structure: tx2/internal/server.(*Server).tradePutCash —
+// move amount from the side owner's live cash into the session offer pool;
+// refuses when the owner cannot pay; broadcasts state.
+func (s *Server) tradePutCash(ts *tradeSession, byA bool, amount int) bool {
+	if ts == nil || amount <= 0 {
+		return false
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradePutCash: a=%d b=%d", ts.AEID, ts.BEID)
+	e := s.entryByPlayerEID(int(ts.AEID))
+	pool := &ts.ACash
+	if !byA {
+		e = s.entryByPlayerEID(int(ts.BEID))
+		pool = &ts.BCash
+	}
+	if e == nil || e.Cash < amount {
+		return false
+	}
+	e.Cash -= amount
+	*pool += amount
+	s.tradeBroadcastItem(ts)
+	return true
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeSendCancel
+// decompile-verified structure: tx2/internal/server.(*Server).tradeSendCancel —
+// cancel frame (0x20, body tag 0x6a) to both sides.
 func (s *Server) tradeSendCancel(ts *tradeSession) {
 	if ts == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeSendCancel: a=%d b=%d", ts.AEID, ts.BEID)
+	s.tradeSendToEID(ts.AEID, []byte{0x6a})
+	s.tradeSendToEID(ts.BEID, []byte{0x6a})
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeSendToEID
-func (s *Server) tradeSendToEID(ts *tradeSession) {
-	if ts == nil {
+// decompile-verified: tx2/internal/server.(*Server).tradeSendToEID —
+// binary signature (s, eid, 0x20, body, 1, 1): client-interface method 0x20
+// carrying the trade state body to one participant.
+func (s *Server) tradeSendToEID(eid int32, body []byte) {
+	e := s.entryByPlayerEID(int(eid))
+	if e == nil || e.Sess == nil {
 		return
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeSendToEID: a=%d b=%d", ts.AEID, ts.BEID)
+	s.rawSend(e.Sess, protocol.BuildClientInterface(0x20, body, len(body), 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).tradeTakeBackCash
-func (s *Server) tradeTakeBackCash(ts *tradeSession) {
+// decompile-verified structure: tx2/internal/server.(*Server).tradeTakeBackCash —
+// return one side's whole offered cash pool back to its owner; broadcast.
+func (s *Server) tradeTakeBackCash(ts *tradeSession, byA bool) int {
 	if ts == nil {
-		return
+		return 0
 	}
-	ts.AConfirmed = true
-	slog.Printf("tradeTakeBackCash: a=%d b=%d", ts.AEID, ts.BEID)
+	e := s.entryByPlayerEID(int(ts.AEID))
+	pool := &ts.ACash
+	if !byA {
+		e = s.entryByPlayerEID(int(ts.BEID))
+		pool = &ts.BCash
+	}
+	amount := *pool
+	*pool = 0
+	if e != nil && amount > 0 {
+		e.Cash += amount
+	}
+	s.tradeBroadcastItem(ts)
+	return amount
 }
 // sig-inferred: tx2/internal/server.(*Server).usePPRestoreItem
 func (s *Server) usePPRestoreItem(e *aoiEntry) {
@@ -1093,10 +1119,39 @@ func (s *Server) usePPRestoreItem(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("usePPRestoreItem: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).vitalsRegenTick
+// decompile-verified structure: tx2/internal/server.(*Server).vitalsRegenTick.
+// Binary per loaded entry: pushLoad; vitalsRegenDecision(e) => out-of-combat regen:
+// hpRegen = max(1, stat/64) doubled while eating (entry+0x458 food flag), applied to
+// HP up to maxHP with pushVital(0x25); spRegen likewise with pushVital(0x26);
+// decision false => pushCombatOffIdle. Regen magnitude source (combatStatsOf/
+// equipCombatOf float stat /64) approximated by maxSP/maxHP here.
 func (s *Server) vitalsRegenTick() {
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil || !e.RoleLoaded {
+			continue
+		}
+		s.pushLoad(e)
+		if !vitalsRegenDecision(e) {
+			s.pushCombatOffIdle(e)
+			continue
+		}
+		mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+		msp := config.MaxSPForSchool(e.School, max1(e.Level, 1))
+		eating := e.FoodTicksLeft > 0
+		hpRegen := max1(msp/64, 1)
+		spRegen := max1(mhp/64, 1)
+		if eating {
+			hpRegen *= 2
+			spRegen *= 2
+		}
+		if e.HP < mhp {
+			e.HP = min2(e.HP+max1(hpRegen, 1), mhp)
+			s.pushVital(e)
+		}
+		if e.SP < msp {
+			e.SP = min2(e.SP+max1(spRegen, 1), msp)
+			s.pushVital(e)
+		}
 	}
 	s.tickStats.record("vitalsRegenTick", time.Since(s.tickT0()))
 }

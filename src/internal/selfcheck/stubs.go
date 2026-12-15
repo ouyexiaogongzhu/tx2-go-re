@@ -95,7 +95,7 @@ func (s *Report) checkSQLite() {
 }
 
 func (s *Report) checkAoiScale() {
-	r := config.EnvFloat("TX2_AOI_RADIUS", 60)
+	r := config.EnvFloat("TW2_AOI_RADIUS", 60)
 	s.add("aoi/radius", r > 0, fmt.Sprint(r), ">0", "")
 }
 
@@ -159,7 +159,7 @@ func (s *Report) checkNotice() {
 }
 
 func (s *Report) checkRateMul() {
-	p := config.EnvStr("TX2_RATE_MUL", "")
+	p := config.EnvStr("TW2_RATE_MUL", "")
 	s.add("rate/mul", true, p, "any", "rate_mul.xml optional")
 }
 

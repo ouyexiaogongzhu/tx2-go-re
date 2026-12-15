@@ -55,13 +55,13 @@ fi
 bash "$ROOT/scripts/stage-data.sh" || echo "e2e: WARN stage-data reported missing inputs (tolerated)"
 
 # ---- 3. seed -----------------------------------------------------------------
-export TX2_ROOT="$ROOT"
+export TW2_ROOT="$ROOT"
 # per-run DB so repeated e2e runs never collide on leftover characters
-export TX2_DB_FILE="$ROOT/data/tw2-e2e-$TS.db"
-rm -f "$TX2_DB_FILE"
-"$BIN/tx2seed" -db "$TX2_DB_FILE" -schema "$ROOT/data/schema.sql" -q \
-  || fail "tx2seed against $TX2_DB_FILE"
-echo "e2e: seeded account/character into $TX2_DB_FILE"
+export TW2_DB_FILE="$ROOT/data/tw2-e2e-$TS.db"
+rm -f "$TW2_DB_FILE"
+"$BIN/tx2seed" -db "$TW2_DB_FILE" -schema "$ROOT/data/schema.sql" -q \
+  || fail "tx2seed against $TW2_DB_FILE"
+echo "e2e: seeded account/character into $TW2_DB_FILE"
 
 # ---- 4+5. run ----------------------------------------------------------------
 CLUSTER_OK=0
@@ -80,11 +80,22 @@ mode = sys.argv[2]
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.settimeout(0.6)
 if mode == "login":
+    # recovered FIXED 163B login frame: [0]=0xa1 [2:4]=0x9300 LE [4:8]=reqID
+    # [0xa]=tail len [0xb..]=account\0md5hex [0x8b..]=salt16 [0x9b]=u16 1
+    # [0x9f:0xa3]=seq u32 LE
     acct = b"probe"
     tail = acct + b"\x00" + b"a" * 32  # account \0 md5-hex digest
-    pkt = bytes([0x00, 0x01, len(acct) >> 8, len(acct) & 0xff]) \
-        + (12345).to_bytes(4, "little") + (1).to_bytes(2, "little") \
-        + bytes([len(tail)]) + tail
+    pkt = bytearray(163)
+    pkt[0] = 0xa1
+    pkt[2] = 0x00
+    pkt[3] = 0x93
+    pkt[4:8] = (12345).to_bytes(4, "little")
+    pkt[0x0a] = len(tail)
+    pkt[0x0b:0x0b + len(tail)] = tail
+    pkt[0x8b:0x9b] = bytes.fromhex("28421709430404007434844970703125")
+    pkt[0x9b:0x9d] = (1).to_bytes(2, "little")
+    pkt[0x9f:0xa3] = (1).to_bytes(4, "little")
+    pkt = bytes(pkt)
 else:
     # baseapp: kind=02 flags=00 + IE 0x01 (onAccountLogin) -> entity+charlist reply
     pkt = bytes([0x02, 0x00, 0x01, 0x00])

@@ -70,7 +70,7 @@ func main() {
 	stop := svclib.Enroll(lg, cluster.KindMap, *name, []uint32{uint32(*space)}, 2000)
 
 	fmt.Fprintf(os.Stdout, "[map-%d] ready port=%d http=%s gm=%s\n", *space, mapPort,
-		config.EnvStr("TX2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TX2_GM_ADDR", "127.0.0.1:18082"))
+		config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082"))
 
 	svclib.WaitSignal(func() {
 		lg.Infof("shutting down")
@@ -81,7 +81,7 @@ func main() {
 }
 
 func applyMapPorts(lg *logg.Logger, mapPort int) {
-	if os.Getenv("TX2_BASE_ADDR") != "" {
+	if os.Getenv("TW2_BASE_ADDR") != "" {
 		return
 	}
 	if mapPort <= 0 {
@@ -91,8 +91,8 @@ func applyMapPorts(lg *logg.Logger, mapPort int) {
 	if pf, err := config.LoadPorts(svclib.PortsXML("")); err == nil && pf.Public.IP != "" {
 		ip = pf.Public.IP
 	}
-	_ = os.Setenv("TX2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, mapPort))
-	lg.Infof("map port %s", os.Getenv("TX2_BASE_ADDR"))
+	_ = os.Setenv("TW2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, mapPort))
+	lg.Infof("map port %s", os.Getenv("TW2_BASE_ADDR"))
 }
 
 // waitRemotedb dials the remotedb owner with retries (dbmgr may still be
