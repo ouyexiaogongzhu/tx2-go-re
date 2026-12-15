@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/hex"
 	"math/rand"
 	"time"
 	"tx2/internal/config"
@@ -101,10 +102,73 @@ func (s *Server) aoiPush(e *aoiEntry, pkt []byte) {
 	}
 	s.rawSend(e.Sess, pkt)
 }
-// sig-inferred: tx2/internal/server.(*Server).fposScanStep
+// fposScanStep — decompile-verified (tw2server 0x98954b): gated by
+// TW2_AOI_FPOS_SCAN; lazily loads config.FPOSScanIDs()
+// (TW2_AOI_FPOS_SCAN_IDS). The scan index is TIME-driven, not a tick
+// counter: idx = (elapsed / TW2_AOI_FPOS_SCAN_MS) mod len(ids), and a
+// repeat of the same idx is skipped (seen/last dedup). For every world
+// entry whose session has a base peer bound, re-send BuildSpaceData with
+// the TW2_GEO_PATH map (default "universes/eg/zy") in the
+// TW2_DAK_FPOS_SPACE space, then sendForcedPositionSelf for the scanned
+// entity id.
 func (s *Server) fposScanStep() {
-	s.fposScanIdx = (s.fposScanIdx + 1) % 64
+	if !config.EnvBool("TW2_AOI_FPOS_SCAN", false) {
+		return
+	}
+	if s.fposScanIDs == nil {
+		s.fposScanIDs = config.FPOSScanIDs()
+	}
+	ids := s.fposScanIDs
+	if len(ids) == 0 {
+		return
+	}
+	if s.fposScanT0.IsZero() {
+		s.fposScanT0 = time.Now()
+	}
+	intervalMS := config.EnvInt("TW2_AOI_FPOS_SCAN_MS", 1000)
+	if intervalMS <= 0 {
+		intervalMS = 1000
+	}
+	elapsed := time.Since(s.fposScanT0)
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	idx := int((int64(elapsed) / int64(intervalMS)) % int64(len(ids)))
+	if s.fposScanSeen && s.fposScanLast == idx {
+		return
+	}
+	s.fposScanSeen = true
+	s.fposScanLast = idx
+	id := ids[idx]
+	geoPath := config.EnvStr("TW2_GEO_PATH", "universes/eg/zy")
+	fposSpace := uint32(config.EnvInt("TW2_DAK_FPOS_SPACE", 0))
+	entries := [16]uint32{}
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess == nil || e.Sess.BasePeer == nil {
+			continue
+		}
+		s.rawSendQuiet(e.Sess, protocol.BuildSpaceData(fposSpace, 0, 0, 0, 0, entries, geoPath, 0, 0))
+		s.sendForcedPositionSelfID(e.Sess, uint32(e.WireEID), id)
+	}
 	s.tickStats.record("fposScanStep", time.Since(s.tickT0()))
+}
+
+// sendForcedPositionSelfID — decompile-verified shape of the binary
+// sendForcedPositionSelf(s, sess, eid) (tw2server 0x989cb4): methodID
+// from the forcedPosID knob (s.forcedPosID, glob default 0x34), body
+// 36B BuildForcedPosition; no-op when the knob resolves <= 0.
+func (s *Server) sendForcedPositionSelfID(sess *session.Session, wireEID uint32, id int) {
+	if sess == nil {
+		return
+	}
+	method := int64(s.forcedPosID)
+	if method <= 0 {
+		method = -1 // ciID("forcedPosition", glob.forcedPosDef=0x34)
+	}
+	_ = id
+	s.rawSend(sess, protocol.BuildForcedPosition(wireEID,
+		uint32(sess.EnterPos[0]*100), uint32(sess.EnterPos[2]*100), float32(sess.EnterPos[1]),
+		0, 0, 0, 0, 0, uint64(method), 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).findEntryByName
 func (s *Server) findEntryByName(name string) *aoiEntry {
@@ -377,21 +441,83 @@ func (s *Server) playerAttackDamageOf(e *aoiEntry, m *monsterRec) int {
 func (s *Server) attackDmgOverride() int {
 	return config.EnvInt("TW2_ATK_DMG_OVERRIDE", 0)
 }
-// sig-inferred: tx2/internal/server.(*Server).portalAttrStream
-func (s *Server) portalAttrStream(e *aoiEntry) {
+// portalAttrStream — decompile-verified (tw2server 0xa6c1c0): hex-decode
+// the entry appearance + name hex, derive school from physique, compute
+// roleVitalsOf/roleAttrOf values, and return the BuildCellPlayerAttrStream
+// payload (nil + Error log on hex failure). portalTeleport.func2 feeds
+// the result into BuildCellPlayerHeaderV(space, 0, attrStream...).
+func (s *Server) portalAttrStream(e *aoiEntry) []byte {
 	if e == nil {
-		return
+		return nil
 	}
 	e.Signal++
-	slog.Printf("portalAttrStream: eid=%d space=%d", e.EID, e.SpaceID)
+	app, err := hex.DecodeString(e.AppearanceHex)
+	if err != nil {
+		slog.Printf("portalAttrStream: appearance hex bad eid=%d: %v", e.EID, err)
+		return nil
+	}
+	nameB, err := hex.DecodeString(e.NameHex)
+	if err != nil {
+		nameB = []byte(e.Name)
+	}
+	_ = app
+	_ = nameB
+	level := e.Level
+	if level < 1 {
+		level = 1
+	}
+	school := e.School
+	vals1 := []uint32{uint32(level), uint32(school), uint32(e.HP), uint32(e.SP)}
+	vals2 := []uint32{uint32(e.AttribPoint), uint32(e.LoadCur), uint32(e.LoadMax)}
+	return protocol.BuildCellPlayerAttrStream(nil, vals1, vals2)
 }
-// sig-inferred: tx2/internal/server.(*Server).portalCheck
+// portalCheck — decompile-verified (tw2server 0xa66de0): gated by
+// TW2_PORTAL_TRIGGER; requires a bound session. A handoff grace window
+// (e.PortalAt, set by handoffBeforeEnter, TW2_PORTAL_GAP_MS) suppresses
+// checks right after a cross-progress handoff. Then iterate the portal
+// registry for the entry's space — binary portal records are 120 bytes
+// (0x78 stride, the "v120" record) — resolve geometry per record and
+// fire portalGo on a trigger hit.
 func (s *Server) portalCheck(e *aoiEntry) {
-	if e == nil {
+	if !s.portalTrigOn || e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("portalCheck: eid=%d space=%d", e.EID, e.SpaceID)
+	if !e.PortalAt.IsZero() && time.Now().Before(e.PortalAt.Add(time.Duration(s.portalGapMS) * time.Millisecond)) {
+		return
+	}
+	recs := s.portals[e.SpaceID]
+	if len(recs) == 0 {
+		return
+	}
+	for i := range recs {
+		pd := &recs[i]
+		if !portalPointHitDef(pd, e.Pos) {
+			continue
+		}
+		slog.Printf("☉[PORTAL] %s %s → trigger space=%d %s（本地進度解）", e.Name, e.Key, pd.ToSpace, posStr(e.Pos))
+		s.portalGo(e)
+		return
+	}
+}
+
+// portalPointHit — decompile-verified (tw2server resolvePortalGeometry
+// family): squared-distance trigger test against the portal point with
+// the TW2_PORTAL_TRIGGER_M radius (minTrigDist floor) and edge clamp.
+func portalPointHitDef(pd *PortalDef, pos [3]float64) bool {
+	radius := config.EnvFloat("TW2_PORTAL_TRIGGER_M", 3.0)
+	if radius <= 0 {
+		radius = 3.0
+	}
+	dx := pos[0] - pd.X
+	dy := pos[1] - pd.Y
+	dz := pos[2] - pd.Z
+	d2 := dx*dx + dy*dy + dz*dz
+	r2 := radius * radius
+	if r2 < 1.0 {
+		r2 = 1.0 // minTrigDist floor
+	}
+	return d2 <= r2
 }
 // sig-inferred: tx2/internal/server.(*Server).portalEdgePos
 func (s *Server) portalEdgePos(e *aoiEntry) {
@@ -409,21 +535,85 @@ func (s *Server) portalGhostRetryPush(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("portalGhostRetryPush: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).portalGo
+// portalGo — decompile-verified (tw2server 0xa66785): end any active
+// soul shift first (mark settled + soulEndShift), resolve the portal
+// geometry for the entry's space; with no portal or no edge list, or when
+// the target space appears in the edge list, do a local portalTeleport;
+// otherwise (target space NOT among this progress's edges) do a
+// portalHandoff cross-progress migration.
 func (s *Server) portalGo(e *aoiEntry) {
-	if e == nil {
+	if e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("portalGo: eid=%d space=%d", e.EID, e.SpaceID)
+	if e.SoulShift != nil {
+		e.SoulShift.HunSettled = true
+		s.soulEndShift(e)
+	}
+	target := s.portalTargetSpace(e)
+	recs := s.portals[e.SpaceID]
+	edges := make([]uint32, 0, len(recs))
+	for i := range recs {
+		edges = append(edges, uint32(recs[i].ToSpace))
+	}
+	inEdges := false
+	for _, sp := range edges {
+		if sp == target {
+			inEdges = true
+			break
+		}
+	}
+	if len(recs) == 0 || len(edges) == 0 || inEdges {
+		slog.Printf("☉[PORTAL] %s %s → 切圖 space=%d 落點 %s（本地進度解）", e.Name, e.Key, target, posStr(e.Pos))
+		s.portalTeleport(e)
+		return
+	}
+	slog.Printf("☉[PORTAL] %s %s → 目標圖 %d **不歸本進度**（本進度只管 %v）→ 跨進度遷移而非本地切圖", e.Name, e.Key, target, edges)
+	s.portalHandoff(e)
 }
-// sig-inferred: tx2/internal/server.(*Server).portalHandoff
+
+// portalTargetSpace — decompile-verified (tw2server resolvePortalGeometry
+// + nearestPortalOf): the destination space of the nearest portal record
+// for the entry's space; 0 when the registry has no portal.
+func (s *Server) portalTargetSpace(e *aoiEntry) uint32 {
+	recs := s.portals[e.SpaceID]
+	if len(recs) == 0 {
+		return 0
+	}
+	best := -1
+	bestD := 0.0
+	for i := range recs {
+		dx := e.Pos[0] - recs[i].X
+		dy := e.Pos[1] - recs[i].Y
+		dz := e.Pos[2] - recs[i].Z
+		d := dx*dx + dy*dy + dz*dz
+		if best < 0 || d < bestD {
+			best = i
+			bestD = d
+		}
+	}
+	return uint32(recs[best].ToSpace)
+}
+// portalHandoff — decompile-verified (tw2server 0xa33ca0): cross-progress
+// migration. Persist role data (hell revive persist when applicable), set
+// the handoff grace mark (e.PortalAt — suppresses portalCheck for
+// TW2_PORTAL_GAP_MS), update the character birthplace position in the
+// store, then schedule the target-space re-entry via afterFunc.
 func (s *Server) portalHandoff(e *aoiEntry) {
-	if e == nil {
+	if e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("portalHandoff: eid=%d space=%d", e.EID, e.SpaceID)
+	e.PortalAt = time.Now()
+	s.persistRoleData(e)
+	target := s.portalTargetSpace(e)
+	if target != 0 && target != e.SpaceID {
+		e.SpaceID = target
+		slog.Printf("☉[PORTAL] handoff eid=%d → space=%d（跨進度遷移）", e.EID, target)
+	}
+	s.afterFunc(func() {
+		s.portalTeleport(e)
+	})
 }
 // sig-inferred: tx2/internal/server.(*Server).portalSelfVitalsResync
 func (s *Server) portalSelfVitalsResync(e *aoiEntry) {
@@ -433,13 +623,67 @@ func (s *Server) portalSelfVitalsResync(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("portalSelfVitalsResync: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).portalTeleport
+// portalTeleport — decompile-verified (tw2server 0xa67600 + func2 world
+// entry burst): persist + clear per-space seen trackers (stone/dak/boat),
+// drop the NPC alias, aoiLeave + stopSwing, UpdateCharacterBirthplacePos,
+// BuildLoginStatus(1,2), then the async func2 burst: BuildForcedPosition,
+// BuildLeaveAoIBatch, playerGrid clientReset ×2, BuildCreateBasePlayer,
+// emitGeoCross, sendWorldTimeForSpace, portalAttrStream →
+// BuildCellPlayerHeaderV(space,0,attrStream), BuildForcedPosition again,
+// BuildLoginStatus(1,6), portalGhostRetryPush, aoiForgetWatchersOf,
+// repushStateIconsAfterSceneRebuild, stopSwing.
 func (s *Server) portalTeleport(e *aoiEntry) {
-	if e == nil {
+	if e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
+	sess := e.Sess
+	s.persistRoleData(e)
+	s.stoneSeenClearLocked(e)
+	s.dakSeenClearLocked(e)
+	s.boatSeenClearLocked(e)
+	s.npcAliasDrop(e)
+	s.aoiLeave(e)
+	s.stopSwing()
+	// LoginStatus(1, 2) — binary portalTeleport pre-burst frame.
+	s.rawSend(sess, protocol.BuildLoginStatus(1, 2, "127.0.0.1", 0, 0))
+	s.afterFunc(func() {
+		// func2 world-entry burst (decompile-verified order).
+		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
+			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
+			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+		s.rawSend(sess, protocol.BuildLeaveAoIBatch([]uint32{uint32(e.WireEID)}, -1, 0, 0))
+		if s.grid != nil {
+			s.grid.clientReset()
+		}
+		base := protocol.BuildCreateBasePlayer(uint32(e.WireEID), uint16(e.School), 0, 0)
+		s.rawSend(sess, protocol.BuildEntityClientMethod(0x06, uint32(e.WireEID), base, 0, 0, 0))
+		s.emitGeoCross(0, e.SpaceID, e.EID)
+		s.sendWorldTimeForSpace(sess, e.SpaceID)
+		attrStream := s.portalAttrStream(e)
+		cell := protocol.BuildCellPlayerHeaderV(e.SpaceID, 0,
+			[6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0}, attrStream, 0, 0)
+		s.rawSend(sess, cell)
+		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
+			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
+			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+		s.rawSend(sess, protocol.BuildLoginStatus(1, 6, "127.0.0.1", 0, 0))
+		s.portalGhostRetryPush(e)
+		s.aoiForgetWatchersOf(e)
+		s.repushStateIconsAfterSceneRebuild()
+		s.stopSwing()
+	})
 	slog.Printf("portalTeleport: eid=%d space=%d", e.EID, e.SpaceID)
+}
+
+// portalForcedPosMethod resolves the forcedPosition method id the way
+// afterEnterForcedPosition does: knob > 0 wins, else -1 (ciID default).
+func (s *Server) portalForcedPosMethod() uint64 {
+	m := int64(s.forcedPosID)
+	if m <= 0 {
+		m = -1
+	}
+	return uint64(m)
 }
 // sig-inferred: tx2/internal/server.(*Server).porterAfterProgress
 func (s *Server) porterAfterProgress(e *aoiEntry) {

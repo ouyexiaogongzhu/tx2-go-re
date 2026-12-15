@@ -266,6 +266,11 @@ type Server struct {
     fposScanIdx int
     fposScanSeen bool
     fposScanIDs []int
+    fposScanT0  time.Time
+    fposScanLast int
+    portalTrigOn bool
+    portalGapMS  int
+    portals      map[uint32][]PortalDef
     chatScanBusy int32
     enterResendT0 time.Time
     enterResendAt time.Time

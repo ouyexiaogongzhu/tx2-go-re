@@ -1014,13 +1014,23 @@ func (s *Server) stoneBackCoolPush(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("stoneBackCoolPush: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).stonePush
+// stonePush — decompile-verified (tw2server 0xb41f20 family): hold an NPC
+// alias, send enterAoI(alias), then createEntity with the
+// BuildStoneTaggedPropsN payload ([n][0][nameLen][name][1][0] when n>=2)
+// and the NameBytes hex log tail.
 func (s *Server) stonePush(e *aoiEntry) {
-	if e == nil {
+	if e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("stonePush: eid=%d space=%d", e.EID, e.SpaceID)
+	alias := s.npcAliasHoldAt(e)
+	s.rawSend(e.Sess, protocol.BuildEnterAoI(uint32(alias), 0, 0, 0))
+	count := config.EnvInt("TW2_STONE_PROPS", 2)
+	props := protocol.BuildStoneTaggedPropsN(count, e.NameHex, e.Name)
+	s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(e.WireEID), uint16(e.Type),
+		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+		[3]float64{e.Yaw, e.Pitch, 0}, props, -1, 0, 0))
+	slog.Printf("stonePush: eid=%d alias=%d props=%d bytes pos=%s", e.EID, alias, len(props), posStr(e.Pos))
 }
 // sig-inferred: tx2/internal/server.(*Server).swingFaceRepush
 func (s *Server) swingFaceRepush() {

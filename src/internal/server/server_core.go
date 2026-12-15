@@ -103,6 +103,10 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		team:                  teamMirror{idx: map[string]int{}},
 		avatarWireHigh:        0x10000,
 	}
+	// portal knobs (decompile-verified portalCheck/portalGo gating).
+	s.portalTrigOn = config.EnvBool("TW2_PORTAL_TRIGGER", false)
+	s.portalGapMS = config.EnvInt("TW2_PORTAL_GAP_MS", 3000)
+	s.portals = map[uint32][]PortalDef{}
 	s.grid.s = s
 	s.grid.byEID = map[uint32]*aoiEntry{}
 	s.grid.spc = map[uint32]uint32{}
@@ -706,15 +710,56 @@ func gmWriteJSON(w http.ResponseWriter, v any) {
 	w.Write(b)
 }
 
+// decompile-verified: tx2/internal/server.(*Server).gmMux @ 0xa029a0 (round-4B).
+// Binary registers 36 routes: /gm and /gm/ (GMUI page), /gm/mapimg/ (map image
+// proxy), and 33 /gm/api/* endpoints: catalog online chars character give
+// skillcatalog skills skill scenes monsters spawned spawn spawned/delete
+// spawned/persist spawned/patrol spawned/rest spawned/batch spawned/route
+// spawned/snap_y scenemap spawn_area bots bot/spawn bot/clear ratemul npcs
+// npc/models npc/apply stacks actcode actcode/grant notice kick.
+// The old Go flat /gm/* namespace was wrong; /diag kept as go-re addition.
 func (s *Server) gmMux() *http.ServeMux {
 	m := http.NewServeMux()
-	m.HandleFunc("/gm/kick", s.gmKickHandler)
-	m.HandleFunc("/gm/online", s.gmOnlineCharsHandler)
-	m.HandleFunc("/gm/give", s.gmGiveHandler)
-	m.HandleFunc("/gm/spawn", s.gmSpawnHandler)
-	m.HandleFunc("/gm/npc", s.gmNpcListHandler)
-	m.HandleFunc("/gm/npc/apply", s.gmNpcApplyHandler)
-	m.HandleFunc("/gm/bots", s.gmBotHandler)
+	page := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, GMUIHTML())
+	}
+	m.HandleFunc("/gm", page)
+	m.HandleFunc("/gm/", page)
+	m.HandleFunc("/gm/mapimg/", s.gmMapImgHandler)
+	m.HandleFunc("/gm/api/catalog", s.gmMonsterCatalogHandler)
+	m.HandleFunc("/gm/api/online", s.gmOnlineCharsHandler)
+	m.HandleFunc("/gm/api/chars", s.gmCharsHandler)
+	m.HandleFunc("/gm/api/character", s.gmSetCharacterHandler)
+	m.HandleFunc("/gm/api/give", s.gmGiveHandler)
+	m.HandleFunc("/gm/api/skillcatalog", s.gmSkillCatalogHandler)
+	m.HandleFunc("/gm/api/skills", s.gmSkillsHandler)
+	m.HandleFunc("/gm/api/skill", s.gmSetSkillStateHandler)
+	m.HandleFunc("/gm/api/scenes", s.gmScenesHandler)
+	m.HandleFunc("/gm/api/monsters", s.gmMonstersHandler)
+	m.HandleFunc("/gm/api/spawned", s.gmSpawnedHandler)
+	m.HandleFunc("/gm/api/spawn", s.gmSpawnHandler)
+	m.HandleFunc("/gm/api/spawned/delete", s.gmSpawnedDeleteHandler)
+	m.HandleFunc("/gm/api/spawned/persist", s.gmSpawnedPersistHandler)
+	m.HandleFunc("/gm/api/spawned/patrol", s.gmSpawnedPatrolHandler)
+	m.HandleFunc("/gm/api/spawned/rest", s.gmSpawnedRestHandler)
+	m.HandleFunc("/gm/api/spawned/batch", s.gmSpawnedBatchHandler)
+	m.HandleFunc("/gm/api/spawned/route", s.gmSpawnedRouteHandler)
+	m.HandleFunc("/gm/api/spawned/snap_y", s.gmSpawnedSnapYHandler)
+	m.HandleFunc("/gm/api/scenemap", s.gmSceneMapHandler)
+	m.HandleFunc("/gm/api/spawn_area", s.gmSpawnAreaHandler)
+	m.HandleFunc("/gm/api/bots", s.gmBotHandler)
+	m.HandleFunc("/gm/api/bot/spawn", s.gmBotSpawnHandler)
+	m.HandleFunc("/gm/api/bot/clear", s.gmBotClearHandler)
+	m.HandleFunc("/gm/api/ratemul", s.gmRateMulHandler)
+	m.HandleFunc("/gm/api/npcs", s.gmNpcListHandler)
+	m.HandleFunc("/gm/api/npc/models", s.gmNpcModelsHandler)
+	m.HandleFunc("/gm/api/npc/apply", s.gmNpcApplyHandler)
+	m.HandleFunc("/gm/api/stacks", s.gmStacksHandler)
+	m.HandleFunc("/gm/api/actcode", s.gmActCodeHandler)
+	m.HandleFunc("/gm/api/actcode/grant", s.gmActCodeGrantHandler)
+	m.HandleFunc("/gm/api/notice", s.gmNoticeHandler)
+	m.HandleFunc("/gm/api/kick", s.gmKickHandler)
 	m.HandleFunc("/diag", func(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, map[string]any{"counts": s.diagCounts(), "avup": s.diagAvupLen(), "seen": s.diagSeenLens()})
 	})
@@ -812,7 +857,35 @@ func (s *Server) startTicker() {
 }
 
 func (s *Server) startAoiScanTimer() { slog.Printf("startAoiScanTimer") }
-func (s *Server) startDiagTimer()    { slog.Printf("startDiagTimer") }
+
+// decompile-verified: tx2/internal/server.(*Server).startDiagTimer @ 0x9d410e.
+// Binary: enabled flag (TW2_DIAG) AND config.EnvInt("TW2_DIAG_MS", 5000) > 0,
+// else logg.Info("(运行时诊断未开启：TW2_DIAG=1 打开；周期 TW2_DIAG_MS 默认 5000）").
+// Enabled: logg.Info("☁☁☁☁☁R351 运行时健康诊断已开启：每 %dms 一行 ☁诊断（含各账本
+// 条目数与**相比上一次的 Δ**、各定时器最大耗时降序）") then periodic diagTick.
+func (s *Server) startDiagTimer() {
+	const disabledMsg = "（运行时诊断未开启：TW2_DIAG=1 打开；周期 TW2_DIAG_MS 默认 5000）"
+	ms := config.EnvInt("TW2_DIAG_MS", 5000)
+	if !config.EnvBool("TW2_DIAG", false) || ms <= 0 {
+		slog.Print(disabledMsg)
+		return
+	}
+	slog.Printf("☁☁☁☁☁R351 运行时健康诊断已开启：每 %dms 一行 ☁诊断（含各账本条目数与**相比上一次的 Δ**、各定时器最大耗时降序）", ms)
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		t := time.NewTicker(time.Duration(ms) * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t.C:
+				s.diagTick()
+			}
+		}
+	}()
+}
 
 func (s *Server) startMemWatch() {
 	s.wg.Add(1)
@@ -1619,12 +1692,12 @@ func rollEquipDrop(dropf float64, star int) bool {
 func GMUIHTML() string {
 	return `<!doctype html><html><head><meta charset="utf-8"><title>tx2 GM</title></head><body>` +
 		`<h1>tx2 GM</h1><ul>` +
-		`<li><a href="/gm/online">online chars</a></li>` +
-		`<li><a href="/gm/kick">kick</a></li>` +
-		`<li><a href="/gm/give">give</a></li>` +
-		`<li><a href="/gm/spawn">spawn</a></li>` +
-		`<li><a href="/gm/npc">npc list</a></li>` +
-		`<li><a href="/gm/bots">bots</a></li>` +
+		`<li><a href="/gm/api/online">online chars</a></li>` +
+		`<li><a href="/gm/api/kick">kick</a></li>` +
+		`<li><a href="/gm/api/give">give</a></li>` +
+		`<li><a href="/gm/api/spawn">spawn</a></li>` +
+		`<li><a href="/gm/api/npcs">npc list</a></li>` +
+		`<li><a href="/gm/api/bots">bots</a></li>` +
 		`<li><a href="/diag">diag</a></li>` +
 		`</ul></body></html>`
 }

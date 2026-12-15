@@ -4,8 +4,10 @@ package worldclock
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -20,15 +22,20 @@ var (
 
 func nowMs() int64 { return time.Now().UnixMilli() }
 
+// decompile-verified: worldclock.ClockFile @ 0x820b60 - os.Getenv("TW2_WORLD_CLOCK_FILE")
+// (TrimSpace); if non-empty return it, else filepath.Join(<root>, "worldclock.json").
 func ClockFile() string {
 	if file != "" {
 		return file
+	}
+	if v := strings.TrimSpace(os.Getenv("TW2_WORLD_CLOCK_FILE")); v != "" {
+		return v
 	}
 	root := os.Getenv("TW2_ROOT")
 	if root == "" {
 		root = "."
 	}
-	return filepath.Join(root, "data", "worldclock.json")
+	return filepath.Join(root, "worldclock.json")
 }
 
 func effectiveRate() float64 {
@@ -107,11 +114,19 @@ func Reset() {
 	mu.Unlock()
 }
 
-// ElapsedGameSeconds returns scaled game seconds since StartMs.
+// decompile-verified: worldclock.ElapsedGameSeconds @ 0x821960 -
+// secs = effectiveRate() * max(0, (nowMs()-StartMs())/1000.0) (const 1000.0
+// @0x100f5e8); then seconds-within-day: d = trunc(secs/86400.0) (const
+// 86400.0 @0x100f7d0); return secs - d*86400.0.
 func ElapsedGameSeconds() float64 {
 	mu.Lock()
 	defer mu.Unlock()
-	return float64(nowMs()-startMs) / 1000.0 * effectiveRate()
+	secs := float64(nowMs()-startMs) / 1000.0 * effectiveRate()
+	if secs < 0 {
+		secs = 0
+	}
+	d := math.Trunc(secs / 86400.0)
+	return secs - d*86400.0
 }
 
 // Describe renders the clock state for logs.
@@ -120,6 +135,12 @@ func Describe() string {
 	defer mu.Unlock()
 	// elapsed computed inline: ElapsedGameSeconds re-locks the non-reentrant mu.
 	elapsed := float64(nowMs()-startMs) / 1000.0 * effectiveRate()
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	if d := math.Trunc(elapsed / 86400.0); d != 0 {
+		elapsed -= d * 86400.0
+	}
 	return fmt.Sprintf("worldclock start=%d rate=%.2f authoritative=%v elapsed=%.0fs",
 		startMs, effectiveRate(), authori, elapsed)
 }

@@ -1,0 +1,66 @@
+// assumes: go_internal_amd64 at 8 calls with inferred arguments; the return value is not shown: every call in the image (4 sites) overwrites the result registers before reading them
+void tx2_internal_server___Server__actCodeReject(uint64_t rax, uint64_t rbx, uint64_t rcx, uint64_t rdi, uint64_t rsi, uint64_t r8) {
+    extern uint64_t g_19d74f0;
+    uint64_t v10;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = r8;
+    uint64_t v5 = rbx;
+    uint64_t v6 = rsi;
+    uint64_t v7 = rax;
+    uint64_t v8 = rcx;
+    uint64_t v9 = rdi;
+    while (true) {
+        v10 = v1 - 0x28;
+        if (v10 > *(uint64_t*)(v2 + 0x10)) break;
+        *(uint64_t*)(v1 + 8) = v7;
+        *(uint64_t*)(v1 + 0x10) = v5;
+        *(uint64_t*)(v1 + 0x18) = v8;
+        *(uint64_t*)(v1 + 0x20) = v9;
+        *(uint64_t*)(v1 + 0x28) = v6;
+        *(uint64_t*)(v1 + 0x30) = v4;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v7 = *(uint64_t*)(unknown_rsp_93f8ea + 8);
+        v5 = *(uint64_t*)(unknown_rsp_93f8ea + 0x10);
+        v8 = *(uint64_t*)(unknown_rsp_93f8ea + 0x18);
+        v9 = *(uint64_t*)(unknown_rsp_93f8ea + 0x20);
+        v6 = *(uint64_t*)(unknown_rsp_93f8ea + 0x28);
+        v4 = *(uint64_t*)(unknown_rsp_93f8ea + 0x30);
+        v1 = unknown_rsp_93f8ea;
+        v2 = unknown_r14_93f8ea;
+        v3 = unknown_rbp_93f8ea;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    uint64_t v11 = v1 + 0x30;
+    *(uint64_t*)v11 = v4;
+    uint64_t v12 = v1 + 0x10;
+    *(uint64_t*)v12 = v5;
+    uint64_t v13 = v1 + 0x28;
+    *(uint64_t*)v13 = v6;
+    uint64_t v14 = v1 - 0x30;
+    *(uint64_t*)v14 = v7;
+    uint64_t v15 = tx2_internal_textenc_EncodeGBK(&g_cf18c0, 0x19, v8, v9, v6, v4) /* arguments inferred */;
+    uint64_t v16 = runtime_slicebytetostring(v1 - 0x58, v15) /* arguments inferred */;
+    uint64_t v17;
+    uint64_t v19;
+    uint64_t v18 = tx2_internal_protocol_BuildLoginStatus(1, g_19d74f0, v16, &rbx=v17, &rcx=v19) /* arguments inferred */;
+    uint64_t v20 = v1 - 0x38;
+    *(uint64_t*)v20 = v18;
+    uint64_t v21 = v1 - 0x60;
+    *(uint64_t*)v21 = v17;
+    uint64_t v22 = v1 - 0x68;
+    *(uint64_t*)v22 = v19;
+    *(uint128_t*)v10 = unknown_xmm15_93f7e0;
+    uint64_t v23 = v1 - 0x18;
+    *(uint128_t*)v23 = unknown_xmm15_93f7e0;
+    uint64_t v24 = runtime_convTstring(&g_cf18c0, 0x19) /* arguments inferred */;
+    *(uint64_t*)v10 = (uint64_t)&g_c42c20;
+    *(uint64_t*)(v1 - 0x20) = v24;
+    uint64_t v25 = runtime_convTstring(*(uint64_t*)v13, *(uint64_t*)v11, (uint64_t)&g_c42c20) /* arguments inferred */;
+    *(uint64_t*)v23 = (uint64_t)&g_c42c20;
+    *(uint64_t*)(v1 - 0x10) = v25;
+    uint64_t v26 = fmt_Sprintf(&g_d2ac45, 0x50, v10, 2, 2) /* arguments inferred */;
+    tx2_internal_server___Server__rawSend(*(uint64_t*)v14, *(uint64_t*)v20, *(uint64_t*)v21, *(uint64_t*)v22, *(uint64_t*)(*(uint64_t*)v12 + 0x28), v26) /* arguments inferred */;
+    *(uint16_t*)(*(uint64_t*)v12 + 0xd8) = 0x101;
+}

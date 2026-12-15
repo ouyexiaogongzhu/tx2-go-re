@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/stonedata"
 	"tx2/internal/cluster"
 	"fmt"
 	"math/rand"
@@ -1939,10 +1940,26 @@ func (s *Server) stoneSeenCommit(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("stoneSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).stoneTick
+// stoneTick — decompile-verified (tw2server 0xb44d36 family): iterate
+// stonedata.Spaces() × worldValues; for entries in a stone space,
+// stoneSeenBegin → stonePush → stoneSeenCommit, mirroring boatTick.
 func (s *Server) stoneTick() {
+	spaces := stonedata.Spaces()
+	if len(spaces) == 0 {
+		s.tickStats.record("stoneTick", time.Since(s.tickT0()))
+		return
+	}
+	stoneSpaces := map[uint32]bool{}
+	for _, sp := range spaces {
+		stoneSpaces[sp] = true
+	}
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil || !stoneSpaces[e.SpaceID] {
+			continue
+		}
+		s.stoneSeenBegin(e)
+		s.stonePush(e)
+		s.stoneSeenCommit(e)
 	}
 	s.tickStats.record("stoneTick", time.Since(s.tickT0()))
 }

@@ -34,28 +34,62 @@ func BuildTaggedAvatarProps(entityID uint32, level uint16, props []byte, a5, a6 
 	return BuildAvatarPropUpdate(entityID, 0x40, body, a5, a6, 0)
 }
 
-// BuildStoneTaggedPropsN: stone props — [tag0 u16][tag1 blob] then
-// [1][0] terminator when count >= 2. Recovered at 0x7f2xxx.
-func BuildStoneTaggedPropsN(entityID uint32, val uint16, blob []byte, count uint8, a5, a6 uint64) []byte {
-	body := make([]byte, 0, 64)
-	body = append(body, tlv16(0, val)...)
-	body = append(body, tlvBlob(1, blob)...)
-	if int64(count) >= 2 {
+// BuildStoneTaggedPropsN: stone props — decompile-verified (tw2server
+// 0x7f6a3a): [u8 n][0][u8 nameLen][name bytes] then [1][0] when n >= 2,
+// where n = count<=0 ? 0 : (count==1 ? 1 : 2). Returns the RAW body —
+// stonePush feeds it straight into BuildCreateEntity as payload (no
+// BuildEntityProperty wrapper).
+func BuildStoneTaggedPropsN(count int, nameHex string, name string) []byte {
+	n := 0
+	if count > 0 {
+		if count == 1 {
+			n = 1
+		} else {
+			n = 2
+		}
+	}
+	if n <= 0 {
+		return nil
+	}
+	nb := NameBytes(nameHex, len(nameHex), name, len(name))
+	body := make([]byte, 0, len(nb)+5)
+	body = append(body, byte(n))
+	body = append(body, 0)
+	body = append(body, byte(len(nb)))
+	body = append(body, nb...)
+	if n >= 2 {
 		body = append(body, 1, 0)
 	}
-	return BuildEntityProperty(entityID, 0x31, body, a5, a6, 0)
+	return body
 }
 
-// BuildBoatTaggedPropsN: boat props — [tag0 u16][0][u16 LE legs]
-// [1][u16 LE flag]. Recovered at 0x7f1xxx.
-func BuildBoatTaggedPropsN(entityID uint32, legs, flag uint16, a5, a6 uint64) []byte {
-	body := make([]byte, 0, 16)
-	body = append(body, tlv16(0, legs)...)
+// BuildBoatTaggedPropsN: boat props — decompile-verified (tw2server
+// 0x7e49c0): [u8 n][0][u8 nameLen][name bytes] then, when n >= 2,
+// [1][u16 LE flag], where n = legs<=0 ? 0 : (legs==1 ? 1 : 2). Returns
+// the RAW body — boatPush feeds it into BuildCreateEntity as payload.
+func BuildBoatTaggedPropsN(legs int, flag uint16, nameHex string, name string) []byte {
+	n := 0
+	if legs > 0 {
+		if legs == 1 {
+			n = 1
+		} else {
+			n = 2
+		}
+	}
+	if n <= 0 {
+		return nil
+	}
+	nb := NameBytes(nameHex, len(nameHex), name, len(name))
+	body := make([]byte, 0, len(nb)+8)
+	body = append(body, byte(n))
 	body = append(body, 0)
-	body = append(body, byte(legs), byte(legs>>8))
-	body = append(body, 1)
-	body = append(body, byte(flag), byte(flag>>8))
-	return BuildEntityProperty(entityID, 0x32, body, a5, a6, 0)
+	body = append(body, byte(len(nb)))
+	body = append(body, nb...)
+	if n >= 2 {
+		body = append(body, 1)
+		body = append(body, byte(flag), byte(flag>>8))
+	}
+	return body
 }
 
 // BuildDakTaggedPropsN: dak props — [tag u8][u16 LE price][0][u16 LE]

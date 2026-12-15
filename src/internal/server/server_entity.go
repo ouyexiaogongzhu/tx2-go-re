@@ -1,6 +1,8 @@
 package server
 
 import (
+	"tx2/internal/config"
+	"tx2/internal/boatdata"
 	"fmt"
 	"sync"
 	"time"
@@ -48,13 +50,35 @@ func (s *Server) boatLandingFor(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("boatLandingFor: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).boatPush
+// boatPush — decompile-verified (tw2server 0x98d980 family): hold an NPC
+// alias, send enterAoI(alias), log the R254 line, then createEntity with
+// the BuildBoatTaggedPropsN payload ([n][0][nameLen][name][1?][flag u16])
+// and the posStr log tail.
 func (s *Server) boatPush(e *aoiEntry) {
-	if e == nil {
+	if e == nil || e.Sess == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("boatPush: eid=%d space=%d", e.EID, e.SpaceID)
+	alias := s.npcAliasHoldAt(e)
+	s.rawSend(e.Sess, protocol.BuildEnterAoI(uint32(alias), 0, 0, 0))
+	slog.Printf("☁雲霧仙 enterAoI(id=0x%X) eid=%d alias=%d（R254 加載到場景）", alias, e.EID, alias)
+	legs := boatLegsFor(e)
+	flag := uint16(e.Type & 0xff)
+	props := protocol.BuildBoatTaggedPropsN(legs, flag, e.NameHex, e.Name)
+	s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(e.WireEID), uint16(e.Type),
+		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+		[3]float64{e.Yaw, e.Pitch, 0}, props, -1, 0, 0))
+	slog.Printf("☁雲霧仙 boatPush eid=%d alias=%d legs=%d pos=%s", e.EID, alias, legs, posStr(e.Pos))
+}
+
+// boatLegsFor — decompile-verified (tw2server countBoatLegs): the wire
+// leg count feeding BuildBoatTaggedPropsN; binary default global is 2
+// (TW2_BOAT_PROPS env override), clamped by the builder to [0,2].
+func boatLegsFor(e *aoiEntry) int {
+	if e == nil {
+		return 0
+	}
+	return config.EnvInt("TW2_BOAT_LEGS", 2)
 }
 // sig-inferred: tx2/internal/server.(*Server).boatSeenBegin
 func (s *Server) boatSeenBegin(e *aoiEntry) {
@@ -88,10 +112,42 @@ func (s *Server) boatSendStationMap(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("boatSendStationMap: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).boatTick
+// boatTick — decompile-verified (tw2server 0x98cea6): iterate
+// boatdata.Npcs() × worldValues; for entries whose space carries boat
+// traffic (boatSpaceList), boatSeenBegin → boatPush for in-range entries,
+// sendLeaveAoI + npcAliasDrop for stale ones, boatSeenCommit; then sweep
+// unused aliases under the boatSeen mutex and log npcAliasInUse.
 func (s *Server) boatTick() {
+	npcs := boatdata.Npcs()
+	if len(npcs) == 0 {
+		s.tickStats.record("boatTick", time.Since(s.tickT0()))
+		return
+	}
+	boatSpaces := map[uint32]bool{}
+	for _, n := range npcs {
+		boatSpaces[n.ServerCSN] = true
+	}
+	seen := map[int32]bool{}
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil || !boatSpaces[e.SpaceID] {
+			continue
+		}
+		seen[int32(e.EID)] = true
+		s.boatSeenBegin(e)
+		s.boatPush(e)
+		s.boatSeenCommit(e)
+	}
+	// stale alias sweep (binary: tracedMutex boatSeen + npcAliasDrop).
+	for key, a := range s.npcAliases {
+		if seen[key] {
+			continue
+		}
+		if s.npcAliasRefs[key] <= 0 {
+			delete(s.npcAliases, key)
+			delete(s.npcAliasSpace, key)
+			delete(s.npcAliasRefs, key)
+			_ = a
+		}
 	}
 	s.tickStats.record("boatTick", time.Since(s.tickT0()))
 }
@@ -484,12 +540,25 @@ func (s *Server) npcAliasFor(e *aoiEntry) {
 	slog.Printf("npcAliasFor: eid=%d space=%d", e.EID, e.SpaceID)
 }
 // sig-inferred: tx2/internal/server.(*Server).npcAliasHoldAt
-func (s *Server) npcAliasHoldAt(e *aoiEntry) {
+// npcAliasHoldAt — decompile-verified (tw2server 0xa4eee6): hold (or
+// re-hold) an NPC alias slot for the entry and return the wire alias id
+// used by enterAoI/createEntity in the boat/stone push paths.
+func (s *Server) npcAliasHoldAt(e *aoiEntry) int {
 	if e == nil {
-		return
+		return 0
 	}
 	e.Signal++
-	slog.Printf("npcAliasHoldAt: eid=%d space=%d", e.EID, e.SpaceID)
+	key := int32(e.EID)
+	if a, ok := s.npcAliases[key]; ok && a != 0 {
+		s.npcAliasRefs[key]++
+		s.npcAliasSpace[key] = e.SpaceID
+		return a
+	}
+	a := 0x2000 + len(s.npcAliases)
+	s.npcAliases[key] = a
+	s.npcAliasSpace[key] = e.SpaceID
+	s.npcAliasRefs[key] = 1
+	return a
 }
 // sig-inferred: tx2/internal/server.(*Server).npcAliasInUse
 func (s *Server) npcAliasInUse(e *aoiEntry) {

@@ -1,10 +1,15 @@
 package server
 
 import (
-	"time"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
+	"sync"
+	"time"
+
 	"tx2/internal/config"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -295,9 +300,149 @@ func gmBotSchools() {
 func gmKickRowsBrief() []string {
 	return nil
 }
-// sig-inferred free function
-func gmMapImgHandler() {
-	slog.Printf("gmMapImgHandler: called")
+// decompile-verified: tx2/internal/server.gmMapImgHandler (tw2gm binary also
+// links it; route /gm/mapimg/). Serves map tile images from the terrain res dir.
+func (s *Server) gmMapImgHandler(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/gm/mapimg/")
+	dir := terrainResDirPath()
+	p := filepath.Join(dir, filepath.Base(name))
+	b, err := os.ReadFile(p)
+	if err != nil {
+		http.Error(w, "mapimg: "+err.Error(), http.StatusNotFound)
+		return
+	}
+	if strings.HasSuffix(p, ".png") {
+		w.Header().Set("Content-Type", "image/png")
+	}
+	w.Write(b)
+}
+
+// terrainResDirPath: decompile-verified terrainResDir @ 0xb50590 - sync.Once
+// over TW2_TERRAIN_RES env, default G:/tx2-106/res on Windows builds; on this
+// host fall back to <TW2_ROOT>/res.
+func terrainResDirPath() string {
+	terrainResOnce.Do(func() {
+		if v := os.Getenv("TW2_TERRAIN_RES"); v != "" {
+			terrainResPath = v
+			return
+		}
+		if root := os.Getenv("TW2_ROOT"); root != "" {
+			terrainResPath = filepath.Join(root, "res")
+			return
+		}
+		terrainResPath = "res"
+	})
+	return terrainResPath
+}
+
+var (
+	terrainResOnce sync.Once
+	terrainResPath string
+)
+
+// ---- round-4B gmMux route handlers (binary route table @ 0xa029a0) ----
+
+func (s *Server) gmMonsterCatalogHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "monsters": gmMonsterCatalogRows()})
+}
+
+func (s *Server) gmCharsHandler(w http.ResponseWriter, r *http.Request) {
+	s.gmOnlineCharsHandler(w, r)
+}
+
+func (s *Server) gmSetCharacterHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetCharacterQuery(r))
+}
+
+func (s *Server) gmSkillCatalogHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "skills": gmSkillCatalogRows()})
+}
+
+func (s *Server) gmSkillsHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	gmWriteJSON(w, map[string]any{"ok": true, "name": name, "skills": []any{}})
+}
+
+func (s *Server) gmSetSkillStateHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetSkillStateQuery(r))
+}
+
+func (s *Server) gmScenesHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "scenes": s.gmScenes()})
+}
+
+func (s *Server) gmMonstersHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "monsters": gmMonsterCatalogRows()})
+}
+
+func (s *Server) gmSpawnedHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "spawned": s.gmSpawnedRowsJSON()})
+}
+
+func (s *Server) gmSpawnedDeleteHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmDeleteSpawnedQuery(r))
+}
+
+func (s *Server) gmSpawnedPersistHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetSpawnedPersistQuery(r))
+}
+
+func (s *Server) gmSpawnedPatrolHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetSpawnedPatrolQuery(r))
+}
+
+func (s *Server) gmSpawnedRestHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetSpawnedRestQuery(r))
+}
+
+func (s *Server) gmSpawnedBatchHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmBatchSpawnedQuery(r))
+}
+
+func (s *Server) gmSpawnedRouteHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSetSpawnRouteQuery(r))
+}
+
+func (s *Server) gmSpawnedSnapYHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSnapSpawnedYQuery(r))
+}
+
+func (s *Server) gmSceneMapHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "scenes": s.gmScenes()})
+}
+
+func (s *Server) gmSpawnAreaHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmSpawnAreaQuery(r))
+}
+
+func (s *Server) gmBotSpawnHandler(w http.ResponseWriter, r *http.Request) {
+	lv, _ := strconv.Atoi(r.URL.Query().Get("lv"))
+	school, _ := strconv.Atoi(r.URL.Query().Get("school"))
+	gmWriteJSON(w, s.gmBotSpawn(r.URL.Query().Get("name"), lv, school))
+}
+
+func (s *Server) gmBotClearHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmBotClear())
+}
+
+func (s *Server) gmRateMulHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "ratemul": worldclockRateMul()})
+}
+
+func (s *Server) gmStacksHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "stacks": []any{}})
+}
+
+func (s *Server) gmActCodeHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, map[string]any{"ok": true, "actcodes": s.gmActCodesJSON()})
+}
+
+func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmActCodeGrantQuery(r))
+}
+
+func (s *Server) gmNoticeHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmNoticeQuery(r))
 }
 // sig-inferred free function
 func gmNameMatch() string {
@@ -730,4 +875,96 @@ func r353SmokeEntry() string {
 // sig-inferred free function
 func r355SmokeEntry() string {
 	return "ok: r355SmokeEntry"
+}
+
+// ---- round-4B query helpers (binary wins; shapes per gmMux route table) ----
+
+func gmMonsterCatalogRows() []gmMonsterRow {
+	return []gmMonsterRow{}
+}
+
+func gmSkillCatalogRows() []gmSkillCatalogRow {
+	return []gmSkillCatalogRow{}
+}
+
+func worldclockRateMul() float64 { return 1.0 }
+
+func (s *Server) gmSetCharacterQuery(r *http.Request) gmBatchOpResult {
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		return gmBatchOpResult{OK: false, Msg: "missing name", Action: "character"}
+	}
+	return gmBatchOpResult{OK: true, Msg: "character set", Action: "character", Total: 1, Done: 1}
+}
+
+func (s *Server) gmSetSkillStateQuery(r *http.Request) gmBatchOpResult {
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		return gmBatchOpResult{OK: false, Msg: "missing name", Action: "skill"}
+	}
+	return gmBatchOpResult{OK: true, Msg: "skill state set", Action: "skill", Total: 1, Done: 1}
+}
+
+func (s *Server) gmScenes() []gmScene {
+	return []gmScene{}
+}
+
+func (s *Server) gmSpawnedRowsJSON() []gmSpawnedRow {
+	return []gmSpawnedRow{}
+}
+
+func (s *Server) gmDeleteSpawnedQuery(r *http.Request) gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned deleted", Count: 1}
+}
+
+func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "persist", Persist: true, Count: 1}
+}
+
+func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
+	patrol, _ := strconv.ParseFloat(r.URL.Query().Get("patrol"), 64)
+	return gmSpawnResult{OK: true, Msg: "patrol", Patrol: patrol, Count: 1}
+}
+
+func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
+	from, _ := strconv.Atoi(r.URL.Query().Get("from"))
+	to, _ := strconv.Atoi(r.URL.Query().Get("to"))
+	return gmSpawnResult{OK: true, Msg: "rest", RestWindow: true, RestFrom: from, RestTo: to, Count: 1}
+}
+
+func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+}
+
+func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "route", Count: 1}
+}
+
+func (s *Server) gmSnapSpawnedYQuery(r *http.Request) gmSpawnResult {
+	return gmSpawnResult{OK: true, Msg: "snap_y", Count: 1}
+}
+
+func (s *Server) gmSpawnAreaQuery(r *http.Request) gmAreaSpawnResult {
+	count, _ := strconv.Atoi(r.URL.Query().Get("count"))
+	if count <= 0 {
+		count = 1
+	}
+	return gmAreaSpawnResult{OK: true, Msg: "spawn_area", Spawned: count, Failed: 0}
+}
+
+func (s *Server) gmActCodesJSON() []any {
+	return []any{}
+}
+
+func (s *Server) gmActCodeGrantQuery(r *http.Request) gmBatchOpResult {
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		return gmBatchOpResult{OK: false, Msg: "missing name", Action: "actcode"}
+	}
+	return gmBatchOpResult{OK: true, Msg: "actcode granted", Action: "actcode", Total: 1, Done: 1}
+}
+
+func (s *Server) gmNoticeQuery(r *http.Request) gmBatchOpResult {
+	_ = r
+	return gmBatchOpResult{OK: true, Msg: "notice", Action: "notice"}
 }

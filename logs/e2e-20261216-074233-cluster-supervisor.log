@@ -1,0 +1,56 @@
+[tw2cluster] tx2-go-re 0.1.0 (task8) root=/home/vincent/rea-work/tx2-go-re conf=/home/vincent/rea-work/tx2-go-re/conf-test/cluster.ini
+[tw2cluster] registry=127.0.0.1:32210 db=127.0.0.1:32220 login=32200 baseapp=32201 gm=8081 maps=9
+[tw2cluster] spawned dbmgr pid=290966 exe=bin/tw2dbmgr args=--name dbmgr
+[dbmgr] [dbmgr] ready registry=127.0.0.1:32210 db=127.0.0.1:32220 store=/home/vincent/rea-work/tx2-go-re/data/tw2-e2e-20261216-074233.db
+[tw2cluster] spawned gate pid=290975 exe=bin/tw2gate args=--space 1
+[gate] [server] 2026/12/16 07:42:35.207392 init: called
+[gate] [server] 2026/12/16 07:42:35.207924 Start: booting (store=0xc0000b6800)
+[gate] [server] 2026/12/16 07:42:35.207957 LOGIN listening on 127.0.0.1:32200
+[gate] [server] 2026/12/16 07:42:35.207991 BASE listening on 127.0.0.1:32201
+[gate] [server] 2026/12/16 07:42:35.209023 http listening on 127.0.0.1:18091
+[gate] [server] 2026/12/16 07:42:35.209067 gm ui listening on 127.0.0.1:18092
+[gate] [server] 2026/12/16 07:42:35.209074 actcode disabled
+[gate] [server] 2026/12/16 07:42:35.209077 loadNPCsOnce: guide npc table (static data)
+[gate] [server] 2026/12/16 07:42:35.209086 Start: done, spaces=[1]
+[gate] [gate] ready space=1 login=127.0.0.1:32200 baseapp=127.0.0.1:32201 http=127.0.0.1:18091 gm=127.0.0.1:18092
+[tw2cluster] spawned map-1 pid=291008 exe=bin/tw2map args=--space 1
+[map-1] [server] 2026/12/16 07:42:35.460242 init: called
+[map-1] [server] 2026/12/16 07:42:35.461528 Start: booting (store=0xc000030040)
+[map-1] [server] 2026/12/16 07:42:35.461574 LOGIN listen 127.0.0.1:32200: listen udp 127.0.0.1:32200: bind: address already in use
+[map-1] [server] 2026/12/16 07:42:35.461599 BASE listen 127.0.0.1:32201: listen udp 127.0.0.1:32201: bind: address already in use
+[map-1] [server] 2026/12/16 07:42:35.462008 http listening on 127.0.0.1:18101
+[map-1] [server] 2026/12/16 07:42:35.462055 gm ui listening on 127.0.0.1:18201
+[map-1] [server] 2026/12/16 07:42:35.462072 actcode disabled
+[map-1] [server] 2026/12/16 07:42:35.462074 loadNPCsOnce: guide npc table (static data)
+[map-1] [server] 2026/12/16 07:42:35.462083 Start: done, spaces=[1]
+[map-1] [map-1] ready port=32301 http=127.0.0.1:18101 gm=127.0.0.1:18201
+[tw2cluster] spawned game pid=291023 exe=bin/tw2game args=--name game
+[game] [game] ready worldclock=authoritative console=127.0.0.1:32234
+[tw2cluster] spawned chat pid=291037 exe=bin/tw2chat args=--name chat
+[chat] [chat] ready relay=chat console=127.0.0.1:32231
+[gate] [server] 2026/12/16 07:42:36.088132 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 07:42:36.088644 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 07:42:36.089519 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 07:42:36.089524 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 07:42:36.109741 diag: sessions 0->1
+[gate] [server] 2026/12/16 07:42:36.114689 sendCharacterListNow: no account for 127.0.0.1:37203
+[gate] [server] 2026/12/16 07:42:36.114696 onAccountLogin: account entity sent for ""
+[gate] [server] 2026/12/16 07:42:36.136979 onLoginPacket: account="e2euser" reqID=2073349574 acks=0
+[gate] [server] 2026/12/16 07:42:36.143051 onLoginPacketLocked: account="e2euser" accepted
+[gate] [server] 2026/12/16 07:42:36.143637 sendCharacterListNow: 1 chars for "e2euser" (95 bytes)
+[gate] [server] 2026/12/16 07:42:36.143645 onAccountLogin: account entity sent for "e2euser"
+[gate] [server] 2026/12/16 07:42:36.162333 onCreateCharacter: created "E2EHero20261216-074233"
+[gate] [server] 2026/12/16 07:42:36.162861 sendCharacterListNow: 2 chars for "e2euser" (174 bytes)
+[gate] [server] 2026/12/16 07:42:36.178721 select "SeedChar" eid=1 space=1
+[gate] [server] 2026/12/16 07:42:36.178927 autoEnter: eid=1 space=1 pos=(0.0,0.0,0.0)
+[tw2cluster] spawned team pid=291058 exe=bin/tw2team args=--name team
+[gate] [server] 2026/12/16 07:42:36.199146 onC2SSubSlot: enableEntities seq=1
+[team] [team] ready registry=in-process console=127.0.0.1:32232
+[gate] [server] 2026/12/16 07:42:36.209191 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 07:42:36.209205 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 07:42:36.209221 diag: sessions 1->3 world 0->1
+[gate] [server] 2026/12/16 07:42:36.220255 onC2SSubSlot: enableEntities seq=1
+[gate] [server] 2026/12/16 07:42:36.220311 onC2SSubSlot: enableEntities seq=2
+[gate] [server] 2026/12/16 07:42:36.220340 onC2SSubSlot: enableEntities seq=3
+[gate] [server] 2026/12/16 07:42:36.220365 onC2SSubSlot: enableEntities seq=4
+[gate] [server] 2026/12/16 07:42:36.220394 onC2SSubSlot: enableEntities seq=5

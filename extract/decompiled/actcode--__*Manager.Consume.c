@@ -1,0 +1,60 @@
+// assumes: go_internal_amd64 at 4 calls with inferred arguments
+uint64_t tx2_internal_actcode___Manager__Consume(uint64_t rax, uint64_t rbx, uint64_t rcx, uint64_t rdi, uint64_t rsi) {
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rbx;
+    uint64_t v5 = rax;
+    uint64_t v6 = rdi;
+    uint64_t v7 = rsi;
+    uint64_t v8 = rcx;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v5;
+        *(uint64_t*)(v1 + 0x10) = v4;
+        *(uint64_t*)(v1 + 0x18) = v8;
+        *(uint64_t*)(v1 + 0x20) = v6;
+        *(uint64_t*)(v1 + 0x28) = v7;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v5 = *(uint64_t*)(unknown_rsp_7d5e66 + 8);
+        v4 = *(uint64_t*)(unknown_rsp_7d5e66 + 0x10);
+        v8 = *(uint64_t*)(unknown_rsp_7d5e66 + 0x18);
+        v6 = *(uint64_t*)(unknown_rsp_7d5e66 + 0x20);
+        v7 = *(uint64_t*)(unknown_rsp_7d5e66 + 0x28);
+        v1 = unknown_rsp_7d5e66;
+        v2 = unknown_r14_7d5e66;
+        v3 = unknown_rbp_7d5e66;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    *(uint64_t*)(v1 + 0x10) = v4;
+    uint64_t v9 = v1 + 8;
+    *(uint64_t*)v9 = v5;
+    uint64_t v10 = v1 + 0x20;
+    *(uint64_t*)v10 = v6;
+    uint64_t v11 = v1 + 0x28;
+    *(uint64_t*)v11 = v7;
+    uint64_t v12;
+    uint64_t v14;
+    uint64_t v13 = tx2_internal_actcode_Normalize(v4, v8, v8, v6, v7, &rbx=v12, &rcx=v14) /* arguments inferred */;
+    if (v12 == 0) return 1;
+    uint64_t v15 = v1 - 0x30;
+    *(uint64_t*)v15 = v12;
+    uint64_t v16 = v1 - 0x28;
+    *(uint64_t*)v16 = v13;
+    uint64_t v17;
+    uint64_t v19;
+    uint64_t v18 = time_Now(v13, /*?*/ v12, /*?*/ v14, &rbx=v17, &rcx=v19) /* arguments inferred */;
+    uint64_t v20 = v1 - 0x20;
+    *(uint64_t*)v20 = v18;
+    *(uint64_t*)(v1 - 0x18) = v17;
+    *(uint64_t*)(v1 - 0x10) = v19;
+    uint64_t v21 = *(uint64_t*)v20;
+    if (!!((v21 >> 63) & 1)) v17 = ((v21 << 1) >> 0x1f) + 0xdd7b17f80;
+    uint64_t v22 = *(uint64_t*)(*(uint64_t*)v9);
+    uint64_t v23 = (int32_t)((uint32_t)v21 & 0x3fffffff);
+    int64_t v24 = (uint64_t)(((__int128)(int64_t)0x431bde82d7b634db * (__int128)(int64_t)(v23)) >> 64);
+    uint64_t v25;
+    uint8_t v26 = tx2_internal_store___Db__ConsumeActCode(v22, *(uint64_t*)v16, *(uint64_t*)v15, *(uint64_t*)v10, *(uint64_t*)v11, (uint64_t)(v24 >> 18) - (uint64_t)((int64_t)v23 >> 63) + v17 * 0x3e8 - 0x3883122cd800, v22, 0xffffc77cedd32800, &rbx=v25) /* arguments inferred */;
+    if (v25 != 0) return 2;
+    if (v26 == 0) return 2;
+    return 0;
+}
