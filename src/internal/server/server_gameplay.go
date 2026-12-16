@@ -295,7 +295,6 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 	if dropf <= 0 {
 		dropf = 1.0
 	}
-	tier := dropTierOfStar(m.Star)
 	// soul ball: SoulRateBps(star) per export_r4 rate model (1000/800/600/400/200/50 bps)
 	if soulRate := dropdata.SoulRateBps(m.Star); soulRate > 0 {
 		if rand.Float64() < dropChanceBpsWithDropf(soulRate, dropf) {
@@ -303,7 +302,7 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 		}
 	}
 	// misc: MiscRateBps(tier) (4000/7000/10000 bps)
-	if miscRate := dropdata.MiscRateBps(tier); miscRate > 0 {
+	if miscRate := dropdata.MiscRateBps(m.Star); miscRate > 0 {
 		if rand.Float64() < dropChanceBpsWithDropf(miscRate, dropf) {
 			m.Loot = append(m.Loot, &corpseLoot{Item: 1000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "misc"})
 		}
@@ -326,19 +325,19 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 	if star < 1 {
 		star = 1
 	}
-	if star <= 8 && dropdata.EquipRateBps(tier) > 0 {
-		if rand.Float64() < dropChanceBpsWithDropf(dropdata.EquipRateBps(tier), dropf) {
+	if star <= 8 && dropdata.EquipRateBps(m.Star) > 0 {
+		if rand.Float64() < dropChanceBpsWithDropf(dropdata.EquipRateBps(m.Star), dropf) {
 			m.Loot = append(m.Loot, &corpseLoot{Item: 2000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "equip"})
 		}
 	}
 	m.LootOwner = e.Sess.Tag
 }
 
-// dropTierOfStar maps monster star to drop tier (1..3 normal -> 0, 4..6 -> 1 elite, 7+ -> 2 boss).
-// behavior-inferred: binary derives tier from star/strong-mark; rate model keys are normal/elite/boss.
+// dropTierOfStar maps monster star to drop tier (1..3 normal -> 0, 4..5 -> 1 elite, 6+ -> 2 boss).
+// decompile-verified: dropdata--EquipRateBps.c / MiscRateBps.c classify star>=6 boss, star<4 normal.
 func dropTierOfStar(star int) dropdata.DropTier {
 	switch {
-	case star >= 7:
+	case star >= 6:
 		return 2
 	case star >= 4:
 		return 1
@@ -2623,7 +2622,7 @@ func RollEquipDrop(star int, dropf float64) int {
 	if star < 1 || star-1 > 8 {
 		return 0
 	}
-	chance := dropChanceBpsWithDropf(dropdata.EquipRateBps(dropTierOfStar(star)), dropf)
+	chance := dropChanceBpsWithDropf(dropdata.EquipRateBps(star), dropf)
 	if chance <= 0 || rand.Float64() >= chance {
 		return 0
 	}
@@ -2636,13 +2635,13 @@ func RollEquipDrop(star int, dropf float64) int {
 
 // decompile-verified: tx2/internal/server.RollMiscDrop @ 0x9d8060.
 // Binary: if !miscDropEnabled or mon==nil or mon.Items empty -> false;
-// rate=dropdata.MiscRateBps(tier); chance=dropChanceBpsWithDropf(rate,dropf);
+// decompile-verified: rate=dropdata.MiscRateBps(star); chance=dropChanceBpsWithDropf(rate,dropf);
 // if rand>=chance -> false; else sum qualifying item counts.
-func RollMiscDrop(items []struct{ Item, Rate int }, dropf float64, tier int) int {
+func RollMiscDrop(items []struct{ Item, Rate int }, dropf float64, star int) int {
 	if len(items) == 0 {
 		return 0
 	}
-	chance := dropChanceBpsWithDropf(dropdata.MiscRateBps(dropdata.DropTier(tier)), dropf)
+	chance := dropChanceBpsWithDropf(dropdata.MiscRateBps(star), dropf)
 	if chance <= 0 || rand.Float64() >= chance {
 		return 0
 	}

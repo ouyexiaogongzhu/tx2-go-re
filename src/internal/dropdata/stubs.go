@@ -181,22 +181,33 @@ func QuestPool(id int) []QuestItem {
 	return append([]QuestItem(nil), questReq[id]...)
 }
 
-// EquipRateBps returns the equip drop rate in basis points for a tier.
-// behavior-inferred: tier 0=normal 1=elite 2=boss from the rate model.
-func EquipRateBps(tier DropTier) int {
+// EquipRateBps returns the equip drop rate in basis points for a monster star.
+// decompile-verified: dropdata--EquipRateBps.c — star>=6 -> equip_boss, star<4 -> equip_normal, else equip_elite.
+func EquipRateBps(star int) int {
 	m := Model()
-	switch tier {
-	case 1:
-		return m.MiscElite
-	case 2:
-		return m.MiscBoss
+	switch {
+	case star >= 6:
+		return m.EquipBoss
+	case star < 4:
+		return m.EquipNorm
 	default:
-		return m.MiscNormal
+		return m.EquipElite
 	}
 }
 
-// MiscRateBps returns the misc drop rate in basis points for a tier.
-func MiscRateBps(tier DropTier) int { return EquipRateBps(tier) }
+// MiscRateBps returns the misc drop rate in basis points for a monster star.
+// decompile-verified: dropdata--MiscRateBps.c — same star classification, misc_normal/misc_elite/misc_boss.
+func MiscRateBps(star int) int {
+	m := Model()
+	switch {
+	case star >= 6:
+		return m.MiscBoss
+	case star < 4:
+		return m.MiscNormal
+	default:
+		return m.MiscElite
+	}
+}
 
 // SoulRateBps returns the soul-drop rate in basis points for a star rating.
 func SoulRateBps(star int) int {

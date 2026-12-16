@@ -2,8 +2,10 @@
 // (tw2ctl/registry host) plus per-node persistent connections with hello
 // handshake, pings, service roster propagation and typed envelopes.
 //
-// Frame wire: u32 LE length + payload; payload = u8 envelope type + body.
-// Body encoders are little-endian, strings = u16 len + bytes.
+// Frame wire: u32 BIG-ENDIAN length + payload; payload = u8 envelope type + body.
+// Body encoders are big-endian (decompile-verified round 5A: WriteFrame/ReadFrame
+// bswap32 the length; every putU16/putU32/putU64 in the binary is byteswapped),
+// strings = u16 BE len + bytes. Max frame 0x400000 (4 MiB), length 0 = error.
 package cluster
 
 import (
@@ -17,30 +19,39 @@ import (
 	"time"
 )
 
-// Envelope type ids (behavior-inferred: sequential registry of recovered
-// As*/Encode symbol names).
+// Envelope type ids — decompile-verified round 5A from the binary encoders
+// (cluster/*.Encode first bytes) and As* decoders (type != N guards):
+// Hello=0x01 HelloAck=0x02 SvcChange down=0x10 up=0x11 QueryAck=0x13
+// SessionGrant=0x14 SessionMigrate=0x15 SessionMigrateAck=0x16 ChatFwd=0x20
+// ChatBcast=0x21 Shutdown=0x30 Stats=0x32 Probe=0x33 ProbeAck=0x34
+// WorldClockReq=0x40 WorldClockAck=0x41 TeamAsk=0x42 TeamReq=0x43 TeamRst=0x44
+// TeamRoster=0x45 CharOnline=0x47 FriendTP=0x48. Legacy raw keepalive ping
+// uses bare byte 0x03 / ack 0x04 (Node.pingLoop / Registry.serve).
 const (
-	TypeHello         uint8 = 1
-	TypeHelloAck      uint8 = 2
-	TypeProbe         uint8 = 3
-	TypeProbeAck      uint8 = 4
-	TypeSvcChange     uint8 = 5
-	TypeShutdown      uint8 = 6
-	TypeChatFwd       uint8 = 7
-	TypeChatBcast     uint8 = 8
-	TypeFriendTP      uint8 = 9
-	TypeSessionGrant  uint8 = 10
-	TypeSessionMig    uint8 = 11
-	TypeSessionMigAck uint8 = 12
-	TypeTeamAsk       uint8 = 13
-	TypeTeamReq       uint8 = 14
-	TypeTeamRoster    uint8 = 15
-	TypeTeamRst       uint8 = 16
-	TypeStats         uint8 = 17
-	TypeCharOnline    uint8 = 18
-	TypeWorldClockReq uint8 = 19
-	TypeWorldClockAck uint8 = 20
-	TypeQueryAck      uint8 = 21
+	TypeHello         uint8 = 0x01
+	TypeHelloAck      uint8 = 0x02
+	TypePingLegacy    uint8 = 0x03
+	TypePongLegacy    uint8 = 0x04
+	TypeSvcChangeDown uint8 = 0x10
+	TypeSvcChangeUp   uint8 = 0x11
+	TypeQueryAck      uint8 = 0x13
+	TypeSessionGrant  uint8 = 0x14
+	TypeSessionMig    uint8 = 0x15
+	TypeSessionMigAck uint8 = 0x16
+	TypeChatFwd       uint8 = 0x20
+	TypeChatBcast     uint8 = 0x21
+	TypeShutdown      uint8 = 0x30
+	TypeStats         uint8 = 0x32
+	TypeProbe         uint8 = 0x33
+	TypeProbeAck      uint8 = 0x34
+	TypeWorldClockReq uint8 = 0x40
+	TypeWorldClockAck uint8 = 0x41
+	TypeTeamAsk       uint8 = 0x42
+	TypeTeamReq       uint8 = 0x43
+	TypeTeamRst       uint8 = 0x44
+	TypeTeamRoster    uint8 = 0x45
+	TypeCharOnline    uint8 = 0x47
+	TypeFriendTP      uint8 = 0x48
 )
 
 // Kind names (behavior-inferred from tw2 service binaries).
@@ -117,15 +128,17 @@ func ChatChannel_String(c ChatChannel) string { return c.String() }
 // (missing from the GoReSym types.go reconstruction; fields inferred from
 // the encoder symbol set and sibling structs.)
 
+// HelloAck — decompile-verified round 5A: wire = u32 BE id + writeSvcs.
 type HelloAck struct {
-	ID     uint32
-	BootMS int64
-	Accept bool
+	ID   uint32
+	Svcs []Service
 }
 
+// Probe — decompile-verified round 5A: wire = 3x u32 BE (target, seq, beat).
 type Probe struct {
+	Target uint32
 	Seq    uint32
-	BeatMS int64
+	Beat   uint32
 }
 
 type SvcChange struct {
@@ -178,10 +191,13 @@ type SessionGrant struct {
 	Address   string
 }
 
+// SessionMigrateAck — decompile-verified round 5A: wire = u32 BE RequestID,
+// str Addr, u8 OK, str Reason (two strings, no ToSpace u32).
 type SessionMigrateAck struct {
 	RequestID uint32
+	Addr      string
 	OK        bool
-	ToSpace   uint32
+	Reason    string
 }
 
 type TeamAsk struct {
@@ -244,7 +260,7 @@ func (r *reader) u16() uint16 {
 	if r.err != nil {
 		return 0
 	}
-	v := binary.LittleEndian.Uint16(r.b[r.pos:])
+	v := binary.BigEndian.Uint16(r.b[r.pos:])
 	r.pos += 2
 	return v
 }
@@ -254,7 +270,7 @@ func (r *reader) u32() uint32 {
 	if r.err != nil {
 		return 0
 	}
-	v := binary.LittleEndian.Uint32(r.b[r.pos:])
+	v := binary.BigEndian.Uint32(r.b[r.pos:])
 	r.pos += 4
 	return v
 }
@@ -264,7 +280,7 @@ func (r *reader) u64() uint64 {
 	if r.err != nil {
 		return 0
 	}
-	v := binary.LittleEndian.Uint64(r.b[r.pos:])
+	v := binary.BigEndian.Uint64(r.b[r.pos:])
 	r.pos += 8
 	return v
 }
@@ -297,10 +313,13 @@ func (r *reader) bool() bool { return r.u8() != 0 }
 
 // ------------------------------------------------------------ framing
 
-// WriteFrame writes u32 LE length + payload.
+// WriteFrame writes u32 BE length + payload (decompile-verified: bswap32).
 func WriteFrame(w io.Writer, payload []byte) error {
+	if int64(len(payload)) > 0x400000 {
+		return fmt.Errorf("cluster: frame too large %d", len(payload))
+	}
 	var h [4]byte
-	binary.LittleEndian.PutUint32(h[:], uint32(len(payload)))
+	binary.BigEndian.PutUint32(h[:], uint32(len(payload)))
 	if _, err := w.Write(h[:]); err != nil {
 		return err
 	}
@@ -308,14 +327,14 @@ func WriteFrame(w io.Writer, payload []byte) error {
 	return err
 }
 
-// ReadFrame reads one length-prefixed frame.
+// ReadFrame reads one length-prefixed frame (BE u32, cap 0x400000).
 func ReadFrame(r io.Reader) ([]byte, error) {
 	var h [4]byte
 	if _, err := io.ReadFull(r, h[:]); err != nil {
 		return nil, err
 	}
-	n := binary.LittleEndian.Uint32(h[:])
-	if n == 0 || n > 16<<20 {
+	n := binary.BigEndian.Uint32(h[:])
+	if n == 0 || n > 0x400000 {
 		return nil, fmt.Errorf("cluster: bad frame length %d", n)
 	}
 	buf := make([]byte, n)
@@ -361,7 +380,7 @@ func (e *Envelop) AsHelloAck() (HelloAck, bool) {
 		return HelloAck{}, false
 	}
 	r := e.body
-	a := HelloAck{ID: r.u32(), BootMS: int64(r.u64()), Accept: r.bool()}
+	a := HelloAck{ID: r.u32(), Svcs: readSvcs(r)}
 	return a, e.Err() == nil
 }
 
@@ -370,7 +389,7 @@ func (e *Envelop) AsProbe() (Probe, bool) {
 		return Probe{}, false
 	}
 	r := e.body
-	p := Probe{Seq: r.u32(), BeatMS: int64(r.u64())}
+	p := Probe{Target: r.u32(), Seq: r.u32(), Beat: r.u32()}
 	return p, e.Err() == nil
 }
 
@@ -379,16 +398,16 @@ func (e *Envelop) AsProbeAck() (ProbeAck, bool) {
 		return ProbeAck{}, false
 	}
 	r := e.body
-	p := ProbeAck{Target: r.u32(), Seq: r.u32(), BeatAgeMS: uint32(r.u64()), Flags: r.u8()}
+	p := ProbeAck{Target: r.u32(), Seq: r.u32(), BeatAgeMS: r.u32(), Flags: r.u8()}
 	return p, e.Err() == nil
 }
 
 func (e *Envelop) AsSvcChange() (SvcChange, bool) {
-	if e.Type != TypeSvcChange {
+	if e.Type != TypeSvcChangeUp && e.Type != TypeSvcChangeDown {
 		return SvcChange{}, false
 	}
 	r := e.body
-	c := SvcChange{Up: r.bool(), Svc: readSvc(r)}
+	c := SvcChange{Up: e.Type == TypeSvcChangeUp, Svc: readSvc(r)}
 	return c, e.Err() == nil
 }
 
@@ -469,7 +488,7 @@ func (e *Envelop) AsSessionMigrateAck() (SessionMigrateAck, bool) {
 		return SessionMigrateAck{}, false
 	}
 	r := e.body
-	a := SessionMigrateAck{RequestID: r.u32(), OK: r.bool(), ToSpace: r.u32()}
+	a := SessionMigrateAck{RequestID: r.u32(), Addr: r.str(), OK: r.bool(), Reason: r.str()}
 	return a, e.Err() == nil
 }
 
@@ -563,19 +582,19 @@ func (e *Envelop) AsQueryAck() (QueryAck, bool) {
 
 func putU16(v uint16) []byte {
 	var b [2]byte
-	binary.LittleEndian.PutUint16(b[:], v)
+	binary.BigEndian.PutUint16(b[:], v)
 	return b[:]
 }
 
 func putU32(v uint32) []byte {
 	var b [4]byte
-	binary.LittleEndian.PutUint32(b[:], v)
+	binary.BigEndian.PutUint32(b[:], v)
 	return b[:]
 }
 
 func putU64(v uint64) []byte {
 	var b [8]byte
-	binary.LittleEndian.PutUint64(b[:], v)
+	binary.BigEndian.PutUint64(b[:], v)
 	return b[:]
 }
 
@@ -612,20 +631,16 @@ func Hello_Encode(h Hello) []byte { return h.Encode() }
 
 func (h HelloAck) Encode() []byte {
 	body := putU32(h.ID)
-	body = append(body, putU64(uint64(h.BootMS))...)
-	if h.Accept {
-		body = append(body, 1)
-	} else {
-		body = append(body, 0)
-	}
+	body = append(body, writeSvcs(h.Svcs)...)
 	return envelope(TypeHelloAck, body)
 }
 
 func HelloAck_Encode(h HelloAck) []byte { return h.Encode() }
 
 func (p Probe) Encode() []byte {
-	body := putU32(p.Seq)
-	return append(body, putU64(uint64(p.BeatMS))...)
+	body := putU32(p.Target)
+	body = append(body, putU32(p.Seq)...)
+	return append(body, putU32(p.Beat)...)
 }
 
 func Probe_Encode(p Probe) []byte { return p.Encode() }
@@ -633,20 +648,18 @@ func Probe_Encode(p Probe) []byte { return p.Encode() }
 func (p ProbeAck) Encode() []byte {
 	body := putU32(p.Target)
 	body = append(body, putU32(p.Seq)...)
-	body = append(body, putU64(uint64(p.BeatAgeMS))...)
+	body = append(body, putU32(p.BeatAgeMS)...)
 	return append(body, p.Flags)
 }
 
 func ProbeAck_Encode(p ProbeAck) []byte { return p.Encode() }
 
 func (s SvcChange) Encode() []byte {
-	body := []byte{}
+	t := TypeSvcChangeDown
 	if s.Up {
-		body = append(body, 1)
-	} else {
-		body = append(body, 0)
+		t = TypeSvcChangeUp
 	}
-	return append(body, writeSvc(s.Svc)...)
+	return envelope(t, writeSvc(s.Svc))
 }
 
 func SvcChange_Encode(s SvcChange) []byte { return s.Encode() }
@@ -749,12 +762,13 @@ func SessionMigrate_Encode(m SessionMigrate) []byte { return m.Encode() }
 
 func (a SessionMigrateAck) Encode() []byte {
 	body := putU32(a.RequestID)
+	body = append(body, putStr(a.Addr)...)
 	if a.OK {
 		body = append(body, 1)
 	} else {
 		body = append(body, 0)
 	}
-	return append(body, putU32(a.ToSpace)...)
+	return append(body, putStr(a.Reason)...)
 }
 
 func SessionMigrateAck_Encode(a SessionMigrateAck) []byte { return a.Encode() }
@@ -841,18 +855,19 @@ func BeatAge(bootMS int64) int64 {
 
 // ------------------------------------------------------------ service codec
 
+// writeSvc — decompile-verified round 5A binary field order:
+// ID u32BE, Kind u8, Name str, Addr str, Spaces u16BE count + u32BE each,
+// BootMS u32BE (low 32 bits). Players is runtime-only, not on the wire.
 func writeSvc(s Service) []byte {
 	body := putU32(s.ID)
 	body = append(body, byte(s.Kind))
 	body = append(body, putStr(s.Name)...)
 	body = append(body, putStr(s.Addr)...)
-	body = append(body, putU64(uint64(s.BootMS))...)
-	body = append(body, putU32(uint32(s.Players))...)
 	body = append(body, putU16(uint16(len(s.Spaces)))...)
 	for _, sp := range s.Spaces {
 		body = append(body, putU32(sp)...)
 	}
-	return body
+	return append(body, putU32(uint32(s.BootMS))...)
 }
 
 func readSvc(r *reader) Service {
@@ -861,13 +876,12 @@ func readSvc(r *reader) Service {
 	s.Kind = Kind(r.u8())
 	s.Name = r.str()
 	s.Addr = r.str()
-	s.BootMS = int64(r.u64())
-	s.Players = int(r.u32())
 	n := int(r.u16())
 	s.Spaces = make([]uint32, n)
 	for i := 0; i < n; i++ {
 		s.Spaces[i] = r.u32()
 	}
+	s.BootMS = int64(r.u32())
 	return s
 }
 
@@ -1089,7 +1103,7 @@ func (s *Node) Services() []Service {
 func (s *Node) Probe() (ProbeAck, error) {
 	s.probeSeq++
 	seq := s.probeSeq
-	p := Probe{Seq: seq, BeatMS: time.Now().UnixMilli()}
+	p := Probe{Target: 0, Seq: seq, Beat: uint32(time.Now().UnixMilli())}
 	if err := s.Send(p.Encode()); err != nil {
 		return ProbeAck{}, err
 	}
@@ -1159,7 +1173,7 @@ func (s *Node) readLoop() {
 		if err != nil {
 			continue
 		}
-		if env.Type == TypeSvcChange {
+		if env.Type == TypeSvcChangeDown || env.Type == TypeSvcChangeUp {
 			if sc, ok := env.AsSvcChange(); ok {
 				s.mu.Lock()
 				if sc.Up {
@@ -1194,7 +1208,7 @@ func (s *Node) pingLoop() {
 		case <-s.stopCh:
 			return
 		case <-t.C:
-			p := Probe{Seq: atomic.AddUint32(&s.probeSeq, 1), BeatMS: time.Now().UnixMilli()}
+			p := Probe{Target: 0, Seq: atomic.AddUint32(&s.probeSeq, 1), Beat: uint32(time.Now().UnixMilli())}
 			if err := s.Send(p.Encode()); err != nil {
 				return
 			}
@@ -1339,7 +1353,7 @@ func (s *Registry) register(nc net.Conn) {
 	s.mu.Unlock()
 
 	// ack
-	ack := HelloAck{ID: id, BootMS: time.Now().UnixMilli(), Accept: true}
+	ack := HelloAck{ID: id, Svcs: []Service{ent.svc}}
 	var h4 [4]byte
 	binary.LittleEndian.PutUint32(h4[:], uint32(len(ack.Encode())))
 	_ = h4
@@ -1347,7 +1361,7 @@ func (s *Registry) register(nc net.Conn) {
 		s.dropByID(id)
 		return
 	}
-	s.broadcastExcept(id, envelope(TypeSvcChange, append([]byte{1}, writeSvc(ent.svc)...)))
+	s.broadcastExcept(id, envelope(TypeSvcChangeUp, writeSvc(ent.svc)))
 	s.fireChange(ent.svc, true)
 
 	// read loop: pings + stats
@@ -1394,7 +1408,7 @@ func (s *Registry) dropByID(id uint32) {
 		if e.conn != nil {
 			_ = e.conn.Close()
 		}
-		s.broadcastAll(envelope(TypeSvcChange, append([]byte{0}, writeSvc(e.svc)...)))
+		s.broadcastAll(envelope(TypeSvcChangeDown, writeSvc(e.svc)))
 		s.fireChange(e.svc, false)
 	}
 }

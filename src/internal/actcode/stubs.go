@@ -88,10 +88,16 @@ func Normalize(s string) string {
 	return sb.String()
 }
 
-// LooksLikeCode reports whether s has the shape of an activation code.
+// LooksLikeCode reports whether every byte of s is in the code alphabet.
+// decompile-verified: actcode--LooksLikeCode.c - IndexByteString over the
+// alphabet for each byte; any miss returns false. No normalization, no length window.
 func LooksLikeCode(s string) bool {
-	n := Normalize(s)
-	return len(n) >= 12 && len(n) <= 32
+	for i := 0; i < len(s); i++ {
+		if strings.IndexByte(alphabet, s[i]) < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // Mask renders a code for logs: first4....last4.

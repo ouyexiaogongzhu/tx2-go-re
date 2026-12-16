@@ -1,13 +1,13 @@
-// mercury implements the tw2 gate wire tail codec (seq/ack/fragment trailer).
+// mercury implements the tw2 gate wire tail codec.
 //
-// Tail layout, appended AFTER the body (little-endian), read right-to-left:
+// decompile-verified: mercury--BuildPacket.c / mercury--StripTail.c (tw2gate.exe).
+// Wire layout, flags byte FIRST:
 //
-//	u8            flags              (last byte)
-//	if flags&0x02: u32 fragFirst, u32 fragLast   (8 bytes before flags)
-//	if flags&0x01: u32 seq, u8 ackCount, ackCount*u32 acks (before frag/flags)
-//
-// behavior-inferred: byte layout recovered from tw2gate mercury symbols;
-// section order chosen so StripTail can decode without a length prefix.
+//	u8     flags
+//	per body record: u8 kind, u32 BE payload-len (u16 BE when ver==2), payload bytes
+//	if flags&0x40: u32 LE fragFirst, u32 LE fragLast   (8 bytes)
+//	if flags&0x80: u32 LE seq                          (4 bytes)
+//	if flags&0x04: u32 LE ack * n, then trailing u8 ackCount (last byte)
 package mercury
 
 import (
@@ -16,74 +16,107 @@ import (
 )
 
 const (
-	flagSeq  = 0x01
-	flagFrag = 0x02
+	flagFrag     = 0x02
+	flagAcks     = 0x04
+	flagFragTail = 0x40
+	flagSeq      = 0x80
 )
 
-// BuildPacket appends the tail to body and returns the full packet.
-func BuildPacket(body []byte, seq uint32, flags uint8, acks []uint32) []byte {
-	out := make([]byte, 0, len(body)+24)
-	out = append(out, body...)
+// Record is one body record: a kind byte plus its payload.
+type Record struct {
+	Kind    uint8
+	Payload []byte
+}
+
+// BuildPacket encodes flags + body records + optional frag/seq/ack tails.
+// flags&0x02 is reserved: the binary errors out and emits no packet.
+func BuildPacket(flags uint8, recs []Record, ver int, seq uint32, fragFirst, fragLast uint32, acks []uint32) []byte {
+	if flags&flagFrag != 0 {
+		return nil
+	}
+	out := make([]byte, 0, 0x40)
+	out = append(out, flags)
+	for _, r := range recs {
+		out = append(out, r.Kind)
+		if ver != 2 {
+			var b [4]byte
+			binary.BigEndian.PutUint32(b[:], uint32(len(r.Payload)))
+			out = append(out, b[:]...)
+		} else {
+			var b [2]byte
+			binary.BigEndian.PutUint16(b[:], uint16(len(r.Payload)))
+			out = append(out, b[:]...)
+		}
+		out = append(out, r.Payload...)
+	}
+	if flags&flagFragTail != 0 {
+		var b [8]byte
+		binary.LittleEndian.PutUint32(b[0:], fragFirst)
+		binary.LittleEndian.PutUint32(b[4:], fragLast)
+		out = append(out, b[:]...)
+	}
 	if flags&flagSeq != 0 {
 		var b [4]byte
 		binary.LittleEndian.PutUint32(b[:], seq)
 		out = append(out, b[:]...)
-		out = append(out, byte(len(acks)))
+	}
+	if flags&flagAcks != 0 {
 		for _, a := range acks {
+			var b [4]byte
 			binary.LittleEndian.PutUint32(b[:], a)
 			out = append(out, b[:]...)
 		}
+		out = append(out, byte(len(acks)))
 	}
-	if flags&flagFrag != 0 {
-		var b [8]byte
-		binary.LittleEndian.PutUint32(b[0:], seq) // fragFirst == seq of first fragment
-		binary.LittleEndian.PutUint32(b[4:], seq) // fragLast == seq carried here
-		out = append(out, b[:]...)
-	}
-	out = append(out, flags)
 	return out
 }
 
-// StripTail splits a packet into body and its decoded Tail.
+// StripTail decodes a packet built by BuildPacket, returning the tail
+// descriptor and the body slice (records region, flags byte excluded).
 func StripTail(data []byte) (*Tail, []byte, error) {
-	if len(data) < 1 {
-		return nil, nil, errors.New("mercury: empty packet")
+	if len(data) < 2 {
+		return nil, nil, errors.New("mercury: short packet")
 	}
-	t := &Tail{}
-	p := len(data)
-	t.Flags = data[p-1]
-	p--
-	if t.Flags&flagFrag != 0 {
-		if p < 8 {
+	flags := data[0]
+	if flags&flagFrag != 0 {
+		return nil, nil, errors.New("mercury: reserved flag bit set")
+	}
+	t := &Tail{Flags: flags}
+	end := len(data)
+	if flags&flagFragTail != 0 {
+		if end < 8 {
 			return nil, nil, errors.New("mercury: short frag tail")
 		}
-		t.FragLast = binary.LittleEndian.Uint32(data[p-4 : p])
-		t.FragFirst = binary.LittleEndian.Uint32(data[p-8 : p-4])
+		t.FragFirst = binary.LittleEndian.Uint32(data[end-8 : end-4])
+		t.FragLast = binary.LittleEndian.Uint32(data[end-4 : end])
 		t.HasFrag = true
-		p -= 8
+		end -= 8
 	}
-	if t.Flags&flagSeq != 0 {
-		if p < 5 {
-			return nil, nil, errors.New("mercury: short seq tail")
+	if flags&flagAcks != 0 {
+		if end < 1 {
+			return nil, nil, errors.New("mercury: missing ack count")
 		}
-		n := int(data[p-1])
-		if p-5 < n*4 {
-			return nil, nil, errors.New("mercury: short ack list")
+		n := int(data[end-1])
+		if end < n*4+1 {
+			return nil, nil, errors.New("mercury: short ack tail")
 		}
 		t.AckCount = n
 		t.Acks = make([]uint32, n)
+		base := end - 1 - n*4
 		for i := 0; i < n; i++ {
-			off := p - 5 - (n-1-i)*4
-			t.Acks[i] = binary.LittleEndian.Uint32(data[off : off+4])
+			t.Acks[i] = binary.LittleEndian.Uint32(data[base+i*4 : base+i*4+4])
 		}
-		t.Seq = binary.LittleEndian.Uint32(data[p-5 : p-1])
+		end -= 1 + n*4
+	}
+	if flags&flagSeq != 0 {
+		if end < 4 {
+			return nil, nil, errors.New("mercury: short seq tail")
+		}
+		t.Seq = binary.LittleEndian.Uint32(data[end-4 : end])
 		t.HasSeq = true
-		p -= 5 + n*4
+		end -= 4
 	}
-	if p < 0 {
-		return nil, nil, errors.New("mercury: tail overruns body")
-	}
-	t.BodyStart = 0
-	t.BodyEnd = p
-	return t, data[:p], nil
+	t.BodyStart = 1
+	t.BodyEnd = end
+	return t, data[1:end], nil
 }

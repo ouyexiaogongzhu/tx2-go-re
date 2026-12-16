@@ -72,3 +72,15 @@
 2026-12-16T07:42:35.207 INFO gate tw2gate starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T07:42:35.207 INFO gate store: remotedb 127.0.0.1:32220
 2026-12-16T07:42:35.209 INFO gate enrolled in registry 127.0.0.1:32210 as gate(gate)
+2026-12-16T07:56:29.628 INFO gate tw2gate starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T07:56:29.629 INFO gate store: remotedb 127.0.0.1:32220
+2026-12-16T07:56:29.630 INFO gate enrolled in registry 127.0.0.1:32210 as gate(gate)
+2026-12-16T07:58:04.480 INFO gate tw2gate starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T07:58:04.481 INFO gate store: remotedb 127.0.0.1:32220
+2026-12-16T07:58:04.483 INFO gate enrolled in registry 127.0.0.1:32210 as gate(gate)
+2026-12-16T08:02:16.663 INFO gate tw2gate starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T08:02:16.664 INFO gate store: remotedb 127.0.0.1:32220
+2026-12-16T08:02:16.666 INFO gate enrolled in registry 127.0.0.1:32210 as gate(gate)
+2026-12-16T08:50:21.995 INFO gate tw2gate starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T08:50:21.997 INFO gate store: remotedb 127.0.0.1:32220
+2026-12-16T08:50:21.998 INFO gate enrolled in registry 127.0.0.1:32210 as gate(gate)
