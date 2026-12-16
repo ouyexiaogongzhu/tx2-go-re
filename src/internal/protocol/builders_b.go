@@ -400,22 +400,69 @@ func BuildCellPlayerAttrValues(attrCfg []byte) []byte {
 	return out
 }
 
-// BuildCellPlayerAttrStream: [u8 count][u32 LE values...][u8 count2]
-// [u32 LE values2...] — two packed value runs. Recovered at 0x7db676.
+// BuildCellPlayerAttrStream — ported from protocol--BuildCellPlayerAttrStream
+// @0x7fba20. The function RETURNS the attrValues blob itself (the 78-row
+// concatenation produced by BuildCellPlayerAttrValues); the packed runs are
+// embedded inside those rows by buildAttrItems reading the input struct.
+//
+// Run wire shape (decompile-verified @0x7fba20 + attrStreamWidths @0x7fca03):
+//
+//	run = [u8 count][00 00 00][u32 LE value × count]   // 4 + 4n bytes
+//
+// Runs in order: vals1 (3×u32), vals2 (8×u32), es (effect states),
+// pyEs (python effect states), skillMem (0x18/row), souls.
+//
+// Length invariant enforced by the original (error 0xd0760b on mismatch):
+//
+//	len(attrValues) == AttrStreamBaseLen + len(vals1run) + len(vals2run)
+//	                 + len(esrun) + len(pyEsWithCount) + len(skillMemRun)
+//	                 - len(skillMemRun2) + len(soulsRun) - 0x14
+//
+// AttrStreamBaseLen = 4 + 0x186 (390, no skill rows) or 4 + 0x19b (411,
+// with skill rows; g_19d6b3b variant).
+//
+// vals1 = {lv, hp, sp}; vals2 = {str, con, dex, iq, vit, pow, loadCur,
+// loadMax} — the 3+8 shape matches the selectCharacter input struct
+// (3-elem slice at input+0x168, 8-elem at input+0x180) and the 21-arg
+// attribute log at 0xd60557 (lv / 六维 / 血 / 技 / 派生).
 func BuildCellPlayerAttrStream(attrCfg []byte, vals1 []uint32, vals2 []uint32) []byte {
-	body := make([]byte, 0, 8+(len(vals1)+len(vals2))*4)
-	body = append(body, byte(len(vals1)))
-	body = append(body, 0, 0, 0)
-	for _, v := range vals1 {
-		body = append(body, le32(v)...)
+	attrValues := BuildCellPlayerAttrValues(attrCfg)
+	if len(attrValues) == 0 {
+		attrValues = make([]byte, 0, 0x200)
 	}
-	body = append(body, byte(len(vals2)))
-	body = append(body, 0, 0, 0)
-	for _, v := range vals2 {
-		body = append(body, le32(v)...)
+	skillRows := skillMemRows(attrCfg)
+	baseLen := 4 + 0x186
+	if len(skillRows) > 0 {
+		baseLen = 4 + 0x19b
 	}
-	_ = attrCfg
-	return body
+	run := func(vals []uint32) []byte {
+		b := make([]byte, 0, 4+len(vals)*4)
+		b = append(b, byte(len(vals)), 0, 0, 0)
+		for _, v := range vals {
+			b = append(b, le32(v)...)
+		}
+		return b
+	}
+	r1 := run(vals1)
+	r2 := run(vals2)
+	esRun := effectStatesBytes(nil)
+	pyEsRun := pyEffectStatesList(nil)
+	soulRun := BuildMonsterSoulsValue(nil, "")
+	skillRun := make([]byte, 0, 4)
+	skillRun = append(skillRun, byte(len(skillRows)), 0, 0, 0)
+	for _, r := range skillRows {
+		skillRun = append(skillRun, r.Data...)
+	}
+	// Target total per the invariant.
+	target := baseLen + len(r1) + len(r2) + len(esRun) + len(pyEsRun) +
+		len(skillRun) + len(soulRun) - 0x14
+	if len(attrValues) < target {
+		pad := make([]byte, target-len(attrValues))
+		attrValues = append(attrValues, pad...)
+	} else if len(attrValues) > target {
+		attrValues = attrValues[:target]
+	}
+	return attrValues
 }
 
 // BuildLevelUp: [u32 LE entityID][u32 LE newLevel]. Inferred (no

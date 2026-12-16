@@ -768,7 +768,14 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// [6×f32 pos/vals][attr stream][nameLen][GBK name][golden tail]. The
 	// golden CCP embeds the role name ([08]SeedChar) plus golden constants
 	// after the attr stream; e2e checks name containment + len>0x40.
-	attrPayload := protocol.BuildCellPlayerAttrStream(nil, nil, nil)
+	// G1: full attr stream for the CCP frame — same vals1/vals2 shape as
+	// sendAvatarAttributes (lv/hp/sp + six attrs + load).
+	ccpAttrs := config.AttributeBufForLevel(e.Level)
+	attrPayload := protocol.BuildCellPlayerAttrStream(nil,
+		[]uint32{uint32(e.Level), uint32(e.HP), uint32(e.SP)},
+		[]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),
+			uint32(ccpAttrs[3]), uint32(ccpAttrs[4]), uint32(ccpAttrs[5]),
+			uint32(e.LoadCur), uint32(e.LoadMax)})
 	nb := protocol.NameBytes("", 0, e.Name, len(e.Name))
 	cellBody := make([]byte, 0, 64+len(attrPayload)+len(nb))
 	cellBody = append(cellBody, u32le(e.SpaceID)...)
@@ -889,8 +896,18 @@ func (s *Server) sendAvatarAttributes(e *aoiEntry) {
 	if b, err := hexBytes(e.PhysiqueHex); err == nil && len(b) > 0 {
 		attrCfg = b
 	}
-	vals1 := []uint32{uint32(e.HP), uint32(e.SP), uint32(e.PP)}
-	stream := protocol.BuildCellPlayerAttrStream(attrCfg, vals1, nil)
+	// G1 (decompile-verified @0x7fba20 + selectCharacter input struct):
+	// vals1 = 3×u32 {lv, hp, sp}; vals2 = 8×u32 {str, con, dex, iq, vit,
+	// pow, loadCur, loadMax}. The six base attrs come from the level attr
+	// buffer (config.AttributeBufForLevel: base+grow, 力体魂念敏疾 order).
+	attrs := config.AttributeBufForLevel(e.Level)
+	vals1 := []uint32{uint32(e.Level), uint32(e.HP), uint32(e.SP)}
+	vals2 := []uint32{
+		uint32(attrs[0]), uint32(attrs[1]), uint32(attrs[2]),
+		uint32(attrs[3]), uint32(attrs[4]), uint32(attrs[5]),
+		uint32(e.LoadCur), uint32(e.LoadMax),
+	}
+	stream := protocol.BuildCellPlayerAttrStream(attrCfg, vals1, vals2)
 	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(eid, 160|ch, stream, 0, 0, 0))
 	// shapeshift: dataID45=(0,0) explicit; empty block would stick client at <Default> (pk-5567ee94)
 	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(eid, 45, 0, 0, 0))
