@@ -24,6 +24,15 @@ func tlvBlob(tag uint8, payload []byte) []byte {
 	return append(out, payload[:n]...)
 }
 
+// BuildTaggedAvatarBody returns the raw TLV body (no prop-frame wrapper) for
+// embedding as a createEntity payload: [tag0 u16 level][tag1 blob props].
+func BuildTaggedAvatarBody(level uint16, props []byte) []byte {
+	body := make([]byte, 0, 32)
+	body = append(body, tlv16(0, level)...)
+	body = append(body, tlvBlob(1, props)...)
+	return body
+}
+
 // BuildTaggedAvatarProps: avatar tagged props — [tag0 u16 level]
 // [tag1 blob props] per row set. Recovered at 0x7f0xxx: rows of
 // [u8 tag][payload] with u16 LE values at stride 3.

@@ -640,6 +640,7 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	e.LoadInited = true
 	e.LoadMax = config.MaxLoadFinal(10, c.Level)
 	e.LoadCur = e.LoadMax
+	e.Type = 4 // player wire type (golden #010 createBasePlayer type=4)
 	s.worldSet(e.Key, e)
 	s.gridAfterTeleportLocked(e)
 	s.aoiEnter(e)
@@ -954,6 +955,52 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 	s.avupMu.Lock()
 	s.avup[e.Key] = pos
 	s.avupMu.Unlock()
+	// broadcast DetailedPosition to self + watchers in the same space
+	// (was self-only: neighbours never saw the movement).
+	s.aoiBroadcastPos(e)
+}
+
+// aoiBroadcastPos sends the mover's DetailedPosition to itself and every
+// same-space entry within AoI range (dist2 <= 2500, mirrors aoiEnter).
+func (s *Server) aoiBroadcastPos(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	pkt := protocol.BuildDetailedPosition(uint32(e.WireEID),
+		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+		[3]float32{float32(e.Yaw), float32(e.Pitch), 0},
+		[3]float32{0, 0, 0}, 0, 0)
+	s.rawSend(e.Sess, pkt)
+	for _, o := range s.worldValues() {
+		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID {
+			continue
+		}
+		if dist2(o.Pos, e.Pos) > 2500.0 {
+			continue
+		}
+		s.rawSend(o.Sess, pkt)
+	}
+}
+
+// taggedBodyOf builds the createEntity payload for an aoiEntry: player entries
+// (Type==4 or named) get the tagged avatar TLV body [tag0 level][tag1 look||physique];
+// others get nil (stone/boat/dak builders land when those entity classes spawn).
+func taggedBodyOf(e *aoiEntry) []byte {
+	if e == nil {
+		return nil
+	}
+	if e.Type != 4 && e.Name == "" {
+		return nil
+	}
+	var look, phys []byte
+	if b, err := hexBytes(e.AppearanceHex); err == nil {
+		look = b
+	}
+	if b, err := hexBytes(e.PhysiqueHex); err == nil {
+		phys = b
+	}
+	props := append(look, phys...)
+	return protocol.BuildTaggedAvatarBody(uint16(e.Level), props)
 }
 
 func (s *Server) onPoseUpdate(sess *session.Session, body []byte) {

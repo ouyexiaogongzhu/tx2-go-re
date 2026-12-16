@@ -25,12 +25,13 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
 			continue
 		}
+		// tagged avatar body as createEntity payload (was nil): [tag0 level][tag1 look||physique]
 		s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(o.WireEID), uint16(o.Type),
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-			[3]float64{o.Yaw, o.Pitch, 0}, nil, 0x06, 0, 0))
+			[3]float64{o.Yaw, o.Pitch, 0}, taggedBodyOf(o), 0x06, 0, 0))
 		s.rawSend(o.Sess, protocol.BuildCreateEntity(uint32(e.WireEID), uint16(e.Type),
 			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-			[3]float64{e.Yaw, e.Pitch, 0}, nil, 0x06, 0, 0))
+			[3]float64{e.Yaw, e.Pitch, 0}, taggedBodyOf(e), 0x06, 0, 0))
 	}
 	e.EnteredAt = time.Now()
 }
