@@ -43,7 +43,14 @@ type rateMulState struct {
 	dodgeNormal, dodgeElite, dodgeBoss float64
 }
 
-var gRateMul rateMulState
+// gRateMul defaults to 1.0 multipliers (zword: globals initialized to 1.0
+// before rate_mul.xml load); LoadRateMul overwrites from the file.
+var gRateMul = rateMulState{
+	exp: 1.0, drop: 1.0, atk: 1.0, hp: 1.0, dodge: 1.0, chaAtk: 1.0,
+	atkNormal: 1.0, atkElite: 1.0, atkBoss: 1.0,
+	hpNormal: 1.0, hpElite: 1.0, hpBoss: 1.0,
+	dodgeNormal: 1.0, dodgeElite: 1.0, dodgeBoss: 1.0,
+}
 
 // ratemulVal: file value when set (>0), else default.
 func ratemulVal(v *float64, def float64) float64 {
