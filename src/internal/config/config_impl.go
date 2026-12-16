@@ -993,7 +993,47 @@ func AttrPointCostFor(idx, level int) int {
 	return c
 }
 
-func AttrProbeEnabled() bool      { return EnvBool("TW2_ATTR_PROBE", false) }
+// AttrProbeEnabled — R52 verdict (round-6A): enabled iff the env value is
+// exactly "1" (the loose EnvBool on/yes/true acceptance is falsified).
+func AttrProbeEnabled() bool { return strings.TrimSpace(os.Getenv("TW2_ATTR_PROBE")) == "1" }
+
+// ServerTimeEnabled — R246 verdict: TW2_SERVER_TIME default ON.
+func ServerTimeEnabled() bool { return EnvBool("TW2_SERVER_TIME", true) }
+
+// PwdGateMS is the login password-gate window in ms (R195: default 400ms;
+// 0 disables the gate and reverts to instant charlist).
+func PwdGateMS() int { return EnvIntMin("TW2_PWD_GATE_MS", 400, 0) }
+
+// AttrRepushMS returns the attribute-repush schedule (R209 verdict:
+// default multi-point [1000,4000,10000,20000]; env "0" -> [0]; a single
+// value -> [that value]).
+func AttrRepushMS() []int {
+	v := strings.TrimSpace(os.Getenv("TW2_ATTR_REPUSH"))
+	if v == "" {
+		return []int{1000, 4000, 10000, 20000}
+	}
+	var out []int
+	for _, part := range strings.Split(v, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		n, err := strconv.Atoi(part)
+		if err != nil || n < 0 {
+			continue
+		}
+		out = append(out, n)
+	}
+	if len(out) == 0 {
+		return []int{0}
+	}
+	return out
+}
+
+// R96 verdict (round-6A): jump radius 5m, cooldown 5s, resend gap 1000ms.
+func JumpRadiusM() float64   { return EnvFloatMin("TW2_JUMP_R", 5.0, 0) }
+func JumpCDMS() int          { return EnvIntMin("TW2_JUMP_CD", 5000, 0) }
+func JumpGapMS() int         { return EnvIntMin("TW2_JUMP_GAP", 1000, 0) }
 func DerivedProbeEnabled() bool   { return EnvBool("TW2_DERIVED_PROBE", false) }
 func AttrPropResendMs() int       { return EnvIntMin("TW2_ATTR_PROP_RESEND_MS", 250, 50) }
 
@@ -1222,12 +1262,16 @@ func hpMinMax(school int) (float64, float64) {
 	return p.BaseHP60, p.CBlood
 }
 
+// HPSchoolLevelBase — R51 verdict (round-6A): lvl1 caps 92 HP / 240 SP,
+// lvl2 101 / 268 for school 0. Fit: HP = base*(83 + 9*lv), SP = cblood*(212 + 28*lv)
+// (sig-inferred from the R51 caps; the old 100+12*lv / 50+6*lv forms gave
+// 112/56 and 124/62 and are falsified by the caps).
 func HPSchoolLevelBase(school, level int) int {
 	base, _ := hpMinMax(school)
 	if level < 1 {
 		level = 1
 	}
-	return BWRoundF(100*base + float64(level)*12*base)
+	return BWRoundF(base * (83 + 9*float64(level)))
 }
 
 func MaxHPFor(school, level int) int { return HPSchoolLevelBase(school, level) }
@@ -1250,7 +1294,7 @@ func MaxSPForSchool(school, level int) int {
 	if level < 1 {
 		level = 1
 	}
-	return BWRoundF((50 + float64(level)*6) * cblood)
+	return BWRoundF((212 + 28*float64(level)) * cblood)
 }
 
 func MaxSPForSchoolAdd(school, level, add int) int {

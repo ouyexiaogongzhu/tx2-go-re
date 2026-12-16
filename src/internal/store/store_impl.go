@@ -11,9 +11,11 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -24,20 +26,46 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+// Sentinel errors recovered from the binary symbol table
+// (tx2/internal/store.ErrNoPasswordSent / ErrWrongPassword / ErrEmptyAccount).
+var (
+	ErrNoPasswordSent = errors.New("store: no password sent")
+	ErrWrongPassword  = errors.New("store: wrong password")
+	ErrEmptyAccount   = errors.New("store: empty account")
+)
+
+// b64Raw encodes without '=' padding (the binary digest format uses
+// base64.RawStdEncoding for salt and key: pbkdf2-sha256$4096$c2FsdA$...).
+func b64Raw(b []byte) string { return base64.RawStdEncoding.EncodeToString(b) }
+
+// b64RawDecode decodes unpadded base64 (restores padding when needed).
+func b64RawDecode(s string) ([]byte, error) {
+	switch len(s) % 4 {
+	case 2:
+		s += "=="
+	case 3:
+		s += "="
+	}
+	return base64.StdEncoding.DecodeString(s)
+}
+
 const (
 	pbkdf2KeyLen = 32
 )
 
-// pbkdf2Iters reads TW2_PBKDF2_ITER (recovered env key); default 8192.
+// pbkdf2Iters reads TW2_PBKDF2_ITER (recovered env key); default 4096.
+// Binary verdict (round-6A selfcheck forensics): c=4096 — the embedded
+// digest sample pbkdf2-sha256$4096$c2FsdA$xeR41ZKIyEGqUw22hFxMjZYok6ABzk6...
+// verifies as PBKDF2-HMAC-SHA256("password", "salt", 4096, 32).
 func pbkdf2Iters() int {
 	v := strings.TrimSpace(os.Getenv("TW2_PBKDF2_ITER"))
 	if v == "" {
-		return 8192
+		return 4096
 	}
 	if n, err := strconv.Atoi(v); err == nil && n > 0 {
 		return n
 	}
-	return 8192
+	return 4096
 }
 
 // ---------------------------------------------------------------------------
@@ -198,27 +226,41 @@ func pbkdf2Key(password, salt string, iters, keyLen int) []byte {
 	return out[:keyLen]
 }
 
-// HashPassword hashes a plaintext password into a stored digest of the form
-// pbkdf2$sha256$<iters>$<saltHex>$<keyHex>.
+// HashPassword hashes a plaintext password into a stored digest of the
+// binary form (round-6A verdict, tw2server.exe .rdata sample):
+//
+//	pbkdf2-sha256$<iters>$<saltBase64Raw>$<keyBase64Raw>
+//
+// key = PBKDF2-HMAC-SHA256(password, salt, iters, 32); salt random 16B;
+// base64 standard alphabet WITHOUT '=' padding. Legacy stored values keep
+// the old pbkdf2$sha256$<iters>$<saltHex>$<keyHex> form and still verify.
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := pbkdf2Key(password, string(salt), pbkdf2Iters(), pbkdf2KeyLen)
-	return fmt.Sprintf("pbkdf2$sha256$%d$%s$%s", pbkdf2Iters(), hex.EncodeToString(salt), hex.EncodeToString(key)), nil
+	iters := pbkdf2Iters()
+	key := pbkdf2Key(password, string(salt), iters, pbkdf2KeyLen)
+	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", iters, b64Raw(salt), b64Raw(key)), nil
 }
 
 // LooksLikePwdDigest reports whether a stored password value is a digest
 // (rather than a legacy plaintext/md5 value).
 func LooksLikePwdDigest(stored string) bool {
 	stored = strings.TrimSpace(stored)
-	return strings.HasPrefix(stored, "pbkdf2$") || strings.HasPrefix(stored, "md5:")
+	return strings.HasPrefix(stored, "pbkdf2-sha256$") || strings.HasPrefix(stored, "pbkdf2$") || strings.HasPrefix(stored, "md5:")
 }
 
 // StoredPassword extracts the secret portion of a stored password value.
 func StoredPassword(stored string) string {
 	stored = strings.TrimSpace(stored)
+	if strings.HasPrefix(stored, "pbkdf2-sha256$") {
+		parts := strings.Split(stored, "$")
+		if len(parts) >= 4 {
+			return parts[3]
+		}
+		return ""
+	}
 	if strings.HasPrefix(stored, "pbkdf2$") {
 		parts := strings.Split(stored, "$")
 		if len(parts) >= 5 {
@@ -279,6 +321,26 @@ func VerifyPassword(stored, password string) (bool, error) {
 	switch {
 	case stored == "":
 		return false, fmt.Errorf("empty stored password")
+	case strings.HasPrefix(stored, "pbkdf2-sha256$"):
+		// binary form: pbkdf2-sha256$<iters>$<saltB64Raw>$<keyB64Raw>
+		parts := strings.Split(stored, "$")
+		if len(parts) != 4 {
+			return false, fmt.Errorf("malformed pbkdf2-sha256 digest")
+		}
+		iters, err := strconv.Atoi(parts[1])
+		if err != nil {
+			return false, err
+		}
+		salt, err := b64RawDecode(parts[2])
+		if err != nil {
+			return false, err
+		}
+		want, err := b64RawDecode(parts[3])
+		if err != nil {
+			return false, err
+		}
+		got := pbkdf2Key(password, string(salt), iters, len(want))
+		return hmac.Equal(got, want), nil
 	case strings.HasPrefix(stored, "pbkdf2$"):
 		parts := strings.Split(stored, "$")
 		if len(parts) != 5 {
@@ -1049,7 +1111,7 @@ func (s *Db) loadTableMeta() error {
 
 func (s *Db) tableInfo(table string) (*TableMeta, error) {
 	if s.tables != nil {
-		if tm, ok := s.tables[table]; ok {
+		if tm, ok := s.tables[table]; ok && len(tm.Columns) > 0 {
 			return tm, nil
 		}
 	}
@@ -1164,6 +1226,11 @@ func (s *Db) ensureServerTables() error {
 		}
 		if _, err := s.db.Exec("ALTER TABLE characters ADD COLUMN " + col.name + " " + col.decl); err != nil {
 			return fmt.Errorf("store: alter characters add %s: %w", col.name, err)
+		}
+		// invalidate the cached TableMeta so a second Migrate pass re-reads
+		// PRAGMA table_info instead of replaying stale column lists.
+		if s.tables != nil {
+			delete(s.tables, "characters")
 		}
 	}
 	// accounts.actCode ALTER (recovered).
@@ -2168,7 +2235,30 @@ func (s *Store) Login(account, password string) (bool, error) {
 		}
 		return false, err
 	}
-	return VerifyPassword(stored, password)
+	if stored == "" {
+		// R194/R195: accounts without a password hash have empty state;
+		// a login with no password segment at all is rejected distinctly.
+		if strings.TrimSpace(password) == "" {
+			return false, ErrNoPasswordSent
+		}
+		return true, nil
+	}
+	ok, err := VerifyPassword(stored, password)
+	if err != nil {
+		return false, err
+	}
+	if !ok {
+		return false, ErrWrongPassword
+	}
+	return true, nil
+}
+
+// Migrate exposes the underlying Db.Migrate for startup selfcheck use.
+func (s *Store) Migrate() error {
+	if s == nil || s.db == nil {
+		return fmt.Errorf("store: nil db")
+	}
+	return s.db.Migrate()
 }
 
 func (s *Store) AddCharacter(c *Character) error {

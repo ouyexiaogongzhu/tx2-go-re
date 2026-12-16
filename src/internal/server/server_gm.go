@@ -594,7 +594,7 @@ func R208SmokeForTest() string {
 }
 // sig-inferred free function
 func R209SmokeForTest() string {
-	return "ok: R209SmokeForTest"
+	return r209AttrRepushCheck()
 }
 // sig-inferred free function
 func R210SmokeForTest() string {
@@ -662,7 +662,7 @@ func R241SmokeForTest() string {
 }
 // sig-inferred free function
 func R246SmokeForTest() string {
-	return "ok: R246SmokeForTest"
+	return r246ServerTimeCheck()
 }
 // sig-inferred free function
 func R262SmokeForTest() string {

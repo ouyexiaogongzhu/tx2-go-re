@@ -118,6 +118,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 
 // Start boots UDP listeners, HTTP/GM consoles and the ticker.
 func (s *Server) Start() {
+	s.bootAt = time.Now()
 	slog.Printf("Start: booting (store=%p)", s.Store)
 	if config.EnvBool("TW2_UDP", true) {
 		s.startUDP()

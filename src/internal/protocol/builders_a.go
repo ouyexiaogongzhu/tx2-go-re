@@ -412,10 +412,12 @@ func BuildResInsertItemArgs(itemDBID uint32, count uint8, args []byte) []byte {
 	return body
 }
 
-// BuildResRemove: [u32 LE resID] removal args. Inferred (no decompile).
+// BuildResRemove: [u32 LE resID] removal args via entity client method
+// 0xffffffbc. R86 verdict (round-6A): res_remove wire msgID = 0xBC (the 0xC0
+// guess is falsified; 0xBB was the off-by-one in the reconstruction).
 func BuildResRemove(entityID uint32, resID uint32, a5, a6 uint64) []byte {
 	body := le32(resID)
-	return BuildEntityClientMethod(0xffffffbb, entityID, body, a5, a6, 0)
+	return BuildEntityClientMethod(0xffffffbc, entityID, body, a5, a6, 0)
 }
 
 // BuildLeaveAoIBatch: [u32 LE count][u32 LE entityIDs...] via
@@ -476,16 +478,17 @@ func BuildEnterAoIOnVehicle(entityID, vehicleID uint32, seat uint8, a5, a6 uint6
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }
 
-// BuildLeaveAoI: single-entity AoI leave. Inferred (no decompile; mirrors
-// BuildEnterAoI with the leave method id).
+// BuildLeaveAoI: single-entity AoI leave. R87 verdict (round-6A): wire
+// msgID = 0x0F (the 0x13 guess is falsified); glob default leaveAoIDef=0xf
+// (g_1726128) agrees. Body = [u32 LE entityID].
 func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
 	if aoiDisabled != 0 {
 		return nil
 	}
 	body := le32(entityID)
 	methodID := uint8(a5)
-	if int64(a5) < 0 {
-		methodID = uint8(ciID("leave_aoi", 0x83))
+	if int64(a5) <= 0 {
+		methodID = uint8(glob.leaveAoIDef)
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }

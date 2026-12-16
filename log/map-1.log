@@ -108,3 +108,9 @@
 2026-12-16T10:31:58.695 INFO map-1 tw2map starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T10:31:58.696 INFO map-1 store: remotedb 127.0.0.1:32220
 2026-12-16T10:31:58.697 INFO map-1 enrolled in registry 127.0.0.1:32210 as map-1(map)
+2026-12-16T10:38:57.549 INFO map-1 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T10:38:57.549 INFO map-1 store: remotedb 127.0.0.1:32220
+2026-12-16T10:38:57.551 INFO map-1 enrolled in registry 127.0.0.1:32210 as map-1(map)
+2026-12-16T10:46:16.302 INFO map-1 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-16T10:46:16.303 INFO map-1 store: remotedb 127.0.0.1:32220
+2026-12-16T10:46:16.303 INFO map-1 enrolled in registry 127.0.0.1:32210 as map-1(map)

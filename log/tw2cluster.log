@@ -28,3 +28,23 @@
 2026-12-16T10:31:59.151 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
 2026-12-16T10:31:59.481 INFO tw2cluster ☑R386 spawned map-3 pid=718382 exe=bin/tw2map args=--space 3
 2026-12-16T10:31:59.882 INFO tw2cluster ☑R386 spawned map-4 pid=718392 exe=bin/tw2map args=--space 4
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T10:38:56.731 INFO tw2cluster ☑R386 spawned dbmgr pid=737919 exe=bin/tw2dbmgr args=--name dbmgr
+2026-12-16T10:38:57.132 INFO tw2cluster ☑R386 spawned gate pid=737928 exe=bin/tw2gate args=--space 1
+2026-12-16T10:38:57.534 INFO tw2cluster ☑R386 spawned map-1 pid=737938 exe=bin/tw2map args=--space 1
+2026-12-16T10:38:57.935 INFO tw2cluster ☑R386 spawned map-2 pid=737957 exe=bin/tw2map args=--space 2
+2026-12-16T10:38:58.009 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+2026-12-16T10:38:58.336 INFO tw2cluster ☑R386 spawned map-3 pid=737970 exe=bin/tw2map args=--space 3
+2026-12-16T10:38:58.736 INFO tw2cluster ☑R386 spawned map-4 pid=738015 exe=bin/tw2map args=--space 4
+2026-12-16T10:46:15.482 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T10:46:15.483 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T10:46:15.483 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T10:46:15.483 INFO tw2cluster ☑R386 spawned dbmgr pid=759062 exe=bin/tw2dbmgr args=--name dbmgr
+2026-12-16T10:46:15.884 INFO tw2cluster ☑R386 spawned gate pid=759072 exe=bin/tw2gate args=--space 1
+2026-12-16T10:46:16.285 INFO tw2cluster ☑R386 spawned map-1 pid=759144 exe=bin/tw2map args=--space 1
+2026-12-16T10:46:16.686 INFO tw2cluster ☑R386 spawned map-2 pid=759163 exe=bin/tw2map args=--space 2
+2026-12-16T10:46:16.760 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+2026-12-16T10:46:17.087 INFO tw2cluster ☑R386 spawned map-3 pid=759173 exe=bin/tw2map args=--space 3
+2026-12-16T10:46:17.489 INFO tw2cluster ☑R386 spawned map-4 pid=759221 exe=bin/tw2map args=--space 4

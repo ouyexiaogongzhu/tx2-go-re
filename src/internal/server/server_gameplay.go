@@ -121,22 +121,34 @@ func (s *Server) pushDeathMessage(e *aoiEntry, killer *aoiEntry) {
 	}
 	s.rawSend(e.Sess, protocol.BuildChatByID(2, uint32(e.WireEID), msg, e.Name, "", 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).pushDeathVitals
+// decompile-verified: tx2/internal/server.(*Server).pushDeathVitals @ 0x9d31a0.
+// Binary: guard (sess==0 || *(sess+0x28)==0 => return); pushes u16 from
+// entry+0x150 (PP) and u32 from entry+0x160 (SP) — two prop frames, propTypes
+// runtime-resolved (PP=0x27 per pushPP @ 0xb232a0, SP=0x26 per pushTeamVitalLocked
+// @ 0xb48740). Wire msgIDs 0xE7/0xE6. Old BuildEntityProperty(0x40|162=0xE2)
+// returned nil — death vitals never reached the client.
 func (s *Server) pushDeathVitals(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
-		u32le(uint32(e.HP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x27,
+		u16le(uint16(e.PP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26,
+		u32le(uint32(e.SP)), 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).pushDeathAliveFirst
+// decompile-verified: tx2/internal/server.(*Server).pushDeathAliveFirst via
+// closure func1 @ 0x9d2fe0 (BuildEntityProperty(eid, 0x23, []byte{0}, 1, 1) —
+// alive-flag prop, wire msgID 0xE3).
 func (s *Server) pushDeathAliveFirst(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		slog.Printf("pushDeathAliveFirst: nil entry")
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
-		u32le(uint32(max1(e.HP, 1))), 0, 0, 0))
+	// decompile-verified via closure func1 @ 0x9d2fe0:
+	// BuildEntityProperty(eid, 0x23, []byte{0x00}, 1, 1) — alive-flag property,
+	// wire msgID (0x23&0x3f)|0xc0 = 0xE3, 1B payload.
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x23,
+		[]byte{0}, 0, 0, 0))
 }
 // decompile-verified: tx2/internal/server.(*Server).playerRevivePct @ 0xae70ed.
 // Binary: e==nil => 0; not dead (entry+0x1d8==0) => 0; pct arg <=0 => default 20
@@ -157,14 +169,23 @@ func (s *Server) playerRevivePct(e *aoiEntry, pct int) int {
 	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
 	e.HP = min2(mhp*pct/100, mhp)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
-			append(u32le(uint32(e.HP)), u32le(uint32(mhp))...), 0, 0, 0))
+		// decompile-verified push pair @ 0xae6900: pushReviveVital(0x26, u32
+		// entry+0x160 = SP, 4B) then pushReviveVital(0x27, u16 entry+0x150 = PP,
+		// 2B), each gated on value change in the binary (unconditional here).
+		// Wire msgIDs 0xE6/0xE7. Old [HP][MHP] 8B via 0x40|162 returned nil.
+		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26,
+			u32le(uint32(e.SP)), 0, 0, 0))
+		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x27,
+			u16le(uint16(e.PP)), 0, 0, 0))
 	}
 	slog.Printf("☥☥[复活] %s isAlive=1（一段·DEAD→ALIVE ⇒ 客户端跑 SUMMON 起身 + SFX 2025）pct=%d hp=%d/%d fee=0",
 		e.Name, pct, e.HP, mhp)
 	return pct
 }
-// sig-inferred: tx2/internal/server.(*Server).healPlayer
+// sig-inferred: tx2/internal/server.(*Server).healPlayer — no healPlayer
+// decompiled .c in the bundle (zword skip). Round-7B push choice: HP vital =
+// propType 0x25 u32 per pushVital @ 0x985d80 (behavior-inferred); old
+// [HP][MHP] 8B via BuildEntityProperty(0x40|162) returned nil.
 func (s *Server) healPlayer(e *aoiEntry, amount int) {
 	if e == nil {
 		return
@@ -172,8 +193,8 @@ func (s *Server) healPlayer(e *aoiEntry, amount int) {
 	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
 	e.HP = min2(max1(e.HP+amount, 1), mhp)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
-			append(u32le(uint32(e.HP)), u32le(uint32(mhp))...), 0, 0, 0))
+		s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x25,
+			u32le(uint32(e.HP)), 0, 0, 0))
 	}
 }
 // sig-inferred: tx2/internal/server.(*Server).applyExpGain

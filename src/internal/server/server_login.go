@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"time"
@@ -42,11 +43,24 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	// Password validation: when the store knows the account, verify the
 	// client digest; fresh accounts pass through (actcode gate handles codes).
 	if s.Store != nil {
-		digest := store.ClientPwdDigest("")
+		// R193: the account key swallows the 32200 plaintext and ignores
+		// the password segment; an empty segment stays empty so Login
+		// yields ErrNoPasswordSent for passwordless-but-known accounts.
+		digest := ""
 		if pk != nil && pk.PwdDigest != "" {
 			digest = pk.PwdDigest
 		}
-		if ok, err := s.Store.Login(acct, digest); err == nil && !ok {
+		ok, err := s.Store.Login(acct, digest)
+		switch {
+		case errors.Is(err, store.ErrNoPasswordSent):
+			sess.Rejected = true
+			s.sendLoginFail(sess, "no password sent")
+			return
+		case errors.Is(err, store.ErrWrongPassword):
+			sess.Rejected = true
+			s.sendLoginFail(sess, "bad password")
+			return
+		case err == nil && !ok:
 			// digest mismatch only rejects when a real password is set
 			if s.accountHasPassword(acct) {
 				sess.Rejected = true
@@ -54,6 +68,8 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 				return
 			}
 		}
+		// R193: empty password segment on a passwordless account is a
+		// distinct rejection (ErrNoPasswordSent), not a silent pass.
 	}
 	sess.PwdOK = true
 	sess.Account = acct

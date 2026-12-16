@@ -20,14 +20,21 @@ func (s *Server) broadcastToViewersOfPlayer(e *aoiEntry, pkt []byte) {
 		s.rawSend(o.Sess, pkt)
 	}
 }
-// sig-inferred: tx2/internal/server.(*Server).broadcastPlayerHpAfterHit
+// decompile-verified: tx2/internal/server.(*Server).broadcastPlayerHpAfterHit @ 0xa44fe0.
+// Binary: e.HP = hp then broadcastToViewersOfPlayer(e, closure) — the closure
+// (0xa45080, not separately decompiled) builds the packet; vital pushes in this
+// binary are single-u32 propType 0x25 (HP) frames per pushVital @ 0x985d80.
+// Round-7B fix: old BuildEntityProperty(0x40|162 = 0xE2) hit the >0x3f guard
+// and returned nil — HP-after-hit broadcasts never reached the client. MHP tail
+// was a go-re invention (no binary MHP vital push exists).
 func (s *Server) broadcastPlayerHpAfterHit(e *aoiEntry, hp, mhp int) {
 	if e == nil {
 		return
 	}
+	_ = mhp
 	e.HP = hp
-	s.broadcastToViewersOfPlayer(e, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162,
-		append(u32le(uint32(hp)), u32le(uint32(mhp))...), 0, 0, 0))
+	s.broadcastToViewersOfPlayer(e, protocol.BuildEntityProperty(uint32(e.WireEID), 0x25,
+		u32le(uint32(hp)), 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).sendInvMoveAck
 func (s *Server) sendInvMoveAck(sess *session.Session, slot store.InvSlot) {
@@ -420,7 +427,11 @@ func (s *Server) progressEnd() {
 	_ = n
 	slog.Printf("progressEnd: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushAspectForce
+// behavior-inferred: tx2/internal/server.(*Server).pushAspectForce — no
+// pushAspectForce symbol in the 14-exe bundle. Round-7B: routed via
+// BuildAvatarPropUpdate propType 0xE0 => wire msgID 0xA0 (attr channel, the
+// E2E-asserted 158|0x40/160|0x40 family); body [u32 eid]. Old
+// BuildEntityProperty(0x40|160 = 0xE0) returned nil (>0x3f guard).
 func (s *Server) pushAspectForce(e *aoiEntry) {
 	if e == nil {
 		return
@@ -428,7 +439,7 @@ func (s *Server) pushAspectForce(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|160, nil, 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(uint32(e.WireEID), 0xE0, nil, 0, 0, 0))
 	slog.Printf("pushAspectForce: eid=%d pushed", e.EID)
 }
 // sig-inferred: tx2/internal/server.(*Server).pushAtkRange
@@ -541,7 +552,10 @@ func (s *Server) pushLevelCurve(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(e.Level), 0, 0))
 	slog.Printf("pushLevelCurve: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushLoad
+// behavior-inferred: tx2/internal/server.(*Server).pushLoad — no pushLoad
+// symbol in the binary. Round-7B: BuildAvatarPropUpdate propType 0xE4 => wire
+// msgID 0xA4, body [u32 eid][u32 LoadCur][u32 LoadMax]. Old
+// BuildEntityProperty(0x40|164 = 0xE4) returned nil — load pushes never sent.
 func (s *Server) pushLoad(e *aoiEntry) {
 	if e == nil {
 		return
@@ -549,10 +563,14 @@ func (s *Server) pushLoad(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|164, append(u32le(uint32(e.LoadCur)), u32le(uint32(e.LoadMax))...), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(uint32(e.WireEID), 0xE4, append(u32le(uint32(e.LoadCur)), u32le(uint32(e.LoadMax))...), 0, 0, 0))
 	slog.Printf("pushLoad: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushPP
+// decompile-verified: tx2/internal/server.(*Server).pushPP @ 0xb232a0.
+// Binary: guard (sess==0 || e==0 || *(sess+0x28)==0 => return);
+// BuildAvatarPropUpdate(e.WireEID@entry+0x18, 0x27, u16 PP@entry+0x150, len=2)
+// => wire msgID 0x27-0x40 = 0xE7, body [u32 eid][u16 PP]. Old
+// BuildEntityProperty(0x40|166 = 0xE6) returned nil — PP pushes never sent.
 func (s *Server) pushPP(e *aoiEntry) {
 	if e == nil {
 		return
@@ -560,7 +578,7 @@ func (s *Server) pushPP(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|166, u32le(uint32(e.PP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(uint32(e.WireEID), 0x27, u16le(uint16(e.PP)), 0, 0, 0))
 	slog.Printf("pushPP: eid=%d pushed", e.EID)
 }
 // sig-inferred: tx2/internal/server.(*Server).pushQiXingReliveQuest
@@ -585,7 +603,12 @@ func (s *Server) pushQuestList(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
 	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushReviveVital
+// decompile-verified: tx2/internal/server.(*Server).pushReviveVital @ 0xae71a0.
+// Binary: BuildAvatarPropUpdate(e.WireEID, propType, data, len); caller
+// playerRevivePct @ 0xae6900 pushes propType 0x26 (4B from entry+0x160 = SP)
+// then 0x27 (2B u16 PP from entry+0x150), each gated on value change.
+// Wire msgIDs 0xE6/0xE7. Old single 8B [HP][SP] via BuildEntityProperty(0xE2)
+// returned nil.
 func (s *Server) pushReviveVital(e *aoiEntry) {
 	if e == nil {
 		return
@@ -593,10 +616,15 @@ func (s *Server) pushReviveVital(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26, u32le(uint32(e.SP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x27, u16le(uint16(e.PP)), 0, 0, 0))
 	slog.Printf("pushReviveVital: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushServerTime
+// decompile-verified: tx2/internal/server.(*Server).pushServerTime — R246
+// verdict (round-6A): server_time is a 12B entity client method
+// [eid u32][boot u32][now u32] (~unix sec) via BuildServerTime (recovered
+// 0x7f2048), gated on TW2_SERVER_TIME (default ON). The old
+// BuildUpdateEntity(...,0x12,...) emission was wrong.
 func (s *Server) pushServerTime(e *aoiEntry) {
 	if e == nil {
 		return
@@ -604,8 +632,21 @@ func (s *Server) pushServerTime(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	slog.Printf("pushServerTime: eid=%d pushed", e.EID)
+	if !config.ServerTimeEnabled() {
+		return
+	}
+	boot := uint32(s.bootUnix())
+	now := uint32(time.Now().Unix())
+	s.rawSend(e.Sess, protocol.BuildServerTime(uint32(e.WireEID), boot, now, 0, 0))
+	slog.Printf("pushServerTime: eid=%d boot=%d now=%d", e.EID, boot, now)
+}
+
+// bootUnix is the server boot timestamp in unix seconds (R246 [boot] field).
+func (s *Server) bootUnix() int64 {
+	if s.bootAt.IsZero() {
+		return time.Now().Unix()
+	}
+	return s.bootAt.Unix()
 }
 // sig-inferred: tx2/internal/server.(*Server).pushShapeshift
 func (s *Server) pushShapeshift(e *aoiEntry) {
@@ -739,7 +780,11 @@ func (s *Server) pushTeamAddLocked(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
 	slog.Printf("pushTeamAddLocked: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushTeamVitalLocked
+// decompile-verified: tx2/internal/server.(*Server).pushTeamVitalLocked @ 0xb48740.
+// Binary: stores propTypes 0x25 and 0x26, BuildAvatarPropUpdate(eid, p, u32, 4)
+// for each — two 4B pushes, wire msgIDs 0xE5/0xE6. (BuildEntityProperty and
+// BuildAvatarPropUpdate are wire-identical for propType <= 0x3f:
+// (p&0x3f)|0xc0 == (p-0x40) mod 256.) Old 0x40|162 returned nil.
 func (s *Server) pushTeamVitalLocked(e *aoiEntry) {
 	if e == nil {
 		return
@@ -747,7 +792,8 @@ func (s *Server) pushTeamVitalLocked(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x25, u32le(uint32(e.HP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26, u32le(uint32(e.SP)), 0, 0, 0))
 	slog.Printf("pushTeamVitalLocked: eid=%d pushed", e.EID)
 }
 // sig-inferred: tx2/internal/server.(*Server).pushTradeFunc
@@ -783,7 +829,12 @@ func (s *Server) pushVehicle(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
 	slog.Printf("pushVehicle: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushVital
+// decompile-verified: tx2/internal/server.(*Server).pushVital @ 0x985d80.
+// Binary pushVital(e, propType, u32 value) => BuildAvatarPropUpdate(e.WireEID,
+// propType, u32le(value), 4). Binary callers push propType 0x25 (HP) and 0x26
+// (SP) as separate 4B frames (vitalsRegenTick, foodTick, consumeSkillSP =>
+// 0x26; wire msgIDs 0xE5/0xE6). Go's combined 8B [HP][SP] via 0x40|162
+// returned nil — replaced with the binary's two-push shape.
 func (s *Server) pushVital(e *aoiEntry) {
 	if e == nil {
 		return
@@ -791,7 +842,8 @@ func (s *Server) pushVital(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x40|162, append(u32le(uint32(e.HP)), u32le(uint32(e.SP))...), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x25, u32le(uint32(e.HP)), 0, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26, u32le(uint32(e.SP)), 0, 0, 0))
 	slog.Printf("pushVital: eid=%d pushed", e.EID)
 }
 // sig-inferred: tx2/internal/server.(*Server).repushQuestProgress

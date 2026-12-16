@@ -27,15 +27,17 @@ func loadBirthplaces() {
 	loaded = true
 	// behavior-inferred: default table mirrors the 9 client spaces of ports.xml;
 	// TW2_BIRTHPLACES may override with JSON-ish "key,name,x,y,z,spaceNo,clientSpaceNo" lines.
+	// round-6A verdict: binary map codes are jn/zy/bs/jl/z/zb/yl/tl/hq
+	// (tw2server.exe string "alt=jn fallback=zy"); birth coords per R59/R49.
 	defaults := []Birthplace{
-		{Key: "jn", Name: "江南", Pos: [3]float64{300, 10, 300}, SpaceNo: 1, ClientSpaceNo: 1},
-		{Key: "zy", Name: "中原", Pos: [3]float64{300, 10, 300}, SpaceNo: 2, ClientSpaceNo: 2},
-		{Key: "yq", Name: "燕丘", Pos: [3]float64{300, 10, 300}, SpaceNo: 3, ClientSpaceNo: 3},
-		{Key: "bs", Name: "巴蜀", Pos: [3]float64{300, 10, 300}, SpaceNo: 4, ClientSpaceNo: 4},
-		{Key: "lz", Name: "雷泽", Pos: [3]float64{300, 10, 300}, SpaceNo: 5, ClientSpaceNo: 5},
+		{Key: "jn", Name: "江南", Pos: [3]float64{1582, 1, -302}, SpaceNo: 1, ClientSpaceNo: 1},
+		{Key: "zy", Name: "中原", Pos: [3]float64{891, -17, 409}, SpaceNo: 2, ClientSpaceNo: 2},
+		{Key: "z", Name: "燕丘", Pos: [3]float64{300, 10, 300}, SpaceNo: 3, ClientSpaceNo: 3},
+		{Key: "bs", Name: "巴蜀", Pos: [3]float64{184, 79, -1710}, SpaceNo: 4, ClientSpaceNo: 4},
+		{Key: "zb", Name: "雷泽", Pos: [3]float64{300, 10, 300}, SpaceNo: 5, ClientSpaceNo: 5},
 		{Key: "jl", Name: "九黎", Pos: [3]float64{300, 10, 300}, SpaceNo: 6, ClientSpaceNo: 6},
-		{Key: "hqyj", Name: "黄泉幽境", Pos: [3]float64{300, 10, 300}, SpaceNo: 14, ClientSpaceNo: 14},
-		{Key: "ylxj", Name: "云麓仙居", Pos: [3]float64{300, 10, 300}, SpaceNo: 16, ClientSpaceNo: 16},
+		{Key: "hq", Name: "黄泉幽境", Pos: [3]float64{300, 10, 300}, SpaceNo: 14, ClientSpaceNo: 14},
+		{Key: "yl", Name: "云麓仙居", Pos: [3]float64{300, 10, 300}, SpaceNo: 16, ClientSpaceNo: 16},
 		{Key: "tl", Name: "天牢", Pos: [3]float64{300, 10, 300}, SpaceNo: 17, ClientSpaceNo: 17},
 	}
 	birthplaces = defaults
@@ -67,6 +69,27 @@ func loadBirthplaces() {
 			}
 		}
 	}
+}
+
+// Birthplaces returns the full birthplace table (copy).
+func Birthplaces() []Birthplace {
+	mu.RLock()
+	defer mu.RUnlock()
+	out := make([]Birthplace, len(birthplaces))
+	copy(out, birthplaces)
+	return out
+}
+
+// BirthplaceByKey resolves a birthplace by its map code (jn/zy/bs/...).
+func BirthplaceByKey(key string) (Birthplace, bool) {
+	mu.RLock()
+	defer mu.RUnlock()
+	for _, b := range birthplaces {
+		if b.Key == key {
+			return b, true
+		}
+	}
+	return Birthplace{}, false
 }
 
 // BirthplaceByClientSpaceNo resolves the birthplace for a client space number.

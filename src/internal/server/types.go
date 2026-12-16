@@ -160,6 +160,7 @@ type RoleSaveSmoke struct {
 type Server struct {
     Log        *logg.Logger
     Store      *store.Store
+    bootAt     time.Time
     actCode    *actcode.Manager
     actCodeLogFile string
     mu         tracedMutex

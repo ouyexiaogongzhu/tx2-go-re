@@ -1,0 +1,103 @@
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T10:38:56.730 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T10:38:56.731 INFO tw2cluster ☑R386 spawned dbmgr pid=737919 exe=bin/tw2dbmgr args=--name dbmgr
+[dbmgr] [dbmgr] ready registry=127.0.0.1:32210 db=127.0.0.1:32220 store=/home/vincent/rea-work/tx2-go-re/data/tw2-e2e-20261216-103854.db
+2026-12-16T10:38:57.132 INFO tw2cluster ☑R386 spawned gate pid=737928 exe=bin/tw2gate args=--space 1
+[gate] [server] 2026/12/16 10:38:57.147879 init: called
+[gate] [server] 2026/12/16 10:38:57.148840 Start: booting (store=0xc00009c000)
+[gate] [server] 2026/12/16 10:38:57.148919 LOGIN listening on 127.0.0.1:32200
+[gate] [server] 2026/12/16 10:38:57.148952 BASE listening on 127.0.0.1:32201
+[gate] [server] 2026/12/16 10:38:57.150152 http listening on 127.0.0.1:18091
+[gate] [server] 2026/12/16 10:38:57.150201 gm ui listening on 127.0.0.1:18092
+[gate] [server] 2026/12/16 10:38:57.150207 actcode disabled
+[gate] [server] 2026/12/16 10:38:57.150208 loadNPCsOnce: guide npc table (static data)
+[gate] [server] 2026/12/16 10:38:57.150217 Start: done, spaces=[1]
+[gate] [gate] ready space=1 login=127.0.0.1:32200 baseapp=127.0.0.1:32201 http=127.0.0.1:18091 gm=127.0.0.1:18092
+2026-12-16T10:38:57.534 INFO tw2cluster ☑R386 spawned map-1 pid=737938 exe=bin/tw2map args=--space 1
+[map-1] [server] 2026/12/16 10:38:57.548970 init: called
+[map-1] [server] 2026/12/16 10:38:57.549751 Start: booting (store=0xc000031580)
+[map-1] [server] 2026/12/16 10:38:57.549795 LOGIN listen 127.0.0.1:32200: listen udp 127.0.0.1:32200: bind: address already in use
+[map-1] [server] 2026/12/16 10:38:57.549820 BASE listen 127.0.0.1:32201: listen udp 127.0.0.1:32201: bind: address already in use
+[map-1] [server] 2026/12/16 10:38:57.550699 http listening on 127.0.0.1:18101
+[map-1] [server] 2026/12/16 10:38:57.550781 gm ui listening on 127.0.0.1:18201
+[map-1] [server] 2026/12/16 10:38:57.550788 actcode disabled
+[map-1] [server] 2026/12/16 10:38:57.550790 loadNPCsOnce: guide npc table (static data)
+[map-1] [server] 2026/12/16 10:38:57.550801 Start: done, spaces=[1]
+[map-1] [map-1] ready port=32301 http=127.0.0.1:18101 gm=127.0.0.1:18201
+[gate] [server] 2026/12/16 10:38:57.878776 onLoginPacket: account="probe" reqID=12345 acks=0
+[gate] [server] 2026/12/16 10:38:57.879192 onLoginPacketLocked: account="probe" accepted
+[gate] [server] 2026/12/16 10:38:57.879957 sendCharacterListNow: 0 chars for "probe" (22 bytes)
+[gate] [server] 2026/12/16 10:38:57.879963 onAccountLogin: account entity sent for "probe"
+[gate] [server] 2026/12/16 10:38:57.902459 sendCharacterListNow: no account for 127.0.0.1:42139
+[gate] [server] 2026/12/16 10:38:57.902487 onAccountLogin: account entity sent for ""
+[gate] [server] 2026/12/16 10:38:57.922420 onLoginPacket: account="e2euser" reqID=1059372202 acks=0
+[gate] [server] 2026/12/16 10:38:57.927774 onLoginPacketLocked: account="e2euser" accepted
+[gate] [server] 2026/12/16 10:38:57.928509 sendCharacterListNow: 1 chars for "e2euser" (95 bytes)
+[gate] [server] 2026/12/16 10:38:57.928516 onAccountLogin: account entity sent for "e2euser"
+2026-12-16T10:38:57.935 INFO tw2cluster ☑R386 spawned map-2 pid=737957 exe=bin/tw2map args=--space 2
+[gate] [server] 2026/12/16 10:38:57.945374 onCreateCharacter: created "E2EHero20261216-103854"
+[gate] [server] 2026/12/16 10:38:57.945827 sendCharacterListNow: 2 chars for "e2euser" (174 bytes)
+[gate] [server] 2026/12/16 10:38:57.951028 diag: sessions 0->3
+[map-2] [server] 2026/12/16 10:38:57.952014 init: called
+[map-2] [server] 2026/12/16 10:38:57.952682 Start: booting (store=0xc000538000)
+[map-2] [server] 2026/12/16 10:38:57.952738 LOGIN listen 127.0.0.1:32200: listen udp 127.0.0.1:32200: bind: address already in use
+[map-2] [server] 2026/12/16 10:38:57.952756 BASE listen 127.0.0.1:32201: listen udp 127.0.0.1:32201: bind: address already in use
+[map-2] [server] 2026/12/16 10:38:57.953043 http listening on 127.0.0.1:18102
+[map-2] [server] 2026/12/16 10:38:57.953088 gm ui listening on 127.0.0.1:18202
+[map-2] [server] 2026/12/16 10:38:57.953097 actcode disabled
+[map-2] [server] 2026/12/16 10:38:57.953099 loadNPCsOnce: guide npc table (static data)
+[map-2] [server] 2026/12/16 10:38:57.953106 Start: done, spaces=[1]
+[map-2] [map-2] ready port=32302 http=127.0.0.1:18102 gm=127.0.0.1:18202
+[gate] [server] 2026/12/16 10:38:57.964770 select "SeedChar" eid=1 space=1
+[gate] [server] 2026/12/16 10:38:57.964993 autoEnter: eid=1 space=1 pos=(0.0,0.0,0.0)
+[gate] [server] 2026/12/16 10:38:57.985270 onC2SSubSlot: enableEntities seq=1
+[gate] [server] 2026/12/16 10:38:58.006343 onC2SSubSlot: enableEntities seq=1
+[gate] [server] 2026/12/16 10:38:58.006392 onC2SSubSlot: enableEntities seq=2
+[gate] [server] 2026/12/16 10:38:58.006412 onC2SSubSlot: enableEntities seq=3
+[gate] [server] 2026/12/16 10:38:58.006430 onC2SSubSlot: enableEntities seq=4
+[gate] [server] 2026/12/16 10:38:58.006451 onC2SSubSlot: enableEntities seq=5
+2026-12-16T10:38:58.009 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+[gate] [server] 2026/12/16 10:38:58.050642 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.050653 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.050710 diag: world 0->1
+[gate] [server] 2026/12/16 10:38:58.150851 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.150866 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.251132 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.251172 pushVital: eid=1 pushed
+2026-12-16T10:38:58.336 INFO tw2cluster ☑R386 spawned map-3 pid=737970 exe=bin/tw2map args=--space 3
+[gate] [server] 2026/12/16 10:38:58.351277 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.351314 pushVital: eid=1 pushed
+[map-3] [server] 2026/12/16 10:38:58.351589 init: called
+[map-3] [server] 2026/12/16 10:38:58.353246 Start: booting (store=0xc000030080)
+[map-3] [server] 2026/12/16 10:38:58.353333 LOGIN listen 127.0.0.1:32200: listen udp 127.0.0.1:32200: bind: address already in use
+[map-3] [server] 2026/12/16 10:38:58.353350 BASE listen 127.0.0.1:32201: listen udp 127.0.0.1:32201: bind: address already in use
+[map-3] [server] 2026/12/16 10:38:58.353711 http listening on 127.0.0.1:18103
+[map-3] [server] 2026/12/16 10:38:58.353751 gm ui listening on 127.0.0.1:18203
+[map-3] [server] 2026/12/16 10:38:58.353755 actcode disabled
+[map-3] [server] 2026/12/16 10:38:58.353756 loadNPCsOnce: guide npc table (static data)
+[map-3] [server] 2026/12/16 10:38:58.353761 Start: done, spaces=[1]
+[map-3] [map-3] ready port=32303 http=127.0.0.1:18103 gm=127.0.0.1:18203
+[gate] [server] 2026/12/16 10:38:58.450472 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.450483 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.550724 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.550734 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.650954 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.650979 pushVital: eid=1 pushed
+2026-12-16T10:38:58.736 INFO tw2cluster ☑R386 spawned map-4 pid=738015 exe=bin/tw2map args=--space 4
+[gate] [server] 2026/12/16 10:38:58.751284 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.751298 pushVital: eid=1 pushed
+[map-4] [server] 2026/12/16 10:38:58.762012 init: called
+[map-4] [server] 2026/12/16 10:38:58.762771 Start: booting (store=0xc0000b7080)
+[map-4] [server] 2026/12/16 10:38:58.762827 LOGIN listen 127.0.0.1:32200: listen udp 127.0.0.1:32200: bind: address already in use
+[map-4] [server] 2026/12/16 10:38:58.762850 BASE listen 127.0.0.1:32201: listen udp 127.0.0.1:32201: bind: address already in use
+[map-4] [server] 2026/12/16 10:38:58.764229 http listening on 127.0.0.1:18104
+[map-4] [server] 2026/12/16 10:38:58.764281 gm ui listening on 127.0.0.1:18204
+[map-4] [server] 2026/12/16 10:38:58.764290 actcode disabled
+[map-4] [server] 2026/12/16 10:38:58.764292 loadNPCsOnce: guide npc table (static data)
+[map-4] [server] 2026/12/16 10:38:58.764302 Start: done, spaces=[1]
+[map-4] [map-4] ready port=32304 http=127.0.0.1:18104 gm=127.0.0.1:18204
+[gate] [server] 2026/12/16 10:38:58.850369 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.850404 pushVital: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.950655 pushLoad: eid=1 pushed
+[gate] [server] 2026/12/16 10:38:58.950683 pushVital: eid=1 pushed
