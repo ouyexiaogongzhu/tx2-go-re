@@ -207,6 +207,7 @@ type Server struct {
     npcAliasDist map[int32]float64
     npcAliasWarnAt time.Time
     npcRepush  map[string]*npcRepushState
+    aoiR2       float64
     npcSpawned  map[uint32]bool
     npcSpawnMu  sync.Mutex
     consigns    map[string][]protocol.ConsignItemRec

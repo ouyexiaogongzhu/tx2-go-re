@@ -1013,7 +1013,7 @@ func (s *Server) aoiBroadcastPos(e *aoiEntry) {
 		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID {
 			continue
 		}
-		if dist2(o.Pos, e.Pos) > 2500.0 {
+		if dist2(o.Pos, e.Pos) > s.aoiR2 {
 			continue
 		}
 		s.rawSend(o.Sess, pkt)

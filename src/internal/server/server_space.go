@@ -22,7 +22,7 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		return
 	}
 	for _, o := range s.worldValues() {
-		if o == e || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
+		if o == e || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > s.aoiR2 {
 			continue
 		}
 		if o.Sess == nil {

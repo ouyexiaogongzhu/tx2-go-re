@@ -128,6 +128,7 @@ func (s *Server) Start() {
 	}
 	s.startHTTP()
 	s.startGM()
+	s.loadAoiRadius()
 	s.startTicker()
 	s.StartActCodes()
 	s.loadNPCsOnce()
@@ -1483,11 +1484,38 @@ func (s *Server) loadNPCsOnce() {
 }
 
 func (s *Server) loadSpawnedOnce() {
-	doc := spawnedPersistLoad(0)
-	if doc == nil || doc.Count == 0 {
-		return
+	total := 0
+	for _, sp := range s.ownSpaces {
+		doc := spawnedPersistLoad(sp)
+		if doc == nil || len(doc.Monsters) == 0 {
+			continue
+		}
+		for i := range doc.Monsters {
+			row := &doc.Monsters[i]
+			eid := int(s.nextGeoEntry())
+			m := &monsterRec{
+				EID: int32(eid), Name: row.Name, Lv: max1(row.Lv, 1),
+				MonsterNo: row.MonsterNo, Prototype: uint16(row.MonsterNo),
+				Star: 0, Expf: 1.0, Dropf: 1.0,
+				Hp: uint32(50 + 10*row.Lv), Mhp: uint32(50 + 10*row.Lv), HpBase: uint32(50 + 10*row.Lv),
+				Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
+				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: 30,
+			}
+			m.Pos = [3]float64{row.X, row.Y, row.Z}
+			s.registerMonster(m)
+			// world entry so aoiEnter delivers monsters to players like NPCs
+			e := &aoiEntry{
+				Key: worldKey(eid, sp), EID: eid, WireEID: eid,
+				Name: row.Name, SpaceID: sp,
+				Pos: [3]float64{row.X, row.Y, row.Z},
+				Home: [3]float64{row.X, row.Y, row.Z},
+				Type: uint16(row.MonsterNo), Level: max1(row.Lv, 1),
+			}
+			s.worldSet(e.Key, e)
+			total++
+		}
 	}
-	slog.Printf("loadSpawned: %d monsters persisted", doc.Count)
+	slog.Printf("loadSpawned: %d monsters spawned across spaces=%v", total, s.ownSpaces)
 }
 
 func (s *Server) diffOnePlayer(a, b *aoiEntry) string {
@@ -1834,7 +1862,7 @@ func GMUIHTML() string {
 
 // ---------------------------------------------------------------- spawned persistence
 
-func spawnedPersistDir() string { return config.EnvStr("TW2_SPAWNED_DIR", "spawned") }
+func spawnedPersistDir() string { return config.EnvStr("TW2_SPAWNED_DIR", "data/spawned") }
 
 func spawnedPersistPathOf(space uint32) string {
 	return filepath.Join(spawnedPersistDir(), fmt.Sprintf("spawned_%d.json", space))
@@ -1864,4 +1892,14 @@ func spawnedPersistSave(doc *spawnedPersistDoc) error {
 		return err
 	}
 	return os.WriteFile(spawnedPersistPathOf(doc.Space), data, 0o644)
+}
+// loadAoiRadius reads data/aoi.xml (original: player=150 monster=60) and sets
+// the squared AoI range used by aoiEnter/aoiBroadcastPos. Falls back to 150^2.
+func (s *Server) loadAoiRadius() {
+	p := config.EnvStr("TW2_AOI_XML", "data/aoi.xml")
+	s.aoiR2 = 22500.0
+	if f, err := config.LoadAoiRadius(p); err == nil && f != nil && f.Player != nil && *f.Player > 0 {
+		s.aoiR2 = float64(*f.Player * *f.Player)
+	}
+	slog.Printf("aoi radius: r2=%.0f (%s)", s.aoiR2, p)
 }

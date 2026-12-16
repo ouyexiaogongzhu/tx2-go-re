@@ -5,6 +5,7 @@ package main
 import "tx2/internal/console"
 
 import (
+	"encoding/xml"
 	"flag"
 	"fmt"
 	"os"
@@ -47,7 +48,22 @@ func main() {
 		os.Exit(1)
 	}
 
-	mgr := actcode.New(db, lg, 1, 4, 100, svclib.Dir("log/actcodes.log"))
+		// account.xml (original: actcode=1 daily=30 hour=4 length=16)
+	daily, hour, length := 30, 4, 16
+	if b, err := os.ReadFile("data/account.xml"); err == nil {
+		var acct struct {
+			Actcode int `xml:"actcode,attr"`
+			Daily   int `xml:"daily,attr"`
+			Hour    int `xml:"hour,attr"`
+			Length  int `xml:"length,attr"`
+		}
+		if xml.Unmarshal(b, &acct) == nil {
+			if acct.Daily > 0 { daily = acct.Daily }
+			if acct.Hour > 0 { hour = acct.Hour }
+			if acct.Length > 0 { length = acct.Length }
+		}
+	}
+	mgr := actcode.New(db, lg, daily, hour, length, svclib.Dir("log/actcodes.log"))
 	mgr.Start()
 	lg.Infof("actcode manager started (daily=1 hour=4 length=100)")
 
