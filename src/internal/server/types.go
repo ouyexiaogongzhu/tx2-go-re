@@ -209,6 +209,8 @@ type Server struct {
     npcRepush  map[string]*npcRepushState
     npcSpawned  map[uint32]bool
     npcSpawnMu  sync.Mutex
+    consigns    map[string][]protocol.ConsignItemRec
+    consignMu   sync.Mutex
     npcRepushTotal int
     npcRepushExhausted int
     npcStatAt  time.Time
@@ -1180,6 +1182,7 @@ type playerGrid struct {
     byEID      map[uint32]*aoiEntry
     spc        map[uint32]uint32
     ev         []gridEvent
+    direct     map[uint64]int64
     keep       map[uint32]*gridKeep
     tickN      int
     teamDirty  int32

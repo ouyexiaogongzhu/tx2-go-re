@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/binary"
+	"time"
 	"fmt"
 	"math"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"sync"
 
 	"tx2/internal/aoi"
+	"tx2/internal/protocol"
 )
 
 // sig-inferred: tx2/internal/server.(*playerGrid).OnEnter
@@ -55,10 +57,74 @@ func (g *playerGrid) dispatch() {
 	g.mu.Lock()
 	ev := g.ev
 	g.ev = nil
-	g.mu.Unlock()
-	for _, e := range ev {
-		_ = e
+	entries := make(map[uint32]*aoiEntry, len(g.byEID))
+	for k, v := range g.byEID {
+		entries[k] = v
 	}
+	direct := g.direct
+	now := time.Now().UnixNano()
+	g.mu.Unlock()
+	s := g.s
+	if s == nil {
+		return
+	}
+	for _, e := range ev {
+		pk := pairKey(int(e.obs), int(e.tgt))
+		if ts, ok := direct[pk]; ok && now-ts < int64(time.Second) {
+			continue
+		}
+		obs := entries[e.obs]
+		tgt := entries[e.tgt]
+		if e.enter {
+			if obs == nil || tgt == nil || obs.Sess == nil || tgt.Sess == nil {
+				continue
+			}
+			s.rawSend(obs.Sess, protocol.BuildCreateEntity(uint32(tgt.WireEID), uint16(tgt.Type),
+				[3]float32{float32(tgt.Pos[0]), float32(tgt.Pos[1]), float32(tgt.Pos[2])},
+				[3]float64{tgt.Yaw, tgt.Pitch, 0}, taggedBodyOf(tgt), 0x06, 0, 0))
+			s.rawSend(tgt.Sess, protocol.BuildCreateEntity(uint32(obs.WireEID), uint16(obs.Type),
+				[3]float32{float32(obs.Pos[0]), float32(obs.Pos[1]), float32(obs.Pos[2])},
+				[3]float64{obs.Yaw, obs.Pitch, 0}, taggedBodyOf(obs), 0x06, 0, 0))
+		} else {
+			if obs == nil || obs.Sess == nil || tgt == nil {
+				continue
+			}
+			s.rawSend(obs.Sess, protocol.BuildLeaveAoI(uint32(tgt.WireEID), 0, 0))
+		}
+	}
+}
+
+// gridNotePair stamps a directly-delivered pair (dispatch won't re-deliver it
+// within 1s), registers both entries, and queues the grid event.
+func (s *Server) gridNotePair(e, o *aoiEntry, enter bool) {
+	g := s.grid
+	if g == nil || e == nil || o == nil {
+		return
+	}
+	pk := pairKey(e.EID, o.EID)
+	g.mu.Lock()
+	if g.direct == nil {
+		g.direct = map[uint64]int64{}
+	}
+	g.direct[pk] = time.Now().UnixNano()
+	g.mu.Unlock()
+	g.noteCreated(e)
+	g.noteCreated(o)
+	ea := &aoi.Entity{ID: uint32(e.EID), SpaceID: e.SpaceID, Pos: aoi.Vec3{X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2]}}
+	ob := &aoi.Entity{ID: uint32(o.EID), SpaceID: o.SpaceID, Pos: aoi.Vec3{X: o.Pos[0], Y: o.Pos[1], Z: o.Pos[2]}}
+	if enter {
+		g.OnEnter(ob, ea)
+	} else {
+		g.OnLeave(ob, ea)
+	}
+}
+
+func pairKey(a, b int) uint64 {
+	x, y := uint64(uint32(a)), uint64(uint32(b))
+	if x > y {
+		x, y = y, x
+	}
+	return x<<32 | y
 }
 // sig-inferred: tx2/internal/server.(*playerGrid).drop
 func (g *playerGrid) drop(eid uint32) {

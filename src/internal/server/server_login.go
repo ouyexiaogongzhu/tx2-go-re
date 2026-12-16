@@ -640,6 +640,19 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	e.LoadInited = true
 	e.LoadMax = config.MaxLoadFinal(10, c.Level)
 	e.LoadCur = e.LoadMax
+	if len(e.Inventory) == 0 {
+		// starter inventory seed (wire createRole chars have none): 3 slots,
+		// persisted to characters.inventory (JSON) via the store.
+		e.Inventory = []store.InvSlot{
+			{Page: 0, Pos: 0, ID: 101, Count: 1},
+			{Page: 0, Pos: 1, ID: 102, Count: 1},
+			{Page: 0, Pos: 2, ID: 103, Count: 10},
+		}
+		c.Inventory = e.Inventory
+		if err := s.Store.SaveCharacterInventory(c); err != nil {
+			slog.Printf("inventory seed: save failed: %v", err)
+		}
+	}
 	e.Type = 4 // player wire type (golden #010 createBasePlayer type=4)
 	if e.SpaceID == 0 && len(s.ownSpaces) > 0 {
 		e.SpaceID = s.ownSpaces[0] // wire createRole leaves SpaceID 0; this map process owns ownSpaces[0]
@@ -851,7 +864,8 @@ func (s *Server) sendAvatarAttributes(e *aoiEntry) {
 	if b, err := hexBytes(e.PhysiqueHex); err == nil && len(b) > 0 {
 		attrCfg = b
 	}
-	stream := protocol.BuildCellPlayerAttrStream(attrCfg, nil, nil)
+	vals1 := []uint32{uint32(e.HP), uint32(e.SP), uint32(e.PP)}
+	stream := protocol.BuildCellPlayerAttrStream(attrCfg, vals1, nil)
 	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(eid, 160|ch, stream, 0, 0, 0))
 	// shapeshift: dataID45=(0,0) explicit; empty block would stick client at <Default> (pk-5567ee94)
 	s.rawSend(e.Sess, protocol.BuildShapeshiftProperty(eid, 45, 0, 0, 0))
@@ -910,6 +924,21 @@ func (s *Server) onC2SSubSlot(sess *session.Session, body []byte) {
 	if len(body) >= 19 {
 		slog.Printf("onC2SSubSlot: enableEntities seq=%d", u32at(body, 0))
 		s.rawSendQuiet(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x13, 0, 0))
+	}
+	// move-stream sub-packet: position update -> broadcast to watchers
+	if ms, err := protocol.ParseMoveStream(body); err == nil && ms.HasPos {
+		e.Pos = ms.Pos
+		e.HasLastPos = true
+		e.LastPosSent = ms.Pos
+		s.aoiBroadcastPos(e)
+	}
+	// consign listing: parse + park per account
+	if recs, err := protocol.ParseConsignItem(body); err == nil && len(recs) > 0 {
+		s.consignMu.Lock()
+		s.consigns[sess.Account] = append(s.consigns[sess.Account], recs...)
+		s.consignMu.Unlock()
+		r := recs[0]
+		slog.Printf("consign: acct=%q n=%d id=%d kind=%d price=%d count=%d", sess.Account, len(recs), r.ID, r.Kind, r.Price, r.Count)
 	}
 }
 
@@ -1009,7 +1038,16 @@ func taggedBodyOf(e *aoiEntry) []byte {
 		phys = b
 	}
 	props := append(look, phys...)
-	return protocol.BuildTaggedAvatarBody(uint16(e.Level), props)
+	body := protocol.BuildTaggedAvatarBody(uint16(e.Level), props)
+	// summoned beasts (souls) + bound stones ride as extra TLV blocks
+	if len(e.Souls) > 0 {
+		sv := protocol.BuildMonsterSoulsValue(e.Souls, "go-re")
+		body = append(body, protocol.BuildSummonedBeastTaggedProps(uint32(e.WireEID), uint32(len(e.Souls)), nil, sv, nil, nil, 0, 0)...)
+	}
+	if e.StoneRebind != nil && e.StoneRebind.Num > 0 {
+		body = append(body, protocol.BuildStoneBound(uint32(e.WireEID), uint32(e.StoneRebind.Num), 0, 0)...)
+	}
+	return body
 }
 
 func (s *Server) onPoseUpdate(sess *session.Session, body []byte) {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/npcdata"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -73,6 +74,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		trades:                map[int32]*tradeSession{},
 		world:                 map[string]*aoiEntry{},
 		npcSpawned:            map[uint32]bool{},
+		consigns:              map[string][]protocol.ConsignItemRec{},
 		npcSeen:               map[string]map[int32]int32{},
 		npcAliases:            map[int32]int{},
 		npcAliasSpace:         map[int32]uint32{},
@@ -1473,7 +1475,12 @@ func (s *Server) migrateSpaceNumberingOnce() {
 	}
 }
 
-func (s *Server) loadNPCsOnce() { slog.Printf("loadNPCsOnce: guide npc table (static data)") }
+func (s *Server) loadNPCsOnce() {
+	for _, sp := range s.ownSpaces {
+		s.ensureNPCsSpawned(sp)
+	}
+	slog.Printf("loadNPCsOnce: guide npc table preloaded spaces=%v total=%d", s.ownSpaces, npcdata.Total())
+}
 
 func (s *Server) loadSpawnedOnce() {
 	doc := spawnedPersistLoad(0)

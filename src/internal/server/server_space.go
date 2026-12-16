@@ -39,6 +39,7 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		s.rawSend(o.Sess, protocol.BuildCreateEntity(uint32(e.WireEID), uint16(e.Type),
 			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
 			[3]float64{e.Yaw, e.Pitch, 0}, taggedBodyOf(e), 0x06, 0, 0))
+		s.gridNotePair(e, o, true)
 	}
 	e.EnteredAt = time.Now()
 }
@@ -54,6 +55,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 		}
 		n++
 		s.rawSend(o.Sess, protocol.BuildLeaveAoI(uint32(e.WireEID), 0, 0))
+		s.gridNotePair(e, o, false)
 	}
 	if e.Sess != nil && n > 0 {
 		s.rawSend(e.Sess, protocol.BuildLeaveAoIBatch([]uint32{uint32(e.WireEID)}, 0, 0, 0))
@@ -290,6 +292,7 @@ func (s *Server) aoiScan(e *aoiEntry) {
 }
 // sig-inferred: tx2/internal/server.(*Server).aoiScanTick
 func (s *Server) aoiScanTick() {
+	s.grid.dispatch()
 	for _, e := range s.worldValues() {
 		_ = e
 	}
