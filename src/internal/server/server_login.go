@@ -1,7 +1,9 @@
 package server
 
 import (
+	"strings"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -81,6 +83,17 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	}
 	sess.PwdOK = true
 	sess.Account = acct
+	// Original behaviour: fresh accounts persist on first login (orig defers
+	// account creation to BaseApp 0xC0; credential column, PBKDF2 over md5hex).
+	sess.PwdDigest = ""
+	if pk != nil {
+		sess.PwdDigest = pk.PwdDigest
+	}
+	if s.Store != nil && pk != nil && pk.PwdDigest != "" {
+		if err := s.Store.EnsureAccountCredential(acct, pk.PwdDigest); err != nil {
+			slog.Printf("EnsureAccountCredential %q: %v", acct, err)
+		}
+	}
 	slog.Printf("onLoginPacketLocked: account=%q accepted", acct)
 	// task5-D: a1 -> a4ff only (golden #000). The account entity /
 	// charlist / RESET / 0080(2) burst rides the auth packet instead.
@@ -174,6 +187,29 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 	if len(body) >= 10 && body[0] == 0x01 && body[1] == 0x00 && body[2] == 0x00 && body[3] == 0x08 {
 		s.onBaseAppLogin(sess, body[4:])
 		return
+	}
+	// Real-client transport wrapper (old-dial tx2_translate.py:688-724): the client
+	// wraps base.login/createRole/selectCharacter in [b8|bc][01][sessionKey u32 LE][inner],
+	// long variant [b8][01][key][01][key][inner]. Inner ids = Account cell methods:
+	// 0xC0 base.login(md5,ekey,key), 0xC2 createRole, 0xC3 selectCharacter.
+	if len(body) > 6 && (body[0] == 0xb8 || body[0] == 0xbc) && body[1] == 0x01 {
+		inner := body[6:]
+		if len(body) > 11 && inner[0] == 0x01 {
+			inner = body[11:] // long variant
+		}
+		if len(inner) > 0 {
+			switch inner[0] {
+			case 0xC0:
+				s.onBaseLoginWrapped(sess, inner[1:])
+				return
+			case 0xC2:
+				s.onCreateRoleWrapped(sess, inner[1:])
+				return
+			case 0xC3:
+				onSelectCharWrapped(s, sess, inner[1:])
+				return
+			}
+		}
 	}
 	pk := protocol.ParseBaseAppPacket(body)
 	if pk == nil {
@@ -368,12 +404,21 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 	slog.Printf("onAccountLogin: account entity sent for %q", sess.Account)
 }
 
+func (s *Server) advertiseIP() string {
+	if v := strings.TrimSpace(config.EnvStr("TW2_EXTERNAL_IP", "")); v != "" && v != "0.0.0.0" {
+		return v
+	}
+	return "127.0.0.1"
+}
+
 func (s *Server) sendLoginStatus(sess *session.Session, status uint32) {
-	ip := "127.0.0.1"
+	ip := s.advertiseIP()
 	port := uint32(0)
 	if s.baseSock != nil {
 		if ua, ok := s.baseSock.LocalAddr().(*net.UDPAddr); ok {
-			ip = ua.IP.String()
+			if !ua.IP.IsUnspecified() {
+				ip = ua.IP.String()
+			}
 			port = uint32(ua.Port)
 		}
 	}
@@ -397,7 +442,7 @@ func (s *Server) sendLoginStatus(sess *session.Session, status uint32) {
 
 func (s *Server) sendLoginFail(sess *session.Session, reason string) {
 	sess.Rejected = true
-	s.rawSend(sess, protocol.BuildLoginStatus(1, 0, "127.0.0.1", 0, 0))
+	s.rawSend(sess, protocol.BuildLoginStatus(1, 0, s.advertiseIP(), 0, 0))
 	// task5c: 原版拒絕日誌 — reason + session key 方便 gate↔map 對帳。
 	s.Log.Errorf("login rejected tag=%s loginKey=%d reason=%s", sess.Tag, sess.LoginSessionKey, reason)
 	slog.Printf("sendLoginFail %q: %s", sess.Tag, reason)
@@ -938,3 +983,126 @@ func (s *Server) onAccountDisconnect(sess *session.Session, body []byte) {
 }
 
 var _ = fmt.Sprintf
+// ---------------------------------------------------------------- b8-wrapped Account cell methods
+// Wire shapes from the old dial (tx2_session.py handle_baselogin/reply_create/
+// handle_selectrole + tx2_wire.py build_login_reply_enter), verified against
+// real client captures (bot-run 2026-11-21 VinWarrior session).
+
+var (
+	gbkCreateOK    = []byte{0x84, 0x93, 0xBD, 0xA8, 0xB3, 0xC9, 0xB9, 0xA6}             // chuangjian chenggong
+	gbkNameInvalid = []byte{0xC3, 0xFB, 0xD7, 0xD6, 0xB2, 0xBB, 0xBA, 0xCF, 0xB7, 0xA8} // mingzi buhefa
+	gbkNoChar      = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB2, 0xBB, 0xB4, 0xE6, 0xD4, 0xDA} // juese bucuozai
+)
+
+func packedInt(n int) []byte {
+	var out []byte
+	for {
+		b := byte(n & 0x7f)
+		n >>= 7
+		if n != 0 {
+			b |= 0x80
+		}
+		out = append(out, b)
+		if n == 0 {
+			return out
+		}
+	}
+}
+
+// loginReplyFrame: [0x80][len BE16][eid u32 LE][status u8][packed_int(len msg)][msg]
+// (tx2_wire.py:552; LOGIN_REPLY_ID=0x80, REPLY_ENTER=6, REPLY_CREATE_AND_SELECT=2, REPLY_NAME_INVALID=3).
+func loginReplyFrame(eid uint32, status byte, msg []byte) []byte {
+	body := u32le(eid)
+	body = append(body, status)
+	body = append(body, packedInt(len(msg))...)
+	body = append(body, msg...)
+	f := []byte{0x80, byte(len(body) >> 8), byte(len(body))}
+	return append(f, body...)
+}
+
+func parseNameLen(b []byte) (string, []byte) {
+	if len(b) < 1 {
+		return "", b
+	}
+	n := int(b[0])
+	if n < 1 || 1+n > len(b) {
+		n = len(b) - 1
+	}
+	if n < 0 {
+		n = 0
+	}
+	return string(b[1 : 1+n]), b[1+n:]
+}
+
+// onBaseLoginWrapped: 0xC0 base.login (md5,ekey,key) game-layer re-check; re-ensure idempotent.
+func (s *Server) onBaseLoginWrapped(sess *session.Session, body []byte) {
+	md5 := sess.PwdDigest
+	if s.Store != nil && sess.Account != "" && md5 != "" {
+		if err := s.Store.EnsureAccountCredential(sess.Account, md5); err != nil {
+			slog.Printf("base.login ensure %q: %v", sess.Account, err)
+		}
+	}
+	slog.Printf("base.login wrapped: account=%q md5len=%d bodylen=%d", sess.Account, len(md5), len(body))
+}
+
+// onCreateRoleWrapped: 0xC2 createRole [nameLen][GBK name][rest] -> loginReply(2, created).
+func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
+	nameB, rest := parseNameLen(body)
+	if nameB == "" {
+		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
+		return
+	}
+	chars, _ := s.Store.ListCharacters(sess.Account)
+	slot := len(chars) + 1
+	look := make([]byte, 25)
+	for i := range look {
+		look[i] = byte(0x30 + i%10)
+	}
+	school, birthplace := 1, 1
+	if len(rest) > 1 && (rest[0] == 0 || rest[0] == 1 || rest[0] == 2) {
+		school = int(rest[0]) + 1
+	}
+	physique := []byte{byte(school & 7), 1, byte(birthplace & 0xff), 0x00, 0x80, 0x3f, 0, 0, 0}
+	c := &store.Character{
+		Account:    sess.Account,
+		Slot:       slot,
+		Name:       nameB,
+		NameHex:    hex.EncodeToString([]byte(nameB)),
+		Level:      1,
+		Appearance: hex.EncodeToString(look),
+		Physique:   hex.EncodeToString(physique),
+		School:     school,
+		Birthplace: birthplace,
+		BirthBP:    birthplace,
+	}
+	if err := s.Store.AddCharacter(c); err != nil {
+		slog.Printf("createRole %q slot=%d: %v", nameB, slot, err)
+		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
+		return
+	}
+	sess.Selected = nameB
+	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d", sess.Account, nameB, slot, c.ID)
+	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
+}
+
+// onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
+func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
+	nameB, _ := parseNameLen(body)
+	chars, _ := s.Store.ListCharacters(sess.Account)
+	var found *store.Character
+	for i := range chars {
+		if chars[i].Name == nameB {
+			found = chars[i]
+			break
+		}
+	}
+	if found == nil {
+		s.rawSend(sess, loginReplyFrame(1, 3, gbkNoChar))
+		slog.Printf("selectCharacter: account=%q name=%q NOT FOUND (%d chars)", sess.Account, nameB, len(chars))
+		return
+	}
+	sess.Selected = found.Name
+	sess.CharDBID = found.ID
+	s.Log.Infof("selectCharacter: account=%q name=%q id=%d level=%d -> loginReply(6)", sess.Account, nameB, found.ID, found.Level)
+	s.rawSend(sess, loginReplyFrame(1, 6, nil))
+}

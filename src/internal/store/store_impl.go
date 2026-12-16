@@ -2227,6 +2227,23 @@ func (s *Store) AccountState(account string) (string, error) {
 	return cred, nil
 }
 
+// EnsureAccountCredential persists a fresh account on first login (original
+// behaviour: account creation deferred to BaseApp 0xC0 - credential column,
+// PBKDF2 over the md5hex client digest, matches the e2euser row in orig tw2.db).
+// Known accounts are left untouched.
+func (s *Store) EnsureAccountCredential(account, plainDigest string) error {
+	if _, err := s.AccountState(account); err == nil {
+		return nil
+	}
+	h, err := HashPassword(plainDigest)
+	if err != nil {
+		return err
+	}
+	return s.db.Tx(func(tx *sql.Tx) error {
+		return s.db.UpsertAccountLocked(tx, account, h)
+	})
+}
+
 func (s *Store) Login(account, password string) (bool, error) {
 	stored, err := s.AccountState(account)
 	if err != nil {

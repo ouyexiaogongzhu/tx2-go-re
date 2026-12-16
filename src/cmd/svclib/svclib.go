@@ -246,7 +246,7 @@ func Spawn(name, exe string, args, env []string, prefix io.Writer) (*os.Process,
 	cmd := exec.Command(abs, args...)
 	cmd.Env = env
 	cmd.Dir = Root()
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.SysProcAttr = spawnProcAttr()
 	r, w, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -288,7 +288,7 @@ func ProcAddr(name string, pid int) bool {
 	if err != nil {
 		return false
 	}
-	return proc.Signal(syscall.Signal(0)) == nil
+	return pidAlive(proc.Pid)
 }
 
 // ProcAlive reports whether the pid in run/<name>.pid is alive.
@@ -301,7 +301,7 @@ func ProcAlive(name string) bool {
 	if err != nil {
 		return false
 	}
-	return p.Signal(syscall.Signal(0)) == nil
+	return pidAlive(p.Pid)
 }
 
 // ReadPid reads run/<name>.pid.

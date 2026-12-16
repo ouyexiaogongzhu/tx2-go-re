@@ -17,6 +17,7 @@ type Session struct {
     BaseSessionKey uint32
     ChannelKey    uint32 // task5-D: miniclient channel key = 15B 00ff reply newSkey
     Account    string
+    PwdDigest  string // md5-hex client digest from a1/base.login (0xC0 re-ensure)
     Selected   string
     ServerSeq  uint32
     LastAckedClientSeq int64
