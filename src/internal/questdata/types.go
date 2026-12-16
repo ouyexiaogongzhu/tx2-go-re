@@ -32,7 +32,7 @@ type Henshin int // placeholder: questdata.Henshin def missing (empty reconstruc
 type ID int // placeholder: questdata.ID def missing (empty reconstruction)
 type LifeSec int // placeholder: questdata.LifeSec def missing (empty reconstruction)
 type Monster int // placeholder: questdata.Monster def missing (empty reconstruction)
-type Name int // placeholder: questdata.Name def missing (empty reconstruction)
+
 type Quests int // placeholder: questdata.Quests def missing (empty reconstruction)
 type Space int // placeholder: questdata.Space def missing (empty reconstruction)
 type TimeLimit int // placeholder: questdata.TimeLimit def missing (empty reconstruction)

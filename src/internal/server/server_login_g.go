@@ -220,23 +220,16 @@ func (s *Server) friendlyTargetOf(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("friendlyTargetOf: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).onAbandonQuestIE
+// onAbandonQuestIE — real implementation (zword server--__*Server.
+// onAbandonQuestIE.c): [u32 wireNPC][u16 questID] -> drop + pushQuestList.
 func (s *Server) onAbandonQuestIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onAbandonQuestIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	s.onAbandonQuestReal(sess, body)
 }
-// sig-inferred: tx2/internal/server.(*Server).onAcceptQuestIE
+
+// onAcceptQuestIE — real implementation (zword server--__*Server.
+// onAcceptQuestIE.c): [u32 wireNPC][u16 questID] -> questAccept.
 func (s *Server) onAcceptQuestIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onAcceptQuestIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	s.onAcceptQuestReal(sess, body)
 }
 // decompile-verified: tx2/internal/server.(*Server).onAttackIE @ 0x9a76e4.
 // Body layout (>= 8 bytes else log+drop): u32 cellEID @0 — conventionally 0

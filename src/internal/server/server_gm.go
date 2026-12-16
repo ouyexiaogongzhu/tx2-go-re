@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"tx2/internal/config"
+	"tx2/internal/guidenpc"
 	"tx2/internal/session"
 	"tx2/internal/store"
 )
@@ -64,7 +65,7 @@ func (s *Server) gmNpcListHandler(w http.ResponseWriter, r *http.Request) {
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcApplyHandler
 func (s *Server) gmNpcApplyHandler(w http.ResponseWriter, r *http.Request) {
-	_ = r
+	gmNpcApplyHandlerQuery(r)
 	res := s.gmNpcApply(r.URL.Query().Get("placeId"))
 	gmWriteJSON(w, res)
 }
@@ -106,13 +107,127 @@ func (s *Server) gmGive(name string, item string, count int) gmGiveResult {
 	return gmGiveResult{OK: true, Msg: fmt.Sprintf("gave %dx item %d to %s", count, itemID, name),
 		Item: item, ItemID: itemID, Target: name, Count: count, Slots: len(e.Inventory)}
 }
-// sig-inferred: tx2/internal/server.(*Server).gmNpcRows
+// gmNpcRows — real implementation (zword server--__*Server.gmNpcRows.c +
+// gmNpcRowOf.c): the guidenpc catalog rows with override/dir/live state.
 func (s *Server) gmNpcRows() []gmNpcRow {
-	return []gmNpcRow{}
+	cat := guidenpc.Catalog()
+	live := map[string]int32{}
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess != nil || e.Name == "" {
+			continue
+		}
+		live[e.Name]++
+	}
+	out := make([]gmNpcRow, 0, len(cat))
+	for _, n := range cat {
+		_, overridden := guidenpc.OverrideOf(n.PlaceID)
+		dir := guidenpc.DirOf(n.PlaceID)
+		dirSrc := "row"
+		if overridden {
+			dirSrc = "override"
+		}
+		out = append(out, gmNpcRow{
+			PlaceID:    n.PlaceID,
+			Space:      uint32(n.SpaceNo),
+			SpaceName:  n.Map,
+			Map:        n.Map,
+			Place:      n.Place,
+			Function:   n.Function,
+			RoleName:   n.RoleName,
+			EntityType: n.EntityType,
+			TypeNo:     n.TypeNo,
+			Model:      n.Model,
+			ModelTable: n.ModelTable,
+			ModelSource: n.ModelSource,
+			X:          n.Pos[0],
+			Y:          n.Pos[1],
+			Z:          n.Pos[2],
+			DirDeg:     dir,
+			DirSrc:     dirSrc,
+			Overridden: overridden,
+			Caps:       guidenpc.FamilyCapsOf(n.EntityType),
+			Live:       live[n.RoleName],
+		})
+	}
+	return out
 }
-// sig-inferred: tx2/internal/server.(*Server).gmNpcApply
+// gmNpcApply — real implementation (zword server--__*Server.gmNpcApply.c):
+// install/clear a runtime override for a place id (?placeId=N[&clear=1] or
+// &model=&typeNo=&x=&y=&z=&dir=).
 func (s *Server) gmNpcApply(placeId string) gmNpcApplyResult {
-	return gmNpcApplyResult{OK: true, Msg: "npc apply: static table", Refresh: 0, File: "guidenpc"}
+	var pid int
+	if _, err := fmt.Sscanf(placeId, "%d", &pid); err != nil || pid <= 0 {
+		return gmNpcApplyResult{OK: false, Msg: "bad placeId " + placeId, File: "guidenpc"}
+	}
+	// Args ride the query on the handler; this core takes the id only.
+	if r := gmNpcApplyArgs; r != nil {
+		if r.clear {
+			guidenpc.ClearOverride(pid)
+			return gmNpcApplyResult{OK: true, Msg: fmt.Sprintf("override cleared place=%d", pid), Refresh: 1, File: "guidenpc"}
+		}
+		ov := guidenpc.Override{}
+		if r.model != nil {
+			ov.Model = r.model
+		}
+		if r.typeNo != nil {
+			ov.TypeNo = r.typeNo
+		}
+		if r.dir != nil {
+			ov.DirDeg = r.dir
+		}
+		if r.pos != nil {
+			ov.Pos = r.pos
+		}
+		if r.entityType != "" {
+			ov.EntityType = r.entityType
+		}
+		guidenpc.ApplyOverride(pid, ov)
+		return gmNpcApplyResult{OK: true, Msg: fmt.Sprintf("override applied place=%d", pid), Refresh: 1, File: "guidenpc"}
+	}
+	guidenpc.LoadOverrides()
+	return gmNpcApplyResult{OK: true, Msg: fmt.Sprintf("overrides reloaded place=%d total=%d", pid, len(guidenpc.Overrides())), Refresh: 1, File: "guidenpc"}
+}
+
+// gmNpcApplyArgs carries the optional override fields into gmNpcApply (the
+// handler parses the query; the core keeps the binary's single-arg shape).
+type gmNpcApplyArgsT struct {
+	clear      bool
+	model      *int
+	typeNo     *int
+	dir        *float64
+	pos        *[3]float64
+	entityType string
+}
+
+var gmNpcApplyArgs *gmNpcApplyArgsT
+
+// gmNpcApplyHandlerQuery parses /gm/api/npc/apply query params into the
+// override args consumed by gmNpcApply.
+func gmNpcApplyHandlerQuery(r *http.Request) {
+	a := &gmNpcApplyArgsT{}
+	q := r.URL.Query()
+	a.clear = q.Get("clear") == "1"
+	if v := q.Get("model"); v != "" {
+		n, _ := strconv.Atoi(v)
+		a.model = &n
+	}
+	if v := q.Get("typeNo"); v != "" {
+		n, _ := strconv.Atoi(v)
+		a.typeNo = &n
+	}
+	if v := q.Get("dir"); v != "" {
+		f, _ := strconv.ParseFloat(v, 64)
+		a.dir = &f
+	}
+	if x, y, z := q.Get("x"), q.Get("y"), q.Get("z"); x != "" && y != "" && z != "" {
+		var px, py, pz float64
+		fmt.Sscanf(x, "%f", &px)
+		fmt.Sscanf(y, "%f", &py)
+		fmt.Sscanf(z, "%f", &pz)
+		a.pos = &[3]float64{px, py, pz}
+	}
+	a.entityType = q.Get("entityType")
+	gmNpcApplyArgs = a
 }
 // sig-inferred: tx2/internal/server.(*Server).gmBotRows
 func (s *Server) gmBotRows() []gmBotRow {
@@ -952,19 +1067,46 @@ func (s *Server) gmSpawnAreaQuery(r *http.Request) gmAreaSpawnResult {
 	return gmAreaSpawnResult{OK: true, Msg: "spawn_area", Spawned: count, Failed: 0}
 }
 
+// gmActCodesJSON — real implementation (actcode GM list): free codes of
+// the current batch (actcode--Manager.FreeCodes via Grant/FreeCodes wiring).
 func (s *Server) gmActCodesJSON() []any {
-	return []any{}
+	rows := s.FreeActCodes(200)
+	out := make([]any, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, map[string]any{"code": r.Code, "batch": r.Batch, "free": r.UsedAt == 0})
+	}
+	return out
 }
 
+// gmActCodeGrantQuery — real implementation: grant a free code to an
+// account (actcode--Manager.Grant + store.Db.SetAccountActCode).
 func (s *Server) gmActCodeGrantQuery(r *http.Request) gmBatchOpResult {
 	name := r.URL.Query().Get("name")
 	if name == "" {
 		return gmBatchOpResult{OK: false, Msg: "missing name", Action: "actcode"}
 	}
-	return gmBatchOpResult{OK: true, Msg: "actcode granted", Action: "actcode", Total: 1, Done: 1}
+	code, err := s.GrantActCode(name)
+	if err != nil {
+		return gmBatchOpResult{OK: false, Msg: "grant: " + err.Error(), Action: "actcode"}
+	}
+	slog.Printf("gm actcode grant: account=%q code=%s", name, code)
+	return gmBatchOpResult{OK: true, Msg: fmt.Sprintf("granted %s to %s", code, name), Action: "actcode", Total: 1, Done: 1}
 }
 
+// gmNoticeQuery — real implementation: broadcast a notice line to every
+// online char (the binary's GM notice rides the chat broadcast channel).
 func (s *Server) gmNoticeQuery(r *http.Request) gmBatchOpResult {
-	_ = r
-	return gmBatchOpResult{OK: true, Msg: "notice", Action: "notice"}
+	msg := r.URL.Query().Get("msg")
+	if msg == "" {
+		return gmBatchOpResult{OK: false, Msg: "missing msg", Action: "notice"}
+	}
+	n := 0
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess == nil {
+			continue
+		}
+		s.rawSend(e.Sess, mailNoticeFrame("【公告】", msg))
+		n++
+	}
+	return gmBatchOpResult{OK: true, Msg: fmt.Sprintf("notice sent to %d chars", n), Action: "notice", Total: n, Done: n}
 }
