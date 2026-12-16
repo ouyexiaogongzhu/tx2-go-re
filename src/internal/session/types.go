@@ -15,6 +15,7 @@ type Session struct {
     BasePeer   *net.UDPAddr
     LoginSessionKey uint32
     BaseSessionKey uint32
+    ChannelKey    uint32 // task5-D: miniclient channel key = 15B 00ff reply newSkey
     Account    string
     Selected   string
     ServerSeq  uint32

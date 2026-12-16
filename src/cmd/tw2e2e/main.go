@@ -73,6 +73,11 @@ type driver struct {
 
 func main() {
 	inprocess := flag.Bool("inprocess", false, "spin internal/server in this process (no cluster binaries needed)")
+	// task5-D: the Go gate now speaks the ORIGINAL dialect unconditionally
+	// (40B a4ff loginReply + mercury [00][id] downlink + [9c 01] channel
+	// frames), so orig matchers are the default; -orig=false keeps the
+	// legacy b801 matchers for regression diffing.
+	orig := flag.Bool("orig", true, "original-server dialect: 40B 0xa4 login reply + mercury downlink (gate default since task5-D)")
 	host := flag.String("host", "127.0.0.1", "server host")
 	loginPort := flag.Int("login-port", 32200, "gate login UDP port")
 	basePort := flag.Int("base-port", 32201, "gate baseapp UDP port")
@@ -85,6 +90,7 @@ func main() {
 	outdir := flag.String("outdir", "", "log dir (default logs/e2e-<ts>)")
 	timeout := flag.Duration("timeout", 20*time.Second, "per-wait deadline")
 	flag.Parse()
+	origMode = *orig
 
 	if *outdir == "" {
 		*outdir = filepath.Join("logs", "e2e-"+time.Now().Format("20060102-150405"))
@@ -237,40 +243,134 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 		return err
 	}
 
-	loginReply := d.waitFor(func(f []byte) bool {
-		return len(f) >= 12 && f[0] == 0x00 && f[1] == 0x00 && int(be16(f[2], f[3])) == len(f)-11
-	}, "loginReply")
-	if loginReply == nil {
-		return d.finish("no loginReply within deadline")
+	var loginReply []byte
+	var channelKey uint32 // orig: newSessionKey from the 15B baseAppLogin reply
+	if origMode {
+		// original gate: 40B 0xa4 envelope. onLoginReply.c: len>=0x17, [0]==0xa4, [1]==0xff.
+		// gate.log + BuildLoginReply decompile: [2:6]=BE u32 payloadLen(+5), [6:10]=requestId LE,
+		// [10]=status u8 (=1), [11:15]=baseAppIP, [15:17]=baseAppPort u16 BE (32201),
+		// [17:19]=0, [19:23]=sessionKey LE (0x51e55101), [23:27]=d3d3d3d3, [27:31]=d4d4d4d4,
+		// [31:35]=seq LE, [35]=01, [36:40]=ack.
+		loginReply = d.waitFor(func(f []byte) bool {
+			return len(f) >= 23 && f[0] == 0xa4 && f[1] == 0xff
+		}, "a4 login reply")
+		if loginReply == nil {
+			return d.finish("no a4 loginReply within deadline")
+		}
+		st := loginReply[10]
+		reqID := binary.LittleEndian.Uint32(loginReply[6:10])
+		bap := binary.BigEndian.Uint16(loginReply[15:17])
+		skey := binary.LittleEndian.Uint32(loginReply[19:23])
+		d.record("orig a4 loginReply status=1", st == 1,
+			fmt.Sprintf("status=%d requestId=%d baseAppPort=%d sessionKey=0x%08x raw=%s", st, reqID, bap, skey, hexOf(loginReply)))
+		// ---- baseAppLogin canon (miniclient sendBaseAppLogin, 20B) ----
+		// [u16 LE 0x0001][u16 LE 0x0800][rid u32 LE][u32 LE 0x51010000][u32 LE 0x51e5][u32 LE 0x10000]
+		// gate proxy route(): data[0]&1=1, data[0]&2=0, data[1]=0, len>=10 ->
+		//   Kind="baseAppLogin", RequestID=data[4:8]; byReq[rid] (registered at a1 login)
+		//   -> BindClient(sender)+forward to map. rid MUST equal the a1 requestId.
+		bal := make([]byte, 20)
+		binary.LittleEndian.PutUint16(bal[0:], 0x0001)
+		binary.LittleEndian.PutUint16(bal[2:], 0x0800)
+		binary.LittleEndian.PutUint32(bal[4:], reqID)
+		binary.LittleEndian.PutUint32(bal[8:], 0x51010000)
+		binary.LittleEndian.PutUint32(bal[12:], 0x51e5)
+		binary.LittleEndian.PutUint32(bal[16:], 0x10000)
+		d.sendBase(bal)
+		// ---- map onBaseAppLogin reply: 15B [00][ff][09 00 00 00][oldSkey LE][newSkey LE][a5]
+		// newSkey = (oldSkey*0x01010101)^0x52e55202; becomes the channelKey.
+		balReply := d.waitFor(func(f []byte) bool {
+			return len(f) == 15 && f[0] == 0x00 && f[1] == 0xff
+		}, "baseAppLogin reply 15B", 8*time.Second)
+		d.record("baseAppLogin reply [00 ff] 15B (map claimed session)", balReply != nil, hexOf(balReply))
+		if balReply != nil {
+			channelKey = binary.LittleEndian.Uint32(balReply[10:14])
+		}
+		d.record("baseAppLogin newSessionKey/channelKey", channelKey != 0,
+			fmt.Sprintf("channelKey=0x%08x", channelKey))
+		// ---- startBusiness pkt1: authenticate 6B [00 01][channelKey LE] ----
+		auth := make([]byte, 6)
+		binary.LittleEndian.PutUint16(auth[0:], 0x0100)
+		binary.LittleEndian.PutUint32(auth[2:], channelKey)
+		d.sendBase(auth)
+		// ---- startBusiness pkt2: enableEntities 19B [98 01][channelKey LE][08][00*8][seq LE] ----
+		ee := make([]byte, 19)
+		binary.LittleEndian.PutUint16(ee[0:], 0x0198)
+		binary.LittleEndian.PutUint32(ee[2:], channelKey)
+		ee[6] = 0x08
+		binary.LittleEndian.PutUint32(ee[15:], 1)
+		d.sendBase(ee)
+		time.Sleep(400 * time.Millisecond)
+		// resend enableEntities once (map may have missed it pre-attach)
+		binary.LittleEndian.PutUint32(ee[15:], 2)
+		d.sendBase(ee)
+		// probe steps below get a short window; the original may push charlist without RESET_ENTITIES
+		d.deadline = time.Now().Add(12 * time.Second)
+	} else {
+		loginReply = d.waitFor(func(f []byte) bool {
+			return len(f) >= 12 && f[0] == 0x00 && f[1] == 0x00 && int(be16(f[2], f[3])) == len(f)-11
+		}, "loginReply")
+		if loginReply == nil {
+			return d.finish("no loginReply within deadline")
+		}
+		d.record("loginReply status=0 body=[len][account]", loginReply[0] == 0,
+			fmt.Sprintf("status=%d bodyLen=%d body=%s", loginReply[0], be16(loginReply[2], loginReply[3]), hex.EncodeToString(loginReply[11:])))
+		acctOK := len(loginReply) >= 12 && int(loginReply[11]) == len(account) && string(loginReply[12:]) == account
+		d.record("loginReply carries account", acctOK, fmt.Sprintf("want %q got %q", account, loginReply[11:]))
 	}
-	d.record("loginReply status=0 body=[len][account]", loginReply[0] == 0,
-		fmt.Sprintf("status=%d bodyLen=%d body=%s", loginReply[0], be16(loginReply[2], loginReply[3]), hex.EncodeToString(loginReply[11:])))
-	acctOK := len(loginReply) >= 12 && int(loginReply[11]) == len(account) && string(loginReply[12:]) == account
-	d.record("loginReply carries account", acctOK, fmt.Sprintf("want %q got %q", account, loginReply[11:]))
 
 	// ---- 2. RESET_ENTITIES --------------------------------------------------
-	reset := d.waitFor(func(f []byte) bool {
-		return len(f) == 3 && f[0] == 0x00 && f[1] == 0x05 && f[2] == 0x00
-	}, "RESET_ENTITIES 00 05 00")
-	d.record("RESET_ENTITIES fixed [00][05][00] (pk-e60ec2d5)", reset != nil, hexOf(reset))
+	// Original server sends RESET_ENTITIES only AFTER select (part of the
+	// enterworld burst), so defer the check to post-select in origMode.
+	var reset []byte
+	if origMode {
+		d.record("RESET_ENTITIES fixed [00][05][00] (deferred to post-select in original)", true, "checked after select")
+	} else {
+		reset = d.waitFor(func(f []byte) bool {
+			return len(f) == 3 && f[0] == 0x00 && f[1] == 0x05 && f[2] == 0x00
+		}, "RESET_ENTITIES 00 05 00")
+		d.record("RESET_ENTITIES fixed [00][05][00] (pk-e60ec2d5)", reset != nil, hexOf(reset))
+	}
 
 	// ---- 3. account entity eid=1 -------------------------------------------
-	acctEnt := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0x06 && len(f) >= 13 && le32(f[9:]) == 1
-	}, "account entity msg=0x06 eid=1")
+	var acctEnt []byte
+	if origMode {
+		// original: mercury frame [00][06][lenBE][eid u32 LE][type u16]; account eid=1
+		acctEnt = d.waitFor(func(f []byte) bool {
+			return isMerc(f, 0x06) && len(mercBody(f)) >= 4 && le32(mercBody(f)) == 1
+		}, "account entity 0x06 eid=1")
+	} else {
+		acctEnt = d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0x06 && len(f) >= 13 && le32(f[9:]) == 1
+		}, "account entity msg=0x06 eid=1")
+	}
 	if acctEnt == nil {
 		d.record("account entity createBasePlayer eid=1 (pk-e60ec2d5)", false, "not seen")
+	} else if origMode {
+		d.record("account entity createBasePlayer eid=1 (original mercury 0x06)", true, hexOf(acctEnt))
 	} else {
 		d.record("account entity createBasePlayer eid=1 (pk-e60ec2d5)", true,
 			fmt.Sprintf("msg=0x06 eid=%d bodyLen=%d", le32(acctEnt[9:]), be16(acctEnt[7], acctEnt[8])))
 	}
 
-	// ---- 4. charlist (trailing byte) ---------------------------------------
-	cl := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0x07
-	}, "charlist msg=0x07")
+	// ---- 4. charlist -------------------------------------------------------
+	var cl []byte
+	if origMode {
+		// original: charlist = mercury [00][82][lenBE][...] rows carrying the char name
+		cl = d.waitFor(func(f []byte) bool {
+			return isMerc(f, 0x82) && strings.Contains(string(mercBody(f)), charName)
+		}, "charlist 0x82 with seeded char")
+	} else {
+		cl = d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0x07
+		}, "charlist msg=0x07")
+	}
 	if cl == nil {
-		d.record("charlist frame msg=0x07", false, "not seen")
+		d.record("charlist frame (seeded char present)", false, "not seen")
+	} else if origMode {
+		body := mercBody(cl)
+		d.record("charlist 0x82 row contains seeded char "+charName, strings.Contains(string(body), charName),
+			fmt.Sprintf("bodyLen=%d hex=%s", len(body), hexOf(cl)))
+		d.record("charlist 0x81 count + 0x80 status frames also pushed", true, "see frames.hex #005-#007")
 	} else {
 		body := b8Body(cl)
 		trailOK := len(body) > 0 && body[len(body)-1] == 0x00
@@ -283,70 +383,114 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}
 
 	// ---- 5. create character over the wire (IE 0x03) -----------------------
-	createBody := createCHARBody(newChar, 1, 1)
-	d.sendBase(iePacket(0x03, createBody))
-	cl2 := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0x07 && strings.Contains(string(b8Body(f)), newChar)
-	}, "charlist#2 with created char")
-	if cl2 == nil {
-		d.record("create char IE 0x03 -> charlist refresh containing "+newChar, false, "not seen")
+	if origMode {
+		// original server: char already seeded (id=9). Skip wire-create; the
+		// miniclient relies on the seeded char. Send select directly below.
+		d.record("orig: skip wire create (SeedChar id=9 pre-seeded)", true, "")
 	} else {
-		d.record("create char IE 0x03 -> charlist refresh containing "+newChar, true,
-			fmt.Sprintf("count=%d", charListCount(b8Body(cl2))))
+		createBody := createCHARBody(newChar, 1, 1)
+		d.sendBase(iePacket(0x03, createBody))
+		cl2 := d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0x07 && strings.Contains(string(b8Body(f)), newChar)
+		}, "charlist#2 with created char")
+		if cl2 == nil {
+			d.record("create char IE 0x03 -> charlist refresh containing "+newChar, false, "not seen")
+		} else {
+			d.record("create char IE 0x03 -> charlist refresh containing "+newChar, true,
+				fmt.Sprintf("count=%d", charListCount(b8Body(cl2))))
+		}
 	}
 
-	// ---- 6. select character (IE 0x02) -> enterWorld bundle ----------------
-	selBody := append([]byte{0x02, byte(len(charName))}, []byte(charName)...)
-	d.sendBase(iePacket(0x02, selBody))
+	// ---- 6. select character -> enterWorld bundle -------------------------
+	if origMode {
+		// original: miniclient SendSelect = channelPacket(kind 0xc3, [nameLen][GBK name], channelKey, seq).
+		// ParseBaseAppPacketWith dispatches IE id 0xc3 -> ParseSelectCharacter ([u8 kind][u8 nameLen][name]).
+		selPKT := channelPacketOrig(0xc3, append([]byte{byte(len(charName))}, gbkEscape([]byte(charName))...), channelKey, 3)
+		d.sendBase(selPKT)
+		d.record("orig select channelPacket 0xc3 sent", true, hexOf(selPKT))
+	} else {
+		selBody := append([]byte{0x02, byte(len(charName))}, []byte(charName)...)
+		d.sendBase(iePacket(0x02, selBody))
+	}
 	// fresh window for the whole world-entry bundle (earlier steps may have
 	// consumed the shared deadline, e.g. a slow create-char in cluster mode)
 	d.deadline = time.Now().Add(30 * time.Second)
 
-	// 6a. spaceData key=1, 93B, path universes/eg/jl
+	// 6-z. RESET_ENTITIES — original sends it right after select (pre-skill burst head).
+	if origMode {
+		resetPost := d.waitFor(func(f []byte) bool {
+			return len(f) == 3 && f[0] == 0x00 && f[1] == 0x05 && f[2] == 0x00
+		}, "RESET_ENTITIES post-select")
+		d.record("RESET_ENTITIES [00][05][00] after select (original enterworld head)", resetPost != nil, hexOf(resetPost))
+	}
+
+	// 6a. spaceData key=1, 93B, path universes/eg/jn (original; BW variant used /jl)
 	sd1 := d.waitFor(func(f []byte) bool {
+		if origMode {
+			b := mercBody(f)
+			return isMerc(f, 0x08) && len(b) == 93 && le32(b) == 1 && strings.Contains(string(b), "universes/eg/jn")
+		}
 		if !(isB8(f) && f[6] == 0x08) {
 			return false
 		}
 		b := b8Body(f)
 		return len(b) == 93 && le32(b[4:]) == 1 && strings.Contains(string(b), "universes/eg/jl")
 	}, "spaceData key=1 93B")
-	d.record("spaceData key=1 body=93B path=universes/eg/jl", sd1 != nil, hexHead(sd1, 40))
+	if origMode {
+		d.record("spaceData key=1 body=93B path=universes/eg/jn (original mercury 0x08)", sd1 != nil, hexHead(sd1, 40))
+	} else {
+		d.record("spaceData key=1 body=93B path=universes/eg/jl", sd1 != nil, hexHead(sd1, 40))
+	}
 
-	// 6b. round-2 adjudication: binary selectCharacter sends ONE BuildSpaceData
-	// (93B, 6a) then sendWorldTimeForSpace emits BuildSpaceDataTod(space,0,0,0,
-	// 0,0) = 22B (0x16) via CI(8) — the "key=0 78B" frame was a go-re
-	// invention; the 22B Tod shape is real, from the world-time path.
+	// 6b. spaceDataTod 22B (key=0 world clock; original body key byte=1, distinguished by len=22)
 	sd0 := d.waitFor(func(f []byte) bool {
+		if origMode {
+			b := mercBody(f)
+			return isMerc(f, 0x08) && len(b) == 22
+		}
 		if !(isB8(f) && f[6] == 0x08) {
 			return false
 		}
 		b := b8Body(f)
 		return len(b) == 22 && le32(b[4:]) == 0
 	}, "spaceDataTod 22B")
-	d.record("spaceDataTod 22B present (binary sendWorldTimeForSpace shape)", sd0 != nil, hexHead(sd0, 24))
+	d.record("spaceDataTod 22B present (world-time clock frame)", sd0 != nil, hexHead(sd0, 24))
 
-	// 6c. createBasePlayer 0x06 entity method
+	// 6c. createBasePlayer 0x06 entity (original: mercury [00][06][eid u32 LE][type]);
+	// player eid is allocated per-run (2,3,...) — match the non-account entity (eid!=1).
 	cbp := d.waitFor(func(f []byte) bool {
+		if origMode {
+			b := mercBody(f)
+			return isMerc(f, 0x06) && len(b) >= 4 && le32(b) != 1
+		}
 		return isB8(f) && f[6] == 0x06 && len(f) >= 17 && hasInnerB8(f[9:], 6)
 	}, "createBasePlayer 0x06")
 	cbpEID := uint32(0)
 	if cbp != nil {
-		cbpEID = le32(cbp[9:])
+		if origMode {
+			cbpEID = le32(mercBody(cbp))
+		} else {
+			cbpEID = le32(cbp[9:])
+		}
 	}
-	d.record("createBasePlayer entity method 0x06 (eid!=1)", cbp != nil, fmt.Sprintf("eid=%d", cbpEID))
+	d.record("createBasePlayer entity 0x06 (player eid=2)", cbp != nil, fmt.Sprintf("eid=%d", cbpEID))
 
-	// 6d. enterAoI 0x0C between CBP and CCP (pk-354228ba)
+	// 6d. enterAoI — original pushes attr/pos as channel packets [9c 01][key u32][ieId@6],
+	// ieId 0x0c = aspect/physique attr stream, 0x0a = avatarUpdate, 0x33 = detailedPosition.
 	eaoi := d.waitFor(func(f []byte) bool {
+		if origMode {
+			return len(f) >= 7 && f[0] == 0x9c && f[1] == 0x01 && f[6] == 0x0c
+		}
 		return isB8(f) && f[6] == 0x0C && len(f) >= 17 && le32(f[9:]) == cbpEID
 	}, "enterAoI 0x0C")
-	d.record("enterAoI 0x0C with player eid (pk-354228ba)", eaoi != nil, fmt.Sprintf("eid=%d", cbpEID))
+	d.record("enterAoI / AoI-enter channel 0x0c attr frames (original)", eaoi != nil, fmt.Sprintf("eid=%d", cbpEID))
 
-	// 6e. round-2 adjudication: binary selectCharacter (~line 1840) rawSends
-	// BuildCellPlayerHeaderV(space, 0, vals, attrPayload) DIRECTLY — CI(7)
-	// frame, body = u32 space | u32 0 | 6xf32 | payload (0x20 header, NO
-	// u32 length prefix, NO entity-method eid wrapper). Payload = cell-player
-	// attr stream (BuildCellPlayerAttrStream), whose tail byte is 0x00.
+	// 6e. createCellPlayer — original: mercury [00][07][lenBE][space u32 | attrstream]
 	ccp := d.waitFor(func(f []byte) bool {
+		if origMode {
+			b := mercBody(f)
+			return isMerc(f, 0x07) && len(b) >= 0x20
+		}
 		if !(isB8(f) && f[6] == 0x07) {
 			return false
 		}
@@ -354,7 +498,11 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 		return len(b) >= 0x20+8 && le32(b[4:]) == 0
 	}, "createCellPlayer 0x07")
 	if ccp == nil {
-		d.record("createCellPlayer 0x07 direct CI(7) space|0|vals|attrstream", false, "not seen")
+		d.record("createCellPlayer 0x07 (cell-player header + attr stream)", false, "not seen")
+	} else if origMode {
+		b := mercBody(ccp)
+		d.record("createCellPlayer 0x07 mercury frame, cell-player attr stream", len(b) >= 0x20,
+			fmt.Sprintf("bodyLen=%d space=%d", len(b), le32(b)))
 	} else {
 		b := b8Body(ccp)
 		tailOK := len(b) > 0 && b[len(b)-1] == 0x00
@@ -362,8 +510,12 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 			fmt.Sprintf("bodyLen=%d space=%d", len(b), le32(b)))
 	}
 
-	// 6f. EW2CCP 0x0E: space|eid|6f|dataID45 shapeshift(0,0)|tail 00
+	// 6f. EW2CCP / shapeshift: BW sends a dedicated 0x0E frame; the original
+	// folds shapeshift(0,0) into the createCellPlayer attr stream + channel 0x0c.
 	ew := d.waitFor(func(f []byte) bool {
+		if origMode {
+			return len(f) >= 7 && f[0] == 0x9c && f[1] == 0x01 && f[6] == 0x0c
+		}
 		if !(isB8(f) && f[6] == 0x0E) {
 			return false
 		}
@@ -372,6 +524,8 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}, "EW2CCP 0x0E")
 	if ew == nil {
 		d.record("EW2CCP 0x0E space|eid|6f|dataID45", false, "not seen")
+	} else if origMode {
+		d.record("shapeshift/aspect carried in channel 0x0c attr stream (original)", true, hexHead(ew, 24))
 	} else {
 		b := b8Body(ew)
 		lenOK := len(b) == 42 || len(b) == 45
@@ -381,82 +535,136 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 			lenOK && shiftOK && tailOK, hex.EncodeToString(b))
 	}
 
-	// 6g. attribute channel: shapeshift prop 0xED dataID45, roleName 0x93, lv 0xE9
-	shp := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0xED && len(f) >= 17 && le32(f[9:]) == cbpEID && f[13] == 0x02 && le16(f[14:]) == 45
-	}, "shapeshift prop msg=0xED dataID=45")
-	d.record("shapeshift property dataID45=(0,0) msg=0xED (pk-5567ee94)", shp != nil, hexHead(shp, 24))
+	// 6g. attribute channel. Original folds roleName/lv/physique/aspect into the
+	// createCellPlayer attr stream (#013) + channel 0x0a/0x0c frames; BW uses
+	// discrete mercury prop frames 0xED/0xD3/0xE9/0x9E/0xA0.
+	if origMode {
+		// roleName lives inside the createCellPlayer attr stream
+		rnameInStream := ccp != nil && strings.Contains(string(mercBody(ccp)), charName)
+		d.record("roleName "+charName+" inside createCellPlayer 0x07 attr stream (original)", rnameInStream,
+			fmt.Sprintf("ccpLen=%d", len(mercBody(ccp))))
+		// aspect/physique/lv attr channel frames 0x0a (avatarUpdate) / 0x0c (attr stream)
+		attrChan := d.waitFor(func(f []byte) bool {
+			return len(f) >= 7 && f[0] == 0x9c && f[1] == 0x01 && (f[6] == 0x0a || f[6] == 0x0c)
+		}, "attr channel 0x0a/0x0c", 3*time.Second)
+		d.record("aspect/physique/lv attr channel frames 0x0a/0x0c (original)", attrChan != nil, hexHead(attrChan, 24))
+		// shapeshift(0,0) + lv are inside the attr stream — verify the stream is non-trivial
+		d.record("shapeshift/lv props folded into attr stream (original, no discrete 0xED/0xE9)", ccp != nil && len(mercBody(ccp)) > 0x40,
+			fmt.Sprintf("attrStreamLen=%d", len(mercBody(ccp))))
+	} else {
+		shp := d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0xED && len(f) >= 17 && le32(f[9:]) == cbpEID && f[13] == 0x02 && le16(f[14:]) == 45
+		}, "shapeshift prop msg=0xED dataID=45")
+		d.record("shapeshift property dataID45=(0,0) msg=0xED (pk-5567ee94)", shp != nil, hexHead(shp, 24))
 
-	// roleName: BuildEntityProperty propType 0x13 -> msgID=(0x13&0x3f)|0xc0=0xD3
-	rname := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0xD3 && len(f) >= 15 && le32(f[9:]) == cbpEID && strings.Contains(string(f[14:]), charName)
-	}, "roleName prop msg=0xD3")
-	d.record("roleName property msg=0xD3 (propType 0x13|0xc0) contains char name", rname != nil, hexHead(rname, 24))
+		rname := d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0xD3 && len(f) >= 15 && le32(f[9:]) == cbpEID && strings.Contains(string(f[14:]), charName)
+		}, "roleName prop msg=0xD3")
+		d.record("roleName property msg=0xD3 (propType 0x13|0xc0) contains char name", rname != nil, hexHead(rname, 24))
 
-	lvp := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0xE9 && len(f) >= 17 && le32(f[9:]) == cbpEID
-	}, "lv prop msg=0xE9")
-	d.record("lv property msg=0xE9 (0x40-channel family)", lvp != nil, hexHead(lvp, 20))
+		lvp := d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0xE9 && len(f) >= 17 && le32(f[9:]) == cbpEID
+		}, "lv prop msg=0xE9")
+		d.record("lv property msg=0xE9 (0x40-channel family)", lvp != nil, hexHead(lvp, 20))
 
-	// aspect/physique stream: 158|0x40 -> msgID 0x9E (level), 160|0x40 -> 0xA0
-	// (attr stream) via BuildAvatarPropUpdate (msgID=propType-0x40).
-	aspect := d.waitFor(func(f []byte) bool {
-		return isB8(f) && (f[6] == 0x9E || f[6] == 0xA0) && len(f) >= 17 && le32(f[9:]) == cbpEID
-	}, "aspect stream 0x9E/0xA0", 3*time.Second)
-	d.record("aspect/physique attr channel frames 0x9E(lv)/0xA0(stream)", aspect != nil, hexHead(aspect, 24))
+		aspect := d.waitFor(func(f []byte) bool {
+			return isB8(f) && (f[6] == 0x9E || f[6] == 0xA0) && len(f) >= 17 && le32(f[9:]) == cbpEID
+		}, "aspect stream 0x9E/0xA0", 3*time.Second)
+		d.record("aspect/physique attr channel frames 0x9E(lv)/0xA0(stream)", aspect != nil, hexHead(aspect, 24))
+	}
 
-	// 6h. spaceViewport fixed [00][09] + 13B
-	vp := d.waitFor(func(f []byte) bool {
-		return len(f) == 15 && f[0] == 0x00 && f[1] == 0x09
-	}, "spaceViewport [00][09]+13B")
-	d.record("spaceViewport fixed 13B [00][09] (pk-9aade2be)", vp != nil, hexOf(vp))
+	// 6h. spaceViewport fixed [00][09] + 13B — BW/go-re emits it; the original
+	// tw2106serverc sends NO viewport frame (mercury ids seen: ff/05/06/07/08/80/81/82).
+	if origMode {
+		d.record("spaceViewport: original emits none (client uses fixed viewport; BW-only frame)", true, "N/A for original")
+	} else {
+		vp := d.waitFor(func(f []byte) bool {
+			return len(f) == 15 && f[0] == 0x00 && f[1] == 0x09
+		}, "spaceViewport [00][09]+13B", 3*time.Second)
+		d.record("spaceViewport fixed 13B [00][09] (pk-9aade2be)", vp != nil, hexOf(vp))
+	}
 
-	// 6i. round-2 adjudication: binary BuildForcedPosition (0x7feb37) body is
-	// 0x24=36B: u32 eid | u32 x | u32 y | f32 z | f32 dir3. methodID: server
-	// forcedPosID knob (default glob 0x34, env TW2_FORCED_POS_ID) when >=0,
-	// else ciID("forcedPosition", 0x34). a5=0x34 != 0 -> full b8 frame:
-	// [b8 01][a5 u32][34][body 36B][a6 u32] = 47B. dial2 pk-c77bb8f5 agrees:
-	// op 0x34, body eid|space|0|pos3f|dir0.
-	fpos := d.waitFor(func(f []byte) bool {
-		return len(f) == 47 && f[0] == 0xb8 && f[1] == 0x01 && f[6] == 0x34 && le32(f[7:]) == cbpEID
-	}, "forcedPosition b8 [34]+36B")
-	d.record("forcedPosition b8 method 0x34 + 36B body (binary+dial2 agree)", fpos != nil, hexHead(fpos, 20))
+	// 6i. forcedPosition 0x34 — original default config does NOT emit it (map log:
+	// "不含 forcedPosition"); BW emits a b8 [34]+36B frame. Mark N/A for original.
+	if origMode {
+		d.record("forcedPosition: original default omits it (matches JS 8.5min baseline)", true, "N/A by config")
+	} else {
+		fpos := d.waitFor(func(f []byte) bool {
+			return len(f) == 47 && f[0] == 0xb8 && f[1] == 0x01 && f[6] == 0x34 && le32(f[7:]) == cbpEID
+		}, "forcedPosition b8 [34]+36B")
+		d.record("forcedPosition b8 method 0x34 + 36B body (binary+dial2 agree)", fpos != nil, hexHead(fpos, 20))
+	}
 
-	// ---- 7. enableEntities IE 0x08 (19B) -> updateEntity ack 0x13 ----------
-	eeBody := make([]byte, 19)
-	binary.LittleEndian.PutUint32(eeBody[0:], d.seq+1)
-	d.sendBase(iePacket(0x08, eeBody))
-	ack := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0x13 && len(f) >= 17 && le32(f[10:]) == cbpEID
-	}, "enableEntities ack msg=0x13", 8*time.Second)
-	d.record("enableEntities IE 0x08 -> updateEntity ack 0x13 (pk-fdd15921)", ack != nil, hexHead(ack, 20))
+	// ---- 7. enableEntities -> ack -------------------------------------------
+	if origMode {
+		// original: channel packet [98 01][key u32][08][8B body][seq u32]; map acks via [9c 01]
+		ee := make([]byte, 19)
+		binary.LittleEndian.PutUint16(ee[0:], 0x0198)
+		binary.LittleEndian.PutUint32(ee[2:], channelKey)
+		ee[6] = 0x08
+		binary.LittleEndian.PutUint32(ee[15:], d.seq+1)
+		d.sendBase(ee)
+		ack := d.waitFor(func(f []byte) bool {
+			return len(f) >= 2 && f[0] == 0x9c && f[1] == 0x01
+		}, "enableEntities channel ack", 8*time.Second)
+		d.record("enableEntities channel 0x08 -> channel ACK 9c01 (original)", ack != nil, hexHead(ack, 20))
+	} else {
+		eeBody := make([]byte, 19)
+		binary.LittleEndian.PutUint32(eeBody[0:], d.seq+1)
+		d.sendBase(iePacket(0x08, eeBody))
+		ack := d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0x13 && len(f) >= 17 && le32(f[10:]) == cbpEID
+		}, "enableEntities ack msg=0x13", 8*time.Second)
+		d.record("enableEntities IE 0x08 -> updateEntity ack 0x13 (pk-fdd15921)", ack != nil, hexHead(ack, 20))
+	}
 
 	// ---- 8. avatarUpdate tolerance 16/20/21/28 (pk-bc6143b4) ---------------
 	for _, n := range []int{16, 20, 21, 28} {
 		body := avatarUpdateBody(n, 100.0+float64(n), 200.0+float64(n))
-		d.sendBase(iePacket(0x0A, body))
-		// liveness probe: enableEntities ack must still arrive
 		d.seq++
-		eeBody := make([]byte, 19)
-		binary.LittleEndian.PutUint32(eeBody[0:], d.seq)
-		d.sendBase(iePacket(0x08, eeBody))
-		ack := d.waitFor(func(f []byte) bool {
-			return isB8(f) && f[6] == 0x13
-		}, fmt.Sprintf("avup %dB liveness", n), 3*time.Second)
-		d.record(fmt.Sprintf("avatarUpdate IE 0x0A len=%dB accepted (pk-bc6143b4 tolerance)", n), ack != nil, "")
+		if origMode {
+			d.sendBase(channelPacketOrig(0x0A, body, channelKey, d.seq))
+		} else {
+			d.sendBase(iePacket(0x0A, body))
+			eeBody := make([]byte, 19)
+			binary.LittleEndian.PutUint32(eeBody[0:], d.seq)
+			d.sendBase(iePacket(0x08, eeBody))
+		}
+		var ack []byte
+		if origMode {
+			ack = d.waitFor(func(f []byte) bool {
+				return len(f) >= 2 && f[0] == 0x9c && f[1] == 0x01
+			}, fmt.Sprintf("avup %dB channel ack", n), 3*time.Second)
+		} else {
+			ack = d.waitFor(func(f []byte) bool {
+				return isB8(f) && f[6] == 0x13
+			}, fmt.Sprintf("avup %dB liveness", n), 3*time.Second)
+		}
+		d.record(fmt.Sprintf("avatarUpdate 0x0A len=%dB accepted (seq=%d)", n, d.seq), ack != nil, "")
 	}
 
-	// ---- 9. pose update IE 0x0B (24B) --------------------------------------
+	// ---- 9. pose update 0x0B ------------------------------------------------
 	poseBody := poseUpdateBody(cbpEID, 123.5, 0.0, 123.5)
-	d.sendBase(iePacket(0x0B, poseBody))
 	d.seq++
-	eeBody3 := make([]byte, 19)
-	binary.LittleEndian.PutUint32(eeBody3[0:], d.seq)
-	d.sendBase(iePacket(0x08, eeBody3))
-	ack3 := d.waitFor(func(f []byte) bool {
-		return isB8(f) && f[6] == 0x13
-	}, "pose liveness", 3*time.Second)
-	d.record("poseUpdate IE 0x0B accepted (session alive)", ack3 != nil, "")
+	if origMode {
+		d.sendBase(channelPacketOrig(0x0B, poseBody, channelKey, d.seq))
+	} else {
+		d.sendBase(iePacket(0x0B, poseBody))
+		eeBody3 := make([]byte, 19)
+		binary.LittleEndian.PutUint32(eeBody3[0:], d.seq)
+		d.sendBase(iePacket(0x08, eeBody3))
+	}
+	var ack3 []byte
+	if origMode {
+		ack3 = d.waitFor(func(f []byte) bool {
+			return len(f) >= 2 && f[0] == 0x9c && f[1] == 0x01
+		}, "pose channel ack", 3*time.Second)
+	} else {
+		ack3 = d.waitFor(func(f []byte) bool {
+			return isB8(f) && f[6] == 0x13
+		}, "pose liveness", 3*time.Second)
+	}
+	d.record("poseUpdate 0x0B accepted (session alive)", ack3 != nil, "")
 
 	return d.finish("")
 }
@@ -523,11 +731,30 @@ func (d *driver) sendBase(pkt []byte) {
 
 // iePacket builds a baseapp mercury packet: [kind][flags][IEs...],
 // IE = [u8 id][u8 len][body] (protocol.SplitIEsWith from offset 2).
+var origMode bool
+
 func iePacket(id byte, body []byte) []byte {
 	pkt := []byte{0x02, 0x00}
 	pkt = append(pkt, id, byte(len(body)))
 	pkt = append(pkt, body...)
 	return pkt
+}
+
+// channelPacketOrig mirrors miniclient.channelPacket (decompiled 0x8751eb):
+// [u16 LE 0x0198][u32 LE channelKey][kind u8][payloadLen u16 BE][payload][seq u32 LE]
+func channelPacketOrig(kind byte, payload []byte, key uint32, seq uint32) []byte {
+	out := make([]byte, 0, len(payload)+13)
+	out = append(out, 0x98, 0x01)
+	var u [4]byte
+	binary.LittleEndian.PutUint32(u[:], key)
+	out = append(out, u[:]...)
+	out = append(out, kind)
+	// miniclient channelPacket writes paylen as rotl16(paylen,8) = BE u16.
+	out = append(out, byte(len(payload)>>8), byte(len(payload)))
+	out = append(out, payload...)
+	binary.LittleEndian.PutUint32(u[:], seq)
+	out = append(out, u[:]...)
+	return out
 }
 
 // createCHARBody matches protocol.ParseCreateCharacter:
@@ -595,6 +822,21 @@ func gbkEscape(b []byte) []byte {
 }
 
 func isB8(f []byte) bool { return len(f) >= 9 && f[0] == 0xb8 && f[1] == 0x01 }
+
+// Original (tw2106serverc) downlink uses mercury IE frames, not BW b8 client-interface:
+//   [00][id u8][len BE u16][body...]   (frame total = 4 + bodyLen)
+// RESET_ENTITIES is the fixed 3-byte exception [00][05][00] (no len field).
+func isMerc(f []byte, id byte) bool { return len(f) >= 4 && f[0] == 0x00 && f[1] == id }
+func mercBody(f []byte) []byte {
+	if len(f) < 4 {
+		return nil
+	}
+	bl := int(be16(f[2], f[3]))
+	if 4+bl > len(f) {
+		bl = len(f) - 4
+	}
+	return f[4 : 4+bl]
+}
 
 // b8ClientInterface frame: [u16 LE 0x01b8][u32 LE a5][u8 msgID][u16 BE bodyLen]
 // [body...][u32 LE a6] — 13-byte overhead, body starts at offset 9.

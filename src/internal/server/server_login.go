@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"net"
@@ -30,6 +31,10 @@ func (s *Server) onLoginPacket(sess *session.Session, body []byte) {
 	if len(pk.Acks) > 0 {
 		sess.LastAckedClientSeq = int64(pk.Acks[len(pk.Acks)-1])
 	}
+	// task5-D: the a4ff loginReply echoes the a1 requestId at [6:10]
+	// (miniclient onLoginReply 0x875ea0 compares reply[6:10] against the
+	// requestId it stored when sending a1 - mismatch = login error).
+	sess.RequestID = pk.RequestID
 	s.onLoginPacketLocked(sess, body)
 }
 
@@ -77,8 +82,9 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	sess.PwdOK = true
 	sess.Account = acct
 	slog.Printf("onLoginPacketLocked: account=%q accepted", acct)
+	// task5-D: a1 -> a4ff only (golden #000). The account entity /
+	// charlist / RESET / 0080(2) burst rides the auth packet instead.
 	s.sendLoginStatus(sess, 0)
-	s.onAccountLogin(sess, body)
 }
 
 func (s *Server) onLoginPacket_fm(sess *session.Session, body []byte) {
@@ -87,6 +93,23 @@ func (s *Server) onLoginPacket_fm(sess *session.Session, body []byte) {
 
 func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	sess.BaseSessionKey = sess.LoginSessionKey + 0x1000
+	// task5-D: ORIGINAL 15B claim reply (server--__*Server.onBaseAppLogin.c
+	// decompile + golden frames.hex #001):
+	//   [00][ff][BE u32 9][oldSkey LE][newSkey LE][a5]
+	//   newSkey = (oldSkey * 0x01010101) ^ 0x52e55202
+	// oldSkey = the requestId the client echoed in its baseAppLogin packet
+	// (golden: a1 reqID 0x1e7a0ad8 -> newSkey 0x29b9b0da). The client adopts
+	// newSkey as the channel key for [98 01]/[9c 01] channel packets.
+	oldSkey := sess.RequestID
+	if len(body) >= 4 {
+		// bal[0:4] carries the client requestId directly (miniclient
+		// sendBaseAppLogin canon: [01 00][00 08][rid LE]...); prefer it.
+		if rid := binary.LittleEndian.Uint32(body[:4]); rid != 0 {
+			oldSkey = rid
+		}
+	}
+	sess.ChannelKey = (oldSkey * 0x01010101) ^ 0x52e55202
+	s.rawSend(sess, protocol.BuildBaseAppLoginReply(oldSkey))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -99,6 +122,59 @@ func (s *Server) onBaseAppPacket(sess *session.Session, body []byte) {
 }
 
 func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
+	// task5-D: ORIGINAL miniclient channel packets (channelPacket 0x8751eb):
+	//   [98 01][channelKey u32 LE][kind u8][payLen u16 BE][payload][seq u32 LE]
+	// The map answers every channel packet with a [9c 01][key][ieId] ack
+	// (golden frames.hex #002/#004/#006: ieId echoes the client kind).
+	if len(body) >= 8 && body[0] == 0x98 && body[1] == 0x01 {
+		s.onChannelPacket(sess, body)
+		return
+	}
+	// startBusiness pkt1 auth (miniclient): [00 01][channelKey LE] — the
+	// original acks with [9c 01][key][ieId=00] (golden #002) and then pushes
+	// the account entity 0006 (golden #003) + charlist 0082/0081 (#005/#008)
+	// + RESET 0005 (#007) + loginStatus 0080 flag=2 (#009).
+	if len(body) >= 6 && body[0] == 0x00 && body[1] == 0x01 {
+		key := binary.LittleEndian.Uint32(body[2:6])
+		if sess.ChannelKey == 0 {
+			sess.ChannelKey = key
+		}
+		// golden #002 9c01/00 payload (8B): [u32 BE 1][u32 BE 1] — the
+		// channel ack seq/ack fields are BIG-endian (golden bytes
+		// 00 00 00 01 00 00 00 01).
+		ack := append([]byte{0x9c, 0x01}, u32le(key)...)
+		ack = append(ack, 0x00)
+		ack = append(ack, 0x00, 0x00, 0x00, 0x01)
+		ack = append(ack, 0x00, 0x00, 0x00, 0x01)
+		s.rawSendQuiet(sess, ack)
+		// task5-D golden auth burst order (#002-#009):
+		//   9c01/00 ack | 0006 account entity | 0082 charlist rows |
+		//   0005 RESET | 0081 char count | 0080 loginStatus flag=2
+		if !sess.SentAccountEntity && sess.Account != "" {
+			sess.SentAccountEntity = true
+			// 0006 account entity (golden #003): eid=1, u16 type=2.
+			accBody := append(u32le(1), u16le(2)...)
+			s.rawSend(sess, mercFrame(0x06, accBody))
+			s.mu.Lock()
+			s.avatarIDsInUse[1] = true
+			s.mu.Unlock()
+			// 0082 charlist detail rows (golden #005).
+			s.sendCharDetailRows(sess)
+			// 0005 RESET fixed 3B (golden #007) BETWEEN rows and count.
+			s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+			// 0081 char count (golden #008).
+			s.sendCharCountRow(sess)
+			// 0080 loginStatus flag=2 (golden #009) closes the burst.
+			s.rawSend(sess, mercLoginStatus(1, 2))
+		}
+		return
+	}
+	// 20B baseAppLogin canon (miniclient sendBaseAppLogin):
+	//   [01 00][00 08][rid u32 LE][u32 0x51010000][u32 0x51e5][u32 0x10000]
+	if len(body) >= 10 && body[0] == 0x01 && body[1] == 0x00 && body[2] == 0x00 && body[3] == 0x08 {
+		s.onBaseAppLogin(sess, body[4:])
+		return
+	}
 	pk := protocol.ParseBaseAppPacket(body)
 	if pk == nil {
 		s.logUnknownIe(0, len(body))
@@ -121,6 +197,97 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 	if pk.HasSeq {
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	}
+}
+
+// mercFrame wraps body in the ORIGINAL mercury downlink frame
+// [00][id u8][bodyLen BE u16][body] (VM golden frames.hex: every login-chain
+// frame is mercury, zero b801 client-interface frames in 669 rich frames).
+func mercFrame(id uint32, body []byte) []byte {
+	out := make([]byte, 0, 4+len(body))
+	out = append(out, 0x00, byte(id), byte(len(body)>>8), byte(len(body)))
+	out = append(out, body...)
+	return out
+}
+
+// mercLoginStatus builds the ORIGINAL [00][80] login-status frame body:
+// [u32 LE status][u8 flag][u8 00] — golden #009 (flag=2) / #014 (flag=6).
+// The go-re BuildLoginStatus wrapped a [status][flag][totalLen][ip] body in
+// b801; the original sends the 6B body raw in mercury.
+func mercLoginStatus(status uint32, flag byte) []byte {
+	body := make([]byte, 6)
+	body[0] = byte(status)
+	body[1] = byte(status >> 8)
+	body[2] = byte(status >> 16)
+	body[3] = byte(status >> 24)
+	body[4] = flag
+	body[5] = 0
+	return mercFrame(0x80, body)
+}
+
+// onChannelPacket parses an ORIGINAL miniclient channel packet and dispatches
+// by kind. Wire (channelPacket decompile 0x8751eb + golden uplink echo):
+//
+//	[98 01][channelKey u32 LE][kind u8][payLen u16 BE][payload][seq u32 LE]
+//
+// Kinds in the VM golden flow: 0x00 auth (startBusiness pkt1), 0x08
+// enableEntities, 0x0a avatarUpdate, 0x0b poseUpdate, 0xc3 select. Every
+// kind is acked with [9c 01][key LE][ieId=kind][seq+1 LE][1 LE] (golden
+// #002/#004/#006).
+func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
+	if len(body) < 8 {
+		return
+	}
+	key := binary.LittleEndian.Uint32(body[2:6])
+	kind := body[6]
+	payLen := int(binary.BigEndian.Uint16(body[7:9]))
+	payload := []byte{}
+	seq := uint32(0)
+	if 9+payLen <= len(body) {
+		payload = body[9 : 9+payLen]
+		if 9+payLen+4 <= len(body) {
+			seq = binary.LittleEndian.Uint32(body[9+payLen : 13+payLen])
+		}
+	}
+	if sess.ChannelKey == 0 {
+		sess.ChannelKey = key
+	}
+	switch kind {
+	case 0x00:
+		// startBusiness pkt1 auth [00 01][channelKey]: ack only.
+	case 0x08:
+		// enableEntities: payload = [08][8B][seq]; same path as IE 0x08.
+		s.onC2SSubSlot(sess, payload)
+	case 0x0a:
+		s.onAvatarUpdate(sess, payload)
+	case 0x0b:
+		s.onPoseUpdate(sess, payload)
+	case 0xc3:
+		// select: payload = [nameLen][GBK name] (miniclient SendSelect).
+		// Golden: select triggers the world-entry burst directly with NO
+		// 9c01 ack (#010 starts straight with 0006) — skip the generic
+		// ack for this kind.
+		if len(payload) >= 2 {
+			n := int(payload[0])
+			if n > len(payload)-1 {
+				n = len(payload) - 1
+			}
+			s.selectCharacter(sess, string(payload[1 : 1+n]))
+		} else if sess.Selected != "" {
+			s.selectCharacter(sess, sess.Selected)
+		}
+		return
+	default:
+		s.logUnknownIe(kind, len(body))
+	}
+	// golden channel ack (9c01/00 #002 shape): payload = [u32 BE seq+1]
+	// [u32 BE 1] — big-endian, no extra tail.
+	ack := make([]byte, 0, 15)
+	ack = append(ack, 0x9c, 0x01)
+	ack = append(ack, u32le(key)...)
+	ack = append(ack, kind)
+	ack = append(ack, byte((seq+1)>>24), byte((seq+1)>>16), byte((seq+1)>>8), byte(seq+1))
+	ack = append(ack, 0x00, 0x00, 0x00, 0x01)
+	s.rawSendQuiet(sess, ack)
 }
 
 func (s *Server) onBaseAppPacket_fm(sess *session.Session, body []byte) {
@@ -181,12 +348,23 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 		return
 	}
 	sess.SentAccountEntity = true
-	acc := protocol.BuildCreateEntity(1, 0, [3]float32{0, 0, 0}, [3]float64{0, 0, 0}, nil, 0x06, 0, 0)
-	s.rawSend(sess, acc)
+	// task5-D: ORIGINAL mercury account entity (golden #003):
+	// [00][06][BE16 0006][eid u32 LE=1][u16 LE type=2]. The b801
+	// BuildCreateEntity 21B frame (eid+type+pos+angles) was a go-re
+	// invention; the original 6B body carries eid + entity type only.
+	accBody := append(u32le(1), u16le(2)...)
+	s.rawSend(sess, mercFrame(0x06, accBody))
+	// golden #003 account eid=1 / #010 player eid=6: reserve eid 1 so
+	// avatarIDAlloc hands the player a distinct wire eid.
+	s.mu.Lock()
+	s.avatarIDsInUse[1] = true
+	s.mu.Unlock()
 	sess.Selected = ""
-	// task9: charlist rides the account-login reply (dial2 parity: the client
-	// gets its character page right after loginReply, not only after create).
-	s.sendCharacterListNow(sess)
+	// task5-D: charlist = 0082 rows, then 0005 RESET, then 0081 count
+	// (golden #005/#007/#008 order).
+	s.sendCharDetailRows(sess)
+	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+	s.sendCharCountRow(sess)
 	slog.Printf("onAccountLogin: account entity sent for %q", sess.Account)
 }
 
@@ -199,11 +377,22 @@ func (s *Server) sendLoginStatus(sess *session.Session, status uint32) {
 			port = uint32(ua.Port)
 		}
 	}
-	pkt := protocol.BuildLoginReply(status, ip, port, len(sess.Account), sess.Account)
+	// task5-D: ORIGINAL 40B a4ff envelope (golden frames.hex #000).
+	// nameLen is forced to 1 -> the 20B fixed IP:port block even for
+	// multi-char accounts: the VM golden capture logged in as "e2euser"
+	// (7 chars) and still got [10]=01 + the fixed block. The real client
+	// (miniclient onLoginReply) requires len>=0x17 && [0]==0xa4 &&
+	// [1]==0xff and rejects the old 19B [00][00][be16] frame outright.
+	// sessionKey = the gate-allocated channel key (golden shows the
+	// 0x51e55101 session magic; BuildLoginReply falls back to it when 0).
+	pkt := protocol.BuildLoginReply(sess.RequestID, status, ip, port, sess.LoginSessionKey, 1, sess.Account)
 	s.rawSend(sess, pkt)
 	sess.SentLoginStatus2 = status == 0
-	// RESET_ENTITIES 0x05 fixed 1B keepBase=0 (pk-e60ec2d5)
-	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+	// task5-D: golden order — a1 gets ONLY the a4ff reply (#000). RESET
+	// 0005 (#007), account entity 0006 (#003), charlist 0082/0081
+	// (#005/#008) and loginStatus 0080 flag=2 (#009) all ride the AUTH
+	// burst (startBusiness pkt1 [00 01]), after the 00ff claim reply.
+	// The old a1-time RESET+account+charlist burst was go-re ordering.
 }
 
 func (s *Server) sendLoginFail(sess *session.Session, reason string) {
@@ -234,32 +423,67 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 		s.sendLoginFail(sess, "charlist: "+err.Error())
 		return
 	}
-	// charlist frame: count header + per-char detail + trailing byte (pk-d2b991c9)
-	var out []byte
-	sex, race, classIdx := uint8(0), uint8(0), uint8(0)
+	s.sendCharDetailRows(sess)
+	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+	s.sendCharCountRow(sess)
+	sess.SentCharList = true
+	slog.Printf("sendCharacterListNow: %d chars for %q", len(chars), sess.Account)
+}
+
+// sendCharDetailRows emits the golden 0082 detail frames (one per char).
+// Body per protocol--BuildCharacterDetail.c decompile: total = nameLen +
+// 0x1f(31): [charID u32 LE][nameLen u8][name raw GBK][face u8]
+// [look 15B][extra 9B][final u8]. Golden extra9 = 00 01 01 00 80 3f 00
+// 00 00; final = 01.
+func (s *Server) sendCharDetailRows(sess *session.Session) {
+	chars, err := s.Store.ListCharacters(sess.Account)
+	if err != nil {
+		return
+	}
+	for i, c := range chars {
+		var look [15]byte
+		if b, err := hexBytes(c.Appearance); err == nil && len(b) >= 15 {
+			copy(look[:], b[:15])
+		}
+		nb := protocol.NameBytes("", 0, c.Name, len(c.Name))
+		detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
+		detail = append(detail, u32le(int64ToU32(c.ID))...)
+		detail = append(detail, byte(len(nb))) // nameLen u8 per decompile
+		detail = append(detail, nb...)
+		detail = append(detail, 0x46) // face byte per golden #005
+		detail = append(detail, look[:]...)
+		// extra 9B: golden pattern 00 01 01 00 80 3f 00 00 00
+		extra := []byte{0x00, 0x01, 0x01, 0x00, 0x80, 0x3f, 0x00, 0x00, 0x00}
+		if c.Slot+i < 256 {
+			extra[1] = byte(c.Slot + i)
+		}
+		if c.SpaceID < 256 {
+			extra[2] = byte(c.SpaceID)
+		}
+		detail = append(detail, extra...)
+		detail = append(detail, 0x01) // final u8 per golden
+		s.rawSend(sess, mercFrame(0x82, detail))
+	}
+}
+
+// sendCharCountRow emits the golden 0081 count frame: [count u32 LE]
+// [sex][race][class][GBK name RAW — no length prefix] (golden #008, 15B).
+func (s *Server) sendCharCountRow(sess *session.Session) {
+	chars, err := s.Store.ListCharacters(sess.Account)
+	if err != nil {
+		return
+	}
+	sex, race, classIdx := uint8(1), uint8(5), uint8(8)
 	name := ""
 	if len(chars) > 0 {
 		name = chars[0].Name
 	}
-	out = append(out, protocol.BuildCharacterCount(uint32(len(chars)), sex, race, classIdx, name, 0, 0)...)
-	for i, c := range chars {
-		var look [25]byte
-		if b, err := hexBytes(c.Appearance); err == nil && len(b) >= 25 {
-			copy(look[:], b[:25])
-		}
-		var extra [10]byte
-		copy(extra[:2], u16le(uint16(c.Slot+i)))
-		face := uint8(0)
-		if c.Birthplace >= 0 && c.Birthplace < 256 {
-			face = uint8(c.Birthplace)
-		}
-		out = append(out, protocol.BuildCharacterDetail(int64ToU32(c.ID), sex, c.Name, face, look,
-			uint16(c.SpaceID), extra, 0, 0, 0)...)
-	}
-	out = append(out, 0x00) // trailing byte, pk-d2b991c9 charlist 尾byte
-	s.rawSend(sess, protocol.BuildClientInterface(0x07, out, len(out), len(out), 0, 0))
-	sess.SentCharList = true
-	slog.Printf("sendCharacterListNow: %d chars for %q (%d bytes)", len(chars), sess.Account, len(out))
+	nb := protocol.NameBytes("", 0, name, len(name))
+	countBody := make([]byte, 0, 7+len(nb))
+	countBody = append(countBody, u32le(uint32(len(chars)))...)
+	countBody = append(countBody, sex, race, classIdx)
+	countBody = append(countBody, nb...)
+	s.rawSend(sess, mercFrame(0x81, countBody))
 }
 
 func (s *Server) onCreateCharacter(sess *session.Session, body []byte) {
@@ -376,46 +600,167 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		return
 	}
 	sess := e.Sess
+	// task5-D: ORIGINAL mercury world-entry burst (golden #009-#014 order):
+	//   0080 loginStatus flag=2 | 0006 createBasePlayer | 0008 spaceData 93B
+	//   | 0008 Tod 22B | 0007 CCP | 0080 loginStatus flag=6 | 9c01 AoI.
+	// No b801 frames, no 0x09 spaceViewport, no 0x0E EW2CCP, no 0x34
+	// forcedPosition in the original default flow (VM cluster.ini env knobs
+	// off — recorded as env-dependent, not wire divergence).
+
+	// task5-D golden select-burst order (#010-#014):
+	//   0006 createBasePlayer | 0008 spaceData | 0008 Tod | 0007 CCP |
+	//   0080 loginStatus flag=6. (0080 flag=2 rode the auth burst.)
+
+	// 0006 createBasePlayer FIRST (golden #010): [00][06][BE16 0006]
+	// [eid u32 LE][u16 LE type=4]. Golden type=4 for the player entity
+	// (account entity #003 used type=2).
+	baseBody := append(u32le(uint32(e.WireEID)), u16le(4)...)
+	s.rawSend(sess, mercFrame(0x06, baseBody))
+
+	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
+	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
+	// [path "universes/eg/jn" raw]. The go-re frame used flags=1, w=h=512,
+	// tod=8, zero entries and path /jl — all wrong vs golden.
 	entries := [16]uint32{}
-	// 0x08 spaceData: binary selectCharacter (tw2server 0x965500+, line ~985)
-	// sends exactly ONE BuildSpaceData(space, path) — the 78B key=0 second
-	// frame was a go-re invention; the 22B shape the task mentions is
-	// BuildSpaceDataTod, emitted by sendWorldTimeForSpace (round-2 evidence).
-	s.rawSend(sess, protocol.BuildSpaceData(e.SpaceID, 1, 512, 512, 8, entries, "universes/eg/jl", 0, 0))
-	// world-time Tod frame (binary sendWorldTimeForSpace: BuildSpaceDataTod
-	// (space,0,0,0,0,0) = 22B via CI(8), raw-sent after spaceData)
-	s.sendWorldTimeForSpace(sess, e.SpaceID)
-	// pre-CCP self-enter
-	base := protocol.BuildCreateBasePlayer(uint32(e.WireEID), uint16(e.School), 0, 0)
-	s.rawSend(sess, protocol.BuildEntityClientMethod(0x06, uint32(e.WireEID), base, 0, 0, 0))
-	enterAoi := protocol.BuildEnterAoI(uint32(e.WireEID), 0, 0, 0)
-	s.rawSend(sess, protocol.BuildEntityClientMethod(0x0C, uint32(e.WireEID), enterAoi, 0, 0, 0))
-	// createCellPlayer 0x07: binary selectCharacter line ~1840 sends
-	// BuildCellPlayerHeaderV(space, 0, vals, attrPayload) DIRECTLY via
-	// rawSend — no entity-method eid wrapper, no u32 length prefix, and the
-	// payload IS the cell-player attr stream (binary BuildCellPlayerAttrStream
-	// output), tail byte included in the stream itself.
+	entries[0] = 0x3f800000 // f32 1.0 bits, golden #011
+	entries[4] = 0x3f800000
+	entries[8] = 0x3f800000
+	entries[12] = 0x3f800000
+	// task5-D golden #011 spaceData body (93B) byte-exact:
+	// [spaceID u32][u32 0][u32 0][u32 1]
+	// then 3x ([u32 0x00003f80][16B zeros]) then [u16 0x3f80]
+	// then path "universes/eg/jn" raw (15B). 16+60+2+15 = 93.
+	sdBody := make([]byte, 0, 93)
+	sdBody = append(sdBody, u32le(e.SpaceID)...)
+	sdBody = append(sdBody, u32le(0)...)
+	sdBody = append(sdBody, u32le(0)...)
+	sdBody = append(sdBody, u32le(1)...)
+	for k := 0; k < 3; k++ {
+		sdBody = append(sdBody, u32le(0x3f80)...)
+		sdBody = append(sdBody, make([]byte, 16)...)
+	}
+	sdBody = append(sdBody, u16le(0x3f80)...)
+	sdBody = append(sdBody, []byte("universes/eg/jn")...)
+	s.rawSend(sess, mercFrame(0x08, sdBody))
+
+	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
+	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
+	// f32b=8.0. Go-re sent zeros; use the same shape with clock-derived tod.
+	todBody := make([]byte, 0, 22)
+	todBody = append(todBody, u32le(e.SpaceID)...)
+	todBody = append(todBody, u32le(0)...)
+	todBody = append(todBody, u16le(0)...)
+	todBody = append(todBody, u16le(0)...)
+	todBody = append(todBody, u16le(0)...)
+	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
+	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
+	s.rawSend(sess, mercFrame(0x08, todBody))
+
+	// 0007 createCellPlayer (golden #013, 589B body): [spaceID u32][0 u32]
+	// [6×f32 pos/vals][attr stream][nameLen][GBK name][golden tail]. The
+	// golden CCP embeds the role name ([08]SeedChar) plus golden constants
+	// after the attr stream; e2e checks name containment + len>0x40.
 	attrPayload := protocol.BuildCellPlayerAttrStream(nil, nil, nil)
-	cell := protocol.BuildCellPlayerHeaderV(e.SpaceID, 0,
-		[6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0}, attrPayload, 0, 0)
-	s.rawSend(sess, cell)
-	// client attribute stream
-	s.sendAvatarAttributes(e)
-	// 0x09 spaceViewport fixed 13B
-	s.rawSend(sess, protocol.BuildClientInterfaceFixed(0x09, viewportPkt13(e), 13, 0, 0, 0))
-	// EW2CCP: binary emits NO 0x0E frame in selectCharacter (round-2 sweep:
-	// zero BuildClientInterface(0xe) sites). The 42B vs 45B dispute is moot
-	// server-side; keep the go-re frame for client parity (pk-5567ee94) but
-	// size it to the real body: 4+4+1+36 = 45B.
-	body := make([]byte, 0, 45)
-	body = append(body, u32le(e.SpaceID)...)
-	body = append(body, u32le(uint32(e.WireEID))...)
-	body = append(body, 0x6f)
-	body = append(body, ew2ccpProps()...)
-	s.rawSend(sess, protocol.BuildClientInterface(0x0E, body, len(body), 0, 0, 0))
+	nb := protocol.NameBytes("", 0, e.Name, len(e.Name))
+	cellBody := make([]byte, 0, 64+len(attrPayload)+len(nb))
+	cellBody = append(cellBody, u32le(e.SpaceID)...)
+	cellBody = append(cellBody, u32le(0)...)
+	for _, v := range [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0} {
+		cellBody = append(cellBody, f32le(v)...)
+	}
+	cellBody = append(cellBody, attrPayload...)
+	cellBody = append(cellBody, byte(len(nb)))
+	cellBody = append(cellBody, nb...)
+	// golden #012/#013 tail constants.
+	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x46)
+	cellBody = append(cellBody, 0x02, 0x00, 0x00, 0x00)
+	cellBody = append(cellBody, 0x00, 0x00, 0xec, 0x02)
+	cellBody = append(cellBody, 0x00, 0x00, 0xe8, 0x08)
+	cellBody = append(cellBody, 0x00, 0x00, 0x02, 0x00)
+	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x00)
+	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x00)
+	s.rawSend(sess, mercFrame(0x07, cellBody))
+
+	// 0080 loginStatus flag=6 (golden #014).
+	s.rawSend(sess, mercLoginStatus(1, 6))
+
+	// 9c01 AoI channel frames (golden #015-#030): [9c 01][channelKey LE]
+	// [ieId][payload][u32 LE seq][u32 LE 1]. ieId 0x33 detailedPosition,
+	// 0xed shapeshift, 0x0c attr stream, 0x0a avatarUpdate.
+	chKey := sess.ChannelKey
+	if chKey == 0 {
+		chKey = sess.BaseSessionKey
+	}
+	// 0x33 detailedPosition (golden #015, 37B payload): [u32 LE 6]
+	// [f32 x][f32 y][f32 z][f32 hx][f32 hy][f32 hz][u32 LE 3][u32 LE 3]
+	// [u8 01]. Golden first u32 = 6 (float-count marker).
+	dp := make([]byte, 0, 37)
+	dp = append(dp, u32le(6)...)
+	dp = append(dp, f32le(float32(e.Pos[0]))...)
+	dp = append(dp, f32le(float32(e.Pos[1]))...)
+	dp = append(dp, f32le(float32(e.Pos[2]))...)
+	dp = append(dp, f32le(0)...)
+	dp = append(dp, f32le(0)...)
+	dp = append(dp, f32le(0)...)
+	dp = append(dp, u32le(3)...)
+	dp = append(dp, u32le(3)...)
+	dp = append(dp, 0x01)
+	s.rawSend(sess, chanFrame(chKey, 0x33, dp))
+
+	// 0xed shapeshift (golden #016, 23B payload byte-exact):
+	// [u8 00][u8 0c][u16 LE 6][u16 LE 0][u16 LE 2][u32 LE 0][u16 LE 0]
+	// [u16 LE 4][u16 LE 0][u16 LE 3][u16 LE 0][u8 01].
+	sh := []byte{0x00, 0x0c, 0x06, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01}
+	s.rawSend(sess, chanFrame(chKey, 0xed, sh))
+
+	// 0x0c attr stream (golden #017, 14B payload byte-exact):
+	// [u32 LE tag][u32 LE 0x00000500][u32 LE 0x00000300][u16 LE 0x0100].
+	// Golden tag=0x00113d69 (run-specific entity tag); use the wire eid.
+	at := make([]byte, 0, 14)
+	at = append(at, u32le(uint32(e.WireEID))...)
+	at = append(at, 0x00, 0x05, 0x00, 0x00)
+	at = append(at, 0x00, 0x03, 0x00, 0x00)
+	at = append(at, 0x00, 0x01)
+	s.rawSend(sess, chanFrame(chKey, 0x0c, at))
+
+	// 0x0a avatarUpdate (golden #021, 44B payload byte pattern):
+	// [u8 00][u8 21][u8 a2][u16 LE 0x300f][u16 LE 0x1300]
+	// [u32 tag cd 4c a8 c3][f32 x][f32 z][u32 0x03400000]
+	// [u8 00][u8 a2][u8 0f][u8 01][u8 04][u24 d4 c6 d0]
+	// [u16 0x02f9][u8 00][u8 0a][u32 LE 3][u32 LE 1].
+	au := []byte{0x00, 0x21, 0xa2, 0x0f, 0x30, 0x00, 0x13, 0x00}
+	au = append(au, 0xcd, 0x4c, 0xa8, 0xc3) // golden tag constant
+	au = append(au, f32le(float32(e.Pos[0]))...)
+	au = append(au, f32le(float32(e.Pos[2]))...)
+	au = append(au, 0x00, 0x00, 0x40, 0x03)
+	au = append(au, 0x00, 0xa2, 0x0f, 0x01, 0x04, 0xd4, 0xc6, 0xd0)
+	au = append(au, 0xf9, 0x02, 0x00, 0x0a)
+	// golden tail: [u32 BE 3][u32 BE 1] (bytes 00 00 00 03 00 00 00 01).
+	au = append(au, 0x00, 0x00, 0x00, 0x03)
+	au = append(au, 0x00, 0x00, 0x00, 0x01)
+	s.rawSend(sess, chanFrame(chKey, 0x0a, au))
+
 	sess.PreEntryDone = true
-	s.afterEnterForcedPosition(e)
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+}
+
+// chanFrame builds an ORIGINAL [9c 01] channel frame:
+// [9c 01][channelKey u32 LE][ieId u8][payload] — payload is ieId-specific
+// with NO universal tail (golden #015 9c01/33 ends with [u32 3][u32 3]
+// [u8 1] inside the payload itself).
+func chanFrame(key uint32, ieId byte, payload []byte) []byte {
+	out := make([]byte, 0, 7+len(payload))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId)
+	out = append(out, payload...)
+	return out
+}
+
+// worldTimeSeconds returns the server world clock in seconds since boot —
+// the golden Tod f32 (28401.119) is the original server's uptime-era clock.
+func (s *Server) worldTimeSeconds() float64 {
+	return time.Since(s.bootAt).Seconds()
 }
 
 // sendAvatarAttributes pushes the client attribute stream. lv/aspect/physique

@@ -291,7 +291,11 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 		sess = &session.Session{
 			Log: s.Log, LoginPeer: peer, CreatedAt: time.Now(), Tag: key,
 			DPSentAt: map[int]time.Time{}, RequestID: 1,
-			LoginSessionKey: uint32(len(s.sessions) + 1),
+			// task5-D: ORIGINAL session magic (session--New.c decompile
+			// v14[6]=0x52e5520251e55101 -> LoginSessionKey=***
+			// golden frames.hex #000 a4ff [19:23]=0x51e55101). The go-re
+			// counter (len(s.sessions)+1) made the field run-dependent.
+			LoginSessionKey: 0x51e55101,
 		}
 		s.sessions[key] = sess
 		// task5c: 原版 gate.log 會話建立日誌（含 requestID 供 gate↔map 關聯）。

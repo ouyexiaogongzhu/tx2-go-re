@@ -106,20 +106,38 @@ func ParseLoginRequest(data []byte) *LoginRequest {
 
 func be16(hi, lo byte) uint16 { return uint16(hi)<<8 | uint16(lo) }
 
-// BuildLoginReply builds the server login reply. Two branches recovered from
-// the 159-line pseudocode:
-//   - nameLen != 1: [lenByte clamped 0xff][string bytes] body
-//   - nameLen == 1: fixed 20-byte IP:port block — [4B baseAppIP][2B port ror16]
-//     [2B zero][4B fallback 0x51e55101][4B 0xd3d3d3d3][4B 0xd4d4d4d4]
-// then an 11-byte mercury header wraps the body.
-func BuildLoginReply(status uint32, ip string, port uint32, nameLen int, name string) []byte {
+// BuildLoginReply builds the server login reply - ORIGINAL tw2106serverc
+// wire form (protocol--BuildLoginReply.c decompile + VM golden frames.hex
+// #000, 2026-12-16): a 40-byte 0xa4ff envelope, NOT the 19-byte
+// [00][00][be16 len] mercury frame go-re emitted before. The real client
+// (miniclient Session.onLoginReply, 0x875ea0) rejects anything with
+// len < 0x17 or [0] != 0xa4 or [1] != 0xff.
+//
+// Envelope layout (golden #000 byte-for-byte):
+//
+//	[0]     = 0xa4            (ipLen byte; caller passes -1 -> 0xa4)
+//	[1]     = 0xff
+//	[2:6]   = BE u32 (bodyLen+5)   - 25 for the 20B fixed block
+//	[6:10]  = requestID u32 LE     (echo of the a1 login frame requestId)
+//	[10]    = nameLen u8           (1 -> fixed IP:port block branch)
+//	[11:15] = baseAppIP 4B
+//	[15:17] = baseAppPort u16 BE   (ror16(port,8) on the wire = BE u16)
+//	[17:19] = 0000
+//	[19:23] = sessionKey u32 LE    (0x51e55101 when the caller passes 0)
+//	[23:27] = d3 d3 d3 d3
+//	[27:31] = d4 d4 d4 d4
+//	[31:35] = u32 LE tail1 (golden: 1)
+//	[35:39] = u32 LE tail2 (golden: 1)
+//	[39]    = 0x01
+//
+// The nameLen != 1 branch ([lenByte clamped 0xff][name]) is kept for the
+// relay path; the gate default is nameLen=1 -> fixed block, matching the
+// original even for multi-char accounts (golden account "e2euser" still got
+// [10]=01 + the 20B block).
+func BuildLoginReply(reqID uint32, status uint32, ip string, port uint32, sessionKey uint32, nameLen int, name string) []byte {
 	nameLenClamped := nameLen
 	if nameLenClamped < 1 {
 		nameLenClamped = 1
-	}
-	ipLen := len(ip)
-	if ipLen < 0 {
-		ipLen = 0xa4
 	}
 
 	var body []byte
@@ -134,33 +152,76 @@ func BuildLoginReply(status uint32, ip string, port uint32, nameLen int, name st
 		}
 		copy(body[1:], s)
 	} else {
-		// 20-byte fixed block
+		// 20-byte fixed block (decompile: baseAppIPBytes + ror16(port,8)
+		// + zero + sessionKey-or-0x51e55101 + d3/d4 magic).
 		ipb := baseAppIPBytes(ip)
 		body = make([]byte, 20)
 		copy(body[0:4], ipb)
-		body[4] = byte(port >> 8) // ror16 of global base port — TODO exact global
+		body[4] = byte(port >> 8) // ror16(port,8) stored LE == BE u16 on wire
 		body[5] = byte(port)
 		body[6] = 0
 		body[7] = 0
-		fallback := port
-		if fallback == 0 {
-			fallback = 0x51e55101
+		skey := sessionKey
+		if skey == 0 {
+			skey = 0x51e55101
 		}
-		body[8] = byte(fallback)
-		body[9] = byte(fallback >> 8)
-		body[10] = byte(fallback >> 16)
-		body[11] = byte(fallback >> 24)
+		body[8] = byte(skey)
+		body[9] = byte(skey >> 8)
+		body[10] = byte(skey >> 16)
+		body[11] = byte(skey >> 24)
 		copy(body[12:16], []byte{0xd3, 0xd3, 0xd3, 0xd3})
 		copy(body[16:20], []byte{0xd4, 0xd4, 0xd4, 0xd4})
 	}
 
-	// 11-byte mercury header: [kind][flags][be16 bodyLen][...]
-	out := make([]byte, 11+len(body))
-	out[0] = byte(status)
-	out[1] = 0 // flags
-	out[2] = byte(len(body) >> 8)
-	out[3] = byte(len(body))
+	// 11-byte a4ff envelope header + body + 9-byte tail (golden #000).
+	out := make([]byte, 11+len(body)+9)
+	out[0] = 0xa4
+	out[1] = 0xff
+	out[2] = byte((len(body) + 5) >> 24)
+	out[3] = byte((len(body) + 5) >> 16)
+	out[4] = byte((len(body) + 5) >> 8)
+	out[5] = byte(len(body) + 5)
+	out[6] = byte(reqID)
+	out[7] = byte(reqID >> 8)
+	out[8] = byte(reqID >> 16)
+	out[9] = byte(reqID >> 24)
+	out[10] = byte(nameLenClamped)
 	copy(out[11:], body)
+	t := 11 + len(body)
+	// tail1 u32 LE = 1, tail2 u32 LE = 1, byte 0x01 (golden #000 [31:40]).
+	out[t] = 1
+	out[t+4] = 1
+	out[t+8] = 0x01
+	return out
+}
+
+// BuildBaseAppLoginReply builds the map's 15-byte baseAppLogin claim reply
+// (server--__*Server.onBaseAppLogin.c decompile + VM golden frames.hex #001):
+//
+//	[0]=0x00 [1]=0xff [2:6]=BE u32 9 [6:10]=oldSkey u32 LE
+//	[10:14]=newSkey u32 LE [14]=0xa5
+//
+// newSkey = (oldSkey * 0x01010101) ^ 0x52e55202 (decompile v34; golden
+// 0x1e7a0ad8 -> 0x29b9b0da verified). The client uses newSkey as the
+// channel key for subsequent [98 01]/[9c 01] channel packets.
+func BuildBaseAppLoginReply(oldSkey uint32) []byte {
+	newSkey := (oldSkey * 0x01010101) ^ 0x52e55202
+	out := make([]byte, 15)
+	out[0] = 0x00
+	out[1] = 0xff
+	out[2] = 0
+	out[3] = 0
+	out[4] = 0
+	out[5] = 9
+	out[6] = byte(oldSkey)
+	out[7] = byte(oldSkey >> 8)
+	out[8] = byte(oldSkey >> 16)
+	out[9] = byte(oldSkey >> 24)
+	out[10] = byte(newSkey)
+	out[11] = byte(newSkey >> 8)
+	out[12] = byte(newSkey >> 16)
+	out[13] = byte(newSkey >> 24)
+	out[14] = 0xa5
 	return out
 }
 
