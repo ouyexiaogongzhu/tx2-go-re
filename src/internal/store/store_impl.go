@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"os"
 	"strconv"
@@ -25,6 +26,8 @@ import (
 
 	_ "modernc.org/sqlite"
 )
+
+var slog = log.New(os.Stderr, "[store] ", log.LstdFlags|log.Lmicroseconds)
 
 // Sentinel errors recovered from the binary symbol table
 // (tx2/internal/store.ErrNoPasswordSent / ErrWrongPassword / ErrEmptyAccount).
@@ -1241,6 +1244,47 @@ func (s *Db) ensureServerTables() error {
 }
 
 func (s *Db) ensureActCodeTables() error {
+	// Legacy snake_case migration (pre-zword data/tw2.db): rename
+	// created_at/used_at/used_by -> createdAt/usedAt/usedBy BEFORE index
+	// creation, else idx_act_codes_used(usedAt) fails and store open aborts
+	// in every process (map-* never run the game-side migrateActCodeSchema).
+	if rows, err := s.db.Query(`PRAGMA table_info(act_codes)`); err == nil {
+		cols := map[string]bool{}
+		for rows.Next() {
+			var cid, notnull, pk int
+			var name, typ string
+			var dflt any
+			_ = rows.Scan(&cid, &name, &typ, &notnull, &dflt, &pk)
+			cols[name] = true
+		}
+		rows.Close()
+		if len(cols) > 0 {
+			for _, rn := range [][2]string{{"created_at", "createdAt"}, {"used_at", "usedAt"}, {"used_by", "usedBy"}} {
+				if cols[rn[0]] && !cols[rn[1]] {
+					if _, err := s.db.Exec("ALTER TABLE act_codes RENAME COLUMN " + rn[0] + " TO " + rn[1]); err != nil {
+						slog.Printf("actcode schema: rename %s->%s: %v", rn[0], rn[1], err)
+					}
+				}
+			}
+		}
+	}
+	// accounts: SetAccountActCode writes createdAt; legacy db only has created_at.
+	if rows, err := s.db.Query(`PRAGMA table_info(accounts)`); err == nil {
+		hasCreatedAt := false
+		for rows.Next() {
+			var cid, notnull, pk int
+			var name, typ string
+			var dflt any
+			_ = rows.Scan(&cid, &name, &typ, &notnull, &dflt, &pk)
+			if name == "createdAt" {
+				hasCreatedAt = true
+			}
+		}
+		rows.Close()
+		if !hasCreatedAt {
+			s.db.Exec(`ALTER TABLE accounts ADD COLUMN createdAt TEXT`)
+		}
+	}
 	stmts := []string{
 		`CREATE TABLE IF NOT EXISTS act_codes (code TEXT PRIMARY KEY, batch TEXT, createdAt INTEGER, usedAt INTEGER, usedBy TEXT)`,
 		`CREATE INDEX IF NOT EXISTS idx_act_codes_used ON act_codes(usedAt)`,
