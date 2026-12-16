@@ -1,6 +1,7 @@
 // Code generated from GoReSym type recovery (tw2106serverc-v1.1).
 package server
 import (
+	"tx2/internal/navgrid"
 	"sync/atomic"
 	"net/http"
 	"net"
@@ -208,6 +209,7 @@ type Server struct {
     npcAliasWarnAt time.Time
     npcRepush  map[string]*npcRepushState
     aoiR2       float64
+    monNav      *navgrid.Nav
     npcSpawned  map[uint32]bool
     npcSpawnMu  sync.Mutex
     consigns    map[string][]protocol.ConsignItemRec

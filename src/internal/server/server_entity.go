@@ -272,14 +272,6 @@ func (s *Server) mfTick() {
 	}
 	s.tickStats.record("mfTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).monsterAIStep
-func (s *Server) monsterAIStep(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAIStep: eid=%d name=%s", m.EID, m.Name)
-}
 // sig-inferred: tx2/internal/server.(*Server).monsterAIStepPet
 func (s *Server) monsterAIStepPet(m *monsterRec) {
 	if m == nil {
@@ -287,37 +279,6 @@ func (s *Server) monsterAIStepPet(m *monsterRec) {
 	}
 	m.CombatOn = true
 	slog.Printf("monsterAIStepPet: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterAITick
-func (s *Server) monsterAITick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("monsterAITick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterAggroScan
-func (s *Server) monsterAggroScan(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAggroScan: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterAtkVertBlocked
-func (s *Server) monsterAtkVertBlocked(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAtkVertBlocked: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterAttackDamageOf
-func (s *Server) monsterAttackDamageOf(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAttackDamageOf: eid=%d name=%s", m.EID, m.Name)
 }
 // sig-inferred: tx2/internal/server.(*Server).monsterAttackDamageOnPet
 func (s *Server) monsterAttackDamageOnPet(m *monsterRec) {
@@ -335,14 +296,6 @@ func (s *Server) monsterAttackPet(m *monsterRec) {
 	m.CombatOn = true
 	slog.Printf("monsterAttackPet: eid=%d name=%s", m.EID, m.Name)
 }
-// sig-inferred: tx2/internal/server.(*Server).monsterAttackPlayer
-func (s *Server) monsterAttackPlayer(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAttackPlayer: eid=%d name=%s", m.EID, m.Name)
-}
 // sig-inferred: tx2/internal/server.(*Server).monsterAttackRoll
 func (s *Server) monsterAttackRoll(m *monsterRec) {
 	if m == nil {
@@ -350,14 +303,6 @@ func (s *Server) monsterAttackRoll(m *monsterRec) {
 	}
 	m.CombatOn = true
 	slog.Printf("monsterAttackRoll: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterCallHelp
-func (s *Server) monsterCallHelp(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterCallHelp: eid=%d name=%s", m.EID, m.Name)
 }
 // sig-inferred: tx2/internal/server.(*Server).monsterCastSkill
 func (s *Server) monsterCastSkill(m *monsterRec) {
@@ -367,21 +312,6 @@ func (s *Server) monsterCastSkill(m *monsterRec) {
 	m.CombatOn = true
 	slog.Printf("monsterCastSkill: eid=%d name=%s", m.EID, m.Name)
 }
-// sig-inferred: tx2/internal/server.(*Server).monsterChase
-func (s *Server) monsterChase(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterChase: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterCombatIdleTick
-func (s *Server) monsterCombatIdleTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("monsterCombatIdleTick", time.Since(s.tickT0()))
-}
 // sig-inferred: tx2/internal/server.(*Server).monsterDamagePlayer
 func (s *Server) monsterDamagePlayer(m *monsterRec) {
 	if m == nil {
@@ -389,45 +319,6 @@ func (s *Server) monsterDamagePlayer(m *monsterRec) {
 	}
 	m.CombatOn = true
 	slog.Printf("monsterDamagePlayer: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterFaceTo
-func (s *Server) monsterFaceTo(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterFaceTo: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterFleeStep
-func (s *Server) monsterFleeStep(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterFleeStep: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterHomeStep
-func (s *Server) monsterHomeStep(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterHomeStep: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterIdleHealTick
-func (s *Server) monsterIdleHealTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("monsterIdleHealTick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterLeashBack
-func (s *Server) monsterLeashBack(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterLeashBack: eid=%d name=%s", m.EID, m.Name)
 }
 // sig-inferred: tx2/internal/server.(*Server).monsterNamedTargetPos
 func (s *Server) monsterNamedTargetPos(m *monsterRec) {

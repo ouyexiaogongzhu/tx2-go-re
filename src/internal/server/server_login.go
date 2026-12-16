@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/looks"
 	"strings"
 	"encoding/binary"
 	"encoding/hex"
@@ -672,7 +673,17 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 		e.SpaceID = s.ownSpaces[0] // wire createRole leaves SpaceID 0; this map process owns ownSpaces[0]
 	}
 	if e.Pos == [3]float64{} {
-		if ap, ok := spaceSpawnPos(e.SpaceID); ok {
+		// G4: original drops new characters at the birthplace row selected by
+		// client space number (looks--BirthplaceByClientSpaceNo @0x7eb4a0:
+		// linear scan of the birthplace map, match ClientSpaceNo, return its
+		// Pos). spaceSpawnPos (first NPC row) is the fallback when the space
+		// has no birthplace row.
+		if bp, ok := looks.BirthplaceByClientSpaceNo(int(e.SpaceID)); ok {
+			e.Pos = bp.Pos
+			if e.BirthplaceIdx == 0 {
+				e.BirthplaceIdx = 1
+			}
+		} else if ap, ok := spaceSpawnPos(e.SpaceID); ok {
 			e.Pos = ap
 		}
 	}
