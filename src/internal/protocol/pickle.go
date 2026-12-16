@@ -471,6 +471,11 @@ func pyList2x2(a, b, c, d uint32) []byte {
 // skillMemRows builds the 6 skill-memory rows from raw config: each row
 // is pyList2x2 of (id, level, exp, next) packed via packedShort.
 // Recovered at 0x7cf3d5: 6 rows, each {blob, len, cap} 0x18 bytes.
+// SkillMemRowsDebug exports skillMemRows for smoke tests.
+func SkillMemRowsDebug(cfg []byte) []SkillMemRow {
+	return skillMemRows(cfg)
+}
+
 func skillMemRows(cfg []byte) []SkillMemRow {
 	rows := make([]SkillMemRow, 0, 6)
 	// 6 rows of 8 bytes each from cfg when available.
