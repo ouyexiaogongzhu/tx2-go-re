@@ -589,7 +589,21 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 		s.sendLoginFail(sess, "select: no char "+name)
 		return
 	}
-	if c.Account != "" && c.Account != sess.Account {
+	// names are global but accounts are not: when several chars share the name,
+	// prefer the session account's own one (store lowercases account names).
+	if c.Account == "" || !strings.EqualFold(c.Account, sess.Account) {
+		if own, err2 := s.Store.ListCharacters(sess.Account); err2 == nil {
+			for _, oc := range own {
+				if oc.Name == name {
+					c = oc
+					break
+				}
+			}
+		}
+	}
+	// ownership check is case-insensitive: the store normalizes account names
+	// (lowercase) while sess.Account keeps the wire casing.
+	if c.Account != "" && !strings.EqualFold(c.Account, sess.Account) {
 		s.sendLoginFail(sess, "select: not your char")
 		return
 	}
@@ -628,6 +642,7 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	e.LoadCur = e.LoadMax
 	s.worldSet(e.Key, e)
 	s.gridAfterTeleportLocked(e)
+	s.aoiEnter(e)
 	sess.AvatarID = eid
 	sess.InWorldAt = time.Now()
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
@@ -1101,8 +1116,10 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		slog.Printf("selectCharacter: account=%q name=%q NOT FOUND (%d chars)", sess.Account, nameB, len(chars))
 		return
 	}
-	sess.Selected = found.Name
-	sess.CharDBID = found.ID
-	s.Log.Infof("selectCharacter: account=%q name=%q id=%d level=%d -> loginReply(6)", sess.Account, nameB, found.ID, found.Level)
+	s.Log.Infof("selectCharacter(0xC3): account=%q name=%q id=%d level=%d -> loginReply(6) + world entry", sess.Account, nameB, found.ID, found.Level)
+	// REPLY_ENTER first (client realEnter() -> loading page), then the full
+	// world-entry bundle through selectCharacter (same path as the [98 01]
+	// select: aoiEntry + worldSet + grid + autoEnterAfterCreate 0006/0008/0007/0080).
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
+	s.selectCharacter(sess, nameB)
 }

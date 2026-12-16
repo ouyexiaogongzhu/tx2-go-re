@@ -1509,6 +1509,7 @@ func (s *Server) freeEntry(e *aoiEntry) {
 	if e == nil {
 		return
 	}
+	s.aoiLeave(e)
 	s.worldDelete(e.Key)
 	s.gridDrop(e)
 }
