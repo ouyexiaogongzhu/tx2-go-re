@@ -1,0 +1,344 @@
+// server_quest.go — G5: quest chain logic ported from zword
+// server--__*Server.onAcceptQuestIE.c / onQuestCompleteIE.c /
+// onAbandonQuestIE.c / spawnQuestMonsters.c / pushQuestList.c /
+// grantItems.c + questdata--*.c (Name/FixedSpawns/SpawnMonsters/BonusExp/
+// BonusMoney/BonusItems/NeedItems/HenshinOf).
+//
+// Binary flow (onAcceptQuestIE, decompile-verified):
+//   body >= 6: [u32 LE wireNPCID][u16 LE questID]; npc name via
+//   npcdata.BySpawnID(wireID^0x80000000), quest name via questdata.Name;
+//   traceNPCInteract; worldGet(player key); npcFaceOnClick; then either the
+//   probe loop (BuildAcceptQuestProbe per quest) or the real path:
+//   append questID to the player's Quests slice (dedup), pushQuestList
+//   (BuildQuestsPropUpdate with u64 ids), BuildAcceptQuest(eid, questID),
+//   grant quest items (questdata.questItems -> grantItems).
+package server
+
+import (
+	"encoding/binary"
+	"fmt"
+
+	"tx2/internal/monsterdata"
+	"tx2/internal/npcdata"
+	"tx2/internal/protocol"
+	"tx2/internal/questdata"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// onQuestNpcTouchIE2 is the real IE 0x23 handler (replaces the sig-inferred
+// stub in server_login_g.go once wired). wireNPC [u32][questID u16 optional].
+func (s *Server) onQuestNpcTouchIE2(sess *session.Session, body []byte) {
+	s.onNpcDialogC2S(sess, body)
+}
+
+// questName resolves the display name (questdata--Name.c: mapaccess on the
+// loaded chain table; falls back to the npc row name for logging).
+func questName(qid int, npcWire uint32) string {
+	if n := questdata.Name(qid); n != "" {
+		return n
+	}
+	if row, ok := npcdata.BySpawnID(wireNPCIDToSpawn(npcWire)); ok && row.RoleName != "" {
+		return row.RoleName
+	}
+	return fmt.Sprintf("#%d", qid)
+}
+
+// onAcceptQuestReal: IE 0x25 accept-quest. body >= 6: [u32 wireNPC][u16 questID].
+func (s *Server) onAcceptQuestReal(sess *session.Session, body []byte) {
+	s.ZwordPortWiring()
+	e := s.entryOfSession(sess)
+	if len(body) < 6 {
+		slog.Printf("onAcceptQuestIE: short body len=%d tag=%q", len(body), sessTag(sess))
+		return
+	}
+	wire := binary.LittleEndian.Uint32(body[0:4])
+	qid := int(binary.LittleEndian.Uint16(body[4:6]))
+	npcName := "?"
+	if row, ok := npcdata.BySpawnID(wireNPCIDToSpawn(wire)); ok {
+		npcName = row.RoleName
+	}
+	qname := questName(qid, wire)
+	s.traceNPCInteract2(sess, wire, qname, npcName)
+	if e == nil {
+		slog.Printf("quest accept: no world entry char tag=%q q=%d %s", sessTag(sess), qid, qname)
+		return
+	}
+	s.questAccept(e, qid)
+}
+
+// traceNPCInteract2 mirrors traceNPCInteract (binary: kind tag + npc wire id
+// + quest name + npc name).
+func (s *Server) traceNPCInteract2(sess *session.Session, wire uint32, qname, npcName string) {
+	slog.Printf("npc interact: tag=%q wire=%#x quest=%q npc=%q", sessTag(sess), wire, qname, npcName)
+}
+
+// questAccept: dedup-append the quest, spawn its fixed monsters, push the
+// quest list, send BuildAcceptQuest, grant need/gain items, apply henshin.
+func (s *Server) questAccept(e *aoiEntry, qid int) {
+	if e == nil || qid <= 0 {
+		return
+	}
+	for _, q := range e.Quests {
+		if q == qid {
+			slog.Printf("quest accept: already have q=%d char=%q", qid, e.Name)
+			return
+		}
+	}
+	// Level gate (questdata chain req_lv).
+	if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
+		slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
+		return
+	}
+	e.Quests = append(e.Quests, qid)
+	s.spawnQuestFixed(e, qid)
+	s.pushQuestListReal(e)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		// Quest item grants (questdata.questItems -> grantItems in the binary).
+		s.grantQuestItems(e, qid)
+		// Quest data update (progress map placeholder: state=1 accepted).
+		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 1,
+			map[uint64]int64{1: 0}, 0, 0))
+	}
+	// Henshin (form change) quests.
+	if h, ok := questdata.HenshinOf(qid); ok {
+		e.Henshin = h.Henshin
+		e.HenshinQuest = qid
+		slog.Printf("quest henshin: char=%q q=%d form=%d limit=%ds", e.Name, qid, h.Henshin, h.TimeLimit)
+	}
+	s.saveQuestsNow(e)
+	slog.Printf("quest accept: char=%q q=%d (%s) total=%d", e.Name, qid, questdata.Name(qid), len(e.Quests))
+}
+
+// grantQuestItems grants the quest's gain items (and consumes nothing here —
+// the binary's grantItems path hands out quest_items.json gain rows).
+func (s *Server) grantQuestItems(e *aoiEntry, qid int) {
+	gains := questdata.GainItems(qid)
+	if len(gains) == 0 {
+		return
+	}
+	for _, g := range gains {
+		if g.ID <= 0 {
+			continue
+		}
+		slot := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: g.ID, Count: g.Count}
+		e.Inventory = append(e.Inventory, slot)
+		if e.Sess != nil {
+			s.sendInvMoveAck(e.Sess, slot)
+		}
+	}
+	slog.Printf("quest items: char=%q q=%d granted=%d", e.Name, qid, len(gains))
+}
+
+// spawnQuestFixedForAccept spawns the quest's fixed monster spawns
+// (questdata--FixedSpawns.c / spawnQuestFixedForAccept.c): rows at the
+// spawn x/y/z in the quest's space, registered as monsters tagged QuestID.
+func (s *Server) spawnQuestFixed(e *aoiEntry, qid int) {
+	rows := questdata.FixedSpawns(qid)
+	if len(rows) == 0 {
+		return
+	}
+	spawned := 0
+	for _, r := range rows {
+		for i := 0; i < max1(r.Count, 1); i++ {
+			space := r.Space
+			if space == 0 && e != nil {
+				space = e.SpaceID
+			}
+			m := s.newQuestMonster(r.Monster, qid, space, [3]float64{r.X, r.Y, r.Z}, r.LifeSec)
+			if m != nil {
+				spawned++
+			}
+		}
+	}
+	if spawned > 0 {
+		slog.Printf("quest fixed spawns: q=%d char=%q spawned=%d", qid, e.Name, spawned)
+	}
+}
+
+// newQuestMonster builds+registers a monster for a quest spawn row.
+func (s *Server) newQuestMonster(monsterNo, qid int, space uint32, pos [3]float64, lifeSec int) *monsterRec {
+	if monsterNo <= 0 {
+		return nil
+	}
+	eid := int(s.nextGeoEntry())
+	lv := 1
+	hp := uint32(50)
+	expf, dropf := 1.0, 1.0
+	if md, ok := monsterdata.Get(monsterNo); ok && md != nil {
+		if md.Lv > 0 {
+			lv = md.Lv
+		}
+		if md.Expf > 0 {
+			expf = md.Expf
+		}
+		if md.Dropf > 0 {
+			dropf = md.Dropf
+		}
+	}
+	m := &monsterRec{
+		EID: int32(eid), Name: fmt.Sprintf("怪%d", monsterNo), Lv: lv,
+		MonsterNo: monsterNo, Prototype: uint16(monsterNo), Star: 0,
+		Expf: expf, Dropf: dropf,
+		Hp: hp, Mhp: hp, HpBase: hp, Sp: 100, Msp: 100,
+		QuestID: qid, Spawned: true,
+		HomeX: pos[0], HomeZ: pos[2], LeashM: 30,
+	}
+	m.Pos = pos
+	s.registerMonster(m)
+	// world entry so aoiEnter delivers it to players like spawned monsters.
+	e := &aoiEntry{
+		Key: worldKey(eid, space), EID: eid, WireEID: eid,
+		Name: m.Name, SpaceID: space, Pos: pos, Home: pos,
+		Type: uint16(monsterNo), Level: lv,
+	}
+	s.worldSet(e.Key, e)
+	return m
+}
+
+// onQuestCompleteReal: IE quest-complete/turn-in. body >= 7:
+// [u32 wireNPC][u16 questID][u16 extra]. Rewards per questdata Bonus*.
+func (s *Server) onQuestCompleteReal(sess *session.Session, body []byte) {
+	s.ZwordPortWiring()
+	e := s.entryOfSession(sess)
+	if len(body) < 7 {
+		slog.Printf("onQuestCompleteIE: short body len=%d tag=%q", len(body), sessTag(sess))
+		return
+	}
+	wire := binary.LittleEndian.Uint32(body[0:4])
+	qid := int(binary.LittleEndian.Uint16(body[4:6]))
+	qname := questName(qid, wire)
+	if e == nil {
+		slog.Printf("quest complete: no world entry q=%d %s tag=%q", qid, qname, sessTag(sess))
+		return
+	}
+	s.questComplete(e, qid)
+}
+
+// questComplete: turn-in — verify the quest is held, pay out money/exp/items,
+// drop it from the active list, push the updated list, offer the chain next.
+func (s *Server) questComplete(e *aoiEntry, qid int) {
+	if e == nil || qid <= 0 {
+		return
+	}
+	idx := -1
+	for i, q := range e.Quests {
+		if q == qid {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		slog.Printf("quest complete: not held char=%q q=%d", e.Name, qid)
+		return
+	}
+	// Need-item check (questdata.NeedItems): soft-gate — log when short.
+	if need := questdata.NeedItems(qid); len(need) > 0 {
+		have := map[int]int{}
+		for _, sl := range e.Inventory {
+			have[sl.ID] += sl.Count
+		}
+		for _, n := range need {
+			if have[n.ID] < n.Count {
+				slog.Printf("quest complete: short items char=%q q=%d need %d x%d", e.Name, qid, n.ID, n.Count)
+			}
+		}
+	}
+	// Rewards.
+	if money := questdata.BonusMoney(qid); money > 0 {
+		e.Cash += int(money)
+		if e.Sess != nil {
+			s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(money), 0, 0, 0))
+		}
+	}
+	if exp := questdata.BonusExp(qid); exp > 0 {
+		e.Exp += int(exp)
+		if e.Sess != nil {
+			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), 0, 0))
+		}
+	}
+	s.grantQuestItems(e, qid)
+	// Remove from active list.
+	e.Quests = append(e.Quests[:idx], e.Quests[idx+1:]...)
+	s.pushQuestListReal(e)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2,
+			map[uint64]int64{1: 1}, 0, 0))
+		// Chain next offer.
+		if next := questdata.NextInChain(qid); next > 0 {
+			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID),
+				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, 0))
+		}
+	}
+	s.saveQuestsNow(e)
+	slog.Printf("quest complete: char=%q q=%d (%s) money+=%d exp+=%d remaining=%d",
+		e.Name, qid, questdata.Name(qid), questdata.BonusMoney(qid), questdata.BonusExp(qid), len(e.Quests))
+}
+
+// onAbandonQuestReal: abandon — body >= 6: [u32 wireNPC][u16 questID].
+func (s *Server) onAbandonQuestReal(sess *session.Session, body []byte) {
+	s.ZwordPortWiring()
+	e := s.entryOfSession(sess)
+	if len(body) < 6 {
+		slog.Printf("onAbandonQuestIE: short body len=%d tag=%q", len(body), sessTag(sess))
+		return
+	}
+	wire := binary.LittleEndian.Uint32(body[0:4])
+	qid := int(binary.LittleEndian.Uint16(body[4:6]))
+	if e == nil {
+		return
+	}
+	for i, q := range e.Quests {
+		if q == qid {
+			e.Quests = append(e.Quests[:i], e.Quests[i+1:]...)
+			break
+		}
+	}
+	s.pushQuestListReal(e)
+	s.saveQuestsNow(e)
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	slog.Printf("quest abandon: char=%q q=%d (%s)", e.Name, qid, questName(qid, wire))
+}
+
+// pushQuestListReal is the id-carrying variant (the server_sync.go stub
+// pushes nil ids); quest paths call this one.
+func (s *Server) pushQuestListReal(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	ids := make([]uint64, 0, len(e.Quests))
+	for _, q := range e.Quests {
+		ids = append(ids, uint64(q))
+	}
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, 0, 0))
+}
+
+// questSpawnMonstersAll mirrors spawnQuestMonsters.c: spawn the monster list
+// for a quest (questdata.SpawnMonsters: monster numbers) around the player.
+func (s *Server) questSpawnMonstersAll(e *aoiEntry, qid int) {
+	if e == nil {
+		return
+	}
+	nos := questdata.SpawnMonsters(qid)
+	for _, no := range nos {
+		pos := [3]float64{e.Pos[0] + 2, e.Pos[1], e.Pos[2] + 2}
+		s.newQuestMonster(no, qid, e.SpaceID, pos, 0)
+	}
+}
+
+// questHenshinApply mirrors applyQuestHenshin.c.
+func (s *Server) questHenshinApply(e *aoiEntry, qid int) {
+	h, ok := questdata.HenshinOf(qid)
+	if !ok || e == nil {
+		return
+	}
+	e.Henshin = h.Henshin
+	e.HenshinQuest = qid
+	if e.HenshinUntil == 0 && h.TimeLimit > 0 {
+		e.HenshinUntil = 1 // persistent until cleared
+	}
+}
+
+var _ = session.Session{}

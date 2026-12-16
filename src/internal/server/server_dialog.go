@@ -1,0 +1,328 @@
+// server_dialog.go — G5: the NpcDialog handler ported from zword
+// server--__*Server.onQuestNpcTouchIE.c / onAcceptQuestIE.c /
+// onQuestCompleteIE.c + guidenpc--Catalog.c + questdata--Name.c.
+//
+// Wire (decompile-verified shapes):
+//   C2S touch IE 0x23: [u32 LE wireNPCID] — exactly 4 bytes; the wire id
+//   carries the spawn id with the sign bit set (binary: v16 = v12 ^
+//   0x80000000 before npcdata.BySpawnID).
+//   S2C dialog: protocol.BuildNpcDialog(entityID, npcID, opts) —
+//   [u8 optionCount][u32 LE npcID][PyPickleNpcOptions blob].
+//   C2S answer: [u32 LE wireNPCID][u16 LE optionValue].
+package server
+
+import (
+	"encoding/binary"
+	"fmt"
+	"math"
+	"sort"
+
+	"tx2/internal/boatdata"
+	"tx2/internal/guidenpc"
+	"tx2/internal/npcdata"
+	"tx2/internal/protocol"
+	"tx2/internal/questdata"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// wireNPCIDToSpawn decodes the client wire npc id: the top bit is set on the
+// wire and cleared before the npcdata lookup (onQuestNpcTouchIE: v16 = v12 ^
+// 0x80000000).
+func wireNPCIDToSpawn(wire uint32) int {
+	return int(int32(wire ^ 0x80000000))
+}
+
+// npcWorldEntry finds the spawned world entry for a guide-NPC place id in a
+// space (by role name, then by position) so the dialog can ride the npc's
+// own entity id.
+func (s *Server) npcWorldEntry(space uint32, row npcdata.Spawn) *aoiEntry {
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess != nil || e.SpaceID != space {
+			continue
+		}
+		if e.Name != "" && e.Name == row.RoleName {
+			return e
+		}
+	}
+	return nil
+}
+
+// onNpcDialogC2S handles the client clicking/talking to an NPC (IE 0x23
+// quest-npc-touch shape, len==4) and the dialog option answer (len>=6).
+// Port of onQuestNpcTouchIE + the dialog-option dispatch the binary runs
+// after npcFaceOnClick.
+func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
+	// Lazy wiring (sync.Once): world clock + actcode manager + world props
+	// come up on first NPC interaction even before mainline wires
+	// ZwordPortWiring into Server.Start.
+	s.ZwordPortWiring()
+	e := s.entryOfSession(sess)
+	if len(body) < 4 {
+		s.logUnknownIe(0x23, len(body))
+		return
+	}
+	wire := binary.LittleEndian.Uint32(body[0:4])
+	spawnID := wireNPCIDToSpawn(wire)
+	row, ok := npcdata.BySpawnID(spawnID)
+	if !ok {
+		slog.Printf("quest npc touch: no spawn %d (wire=%#x) tag=%q", spawnID, wire, sessTag(sess))
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	roleName := row.RoleName
+	if roleName == "" {
+		roleName = "?"
+	}
+	// npcFaceOnClick equivalent: the binary faces the npc toward the clicking
+	// player before opening the dialog (onQuestNpcTouchIE tail).
+	if e != nil {
+		if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
+			s.faceEntryAt(npcE, e)
+		}
+	}
+	slog.Printf("quest npc touch: place=%d role=%q fn=%q entity=%q tag=%q",
+		spawnID, roleName, row.Function, row.EntityType, sessTag(sess))
+
+	// Dialog answer? [u32 wireNPC][u16 optionValue].
+	if len(body) >= 6 {
+		optValue := int(int16(binary.LittleEndian.Uint16(body[4:6])))
+		s.npcDialogAnswer(sess, e, spawnID, row, optValue)
+		return
+	}
+
+	opts := s.npcDialogOptions(e, spawnID, row)
+	if len(opts) == 0 {
+		opts = []protocol.NpcOption{{Value: 0, Text: "再見", Flag: 0}}
+	}
+	entityID := uint32(0)
+	if e != nil {
+		entityID = uint32(e.WireEID)
+		if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
+			entityID = uint32(npcE.WireEID)
+		}
+	}
+	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), opts, 0, 0))
+	slog.Printf("npc dialog: place=%d role=%q opts=%d eid=%d", spawnID, roleName, len(opts), entityID)
+}
+
+// faceEntryAt turns entry a to face entry b (yaw in degrees, client convention).
+func (s *Server) faceEntryAt(a, b *aoiEntry) {
+	if a == nil || b == nil {
+		return
+	}
+	dx := b.Pos[0] - a.Pos[0]
+	dz := b.Pos[2] - a.Pos[2]
+	if dx == 0 && dz == 0 {
+		return
+	}
+	// atan2(dx, dz) in degrees — matches the client yaw convention used by
+	// npcFaceSendYaw (yaw 0 = +z).
+	yaw := atan2Deg(dx, dz)
+	a.Yaw = yaw
+	a.HasDir = true
+	if a.Sess != nil {
+		s.rawSend(a.Sess, protocol.BuildAvatarUpdateRel(uint32(a.WireEID), 0, 0, 0x0C,
+			a.Pos[0], a.Pos[1], a.Pos[2], yaw, a.Pitch, 0))
+	}
+}
+
+// atan2Deg returns the yaw in degrees (0 = +z, client convention).
+func atan2Deg(y, x float64) float64 {
+	return math.Atan2(y, x) * (180.0 / math.Pi)
+}
+
+// npcDialogOptions builds the dialog option list for an NPC from the
+// guidenpc catalog family + questdata/boatdata/shop tables.
+func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) []protocol.NpcOption {
+	gd, hasGD := guidenpc.ByPlaceID(placeID)
+	fn, ent := row.Function, row.EntityType
+	if hasGD {
+		if gd.Function != "" {
+			fn = gd.Function
+		}
+		if gd.EntityType != "" {
+			ent = gd.EntityType
+		}
+	}
+	family := guidenpc.FunctionFamily(fn, ent)
+	level := 1
+	if e != nil && e.Level > 0 {
+		level = e.Level
+	}
+	have := map[int]bool{}
+	if e != nil {
+		for _, q := range e.Quests {
+			have[q] = true
+		}
+	}
+	var opts []protocol.NpcOption
+	switch family {
+	case "quest":
+		// Turn-in first: accepted quests whose chain next is available.
+		for _, q := range sortQuestIDs(e) {
+			if !have[q] {
+				continue
+			}
+			opts = append(opts, protocol.NpcOption{Value: q, Text: fmt.Sprintf("完成任務:%s", questNameOrID(q)), Flag: 1})
+		}
+		// Offers: chain quests at/under level not yet taken.
+		n := 0
+		for _, q := range questdata.AllChainIDs() {
+			if have[q] || n >= 8 {
+				continue
+			}
+			if rl := questdata.ReqLv(q); rl > 0 && rl > level+2 {
+				continue
+			}
+			opts = append(opts, protocol.NpcOption{Value: q, Text: fmt.Sprintf("接受任務:%s", questNameOrID(q)), Flag: 0})
+			n++
+		}
+	case "shop":
+		if shop, ok := guidenpc.ShopOf(placeID); ok && len(shop.Items) > 0 {
+			items := shop.Items
+			if len(items) > 12 {
+				items = items[:12]
+			}
+			for i, it := range items {
+				opts = append(opts, protocol.NpcOption{Value: it, Text: fmt.Sprintf("購買 #%d", it), Flag: 2, Confirm: fmt.Sprintf("item%d", it)})
+				_ = i
+			}
+		} else {
+			opts = append(opts, protocol.NpcOption{Value: 1, Text: "打開商店", Flag: 2})
+		}
+	case "skill":
+		opts = append(opts, protocol.NpcOption{Value: placeID, Text: "學習技能", Flag: 3})
+	case "mentor":
+		opts = append(opts, protocol.NpcOption{Value: placeID, Text: "拜入師門", Flag: 3})
+	case "teleport":
+		if e != nil {
+			for _, sp := range s.ownedSpacesSorted() {
+				if sp == e.SpaceID {
+					continue
+				}
+				opts = append(opts, protocol.NpcOption{Value: int(sp), Text: fmt.Sprintf("传送->space %d", sp), Flag: 4})
+			}
+		}
+	case "boat":
+		for _, n := range boatdata.NpcsOfSpace(spaceOfEntry(e)) {
+			for _, leg := range boatdata.LegsOf(n.Num) {
+				opts = append(opts, protocol.NpcOption{Value: leg.Opt, Text: fmt.Sprintf("搭船->城市%d ($%d)", leg.CityNo, leg.Money), Flag: 5})
+			}
+			break
+		}
+	case "craft":
+		opts = append(opts, protocol.NpcOption{Value: placeID, Text: "手艺操作", Flag: 3})
+	default:
+		opts = append(opts, protocol.NpcOption{Value: 0, Text: "你好", Flag: 0})
+	}
+	if len(opts) == 0 {
+		opts = append(opts, protocol.NpcOption{Value: 0, Text: "再見", Flag: 0})
+	}
+	return opts
+}
+
+func sortQuestIDs(e *aoiEntry) []int {
+	if e == nil {
+		return nil
+	}
+	out := append([]int(nil), e.Quests...)
+	sort.Ints(out)
+	return out
+}
+
+func questNameOrID(q int) string {
+	if n := questdata.Name(q); n != "" {
+		return n
+	}
+	return fmt.Sprintf("#%d", q)
+}
+
+func spaceOfEntry(e *aoiEntry) uint32 {
+	if e == nil {
+		return 0
+	}
+	return e.SpaceID
+}
+
+// ownedSpacesSorted returns the server's owned spaces in order (teleport
+// dialog destinations).
+func (s *Server) ownedSpacesSorted() []uint32 {
+	out := append([]uint32(nil), s.ownSpaces...)
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+// npcDialogAnswer routes a chosen dialog option (flag semantics above).
+func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int, row npcdata.Spawn, optValue int) {
+	// Recover the flag by re-deriving the option list (cheap; dialogs are
+	// small) so the answer routes exactly like the offered option.
+	opts := s.npcDialogOptions(e, placeID, row)
+	flag := 0
+	for _, o := range opts {
+		if o.Value == optValue {
+			flag = o.Flag
+			break
+		}
+	}
+	switch flag {
+	case 0: // accept quest
+		if e != nil {
+			s.questAccept(e, optValue)
+		}
+	case 1: // turn in / complete
+		if e != nil {
+			s.questComplete(e, optValue)
+		}
+	case 2: // shop buy
+		s.shopBuy(sess, e, placeID, optValue)
+	case 3: // skill/mentor/craft stub ack
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	case 4: // teleport to space
+		if e != nil {
+			s.dialogTeleport(e, uint32(optValue))
+		}
+	case 5: // boat travel
+		if e != nil {
+			s.boatTravelOpt(sess, e, placeID, optValue)
+		}
+	default:
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	}
+}
+
+// shopBuy grants the purchased item straight into the inventory (the shop
+// tables carry item ids only; the trade window proper rides BuildNpcDialog2
+// when a full loot list is needed).
+func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int) {
+	if e == nil || itemID <= 0 {
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	slot := shopSlotFor(e, itemID)
+	e.Inventory = append(e.Inventory, slot)
+	if e.Sess != nil {
+		s.sendInvMoveAck(e.Sess, slot)
+	}
+	slog.Printf("shop buy: char=%q place=%d item=%d slots=%d", e.Name, placeID, itemID, len(e.Inventory))
+	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+
+func shopSlotFor(e *aoiEntry, itemID int) store.InvSlot {
+	return store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: itemID, Count: 1}
+}
+
+// dialogTeleport moves the player to another owned space (SpanWare 传送仙).
+func (s *Server) dialogTeleport(e *aoiEntry, space uint32) {
+	if space == 0 || space == e.SpaceID {
+		return
+	}
+	oldKey := e.Key
+	e.SpaceID = space
+	e.Pos = e.Home
+	e.Key = fmt.Sprintf("%d/%d", space, e.EID)
+	s.worldDelete(oldKey)
+	s.worldSet(e.Key, e)
+	s.aoiBroadcastPos(e)
+	slog.Printf("dialog teleport: char=%q -> space=%d", e.Name, space)
+}

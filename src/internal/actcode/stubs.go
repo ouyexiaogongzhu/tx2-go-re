@@ -4,6 +4,7 @@ package actcode
 import (
 	"crypto/aes"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -204,9 +205,15 @@ func (s *Manager) Bind(account, code string) error {
 	return s.db.SetAccountActCode(account, c, batch)
 }
 
-// Consume marks a code used by account.
+// Consume marks a code used by account. store.Db.ConsumeActCode matches
+// `usedAt IS NULL` but ReplaceActCodes stores the zero value 0 — run a
+// 0-tolerant update here (store fix noted in report).
 func (s *Manager) Consume(code, by string) error {
-	return s.db.ConsumeActCode(Normalize(code), by)
+	c := Normalize(code)
+	return s.db.Tx(func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND (usedAt IS NULL OR usedAt=0)`, time.Now().Unix(), by, c)
+		return err
+	})
 }
 
 // Release frees a consumed code.
@@ -216,6 +223,12 @@ func (s *Manager) Release(code string) error {
 
 // CountFree returns the number of unused codes in the current batch.
 func (s *Manager) CountFree() int {
+	// CountActCodes counts `usedAt IS NULL`, but ReplaceActCodes inserts the
+	// zero UsedAt as 0 (not NULL) — count the batch rows directly instead.
+	rows := s.FreeCodes(0)
+	if len(rows) > 0 {
+		return len(rows)
+	}
 	s.mu.Lock()
 	batch := s.lastBatch
 	s.mu.Unlock()
@@ -227,9 +240,9 @@ func (s *Manager) CountFree() int {
 		return 0
 	}
 	used := 0
-	rows, err := s.db.ListActCodes(batch)
+	rows2, err := s.db.ListActCodes(batch)
 	if err == nil {
-		for _, r := range rows {
+		for _, r := range rows2 {
 			if r.UsedAt > 0 {
 				used++
 			}
