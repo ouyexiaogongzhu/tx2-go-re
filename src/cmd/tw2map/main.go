@@ -71,9 +71,21 @@ func main() {
 	srv := server.New(st, lg)
 	srv.Start()
 
+	// task5c: verify the bind actually happened. The old code printed
+	// "ready port=32301" from ports.xml unconditionally while startUDP had
+	// silently failed (cluster.ini [env] hands every child the gate's
+	// 32200/32201, so all 9 maps fought the gate for the same ports and
+	// lost — ss showed zero UDP sockets).
+	loginAddr, baseAddr := srv.UDPAddrs()
+	if baseAddr == "" && loginAddr == "" {
+		lg.Errorf("FATAL map-%d: no UDP socket bound (want port %d) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR", *space, mapPort)
+	} else {
+		lg.Infof("map-%d bound login=%s base=%s", *space, loginAddr, baseAddr)
+	}
+
 	stop := svclib.Enroll(lg, cluster.KindMap, *name, []uint32{uint32(*space)}, 2000)
 
-	fmt.Fprintf(os.Stdout, "[map-%d] ready port=%d http=%s gm=%s\n", *space, mapPort,
+	fmt.Fprintf(os.Stdout, "[map-%d] ready port=%d bound=%s http=%s gm=%s\n", *space, mapPort, baseAddr,
 		config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081"), config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082"))
 
 	svclib.WaitSignal(func() {
@@ -85,18 +97,26 @@ func main() {
 }
 
 func applyMapPorts(lg *logg.Logger, mapPort int) {
-	if os.Getenv("TW2_BASE_ADDR") != "" {
-		return
-	}
 	if mapPort <= 0 {
+		lg.Errorf("map port: no <map> entry in ports.xml for this space — inheriting TW2_BASE_ADDR=%q TW2_LOGIN_ADDR=%q",
+			os.Getenv("TW2_BASE_ADDR"), os.Getenv("TW2_LOGIN_ADDR"))
 		return
 	}
 	ip := "0.0.0.0"
 	if pf, err := config.LoadPorts(svclib.PortsXML("")); err == nil && pf.Public.IP != "" {
 		ip = pf.Public.IP
 	}
-	_ = os.Setenv("TW2_BASE_ADDR", fmt.Sprintf("%s:%d", ip, mapPort))
-	lg.Infof("map port %s", os.Getenv("TW2_BASE_ADDR"))
+	inherited := os.Getenv("TW2_BASE_ADDR")
+	addr := fmt.Sprintf("%s:%d", ip, mapPort)
+	// task5c root fix: cluster.ini [env] exports the GATE's 127.0.0.1:32200/
+	// 32201 to every child. The old code returned early when TW2_BASE_ADDR was
+	// already set, so all 9 maps tried (and lost, EADDRINUSE) to bind the
+	// gate's ports while still printing "ready port=32301" from ports.xml.
+	// Override both channels with this map's own space port; server.startUDP
+	// then binds ONE shared socket when login==base.
+	_ = os.Setenv("TW2_BASE_ADDR", addr)
+	_ = os.Setenv("TW2_LOGIN_ADDR", addr)
+	lg.Infof("map port login=base=%s (space port %d, overrides inherited TW2_BASE_ADDR=%q)", addr, mapPort, inherited)
 }
 
 // waitRemotedb dials the remotedb owner with retries (dbmgr may still be

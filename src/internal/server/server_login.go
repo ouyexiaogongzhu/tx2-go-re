@@ -23,6 +23,9 @@ func (s *Server) onLoginPacket(sess *session.Session, body []byte) {
 	if pk.Account != "" {
 		sess.Account = pk.Account
 	}
+	// task5c: 原版 gate.log 會話日誌 — requestID 用嚟 gate↔map 關聯
+	// （login frame requestID@4，old-dial tx2_session.py baseAppLogin byReq 綁定）。
+	s.Log.Infof("login reqID=%d account=%q acks=%d peer=%s", pk.RequestID, pk.Account, pk.AckCount, sess.Tag)
 	slog.Printf("onLoginPacket: account=%q reqID=%d acks=%d", pk.Account, pk.RequestID, pk.AckCount)
 	if len(pk.Acks) > 0 {
 		sess.LastAckedClientSeq = int64(pk.Acks[len(pk.Acks)-1])
@@ -84,6 +87,9 @@ func (s *Server) onLoginPacket_fm(sess *session.Session, body []byte) {
 
 func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	sess.BaseSessionKey = sess.LoginSessionKey + 0x1000
+	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
+	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
+	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
 	slog.Printf("onBaseAppLogin: %q baseKey=%d", sess.Tag, sess.BaseSessionKey)
 	s.onBaseAppPacketLocked(sess, body)
 }
@@ -203,6 +209,8 @@ func (s *Server) sendLoginStatus(sess *session.Session, status uint32) {
 func (s *Server) sendLoginFail(sess *session.Session, reason string) {
 	sess.Rejected = true
 	s.rawSend(sess, protocol.BuildLoginStatus(1, 0, "127.0.0.1", 0, 0))
+	// task5c: 原版拒絕日誌 — reason + session key 方便 gate↔map 對帳。
+	s.Log.Errorf("login rejected tag=%s loginKey=%d reason=%s", sess.Tag, sess.LoginSessionKey, reason)
 	slog.Printf("sendLoginFail %q: %s", sess.Tag, reason)
 }
 

@@ -137,16 +137,32 @@ func (s *Server) startUDP() {
 		addr := config.EnvStr("TW2_"+name+"_ADDR", "0.0.0.0:0")
 		ua, err := net.ResolveUDPAddr("udp", addr)
 		if err != nil {
-			slog.Printf("%s resolve %s: %v", name, addr, err)
+			s.logBindFail(name, addr, err)
 			return nil
 		}
 		c, err := net.ListenUDP("udp", ua)
 		if err != nil {
-			slog.Printf("%s listen %s: %v", name, addr, err)
+			s.logBindFail(name, addr, err)
 			return nil
 		}
-		slog.Printf("%s listening on %s", name, c.LocalAddr())
+		s.logBindOK(name, c)
 		return c
+	}
+	loginAddr := config.EnvStr("TW2_LOGIN_ADDR", "0.0.0.0:0")
+	baseAddr := config.EnvStr("TW2_BASE_ADDR", "0.0.0.0:0")
+	// task5c: when login and base resolve to the same ip:port (the map case —
+	// cluster.ini [env] exports the gate's 32200/32201 to every child), bind
+	// ONE socket and serve both channels from it instead of dying with
+	// EADDRINUSE on the second bind.
+	if loginAddr == baseAddr && loginAddr != "0.0.0.0:0" && baseAddr != "0.0.0.0:0" {
+		c := mk("BASE")
+		s.baseSock = c
+		s.loginSock = c
+		if c != nil {
+			s.wg.Add(1)
+			go func() { defer s.wg.Done(); s.readLoopShared(c) }()
+		}
+		return
 	}
 	s.loginSock = mk("LOGIN")
 	s.baseSock = mk("BASE")
@@ -157,6 +173,91 @@ func (s *Server) startUDP() {
 	if s.baseSock != nil {
 		s.wg.Add(1)
 		go func() { defer s.wg.Done(); s.readLoop(s.baseSock, "base") }()
+	}
+}
+
+// logBindOK logs a successful UDP bind with fd/interface/port (task5c: the
+// old code only slog'd to stderr, which the supervisor pipes away, so a map
+// that failed to bind looked "ready" in its log while ss showed no socket).
+func (s *Server) logBindOK(name string, c *net.UDPConn) {
+	fd := -1
+	if sc, err := c.SyscallConn(); err == nil {
+		_ = sc.Control(func(f uintptr) { fd = int(f) })
+	}
+	ifName := "-"
+	if ipStr, _, err := net.SplitHostPort(c.LocalAddr().String()); err == nil {
+		want := net.ParseIP(ipStr)
+		if ifaces, err := net.Interfaces(); err == nil {
+			for i := range ifaces {
+				addrs, err := ifaces[i].Addrs()
+				if err != nil {
+					continue
+				}
+				for _, a := range addrs {
+					if ipNet, ok := a.(*net.IPNet); ok && want != nil && ipNet.IP.Equal(want) {
+						ifName = ifaces[i].Name
+						break
+					}
+				}
+				if ifName != "-" {
+					break
+				}
+			}
+		}
+	}
+	msg := fmt.Sprintf("UDP %s bound fd=%d iface=%s addr=%s", name, fd, ifName, c.LocalAddr())
+	s.Log.Infof("%s", msg)
+	slog.Printf("%s", msg)
+}
+
+// logBindFail logs a failed UDP bind at ERROR level into the service log so
+// it survives the stderr pipe (task5c: silent bind failures were the map
+// "ready port=32301 but ss shows nothing" bug).
+func (s *Server) logBindFail(name, addr string, err error) {
+	msg := fmt.Sprintf("UDP %s bind FAILED addr=%s: %v", name, addr, err)
+	s.Log.Errorf("%s", msg)
+	slog.Printf("%s", msg)
+}
+
+// UDPAddrs returns the bound local addresses by channel ("login"/"base");
+// empty string when that channel has no socket.
+func (s *Server) UDPAddrs() (login, base string) {
+	if s.loginSock != nil {
+		login = s.loginSock.LocalAddr().String()
+	}
+	if s.baseSock != nil {
+		base = s.baseSock.LocalAddr().String()
+	}
+	return
+}
+
+// readLoopShared serves one socket bound for both the login and baseapp
+// channels (map mode: single space port). Packets are dispatched by size/
+// shape heuristics matching the wire: 163B 0xa1-prefixed frames are login,
+// everything else is baseapp.
+func (s *Server) readLoopShared(c *net.UDPConn) {
+	buf := make([]byte, 65535)
+	for {
+		select {
+		case <-s.stopCh:
+			return
+		default:
+		}
+		n, peer, err := c.ReadFromUDP(buf)
+		if err != nil {
+			if isClosedErr(err) {
+				return
+			}
+			slog.Printf("readLoopShared: %v", err)
+			continue
+		}
+		pkt := make([]byte, n)
+		copy(pkt, buf[:n])
+		which := "base"
+		if n >= 4 && pkt[0] == 0xa1 && pkt[2] == 0x00 && pkt[3] == 0x93 {
+			which = "login"
+		}
+		s.handleDatagram(which, peer, pkt)
 	}
 }
 
@@ -193,14 +294,21 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 			LoginSessionKey: uint32(len(s.sessions) + 1),
 		}
 		s.sessions[key] = sess
+		// task5c: 原版 gate.log 會話建立日誌（含 requestID 供 gate↔map 關聯）。
+		s.Log.Infof("建立會話 tag=%s peer=%s loginKey=%d", sess.Tag, peer, sess.LoginSessionKey)
 	}
 	s.mu.Unlock()
 	sess.LastSeen = time.Now()
 	s.noteRecv(key)
+	if s.Log.HexEnabled() {
+		s.Log.Infof("recv %s %s %d bytes hex=%x", which, peer, len(pkt), pkt)
+	}
 	if which == "base" && sess.BasePeer == nil {
 		// task9: first baseapp packet from a peer binds the reply address so
 		// rawSend can deliver (claimSessionForBaseAppLocked had no caller).
 		sess.BasePeer = peer
+		// task5c: 原版「隧道建立」日誌 — baseapp channel bound.
+		s.Log.Infof("隧道建立 tag=%s base=%s loginKey=%d", sess.Tag, peer, sess.LoginSessionKey)
 	}
 	if which == "login" {
 		s.onLoginPacket(sess, pkt)
@@ -251,17 +359,25 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 		return
 	}
 	sess.AvatarUpdates++
+	dst := "-"
 	if s.baseSock != nil && sess.BasePeer != nil {
+		dst = sess.BasePeer.String()
 		s.baseSock.WriteToUDP(pkt, sess.BasePeer)
-		return
-	}
-	if s.loginSock != nil && sess.LoginPeer != nil {
+	} else if s.loginSock != nil && sess.LoginPeer != nil {
 		// task9: monolith/in-process fallback — before the baseapp channel is
 		// bound, replies go back on the socket the login request arrived on.
+		dst = sess.LoginPeer.String()
 		s.loginSock.WriteToUDP(pkt, sess.LoginPeer)
+	} else {
+		// 無主客户端包：no socket and no bound peer — the packet goes nowhere.
+		// Original gate.log rejects ownerless packets with the exact hex.
+		s.Log.Errorf("無主客户端包 dropped tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
+		slog.Printf("send %s %d bytes hex=%x", sess.Tag, len(pkt), pkt)
 		return
 	}
-	slog.Printf("send %s %d bytes hex=%x", sess.Tag, len(pkt), pkt)
+	if s.Log.HexEnabled() {
+		s.Log.Infof("send %s -> %s %d bytes hex=%x", sessTag(sess), dst, len(pkt), pkt)
+	}
 }
 
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }

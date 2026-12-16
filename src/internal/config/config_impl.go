@@ -271,6 +271,23 @@ func walkUpForModule(start string) (string, bool) {
 
 func walkOn() bool { return EnvBool("TW2_AOI_WALK", true) }
 
+// ---------------------------------------------------------------- log knobs
+// task5c: 原版 VM server 跑 TW2_LOG_HEX=*** TW2_LOG_ECHO=*** LOG_MAX_MB=24, LOG_KEEP=4。
+// logg.New 以前自己读 env；现在统一经 config 接駁（EnvBool/EnvInt 模式同
+// config_impl.go walkOn 一條），值域跟返原版：hex/echo 預設关，rotation 24MB x4。
+
+// LogHex reports whether packet hex-dumps are enabled (TW2_LOG_HEX).
+func LogHex() bool { return EnvBool("TW2_LOG_HEX", false) }
+
+// LogEcho reports whether log lines mirror to stdout (TW2_LOG_ECHO).
+func LogEcho() bool { return EnvBool("TW2_LOG_ECHO", false) }
+
+// LogMaxMB is the per-file rotation size in MiB (TW2_LOG_MAX_MB, default 24).
+func LogMaxMB() int { return EnvIntMin("TW2_LOG_MAX_MB", 24, 1) }
+
+// LogKeep is the number of rotated generations kept (TW2_LOG_KEEP, default 4).
+func LogKeep() int { return EnvIntMin("TW2_LOG_KEEP", 4, 1) }
+
 // PortsPath returns the ports XML path (env TW2_PORTS override, else
 // <root>/data/ports.xml).
 func PortsPath() string {

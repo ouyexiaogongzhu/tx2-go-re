@@ -8,20 +8,28 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"tx2/internal/config"
 )
 
 // New builds a Logger. prefix tags every line; echo mirrors to stdout.
 // file "" disables file logging. maxMB/keep control rotation (env TW2_LOG_MAX_MB / TW2_LOG_KEEP).
+// task5c: knobs now route through config.LogHex/LogEcho/LogMaxMB/LogKeep so
+// the whole tree reads the same env semantics (原版: TW2_LOG_HEX=***
+// TW2_LOG_ECHO=*** LOG_MAX_MB=24, LOG_KEEP=4).
 func New(prefix string, echo bool, file string) *Logger {
 	l := &Logger{
-		echo:   envBoolDefault("TW2_LOG_ECHO", echo),
+		echo:   echo,
 		prefix: prefix,
-		maxB:   int64(envIntDefault("TW2_LOG_MAX_MB", 24)) * 1024 * 1024,
+		maxB:   int64(config.LogMaxMB()) * 1024 * 1024,
+	}
+	if os.Getenv("TW2_LOG_ECHO") != "" {
+		l.echo = config.LogEcho() // env wins over caller default when set
 	}
 	if l.maxB <= 0 {
 		l.maxB = 24 * 1024 * 1024
 	}
-	l.hexOn = envBoolDefault("TW2_LOG_HEX", false)
+	l.hexOn = config.LogHex()
 	if file != "" {
 		_ = os.MkdirAll(filepath.Dir(file), 0o755)
 		f, err := os.OpenFile(file, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
@@ -68,6 +76,13 @@ func (s *Logger) Hex(on bool) {
 	s.mu.Unlock()
 }
 
+// HexEnabled reports whether hex-dump mode is on (TW2_LOG_HEX at New time).
+func (s *Logger) HexEnabled() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.hexOn
+}
+
 // Close flushes and closes the underlying log file.
 func (s *Logger) Close() {
 	s.mu.Lock()
@@ -103,7 +118,7 @@ func (s *Logger) write(level, msg string) {
 
 // rollLocked renames the active log to .1 and starts a fresh file. keep = TW2_LOG_KEEP generations.
 func (s *Logger) rollLocked() {
-	keep := envIntDefault("TW2_LOG_KEEP", 4)
+	keep := config.LogKeep()
 	if keep < 1 {
 		keep = 1
 	}
