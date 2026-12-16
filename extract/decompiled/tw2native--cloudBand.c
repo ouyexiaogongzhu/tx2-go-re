@@ -1,0 +1,82 @@
+// assumes: go_internal_amd64 at 4 calls with inferred arguments
+void main_cloudBand(uint64_t rax, uint64_t rbx, uint64_t rcx) {
+    extern uint64_t g_aa9c00, g_aa95d8, g_aa96f8, g_aa9e08;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint128_t v4 = xmm0;
+    uint128_t v5 = xmm1;
+    uint128_t v6 = xmm2;
+    uint128_t v7 = xmm3;
+    uint128_t v8 = xmm4;
+    uint64_t v9 = rcx;
+    uint64_t v10 = rbx;
+    uint64_t v11 = rax;
+    uint64_t v12 = mxcsr;
+    while (v1 <= *(uint64_t*)(v2 + 0x10)) {
+        *(uint64_t*)(v1 + 8) = v11;
+        *(uint64_t*)(v1 + 0x10) = v4;
+        *(uint64_t*)(v1 + 0x18) = v5;
+        *(uint64_t*)(v1 + 0x20) = v6;
+        *(uint64_t*)(v1 + 0x28) = v7;
+        *(uint32_t*)(v1 + 0x30) = v10;
+        *(uint64_t*)(v1 + 0x38) = v8;
+        *(uint64_t*)(v1 + 0x40) = v9;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v11 = *(uint64_t*)(unknown_rsp_791a11 + 8);
+        v4 = (uint128_t)*(uint64_t*)(unknown_rsp_791a11 + 0x10);
+        v5 = (uint128_t)*(uint64_t*)(unknown_rsp_791a11 + 0x18);
+        v6 = (uint128_t)*(uint64_t*)(unknown_rsp_791a11 + 0x20);
+        v7 = (uint128_t)*(uint64_t*)(unknown_rsp_791a11 + 0x28);
+        v10 = *(uint32_t*)(unknown_rsp_791a11 + 0x30);
+        v8 = (uint128_t)*(uint64_t*)(unknown_rsp_791a11 + 0x38);
+        v9 = *(uint64_t*)(unknown_rsp_791a11 + 0x40);
+        v1 = unknown_rsp_791a11;
+        v2 = unknown_r14_791a11;
+        v3 = unknown_rbp_791a11;
+        v12 = unknown_mxcsr_791a11;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    *(uint64_t*)(v1 + 0x10) = v4;
+    *(uint64_t*)(v1 + 0x18) = v5;
+    *(uint64_t*)(v1 + 0x20) = v6;
+    *(uint64_t*)(v1 + 0x28) = v7;
+    uint64_t v13 = v1 + 0x38;
+    *(uint64_t*)v13 = v8;
+    uint64_t v14 = v1 + 0x40;
+    *(uint64_t*)v14 = v9;
+    uint64_t v15 = v1 - 0x34;
+    *(uint32_t*)v15 = v10;
+    uint64_t v16 = v1 - 0x10;
+    *(uint64_t*)v16 = v11;
+    uint128_t v17 = __x86_float_bits64_divide__xmm2(mxcsr=v12, xmm2=v6, src=(uint64_t)g_aa9c00);
+    uint64_t v18 = __x86_float_bits64_integer_bits64_to_signed_truncate__rdx(mxcsr=v12, src=(uint64_t)v17);
+    uint64_t v19 = (int64_t)v18 < 5 ? 5 : v18;
+    uint64_t v20 = v1 - 0x20;
+    *(uint64_t*)v20 = v19;
+    uint64_t v21 = 0;
+    while ((int64_t)v21 <= (int64_t)v19) {
+        uint64_t v22 = v1 - 0x18;
+        *(uint64_t*)v22 = v21;
+        uint128_t v23 = __x86_float_bits64_integer_bits64_from_signed__xmm0(mxcsr=v12, xmm0=0, src=v21);
+        uint128_t v24 = __x86_float_bits64_integer_bits64_from_signed__xmm1(mxcsr=v12, xmm1=0, src=v19);
+        uint128_t v25 = __x86_float_bits64_divide__xmm0(mxcsr=v12, xmm0=v23, src=(uint64_t)v24);
+        *(uint64_t*)(v1 - 0x28) = v25;
+        math_sin(v11, v10, v9) /* arguments inferred */;
+        uint128_t v26 = __result_xmm0();
+        uint64_t v27 = v1 - 0x30;
+        *(uint64_t*)v27 = v26;
+        math_sin(*(uint64_t*)v14) /* arguments inferred */;
+        uint128_t v28 = __x86_float_bits64_multiply__xmm5(mxcsr=v12, xmm5=(uint128_t)*(uint64_t*)v27, src=(uint64_t)g_aa96f8);
+        uint128_t v29 = __x86_float_bits64_add__xmm5(mxcsr=v12, xmm5=v28, src=(uint64_t)g_aa95d8);
+        uint128_t v30 = __x86_float_bits64_multiply__xmm5(mxcsr=v12, xmm5=v29, src=(uint64_t)*(uint64_t*)v13);
+        uint128_t v31 = __x86_float_bits64_multiply__xmm5(mxcsr=v12, xmm5=v30, src=(uint64_t)g_aa9e08);
+        uint64_t v32 = __x86_float_bits64_integer_bits32_to_signed_truncate__rcx(mxcsr=v12, src=(uint64_t)v31);
+        main___canvas__ellipse(*(uint64_t*)v16, *(uint32_t*)v15, v32) /* arguments inferred */;
+        v21 = *(uint64_t*)v22 + 1;
+        v11 = *(uint64_t*)v16;
+        v9 = *(uint64_t*)v14;
+        v19 = *(uint64_t*)v20;
+        v10 = *(uint32_t*)v15;
+    }
+}

@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2gate (symbols: server/store/protocol/config/cluster/remotedb/itemdata/guidenpc).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"database/sql"
 	"flag"
@@ -19,6 +21,8 @@ import (
 )
 
 func main() {
+	console.Enable("gate")
+	console.StartDisclaimer("gate")
 	space := flag.Int("space", 1, "space served")
 	name := flag.String("name", "gate", "service name")
 	flag.Parse()

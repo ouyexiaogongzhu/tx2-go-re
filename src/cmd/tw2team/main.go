@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2team (symbols: team/cluster).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -13,6 +15,8 @@ import (
 )
 
 func main() {
+	console.Enable("team")
+	console.StartDisclaimer("team")
 	name := flag.String("name", "team", "service name")
 	flag.Parse()
 

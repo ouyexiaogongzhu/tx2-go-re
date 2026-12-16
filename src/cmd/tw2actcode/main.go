@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2actcode (symbols: actcode/store/remotedb; CLI: serve).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -14,6 +16,8 @@ import (
 )
 
 func main() {
+	console.Enable("actcode")
+	console.StartDisclaimer("actcode")
 	serve := flag.Bool("serve", false, "run the serve loop (positional 'serve' also accepted)")
 	name := flag.String("name", "actcode", "service name")
 	flag.Parse()

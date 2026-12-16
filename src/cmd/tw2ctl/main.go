@@ -2,20 +2,43 @@
 // Recovered: D:/tx2-go/cmd/tw2ctl/main.go (strings: map-%d, tw2gm.exe, --registry, json:"order").
 package main
 
+import "tx2/internal/console"
+
 import (
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 
 	"tx2/cmd/svclib"
+	"tx2/internal/cluster"
+	"tx2/internal/config"
+	"tx2/internal/remotedb"
 )
 
 func termSig() syscall.Signal { return syscall.SIGTERM }
 
+// resolveRoot mirrors main.resolveRoot (decompile-verified 6B): when --conf is
+// given, root = filepath.Dir(filepath.Dir(filepath.Abs(conf))) — the package
+// root two levels above the ini (conf/cluster.ini → root). Otherwise the
+// svclib root (exe dir, parent when under bin/).
+func resolveRoot(conf string) string {
+	if strings.TrimSpace(conf) != "" {
+		abs, err := filepath.Abs(conf)
+		if err == nil {
+			return filepath.Dir(filepath.Dir(abs))
+		}
+	}
+	return svclib.Root()
+}
+
 func main() {
+	console.Enable("tw2ctl")
+	console.StartDisclaimer("tw2ctl")
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -28,7 +51,13 @@ func main() {
 	asJSON := fs.Bool("json", false, "json output")
 	_ = fs.Parse(os.Args[1:])
 
-	cfg, err := svclib.LoadConf(svclib.ConfPath(*confPath))
+	root := resolveRoot(*confPath)
+	_ = os.Setenv("TW2_ROOT", root)
+	cfgPath2 := *confPath
+	if cfgPath2 == "" {
+		cfgPath2 = filepath.Join(root, "conf", "cluster.ini")
+	}
+	cfg, err := svclib.LoadConf(cfgPath2)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "tw2ctl: %v\n", err)
 		os.Exit(1)
@@ -81,9 +110,10 @@ func list(cfg *svclib.Conf, only string, asJSON bool) {
 func status(cfg *svclib.Conf, only string, asJSON bool) {
 	svcs := selected(cfg, only)
 	type row struct {
-		Name  string `json:"name"`
-		Alive bool   `json:"alive"`
-		Pid   int    `json:"pid"`
+		Name   string `json:"name"`
+		Alive  bool   `json:"alive"`
+		Pid    int    `json:"pid"`
+		Health string `json:"health"`
 	}
 	var rows []row
 	for _, s := range svcs {
@@ -92,6 +122,7 @@ func status(cfg *svclib.Conf, only string, asJSON bool) {
 			r.Pid = pid
 			r.Alive = svclib.ProcAlive(s.Name)
 		}
+		r.Health = svcHealth(s.Name)
 		rows = append(rows, r)
 	}
 	if asJSON {
@@ -104,7 +135,7 @@ func status(cfg *svclib.Conf, only string, asJSON bool) {
 		if r.Alive {
 			state = fmt.Sprintf("alive pid=%d", r.Pid)
 		}
-		fmt.Printf("%-10s %s\n", r.Name, state)
+		fmt.Printf("%-10s %-18s health=%s\n", r.Name, state, r.Health)
 	}
 }
 
@@ -117,6 +148,7 @@ func stop(cfg *svclib.Conf, only string) {
 			fmt.Printf("[tw2ctl] %s not running\n", s.Name)
 			continue
 		}
+		sendShutdown(s.Name)
 		if err := svclib.Signal(s.Name, termSig()); err != nil {
 			fmt.Fprintf(os.Stderr, "[tw2ctl] stop %s: %v\n", s.Name, err)
 			continue
@@ -142,4 +174,51 @@ func start(cfg *svclib.Conf, only string) {
 		fmt.Printf("[tw2ctl] started %s pid=%d\n", s.Name, proc.Pid)
 		svclib.SleepMS(250)
 	}
+}
+
+// svcHealth probes the service's backing endpoint (main.svcHealthTCP:
+// kind registry → config.RegistryAddr, dbmgr/10 → config.DBAddr, else
+// remotedb.Dialable on the formatted addr).
+func svcHealth(name string) string {
+	base := name
+	if i := strings.Index(name, "-"); i > 0 {
+		base = name[:i]
+	}
+	switch base {
+	case "dbmgr":
+		addr := config.DBAddr()
+		if addr == "" {
+			return "no-db"
+		}
+		if _, err := remotedb.Dialable(addr); err != nil {
+			return "db-down"
+		}
+		return "db-ok"
+	case "gate", "map":
+		addr := config.RegistryAddr()
+		if addr == "" {
+			return "no-registry"
+		}
+		if _, err := remotedb.Dialable(addr); err != nil {
+			return "registry-down"
+		}
+		return "registry-ok"
+	default:
+		return "-"
+	}
+}
+
+// sendShutdown delivers the cluster Shutdown envelope to a service's registry
+// address on a best-effort basis (main.sendShutdown).
+func sendShutdown(name string) {
+	addr := config.RegistryAddr()
+	if addr == "" {
+		return
+	}
+	n, err := cluster.Dial(addr, cluster.Hello{Kind: cluster.KindCtl, Name: "tw2ctl", Addr: ""}, nil, 2000, nil, nil, nil)
+	if err != nil {
+		return
+	}
+	defer n.Close()
+	_ = n.SendEnvelop((&cluster.Shutdown{Reason: name, MS: time.Now().UnixMilli()}).Encode())
 }

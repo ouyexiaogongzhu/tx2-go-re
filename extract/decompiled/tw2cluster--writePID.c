@@ -1,0 +1,67 @@
+// assumes: go_internal_amd64 at 9 calls with inferred arguments; the return value is not shown: every call in the image (1 site) overwrites the result registers before reading them
+void main_writePID(uint64_t rax, uint64_t rbx, uint64_t rcx, uint64_t rdi, uint64_t rsi) {
+    uint64_t v10;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    uint64_t v5 = rcx;
+    uint64_t v6 = rsi;
+    uint128_t v7 = xmm15;
+    uint64_t v8 = rbx;
+    uint64_t v9 = rdi;
+    while (true) {
+        v10 = v1 - 0x10;
+        if (v10 > *(uint64_t*)(v2 + 0x10)) break;
+        *(uint64_t*)(v1 + 8) = v4;
+        *(uint64_t*)(v1 + 0x10) = v8;
+        *(uint64_t*)(v1 + 0x18) = v5;
+        *(uint64_t*)(v1 + 0x20) = v9;
+        *(uint64_t*)(v1 + 0x28) = v6;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_51da2e + 8);
+        v8 = *(uint64_t*)(unknown_rsp_51da2e + 0x10);
+        v5 = *(uint64_t*)(unknown_rsp_51da2e + 0x18);
+        v9 = *(uint64_t*)(unknown_rsp_51da2e + 0x20);
+        v6 = *(uint64_t*)(unknown_rsp_51da2e + 0x28);
+        v1 = unknown_rsp_51da2e;
+        v2 = unknown_r14_51da2e;
+        v3 = unknown_rbp_51da2e;
+        v7 = unknown_xmm15_51da2e;
+    }
+    *(uint64_t*)(v1 - 8) = v3;
+    *(uint64_t*)(v1 + 8) = v4;
+    *(uint64_t*)(v1 + 0x18) = v5;
+    uint64_t v11 = v1 - 0x58;
+    *(uint64_t*)v11 = v6;
+    uint64_t v12 = v1 - 0x38;
+    *(uint128_t*)v12 = v7;
+    uint64_t v13 = v1 - 0x28;
+    *(uint128_t*)v13 = v7;
+    uint64_t v14 = v1 - 0x18;
+    *(uint128_t*)v14 = v7;
+    *(uint64_t*)v12 = v4;
+    *(uint64_t*)(v1 - 0x30) = v8;
+    *(uint64_t*)v13 = (uint64_t)&g_5631d6;
+    *(uint64_t*)(v1 - 0x20) = 3;
+    uint64_t v16;
+    uint64_t v15 = runtime_concatstring2(0, v5, v9, &g_563269, 4, &rbx=v16) /* arguments inferred */;
+    *(uint64_t*)v14 = v15;
+    *(uint64_t*)v10 = v16;
+    uint64_t v18;
+    uint64_t v17 = path_filepath_Join(v12, 3, 3, &rbx=v18) /* arguments inferred */;
+    uint64_t v19 = v1 - 0x50;
+    *(uint64_t*)v19 = v17;
+    uint64_t v20 = v1 - 0x60;
+    *(uint64_t*)v20 = v18;
+    uint64_t v21 = path_filepath_Dir(v17) /* arguments inferred */;
+    if (os_MkdirAll(v21) /* arguments inferred */ != 0) return;
+    uint64_t v22 = v1 - 0x48;
+    *(uint128_t*)v22 = unknown_xmm15_51d979;
+    uint64_t v23 = runtime_convT64(*(uint64_t*)v11) /* arguments inferred */;
+    *(uint64_t*)v22 = (uint64_t)&g_53ae00;
+    *(uint64_t*)(v1 - 0x40) = v23;
+    uint64_t v24 = fmt_Sprintf(&g_56306e, 3, v22, 1, 1) /* arguments inferred */;
+    uint64_t v25 = runtime_stringtoslicebyte(0, v24) /* arguments inferred */;
+    os_WriteFile(*(uint64_t*)v19, *(uint64_t*)v20, v25) /* arguments inferred */;
+}

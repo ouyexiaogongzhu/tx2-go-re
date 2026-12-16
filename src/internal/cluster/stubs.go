@@ -151,19 +151,29 @@ type Shutdown struct {
 	MS     int64
 }
 
+// Stats — decompile-verified round 6A: wire = u8 Flag, str Name (u16BE len),
+// u32BE F1, u32BE F2, u32BE F3 (Stats.Encode 0x502280). ReportStats(node,
+// flag, name, F1, F2, F3) — tw2map passes F1=*(u32*)sess-ish, F2=worldLen,
+// F3=g_16c5ef0; tw2dbmgr passes F1=0, F2=count, F3=0. Registry.setStats
+// (0x50d100) stores r9 = Stats.F2 into regEntry+0x48 = Service.Players
+// (Service layout: ID@0,Kind@4,Name@8,Addr@0x18,Spaces@0x28,BootMS@0x40,
+// Players@0x48). BootMS is NOT touched by setStats — it is set at register
+// time from Registry.boot (reg+0x50) in Registry.register.
 type Stats struct {
-	Players int
-	Spaces  []uint32
-	BootMS  int64
-	CPUPct  float64
+	Flag    uint8
+	Name    string
+	Players uint32
+	Spaces  uint32
+	BootMS  uint32
 }
 
+// CharOnline — decompile-verified round 6A: wire = str Account, u16BE count +
+// count×u64BE CharDBIDs (decode caps count at 64), str Name, str Extra.
 type CharOnline struct {
-	Account  string
-	CharDBID int64
-	EID      int32
-	Space    uint32
-	Online   bool
+	Account   string
+	CharDBIDs []int64
+	Name      string
+	Extra     string
 }
 
 type WorldClockReq struct {
@@ -182,13 +192,41 @@ type QueryAck struct {
 	Payload   []byte
 }
 
+// SessionGrant — decompile-verified round 6A: 23-field wire, exact order from
+// cluster.__Envelop.AsSessionGrant (0x508c8e) + SessionGrant.Encode (0x5034c0).
+// Receiver layout (tw2gate migrateSession builds it at v1-0xc8): Tag u32@0x00,
+// Account str@0x08, FromAddr str@0x18, ToSpace u32@0x28, ToAddr str@0x30,
+// RequestID u32@0x40, LoginKey u32@0x44, BaseKey u32@0x48, PreEnter u8@0x4c,
+// FromSpace u32@0x50, CharDBID u64@0x58, TX f64@0x60, TY f64@0x68,
+// then u32@0x70 + u32@0x74 + u32@0x78 + u64@0x80 (migrateSession copies
+// m+0x50/0x54/0x58/0x60 = LoginKey/BaseKey/ServerSeq/CharDBID-ish from the
+// inbound SessionMigrate), Selected str@0x88, FromEID u32@0x98, ToEID str@0xa0,
+// OK u8@0xb0, Code u32@0xb4, Reserved u32@0xb8.
+// NOTE: binary has NO TZ and NO ServerSeq field here (TZ is SessionMigrate-only).
 type SessionGrant struct {
+	Tag       uint32
 	Account   string
+	FromAddr  string
+	ToSpace   uint32
+	ToAddr    string
+	RequestID uint32
 	LoginKey  uint32
 	BaseKey   uint32
-	ServerSeq uint32
-	Space     uint32
-	Address   string
+	PreEnter  uint8
+	FromSpace uint32
+	CharDBID  int64
+	TX        float64
+	TY        float64
+	GLoginKey uint32
+	GBaseKey  uint32
+	GServerSeq uint32
+	GCharDBID uint64
+	Selected  string
+	FromEID   uint32
+	ToEID     string
+	OK        uint8
+	Code      uint32
+	Reserved  uint32
 }
 
 // SessionMigrateAck — decompile-verified round 5A: wire = u32 BE RequestID,
@@ -200,27 +238,37 @@ type SessionMigrateAck struct {
 	Reason    string
 }
 
+// TeamAsk — decompile-verified round 6A (type 0x42, alias 0x43 TeamReq):
+// wire = u32BE FromEID, u32BE ToEID, u8 Op, TeamPeer From (inline, no
+// count), str ToName, u32BE Seq. Op: 0=invite 1=apply 2=accept 3=reject.
 type TeamAsk struct {
-	From   string
-	To     string
-	Op     uint8 // 0=invite 1=apply 2=accept 3=reject
-	TeamID uint32
-	Seq    uint32
+	FromEID uint32
+	ToEID   uint32
+	Op      uint8
+	From    TeamPeer
+	ToName  string
+	Seq     uint32
 }
 
+// TeamRoster — decompile-verified round 6A (type 0x45): wire = u32BE
+// TeamID, u32BE Assign, u16BE count + count×TeamSnapshot (each: u32BE ID,
+// str Name, u32BE Assign, str Leader, u16BE peerCount + TeamPeer each).
 type TeamRoster struct {
-	TeamID  uint32
-	Name    string
-	Leader  string
-	Assign  int
-	Members []TeamPeer
+	TeamID uint32
+	Assign uint32
+	Teams  []TeamSnapshot
 }
 
+// TeamRst — decompile-verified round 6A (type 0x44): wire = u32BE TeamID,
+// str Reason, u8 OK, u8 Result, str Detail, TeamPeer Member (inline, no
+// count). Built by team.Registry per invite/apply/kick outcome.
 type TeamRst struct {
-	OK      bool
-	TeamID  uint32
-	Reason  string
-	Members []TeamPeer
+	TeamID uint32
+	Reason string
+	OK     uint8
+	Result uint8
+	Detail string
+	Member TeamPeer
 }
 
 type ChatBcast struct {
@@ -462,8 +510,12 @@ func (e *Envelop) AsSessionGrant() (SessionGrant, bool) {
 	}
 	r := e.body
 	g := SessionGrant{
-		Account: r.str(), LoginKey: r.u32(), BaseKey: r.u32(), ServerSeq: r.u32(),
-		Space: r.u32(), Address: r.str(),
+		Tag: r.u32(), Account: r.str(), FromAddr: r.str(), ToSpace: r.u32(),
+		ToAddr: r.str(), RequestID: r.u32(), LoginKey: r.u32(), BaseKey: r.u32(),
+		PreEnter: r.u8(), FromSpace: r.u32(), CharDBID: int64(r.u64()),
+		TX: r.f64(), TY: r.f64(), GLoginKey: r.u32(), GBaseKey: r.u32(),
+		GServerSeq: r.u32(), GCharDBID: r.u64(), Selected: r.str(),
+		FromEID: r.u32(), ToEID: r.str(), OK: r.u8(), Code: r.u32(), Reserved: r.u32(),
 	}
 	return g, e.Err() == nil
 }
@@ -497,7 +549,10 @@ func (e *Envelop) AsTeamAsk() (TeamAsk, bool) {
 		return TeamAsk{}, false
 	}
 	r := e.body
-	t := TeamAsk{From: r.str(), To: r.str(), Op: r.u8(), TeamID: r.u32(), Seq: r.u32()}
+	t := TeamAsk{FromEID: r.u32(), ToEID: r.u32(), Op: r.u8()}
+	t.From = readTeamPeer(r)
+	t.ToName = r.str()
+	t.Seq = r.u32()
 	return t, e.Err() == nil
 }
 
@@ -513,8 +568,8 @@ func (e *Envelop) AsTeamRoster() (TeamRoster, bool) {
 		return TeamRoster{}, false
 	}
 	r := e.body
-	t := TeamRoster{TeamID: r.u32(), Name: r.str(), Leader: r.str(), Assign: int(r.u32())}
-	t.Members = readTeamPeers(r)
+	t := TeamRoster{TeamID: r.u32(), Assign: r.u32()}
+	t.Teams = readTeamSnapshots(r)
 	return t, e.Err() == nil
 }
 
@@ -523,8 +578,8 @@ func (e *Envelop) AsTeamRst() (TeamRst, bool) {
 		return TeamRst{}, false
 	}
 	r := e.body
-	t := TeamRst{OK: r.bool(), TeamID: r.u32(), Reason: r.str()}
-	t.Members = readTeamPeers(r)
+	t := TeamRst{TeamID: r.u32(), Reason: r.str(), OK: r.u8(), Result: r.u8(), Detail: r.str()}
+	t.Member = readTeamPeer(r)
 	return t, e.Err() == nil
 }
 
@@ -533,12 +588,7 @@ func (e *Envelop) AsStats() (Stats, bool) {
 		return Stats{}, false
 	}
 	r := e.body
-	s := Stats{Players: int(r.u32()), BootMS: int64(r.u64()), CPUPct: r.f64()}
-	n := int(r.u16())
-	s.Spaces = make([]uint32, n)
-	for i := 0; i < n; i++ {
-		s.Spaces[i] = r.u32()
-	}
+	s := Stats{Flag: r.u8(), Name: r.str(), Players: r.u32(), Spaces: r.u32(), BootMS: r.u32()}
 	return s, e.Err() == nil
 }
 
@@ -547,7 +597,17 @@ func (e *Envelop) AsCharOnline() (CharOnline, bool) {
 		return CharOnline{}, false
 	}
 	r := e.body
-	c := CharOnline{Account: r.str(), CharDBID: int64(r.u64()), EID: int32(r.u32()), Space: r.u32(), Online: r.bool()}
+	c := CharOnline{Account: r.str()}
+	n := int(r.u16())
+	if n > 64 {
+		n = 64
+	}
+	c.CharDBIDs = make([]int64, n)
+	for i := 0; i < n; i++ {
+		c.CharDBIDs[i] = int64(r.u64())
+	}
+	c.Name = r.str()
+	c.Extra = r.str()
 	return c, e.Err() == nil
 }
 
@@ -672,13 +732,11 @@ func (s Shutdown) Encode() []byte {
 func Shutdown_Encode(s Shutdown) []byte { return s.Encode() }
 
 func (s Stats) Encode() []byte {
-	body := putU32(uint32(s.Players))
-	body = append(body, putU64(uint64(s.BootMS))...)
-	body = append(body, putF64(s.CPUPct)...)
-	body = append(body, putU16(uint16(len(s.Spaces)))...)
-	for _, sp := range s.Spaces {
-		body = append(body, putU32(sp)...)
-	}
+	body := []byte{s.Flag}
+	body = append(body, putStr(s.Name)...)
+	body = append(body, putU32(s.Players)...)
+	body = append(body, putU32(s.Spaces)...)
+	body = append(body, putU32(s.BootMS)...)
 	return envelope(TypeStats, body)
 }
 
@@ -727,12 +785,29 @@ func (f FriendTP) Encode() []byte {
 func FriendTP_Encode(f FriendTP) []byte { return f.Encode() }
 
 func (g SessionGrant) Encode() []byte {
-	body := putStr(g.Account)
+	body := putU32(g.Tag)
+	body = append(body, putStr(g.Account)...)
+	body = append(body, putStr(g.FromAddr)...)
+	body = append(body, putU32(g.ToSpace)...)
+	body = append(body, putStr(g.ToAddr)...)
+	body = append(body, putU32(g.RequestID)...)
 	body = append(body, putU32(g.LoginKey)...)
 	body = append(body, putU32(g.BaseKey)...)
-	body = append(body, putU32(g.ServerSeq)...)
-	body = append(body, putU32(g.Space)...)
-	return append(body, putStr(g.Address)...)
+	body = append(body, g.PreEnter)
+	body = append(body, putU32(g.FromSpace)...)
+	body = append(body, putU64(uint64(g.CharDBID))...)
+	body = append(body, putF64(g.TX)...)
+	body = append(body, putF64(g.TY)...)
+	body = append(body, putU32(g.GLoginKey)...)
+	body = append(body, putU32(g.GBaseKey)...)
+	body = append(body, putU32(g.GServerSeq)...)
+	body = append(body, putU64(g.GCharDBID)...)
+	body = append(body, putStr(g.Selected)...)
+	body = append(body, putU32(g.FromEID)...)
+	body = append(body, putStr(g.ToEID)...)
+	body = append(body, g.OK)
+	body = append(body, putU32(g.Code)...)
+	return append(body, putU32(g.Reserved)...)
 }
 
 func SessionGrant_Encode(g SessionGrant) []byte { return g.Encode() }
@@ -774,10 +849,11 @@ func (a SessionMigrateAck) Encode() []byte {
 func SessionMigrateAck_Encode(a SessionMigrateAck) []byte { return a.Encode() }
 
 func (t TeamAsk) Encode() []byte {
-	body := putStr(t.From)
-	body = append(body, putStr(t.To)...)
+	body := putU32(t.FromEID)
+	body = append(body, putU32(t.ToEID)...)
 	body = append(body, t.Op)
-	body = append(body, putU32(t.TeamID)...)
+	body = append(body, writeTeamPeer(t.From)...)
+	body = append(body, putStr(t.ToName)...)
 	return append(body, putU32(t.Seq)...)
 }
 
@@ -785,39 +861,34 @@ func TeamAsk_Encode(t TeamAsk) []byte { return t.Encode() }
 
 func (t TeamRoster) Encode() []byte {
 	body := putU32(t.TeamID)
-	body = append(body, putStr(t.Name)...)
-	body = append(body, putStr(t.Leader)...)
-	body = append(body, putU32(uint32(t.Assign))...)
-	return append(body, writeTeamPeers(t.Members)...)
+	body = append(body, putU32(t.Assign)...)
+	body = append(body, putU16(uint16(len(t.Teams)))...)
+	for i := range t.Teams {
+		body = append(body, writeTeamSnapshot(t.Teams[i])...)
+	}
+	return body
 }
 
 func TeamRoster_Encode(t TeamRoster) []byte { return t.Encode() }
 
 func (t TeamRst) Encode() []byte {
-	body := []byte{}
-	if t.OK {
-		body = append(body, 1)
-	} else {
-		body = append(body, 0)
-	}
-	body = append(body, putU32(t.TeamID)...)
+	body := putU32(t.TeamID)
 	body = append(body, putStr(t.Reason)...)
-	return append(body, writeTeamPeers(t.Members)...)
+	body = append(body, t.OK, t.Result)
+	body = append(body, putStr(t.Detail)...)
+	return append(body, writeTeamPeer(t.Member)...)
 }
 
 func TeamRst_Encode(t TeamRst) []byte { return t.Encode() }
 
 func (c CharOnline) Encode() []byte {
 	body := putStr(c.Account)
-	body = append(body, putU64(uint64(c.CharDBID))...)
-	body = append(body, putU32(uint32(c.EID))...)
-	body = append(body, putU32(c.Space)...)
-	if c.Online {
-		body = append(body, 1)
-	} else {
-		body = append(body, 0)
+	body = append(body, putU16(uint16(len(c.CharDBIDs)))...)
+	for _, id := range c.CharDBIDs {
+		body = append(body, putU64(uint64(id))...)
 	}
-	return envelope(TypeCharOnline, body)
+	body = append(body, putStr(c.Name)...)
+	return append(body, putStr(c.Extra)...)
 }
 
 func CharOnline_Encode(c CharOnline) []byte { return c.Encode() }
@@ -946,6 +1017,15 @@ func readTeamPeers(r *reader) []TeamPeer {
 	out := make([]TeamPeer, 0, n)
 	for i := 0; i < n; i++ {
 		out = append(out, readTeamPeer(r))
+	}
+	return out
+}
+
+func readTeamSnapshots(r *reader) []TeamSnapshot {
+	n := int(r.u16())
+	out := make([]TeamSnapshot, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, readTeamSnapshot(r))
 	}
 	return out
 }
@@ -1344,7 +1424,7 @@ func (s *Registry) register(nc net.Conn) {
 	ent := &regEntry{
 		svc: Service{
 			ID: id, Kind: Kind(h.Kind), Name: h.Name, Addr: h.Addr,
-			Spaces: h.Spaces, BootMS: time.Now().UnixMilli(),
+			Spaces: h.Spaces, BootMS: s.boot,
 		},
 		conn:     nc,
 		lastSeen: time.Now(),
@@ -1413,14 +1493,15 @@ func (s *Registry) dropByID(id uint32) {
 	}
 }
 
+// setStats — decompile-verified round 6A: binary (0x50d100) stores Stats
+// field-2 (r9, the second u32 after name — "Spaces" in Go naming) into
+// regEntry+0x48 = Service.Players under the registry mutex. F1/F3 are not
+// persisted; BootMS is untouched (set once at register from Registry.boot).
 func (s *Registry) setStats(id uint32, st Stats) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if e, ok := s.svcs[id]; ok {
-		e.svc.Players = st.Players
-		if len(st.Spaces) > 0 {
-			e.svc.Spaces = st.Spaces
-		}
+		e.svc.Players = int(st.Spaces)
 	}
 }
 

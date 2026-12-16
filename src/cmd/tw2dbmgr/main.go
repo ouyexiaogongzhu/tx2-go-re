@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2dbmgr (symbols: remotedb/store/cluster/console/logg).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -15,6 +17,8 @@ import (
 )
 
 func main() {
+	console.Enable("dbmgr")
+	console.StartDisclaimer("dbmgr")
 	name := flag.String("name", "dbmgr", "service name")
 	flag.Parse()
 

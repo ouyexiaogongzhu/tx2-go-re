@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2native (shipped but not in cluster.ini).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -12,6 +14,8 @@ import (
 )
 
 func main() {
+	console.Enable("native")
+	console.StartDisclaimer("native")
 	host := flag.String("host", "127.0.0.1", "gate login host")
 	port := flag.Int("port", 32200, "gate login port")
 	account := flag.String("account", "nativebot", "account name")

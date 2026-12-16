@@ -1,0 +1,316 @@
+// assumes: go_internal_amd64 at 50 calls with inferred arguments; the return value is not shown: every call in the image (1 site) overwrites the result registers before reading them
+void main_resetDB(uint64_t rax) {
+    extern uint32_t g_19d7cc0;
+    extern uint64_t g_197f5d0, g_197f5d8, g_197dbd8, g_197f6d0, g_197f6d8, g_197dbe8;
+    uint64_t v5, v22, v48, v49, v66, v73, v74, v75, v116, v126;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint64_t v4 = rax;
+    while (true) {
+        v5 = v1 - 0x1a0;
+        if (v5 > *(uint64_t*)(v2 + 0x10)) break;
+        *(uint64_t*)(v1 + 8) = v4;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v4 = *(uint64_t*)(unknown_rsp_c09266 + 8);
+        v1 = unknown_rsp_c09266;
+        v2 = unknown_r14_c09266;
+        v3 = unknown_rbp_c09266;
+    }
+    uint64_t v6 = v1 - 0x220;
+    *(uint64_t*)(v1 - 8) = v3;
+    uint64_t v7 = v1 - 0x100;
+    *(uint64_t*)v7 = v4;
+    uint64_t v8 = v1 - 0x128;
+    *(uint64_t*)v8 = g_197f5d0;
+    uint64_t v9 = v1 - 0x190;
+    *(uint64_t*)v9 = g_197f5d8;
+    uint64_t v10 = time_Now(v4) /* arguments inferred */;
+    uint64_t v12;
+    uint64_t v11 = time_Time_Format(v10, &rbx=v12) /* arguments inferred */;
+    uint64_t v13 = v1 - 0x158;
+    *(uint64_t*)v13 = v11;
+    uint64_t v14 = v1 - 0x1c8;
+    *(uint64_t*)v14 = v12;
+    uint64_t v15 = v1 - 0x68;
+    *(uint128_t*)v15 = unknown_xmm15_c088e0;
+    *(uint128_t*)(v1 - 0x58) = unknown_xmm15_c088e0;
+    *(uint128_t*)(v1 - 0x48) = unknown_xmm15_c088e0;
+    uint64_t v16 = v1 - 0x98;
+    *(uint128_t*)v16 = unknown_xmm15_c088e0;
+    uint64_t v17 = v1 - 0x88;
+    *(uint128_t*)v17 = unknown_xmm15_c088e0;
+    uint64_t v18 = v1 - 0x78;
+    *(uint128_t*)v18 = unknown_xmm15_c088e0;
+    *(uint64_t*)v17 = (uint64_t)&g_cd112e;
+    *(uint64_t*)(v1 - 0x80) = 4;
+    *(uint64_t*)v18 = (uint64_t)&g_cd112a;
+    *(uint64_t*)(v1 - 0x70) = 4;
+    uint64_t v19 = 0;
+    uint64_t v20 = 0;
+    uint64_t v21 = 3;
+    while (true) {
+        v22 = v1 - 0x170;
+        *(uint64_t*)v22 = v19;
+        uint64_t v23 = v1 - 0x108;
+        *(uint64_t*)v23 = v16;
+        uint64_t v24 = v1 - 0x1a8;
+        *(uint64_t*)v24 = v21;
+        uint64_t v25 = v1 - 0x1b0;
+        *(uint64_t*)v25 = v20;
+        uint64_t v26 = v1 - 0x140;
+        *(uint64_t*)v26 = v15;
+        uint64_t v27 = *(uint64_t*)(v16 + 8);
+        uint64_t v28 = v1 - 0x1d0;
+        *(uint64_t*)v28 = v27;
+        uint64_t v29 = *(uint64_t*)v16;
+        uint64_t v30 = v1 - 0x160;
+        *(uint64_t*)v30 = v29;
+        uint64_t v35;
+        uint64_t v32;
+        uint64_t v33;
+        uint64_t v34;
+        uint64_t v36;
+        uint64_t v37;
+        uint64_t v38;
+        uint64_t v31 = runtime_concatstring2(0, *(uint64_t*)v8, *(uint64_t*)v9, v29, v27, v15, v27, v29, &rbx=v35, &rcx=v32, &rdi=v33, &rsi=v34, &r8=v36, &r9=v37, &r10=v38) /* arguments inferred */;
+        uint64_t v39 = v1 - 0x148;
+        *(uint64_t*)v39 = v31;
+        uint64_t v40 = v1 - 0x1c0;
+        *(uint64_t*)v40 = v35;
+        uint64_t v41;
+        os_Stat(v31, /*?*/ v35, /*?*/ v32, /*?*/ v33, /*?*/ v34, /*?*/ v36, /*?*/ v37, /*?*/ v38, &rcx=v41) /* arguments inferred */;
+        if (v41 == 0) {
+            uint64_t v42 = v1 - 0xb8;
+            *(uint128_t*)v42 = unknown_xmm15_c089f7;
+            uint64_t v43 = v1 - 0xa8;
+            *(uint128_t*)v43 = unknown_xmm15_c089f7;
+            uint64_t v44 = runtime_convTstring(*(uint64_t*)v8, *(uint64_t*)v9) /* arguments inferred */;
+            *(uint64_t*)v42 = (uint64_t)&g_c42c20;
+            uint64_t v45 = v1 - 0xb0;
+            *(uint64_t*)v45 = v44;
+            uint64_t v46 = runtime_convTstring(*(uint64_t*)v13, *(uint64_t*)v14, (uint64_t)&g_c42c20) /* arguments inferred */;
+            *(uint64_t*)v43 = (uint64_t)&g_c42c20;
+            uint64_t v47 = v1 - 0xa0;
+            *(uint64_t*)v47 = v46;
+            v48 = fmt_Sprintf(&g_cd50ae, 9, v42, 2, 2, &rbx=v49) /* arguments inferred */;
+            if (*(uint64_t*)v28 != 0) {
+                uint64_t v50 = v1 - 0x38;
+                *(uint128_t*)v50 = unknown_xmm15_c08aa1;
+                uint64_t v51 = v1 - 0x28;
+                *(uint128_t*)v51 = unknown_xmm15_c08aa1;
+                uint64_t v52 = v1 - 0x18;
+                *(uint128_t*)v52 = unknown_xmm15_c08aa1;
+                uint64_t v53 = runtime_convTstring(*(uint64_t*)v8, *(uint64_t*)v9, *(uint64_t*)v28) /* arguments inferred */;
+                *(uint64_t*)v50 = (uint64_t)&g_c42c20;
+                *(uint64_t*)(v1 - 0x30) = v53;
+                uint64_t v54 = runtime_convTstring(*(uint64_t*)v30, *(uint64_t*)v28, (uint64_t)&g_c42c20) /* arguments inferred */;
+                *(uint64_t*)v51 = (uint64_t)&g_c42c20;
+                *(uint64_t*)(v1 - 0x20) = v54;
+                uint64_t v55 = runtime_convTstring(*(uint64_t*)v13, *(uint64_t*)v14, (uint64_t)&g_c42c20) /* arguments inferred */;
+                *(uint64_t*)v52 = (uint64_t)&g_c42c20;
+                *(uint64_t*)(v1 - 0x10) = v55;
+                v48 = fmt_Sprintf(&g_cd7121, 0xb, v50, 3, 3, &rbx=v49) /* arguments inferred */;
+            }
+            uint64_t v56 = v1 - 0x198;
+            *(uint64_t*)v56 = v49;
+            uint64_t v57 = v1 - 0x130;
+            *(uint64_t*)v57 = v48;
+            uint64_t v59;
+            uint64_t v58 = os_rename(*(uint64_t*)v39, *(uint64_t*)v40, v48, &rbx=v59) /* arguments inferred */;
+            if (v58 != 0) {
+                uint64_t v60 = v1 - 0x1d8;
+                *(uint64_t*)v60 = v58;
+                uint64_t v61 = v1 - 0x168;
+                *(uint64_t*)v61 = v59;
+                uint64_t v62 = v1 - 0xe8;
+                *(uint128_t*)v62 = unknown_xmm15_c08b92;
+                uint64_t v63 = runtime_convTstring(*(uint64_t*)v39, *(uint64_t*)v40) /* arguments inferred */;
+                *(uint64_t*)v62 = (uint64_t)&g_c42c20;
+                *(uint64_t*)(v1 - 0xe0) = v63;
+                uint64_t v64 = fmt_Sprintf(&g_d1b1e6, 0x3e, v62, 1, 1) /* arguments inferred */;
+                tx2_internal_logg___Logger__Error(*(uint64_t*)v7, v64) /* arguments inferred */;
+                *(uint128_t*)v42 = unknown_xmm15_c08c24;
+                *(uint128_t*)v43 = unknown_xmm15_c08c24;
+                uint64_t v65 = runtime_convTstring(&g_cf9487, 0x1e) /* arguments inferred */;
+                *(uint64_t*)v42 = (uint64_t)&g_c42c20;
+                *(uint64_t*)v45 = v65;
+                v66 = *(uint64_t*)v60;
+                if (v66 != 0) v66 = *(uint64_t*)(v66 + 8);
+                *(uint64_t*)v43 = v66;
+                *(uint64_t*)v47 = *(uint64_t*)v61;
+                uint64_t v70;
+                uint64_t v67;
+                uint64_t v68;
+                uint64_t v69;
+                uint64_t v71;
+                uint64_t v72;
+                fmt_Fprintf(&g_1011dc0, g_197dbd8, &g_d0a5ef, 0x2c, v42, 2, 2, &rbx=v70, &rcx=v67, &rdi=v68, &rsi=v69, &r8=v71, &r9=v72) /* arguments inferred */;
+                tx2_internal_console_Exit(1, /*?*/ v70, /*?*/ v67, /*?*/ v68, /*?*/ v69, /*?*/ v71, /*?*/ v72) /* arguments inferred */;
+            }
+            v73 = path_filepath_Base(*(uint64_t*)v57, *(uint64_t*)v56, &rbx=v74) /* arguments inferred */;
+            v75 = *(uint64_t*)v25;
+            v20 = v75 + 1;
+            v21 = *(uint64_t*)v24;
+            if (v21 < v20) {
+                uint64_t v76 = v1 - 0x178;
+                *(uint64_t*)v76 = v74;
+                uint64_t v77 = v1 - 0x110;
+                *(uint64_t*)v77 = v73;
+                uint64_t v78;
+                v15 = runtime_growslice(&g_c42c20, *(uint64_t*)v26, v75, v21, v20, &rbx=v78, &rcx=v21) /* arguments inferred */;
+                v20 = v78 + 1;
+                v74 = *(uint64_t*)v76;
+                v73 = *(uint64_t*)v77;
+                v75 = *(uint64_t*)v25;
+            } else {
+                v15 = *(uint64_t*)v26;
+            }
+            uint64_t v79 = v15 + (v75 << 4);
+            *(uint64_t*)(v79 + 8) = v74;
+            if (g_19d7cc0 != 0) {
+                runtime_gcWriteBarrier(v73) /* arguments inferred */;
+            } else {
+                *(uint64_t*)v79 = v73;
+            }
+        } else {
+            v20 = *(uint64_t*)v25;
+            v21 = *(uint64_t*)v24;
+            v15 = *(uint64_t*)v26;
+        }
+        v19 = *(uint64_t*)v22 + 1;
+        if ((int64_t)v19 >= 3) break;
+        v16 = *(uint64_t*)v23 + 0x10;
+    }
+    uint64_t v80 = v1 - 0x118;
+    *(uint64_t*)v80 = v15;
+    uint64_t v81 = v1 - 0x180;
+    *(uint64_t*)v81 = v21;
+    uint64_t v82 = v1 - 0x188;
+    *(uint64_t*)v82 = v20;
+    if (v20 != 0) {
+        uint64_t v84;
+        uint64_t v83 = strings_Join(v15, v20, &rbx=v84) /* arguments inferred */;
+        uint64_t v85 = v1 - 0x110;
+        *(uint64_t*)v85 = v83;
+        *(uint64_t*)v22 = v84;
+        uint64_t v87;
+        uint64_t v86 = path_filepath_Dir(*(uint64_t*)v8, *(uint64_t*)v9, &rbx=v87) /* arguments inferred */;
+        uint64_t v88 = v1 - 0x120;
+        *(uint64_t*)v88 = v86;
+        uint64_t v89 = v1 - 0x178;
+        *(uint64_t*)v89 = v87;
+        uint64_t v90 = v1 - 0xb8;
+        *(uint128_t*)v90 = unknown_xmm15_c08e45;
+        uint64_t v91 = v1 - 0xa8;
+        *(uint128_t*)v91 = unknown_xmm15_c08e45;
+        uint64_t v92 = runtime_convTstring(*(uint64_t*)v85, *(uint64_t*)v22) /* arguments inferred */;
+        *(uint64_t*)v90 = (uint64_t)&g_c42c20;
+        *(uint64_t*)(v1 - 0xb0) = v92;
+        uint64_t v93 = runtime_convTstring(*(uint64_t*)v88, *(uint64_t*)v89) /* arguments inferred */;
+        *(uint64_t*)v91 = (uint64_t)&g_c42c20;
+        *(uint64_t*)(v1 - 0xa0) = v93;
+        uint64_t v97;
+        uint64_t v95;
+        uint64_t v96;
+        uint64_t v94 = fmt_Sprintf(&g_d2b939, 0x51, v90, 2, 2, &rbx=v97, &rdi=v95, &rsi=v96) /* arguments inferred */;
+        tx2_internal_logg___Logger__Info(*(uint64_t*)v7, v94, /*?*/ v97, /*?*/ v95, /*?*/ v96) /* arguments inferred */;
+    } else {
+        uint64_t v98 = v1 - 0xe8;
+        *(uint128_t*)v98 = unknown_xmm15_c089f7;
+        uint64_t v99 = runtime_convTstring(*(uint64_t*)v8, *(uint64_t*)v9) /* arguments inferred */;
+        *(uint64_t*)v98 = (uint64_t)&g_c42c20;
+        *(uint64_t*)(v1 - 0xe0) = v99;
+        uint64_t v103;
+        uint64_t v101;
+        uint64_t v102;
+        uint64_t v100 = fmt_Sprintf(&g_d296c7, 0x4f, v98, 1, 1, &rbx=v103, &rdi=v101, &rsi=v102) /* arguments inferred */;
+        tx2_internal_logg___Logger__Info(*(uint64_t*)v7, v100, /*?*/ v103, /*?*/ v101, /*?*/ v102) /* arguments inferred */;
+    }
+    uint64_t v104 = g_197f6d0;
+    uint64_t v105 = g_197f6d8;
+    *(uint128_t*)v6 = unknown_xmm15_c08e00;
+    uint64_t v106 = v1 - 0x218;
+    *(uint128_t*)v106 = unknown_xmm15_c08e00;
+    uint64_t v107 = v1 - 0x208;
+    *(uint128_t*)v107 = unknown_xmm15_c08e00;
+    *(uint128_t*)(v1 - 0x1f8) = unknown_xmm15_c08e00;
+    *(uint64_t*)v6 = *(uint64_t*)v8;
+    *(uint64_t*)v106 = *(uint64_t*)v9;
+    *(uint64_t*)(v1 - 0x210) = v104;
+    *(uint64_t*)v107 = v105;
+    uint64_t v110;
+    uint64_t v109;
+    uint64_t v108 = tx2_internal_store_New(&g_10134a0, *(uint64_t*)v7, v104, *(uint64_t*)v9, *(uint64_t*)v8, &rbx=v110, &rcx=v109) /* arguments inferred */;
+    if (v110 != 0) {
+        uint64_t v111 = v1 - 0x138;
+        *(uint64_t*)v111 = v109;
+        uint64_t v112 = v1 - 0x150;
+        *(uint64_t*)v112 = v108;
+        *(uint64_t*)v5 = v110;
+        tx2_internal_logg___Logger__Error(*(uint64_t*)v7, &g_cfdbbc, 0x21) /* arguments inferred */;
+        uint64_t v113 = v1 - 0xb8;
+        *(uint128_t*)v113 = unknown_xmm15_c08fa0;
+        uint64_t v114 = v1 - 0xa8;
+        *(uint128_t*)v114 = unknown_xmm15_c08fa0;
+        uint64_t v115 = runtime_convTstring(&g_cf94a5, 0x1e) /* arguments inferred */;
+        *(uint64_t*)v113 = (uint64_t)&g_c42c20;
+        *(uint64_t*)(v1 - 0xb0) = v115;
+        v116 = *(uint64_t*)v5;
+        if (v116 != 0) v116 = *(uint64_t*)(v116 + 8);
+        *(uint64_t*)v114 = v116;
+        *(uint64_t*)(v1 - 0xa0) = *(uint64_t*)v111;
+        uint64_t v120;
+        uint64_t v117;
+        uint64_t v118;
+        uint64_t v119;
+        uint64_t v121;
+        uint64_t v122;
+        fmt_Fprintf(&g_1011dc0, g_197dbd8, &g_d0a5ef, 0x2c, v113, 2, 2, &rbx=v120, &rcx=v117, &rdi=v118, &rsi=v119, &r8=v121, &r9=v122) /* arguments inferred */;
+        tx2_internal_console_Exit(1, /*?*/ v120, /*?*/ v117, /*?*/ v118, /*?*/ v119, /*?*/ v121, /*?*/ v122) /* arguments inferred */;
+        v108 = *(uint64_t*)v112;
+    }
+    uint64_t v123 = tx2_internal_store___Store__Close(v108) /* arguments inferred */;
+    if (v123 != 0) tx2_internal_logg___Logger__Error(*(uint64_t*)v7, &g_d170b6, 0x39, v123) /* arguments inferred */;
+    uint64_t v125;
+    uint64_t v124 = os_Stat(*(uint64_t*)v8, *(uint64_t*)v9, &rcx=v125) /* arguments inferred */;
+    if (v125 == 0) {
+        v126 = ((uint64_t (*)())*(uint64_t*)(v124 + 0x38))(/* unknown arguments */);
+    } else {
+        v126 = 0;
+    }
+    uint64_t v127 = v1 - 0x1b8;
+    *(uint64_t*)v127 = v126;
+    uint64_t v128 = v1 - 0xb8;
+    *(uint128_t*)v128 = unknown_xmm15_c09089;
+    uint64_t v129 = v1 - 0xa8;
+    *(uint128_t*)v129 = unknown_xmm15_c09089;
+    uint64_t v130 = runtime_convTstring(*(uint64_t*)v8, *(uint64_t*)v9) /* arguments inferred */;
+    *(uint64_t*)v128 = (uint64_t)&g_c42c20;
+    *(uint64_t*)(v1 - 0xb0) = v130;
+    uint64_t v131 = runtime_convT64(*(uint64_t*)v127) /* arguments inferred */;
+    *(uint64_t*)v129 = (uint64_t)&g_c42420;
+    *(uint64_t*)(v1 - 0xa0) = v131;
+    uint64_t v132 = fmt_Sprintf(&g_d4bd29, 0x84, v128, 2, 2) /* arguments inferred */;
+    tx2_internal_logg___Logger__Info(*(uint64_t*)v7, v132) /* arguments inferred */;
+    uint64_t v133 = v1 - 0xd8;
+    *(uint128_t*)v133 = unknown_xmm15_c09135;
+    uint64_t v134 = v1 - 0xc8;
+    *(uint128_t*)v134 = unknown_xmm15_c09135;
+    uint64_t v135 = runtime_convTstring(*(uint64_t*)v8, *(uint64_t*)v9) /* arguments inferred */;
+    *(uint64_t*)v133 = (uint64_t)&g_c42c20;
+    *(uint64_t*)(v1 - 0xd0) = v135;
+    uint64_t v136 = runtime_convT64(*(uint64_t*)v127) /* arguments inferred */;
+    *(uint64_t*)v134 = (uint64_t)&g_c42420;
+    *(uint64_t*)(v1 - 0xc0) = v136;
+    fmt_Fprintf(&g_1011dc0, g_197dbe8, &g_d09612, 0x2b, v133, 2, 2) /* arguments inferred */;
+    if (*(uint64_t*)v82 != 0) {
+        uint64_t v137 = strings_Join(*(uint64_t*)v80, *(uint64_t*)v82, *(uint64_t*)v81, &g_cd0a57, 3) /* arguments inferred */;
+        uint64_t v138 = v1 - 0xf8;
+        *(uint128_t*)v138 = unknown_xmm15_c091f6;
+        uint64_t v139 = runtime_convTstring(v137) /* arguments inferred */;
+        *(uint64_t*)v138 = (uint64_t)&g_c42c20;
+        *(uint64_t*)(v1 - 0xf0) = v139;
+        fmt_Fprintf(&g_1011dc0, g_197dbe8, &g_ce7c79, 0x15, v138, 1, 1) /* arguments inferred */;
+    }
+}

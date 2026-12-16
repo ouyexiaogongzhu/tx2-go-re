@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2map (symbols: server/protocol/store/config/cluster/remotedb).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"database/sql"
 	"flag"
@@ -19,6 +21,8 @@ import (
 )
 
 func main() {
+	console.Enable("map")
+	console.StartDisclaimer("map")
 	space := flag.Int("space", 1, "map space number")
 	name := flag.String("name", "", "service name (default map-<space>)")
 	flag.Parse()

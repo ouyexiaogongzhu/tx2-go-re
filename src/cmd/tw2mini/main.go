@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2mini (shipped but not in cluster.ini).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -12,6 +14,8 @@ import (
 )
 
 func main() {
+	console.Enable("mini")
+	console.StartDisclaimer("mini")
 	host := flag.String("host", "127.0.0.1", "gate login host")
 	port := flag.Int("port", 32200, "gate login port")
 	account := flag.String("account", "minibot", "account name")

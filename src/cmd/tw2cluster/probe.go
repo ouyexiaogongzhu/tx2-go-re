@@ -7,11 +7,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"tx2/cmd/svclib"
 )
 
-// probeTCP dials addr with the supervisor probe timeout (main.probeTCP).
+// probeTCP dials addr with the supervisor probe timeout (main.probeTCP;
+// evalHealth calls it with the registry addr and cfg.probeTimeoutMS).
 func probeTCP(addr string, timeoutMS int) bool {
 	nc, err := net.DialTimeout("tcp", addr, time.Duration(timeoutMS)*time.Millisecond)
 	if err != nil {
@@ -44,9 +43,9 @@ func probeUDP(port int) bool {
 	return false
 }
 
-// probeAll probes the registry, remotedb and every live child's expected
-// endpoint (main.probeAll). Returns a health verdict string (main.evalHealth).
-func probeAll(tp *topo, sup *Sup) string {
+// probeAll probes the registry, db and every live child's expected endpoint
+// (main.probeAll) and returns the health verdict (main.evalHealth).
+func probeAll(tp *topo, sup *Sup, c *cfg) string {
 	type target struct{ name, addr string }
 	type udpTarget struct {
 		name string
@@ -57,29 +56,29 @@ func probeAll(tp *topo, sup *Sup) string {
 	targets = append(targets, target{"registry", tp.registry}, target{"db", tp.db})
 
 	sup.mu.Lock()
-	names := append([]string(nil), sup.order...)
+	states := append([]*svcState(nil), sup.svcs...)
 	sup.mu.Unlock()
 
-	for _, name := range names {
-		if !sup.procAlive(name) {
+	for _, st := range states {
+		if !st.running() {
 			continue
 		}
 		switch {
-		case name == "dbmgr":
+		case st.Name == "dbmgr":
 			// registry+db already covered.
-		case name == "gate":
+		case st.Name == "gate":
 			udpTargets = append(udpTargets, udpTarget{name: "gate-login", port: tp.login},
 				udpTarget{name: "gate-baseapp", port: tp.baseapp})
-		case len(name) > 4 && name[:4] == "map-":
+		case len(st.Name) > 4 && st.Name[:4] == "map-":
 			var space int
-			if _, err := fmt.Sscanf(name, "map-%d", &space); err == nil {
+			if _, err := fmt.Sscanf(st.Name, "map-%d", &space); err == nil {
 				for _, m := range tp.maps {
 					if int(m.Space) == space {
-						udpTargets = append(udpTargets, udpTarget{name: name, port: m.Port})
+						udpTargets = append(udpTargets, udpTarget{name: st.Name, port: m.Port})
 					}
 				}
 			}
-		case name == "gm":
+		case st.Name == "gm":
 			targets = append(targets, target{"gm", fmt.Sprintf("127.0.0.1:%d", tp.gm)})
 		}
 	}
@@ -87,7 +86,7 @@ func probeAll(tp *topo, sup *Sup) string {
 	up, down := 0, 0
 	var downNames []string
 	for _, t := range targets {
-		if probeTCP(t.addr, 500) {
+		if probeTCP(t.addr, c.probeTimeoutMS) {
 			up++
 		} else {
 			down++
@@ -102,5 +101,5 @@ func probeAll(tp *topo, sup *Sup) string {
 			downNames = append(downNames, t.name)
 		}
 	}
-	return evalHealth(up, down, downNames, svclib.EnvInt("TW2_CLUSTER_UNHEALTHY_N", 3))
+	return evalHealth(up, down, downNames, c.unhealthyN)
 }

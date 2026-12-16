@@ -1,0 +1,68 @@
+// assumes: go_internal_amd64 at 7 calls with inferred arguments
+uint64_t main_openDB() {
+    extern uint64_t g_d915c0, g_d915c8, g_d91550, g_d91558, g_d91650, g_d91658, g_d8ff60;
+    uint64_t v5;
+    uint64_t v1 = rsp;
+    uint64_t v2 = r14;
+    uint64_t v3 = rbp;
+    uint128_t v4 = xmm15;
+    while (true) {
+        v5 = v1 - 0x28;
+        if (v5 > *(uint64_t*)(v2 + 0x10)) break;
+        runtime_morestack_noctxt(/* unknown arguments */);
+        v1 = unknown_rsp_8c0360;
+        v2 = unknown_r14_8c0360;
+        v3 = unknown_rbp_8c0360;
+        v4 = unknown_xmm15_8c0360;
+    }
+    uint64_t v6 = v1 - 0xa8;
+    *(uint64_t*)(v1 - 8) = v3;
+    *(uint128_t*)v5 = v4;
+    uint64_t v7 = v1 - 0x18;
+    *(uint128_t*)v7 = v4;
+    uint64_t v8 = g_d915c8;
+    *(uint64_t*)v5 = g_d915c0;
+    *(uint64_t*)(v1 - 0x20) = v8;
+    *(uint64_t*)v7 = (uint64_t)&g_950747;
+    *(uint64_t*)(v1 - 0x10) = 0xe;
+    uint64_t v9 = path_filepath_Join(v5, 2, 2) /* arguments inferred */;
+    uint64_t v10 = tx2_internal_logg_New(v9) /* arguments inferred */;
+    uint64_t v11 = g_d91550;
+    uint64_t v12 = g_d91558;
+    uint64_t v13 = g_d91650;
+    uint64_t v14 = g_d91658;
+    *(uint128_t*)v6 = unknown_xmm15_8c0248;
+    uint64_t v15 = v1 - 0xa0;
+    *(uint128_t*)v15 = unknown_xmm15_8c0248;
+    uint64_t v16 = v1 - 0x90;
+    *(uint128_t*)v16 = unknown_xmm15_8c0248;
+    *(uint128_t*)(v1 - 0x80) = unknown_xmm15_8c0248;
+    *(uint64_t*)v6 = v11;
+    *(uint64_t*)v15 = v12;
+    *(uint64_t*)(v1 - 0x98) = v13;
+    *(uint64_t*)v16 = v14;
+    uint64_t v18;
+    uint64_t v19;
+    uint64_t v17 = tx2_internal_store_New(&g_a7fd68, v10, &rbx=v18, &rcx=v19) /* arguments inferred */;
+    if (v18 == 0) return v17;
+    uint64_t v20 = v1 - 0x58;
+    *(uint64_t*)v20 = v17;
+    uint64_t v21 = v1 - 0x60;
+    *(uint64_t*)v21 = v18;
+    uint64_t v22 = v1 - 0x50;
+    *(uint64_t*)v22 = v19;
+    uint64_t v23 = v1 - 0x48;
+    *(uint128_t*)v23 = unknown_xmm15_8c02a0;
+    uint64_t v24 = v1 - 0x38;
+    *(uint128_t*)v24 = unknown_xmm15_8c02a0;
+    uint64_t v25 = runtime_convTstring(g_d91550, g_d91558) /* arguments inferred */;
+    *(uint64_t*)v23 = (uint64_t)&g_8e9340;
+    *(uint64_t*)(v1 - 0x40) = v25;
+    uint64_t v26 = *(uint64_t*)v21;
+    if (v26 != 0) v26 = *(uint64_t*)(v26 + 8);
+    *(uint64_t*)v24 = v26;
+    *(uint64_t*)(v1 - 0x30) = *(uint64_t*)v22;
+    fmt_Fprintf(&g_a7e520, g_d8ff60, &g_9716b7, 0x68, v23, 2, 2) /* arguments inferred */;
+    tx2_internal_console_Exit(1) /* arguments inferred */;
+    return *(uint64_t*)v20;
+}

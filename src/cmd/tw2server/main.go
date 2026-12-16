@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2server (shipped but not in cluster.ini).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -17,6 +19,8 @@ import (
 )
 
 func main() {
+	console.Enable("server")
+	console.StartDisclaimer("server")
 	name := flag.String("name", "server", "service name")
 	flag.Parse()
 

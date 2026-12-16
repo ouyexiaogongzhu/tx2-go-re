@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2chat (symbols: cluster/textenc/console/logg).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -13,6 +15,8 @@ import (
 )
 
 func main() {
+	console.Enable("chat")
+	console.StartDisclaimer("chat")
 	name := flag.String("name", "chat", "service name")
 	flag.Parse()
 

@@ -277,6 +277,20 @@ func Spawn(name, exe string, args, env []string, prefix io.Writer) (*os.Process,
 	return cmd.Process, nil
 }
 
+// ProcAddr reports whether pid is alive AND still the registered pid for
+// <name> (run/<name>.pid). Used by the supervisor svcState.running
+// (decompile-verified round 6B: Sup.kill validates the pid slot first).
+func ProcAddr(name string, pid int) bool {
+	if cur, err := ReadPid(name); err == nil && cur != pid {
+		return false
+	}
+	proc, err := os.FindProcess(pid)
+	if err != nil {
+		return false
+	}
+	return proc.Signal(syscall.Signal(0)) == nil
+}
+
 // ProcAlive reports whether the pid in run/<name>.pid is alive.
 func ProcAlive(name string) bool {
 	pid, err := ReadPid(name)

@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2game (symbols: worldclock/cluster/console/logg).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -13,6 +15,8 @@ import (
 )
 
 func main() {
+	console.Enable("game")
+	console.StartDisclaimer("game")
 	name := flag.String("name", "game", "service name")
 	flag.Parse()
 

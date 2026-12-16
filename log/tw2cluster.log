@@ -1,0 +1,30 @@
+2026-12-16T09:35:06.989 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T09:35:06.989 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T09:35:06.989 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T09:35:06.989 INFO tw2cluster ☑R386 spawned dbmgr pid=577946 exe=bin/tw2dbmgr args=--name dbmgr
+2026-12-16T09:35:07.391 INFO tw2cluster ☑R386 spawned gate pid=577953 exe=bin/tw2gate args=--space 1
+2026-12-16T09:35:07.792 INFO tw2cluster ☑R386 spawned map-1 pid=577964 exe=bin/tw2map args=--space 1
+2026-12-16T09:35:08.194 INFO tw2cluster ☑R386 spawned map-2 pid=578018 exe=bin/tw2map args=--space 2
+2026-12-16T09:35:08.261 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+2026-12-16T09:35:08.595 INFO tw2cluster ☑R386 spawned map-3 pid=578071 exe=bin/tw2map args=--space 3
+2026-12-16T09:35:08.996 INFO tw2cluster ☑R386 spawned map-4 pid=578096 exe=bin/tw2map args=--space 4
+2026-12-16T09:42:06.744 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T09:42:06.744 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T09:42:06.744 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T09:42:06.744 INFO tw2cluster ☑R386 spawned dbmgr pid=595597 exe=bin/tw2dbmgr args=--name dbmgr
+2026-12-16T09:42:07.145 INFO tw2cluster ☑R386 spawned gate pid=595605 exe=bin/tw2gate args=--space 1
+2026-12-16T09:42:07.546 INFO tw2cluster ☑R386 spawned map-1 pid=595614 exe=bin/tw2map args=--space 1
+2026-12-16T09:42:07.947 INFO tw2cluster ☑R386 spawned map-2 pid=595634 exe=bin/tw2map args=--space 2
+2026-12-16T09:42:08.022 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+2026-12-16T09:42:08.348 INFO tw2cluster ☑R386 spawned map-3 pid=595769 exe=bin/tw2map args=--space 3
+2026-12-16T09:42:08.749 INFO tw2cluster ☑R386 spawned map-4 pid=595855 exe=bin/tw2map args=--space 4
+2026-12-16T10:31:57.877 INFO tw2cluster ☑R386 集群自动管理器启动：root=/home/vincent/rea-work/tx2-go-re registry=127.0.0.1:32210 db=127.0.0.1:32220 maps=9
+2026-12-16T10:31:57.877 INFO tw2cluster ☑R386 参数：体检 2000ms · 宽限 25000ms · 失败阈值 2 · 重启上限 8 · 退避 2000→30000ms · 启动间隔 400ms
+2026-12-16T10:31:57.877 INFO tw2cluster ☑R386 按依赖序拉起 …
+2026-12-16T10:31:57.877 INFO tw2cluster ☑R386 spawned dbmgr pid=718275 exe=bin/tw2dbmgr args=--name dbmgr
+2026-12-16T10:31:58.278 INFO tw2cluster ☑R386 spawned gate pid=718303 exe=bin/tw2gate args=--space 1
+2026-12-16T10:31:58.679 INFO tw2cluster ☑R386 spawned map-1 pid=718314 exe=bin/tw2map args=--space 1
+2026-12-16T10:31:59.080 INFO tw2cluster ☑R386 spawned map-2 pid=718371 exe=bin/tw2map args=--space 2
+2026-12-16T10:31:59.151 INFO tw2cluster ☑R386 收到退出信号，通知监督循环收尾（子进程**不会**被杀，交给 halt/下次 run）
+2026-12-16T10:31:59.481 INFO tw2cluster ☑R386 spawned map-3 pid=718382 exe=bin/tw2map args=--space 3
+2026-12-16T10:31:59.882 INFO tw2cluster ☑R386 spawned map-4 pid=718392 exe=bin/tw2map args=--space 4

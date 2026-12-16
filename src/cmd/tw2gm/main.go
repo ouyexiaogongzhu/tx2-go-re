@@ -2,6 +2,8 @@
 // Recovered: D:/tx2-go/cmd/tw2gm (run/gm.pid in the shipped distro).
 package main
 
+import "tx2/internal/console"
+
 import (
 	"flag"
 	"fmt"
@@ -16,6 +18,8 @@ import (
 )
 
 func main() {
+	console.Enable("gm")
+	console.StartDisclaimer("gm")
 	name := flag.String("name", "gm", "service name")
 	flag.Parse()
 
