@@ -1498,11 +1498,14 @@ func (s *Server) loadSpawnedOnce() {
 				EID: int32(eid), Name: row.Name, Lv: max1(row.Lv, 1),
 				MonsterNo: row.MonsterNo, Prototype: uint16(row.MonsterNo),
 				Star: 0, Expf: 1.0, Dropf: 1.0,
-				Hp: uint32(50 + 10*row.Lv), Mhp: uint32(50 + 10*row.Lv), HpBase: uint32(50 + 10*row.Lv),
+				Hp: monHpBase(row.Lv), Mhp: monHpBase(row.Lv), HpBase: monHpBase(row.Lv),
 				Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
 				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: 30,
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
+			monApplyMonsterData(m)
+			// G10: Hp/Mhp follow the materialized HpBase (spawnedEnsureCombatRec).
+			m.Hp, m.Mhp = m.HpBase, m.HpBase
 			s.registerMonster(m)
 			// world entry so aoiEnter delivers monsters to players like NPCs
 			e := &aoiEntry{

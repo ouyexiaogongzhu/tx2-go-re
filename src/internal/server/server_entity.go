@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/monsterdata"
 	"tx2/internal/config"
 	"tx2/internal/boatdata"
 	"fmt"
@@ -19,7 +20,7 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 	m := &monsterRec{
 		EID: int32(s.nextGeoEntry()), Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
 		MonsterNo: no, Prototype: uint16(no), Star: 0, Expf: 1.0, Dropf: 1.0,
-		Hp: uint32(50 + 10*lv), Mhp: uint32(50 + 10*lv), HpBase: uint32(50 + 10*lv),
+		Hp: monHpBase(lv), Mhp: monHpBase(lv), HpBase: monHpBase(lv),
 		Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
 		HomeX: 0, HomeZ: 0, LeashM: 30,
 	}
@@ -1212,4 +1213,45 @@ func (m *monsterRec) atkRangeOf() float64 {
 		return float64(m.AtkHi)
 	}
 	return 2.0
+}
+
+// monHpBase — decompile-verified from server--__*Server.spawnedEnsureCombatRec
+// @0xb2dc60: HpBase = (Lv > 0) ? Lv*100 : 100; Hp = Mhp = HpBase at materialize.
+func monHpBase(lv int) uint32 {
+	if lv > 0 {
+		return uint32(lv * 100)
+	}
+	return 100
+}
+
+// monApplyMonsterData — ported from spawnedEnsureCombatRec @0xb2dc60:
+// monsterdata.Get(prototype) fills Expf (field_b8), Dropf (field_c0),
+// Star clamped 1..6 (EffStar @monsterdata--Monster.EffStar), and the combat
+// args (field_40/48/50/28 → StrArg/DexArg/IntArg/ConArg path via
+// monsterCombatOf). Missing row → zero values (original: all-zero struct).
+func monApplyMonsterData(m *monsterRec) {
+	md, ok := monsterdata.Get(m.MonsterNo)
+	if !ok || md == nil {
+		return
+	}
+	if md.Expf >= 0 {
+		m.Expf = md.Expf
+	}
+	if md.Dropf >= 0 {
+		m.Dropf = md.Dropf
+	}
+	star := md.Star
+	if star < 1 {
+		star = 1
+	}
+	if star > 6 {
+		star = 6
+	}
+	m.Star = star
+	if md.StrArg > 0 {
+		m.AtkLo = md.StrArg
+	}
+	if md.DexArg > 0 {
+		m.AtkHi = md.DexArg
+	}
 }
