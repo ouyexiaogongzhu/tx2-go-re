@@ -67,7 +67,6 @@ func loadInto(b []byte, name string) {
 		Npc     []Spawn `json:"npc"`
 	}
 	if json.Unmarshal(b, &doc) != nil || len(doc.Npc) == 0 {
-		// tolerate bare array
 		var rows []Spawn
 		if json.Unmarshal(b, &rows) != nil {
 			return
@@ -76,14 +75,19 @@ func loadInto(b []byte, name string) {
 	}
 	for i := range doc.Npc {
 		s := doc.Npc[i]
-		if !validateEntity(s.Entity) {
+		if !validateEntity(s.EntityType) {
 			continue
+		}
+		if s.ID == 0 {
+			s.ID = s.ClientIndex
+		}
+		if s.ID == 0 {
+			s.ID = i + 1
 		}
 		byID[s.ID] = s
 		if doc.SpaceNo > 0 {
 			spaces[uint32(doc.SpaceNo)] = append(spaces[uint32(doc.SpaceNo)], s.ID)
 		}
-		// behavior-inferred: space 17 (天牢) counts as hell spawns.
 		if doc.SpaceNo == 17 {
 			hellTot++
 		} else {

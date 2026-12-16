@@ -22,7 +22,14 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		return
 	}
 	for _, o := range s.worldValues() {
-		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
+		if o == e || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
+			continue
+		}
+		if o.Sess == nil {
+			// NPC (no session): deliver its createEntity to the entering player only.
+			s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(o.WireEID), uint16(o.Type),
+				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+				[3]float64{o.Yaw, o.Pitch, 0}, taggedBodyOf(o), 0x06, 0, 0))
 			continue
 		}
 		// tagged avatar body as createEntity payload (was nil): [tag0 level][tag1 look||physique]

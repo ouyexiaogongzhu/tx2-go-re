@@ -641,8 +641,17 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	e.LoadMax = config.MaxLoadFinal(10, c.Level)
 	e.LoadCur = e.LoadMax
 	e.Type = 4 // player wire type (golden #010 createBasePlayer type=4)
+	if e.SpaceID == 0 && len(s.ownSpaces) > 0 {
+		e.SpaceID = s.ownSpaces[0] // wire createRole leaves SpaceID 0; this map process owns ownSpaces[0]
+	}
+	if e.Pos == [3]float64{} {
+		if ap, ok := spaceSpawnPos(e.SpaceID); ok {
+			e.Pos = ap
+		}
+	}
 	s.worldSet(e.Key, e)
 	s.gridAfterTeleportLocked(e)
+	s.ensureNPCsSpawned(e.SpaceID)
 	s.aoiEnter(e)
 	sess.AvatarID = eid
 	sess.InWorldAt = time.Now()

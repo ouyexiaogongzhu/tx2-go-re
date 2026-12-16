@@ -72,6 +72,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		grid:                  &playerGrid{},
 		trades:                map[int32]*tradeSession{},
 		world:                 map[string]*aoiEntry{},
+		npcSpawned:            map[uint32]bool{},
 		npcSeen:               map[string]map[int32]int32{},
 		npcAliases:            map[int32]int{},
 		npcAliasSpace:         map[int32]uint32{},
