@@ -25,6 +25,10 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 		HomeX: 0, HomeZ: 0, LeashM: 30,
 	}
 	m.Pos = [3]float64{float64(10 + len(s.world)%50), 0, float64(10)}
+	monApplyMonsterData(m)
+	// G10: HpBase scaled by rate_mul hp tier mul, then Hp/Mhp follow.
+	m.HpBase = monHpBaseTier(m.Lv, m)
+	m.Hp, m.Mhp = m.HpBase, m.HpBase
 	s.registerMonster(m)
 	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("spawned %s eid=%d", m.Name, m.EID),
 		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: 1, Count: 1}

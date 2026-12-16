@@ -1002,7 +1002,7 @@ func gmSkillCatalogRows() []gmSkillCatalogRow {
 	return []gmSkillCatalogRow{}
 }
 
-func worldclockRateMul() float64 { return 1.0 }
+func worldclockRateMul() float64 { return ExpMultiplier() }
 
 func (s *Server) gmSetCharacterQuery(r *http.Request) gmBatchOpResult {
 	name := r.URL.Query().Get("name")

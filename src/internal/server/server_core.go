@@ -130,6 +130,7 @@ func (s *Server) Start() {
 	s.startHTTP()
 	s.startGM()
 	s.loadAoiRadius()
+	LoadRateMul() // G10: data/rate_mul.xml exp/atk/hp/dodge/cha_atk multipliers
 	s.startTicker()
 	s.StartActCodes()
 	s.ZwordPortWiring() // G6/G7/G8/G9/G12: world clock, actcode gate, world props, zone roster, GM extras
@@ -1507,7 +1508,9 @@ func (s *Server) loadSpawnedOnce() {
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
 			monApplyMonsterData(m)
-			// G10: Hp/Mhp follow the materialized HpBase (spawnedEnsureCombatRec).
+			// G10: HpBase scaled by rate_mul hp tier mul (hp/hp_normal/hp_elite/hp_boss),
+			// then Hp/Mhp follow the materialized HpBase (spawnedEnsureCombatRec).
+			m.HpBase = monHpBaseTier(row.Lv, m)
 			m.Hp, m.Mhp = m.HpBase, m.HpBase
 			s.registerMonster(m)
 			// world entry so aoiEnter delivers monsters to players like NPCs
@@ -1741,7 +1744,10 @@ func botChatDelay() time.Duration {
 // bakes A[2]=40=base*1^g). Config overrides via TW2_EXP_N / TW2_EXP_GROWTH.
 func ExpNOfLv(lv int) int {
 	base := config.EnvIntMin("TW2_EXP_N", 40, 1)
-	growth := config.EnvFloat("TW2_EXP_GROWTH", 2.0)
+	growth := config.EnvFloat("TW2_EXP_GROWTH", 0)
+	if growth <= 0 {
+		growth = rateMulExpGrowth() // G10: rate_mul <exp> (default 2.0 when no file)
+	}
 	if lv < 1 {
 		lv = 1
 	}
