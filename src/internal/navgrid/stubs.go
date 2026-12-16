@@ -67,7 +67,7 @@ func loadTerrain(dir string) *Terrain {
 		dir = os.Getenv("TW2_NAV_DIR")
 	}
 	if dir == "" {
-		dir = filepath.Join(dataRoot(), "nav")
+		dir = filepath.Join(dataRoot(), "data", "nav")
 	}
 	ents, err := os.ReadDir(dir)
 	if err != nil {

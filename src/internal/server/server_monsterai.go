@@ -38,6 +38,7 @@ import (
 
 	"tx2/internal/config"
 	"tx2/internal/monsterdata"
+	"tx2/internal/navgrid"
 	"tx2/internal/protocol"
 )
 
@@ -608,4 +609,14 @@ func min32(a, b uint32) uint32 {
 		return a
 	}
 	return b
+}
+
+// loadNavGrid loads terrain navgrid from data/nav/*.navg (G3 walkability).
+func (s *Server) loadNavGrid() {
+	s.monNav = navgrid.Load("")
+	if s.monNav != nil {
+		slog.Printf("navgrid: LoadedN=%d terrain files (data/nav)", s.monNav.LoadedN)
+	} else {
+		slog.Printf("navgrid: load returned nil (no data/nav)")
+	}
 }

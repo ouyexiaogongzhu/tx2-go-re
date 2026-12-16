@@ -135,6 +135,7 @@ func (s *Server) Start() {
 	s.ZwordPortWiring() // G6/G7/G8/G9/G12: world clock, actcode gate, world props, zone roster, GM extras
 	s.loadNPCsOnce()
 	s.loadSpawnedOnce()
+	s.loadNavGrid() // G3: terrain navgrid walkability from data/nav/*.navg
 	slog.Printf("Start: done, spaces=%v", s.ownSpaces)
 }
 
