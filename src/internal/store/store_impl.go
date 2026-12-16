@@ -1449,7 +1449,7 @@ func (s *Db) ReplaceActCodes(rowsIn []ActCodeRow) error {
 
 func (s *Db) CountActCodes(batch string) (int, error) {
 	var n int
-	err := s.db.QueryRow(`SELECT COUNT(*) AS n FROM act_codes WHERE usedAt IS NULL`).Scan(&n)
+	err := s.db.QueryRow(`SELECT COUNT(*) AS n FROM act_codes WHERE (usedAt IS NULL OR usedAt=0)`).Scan(&n)
 	return n, err
 }
 
@@ -1471,7 +1471,7 @@ func (s *Db) AccountActCode(account string) (string, error) {
 }
 
 func (s *Db) ConsumeActCode(code, by string) error {
-	_, err := s.db.Exec(`UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND usedAt IS NULL`, time.Now().Unix(), by, code)
+	_, err := s.db.Exec(`UPDATE act_codes SET usedAt=?, usedBy=? WHERE code=? AND (usedAt IS NULL OR usedAt=0)`, time.Now().Unix(), by, code)
 	return err
 }
 

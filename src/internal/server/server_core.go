@@ -132,6 +132,7 @@ func (s *Server) Start() {
 	s.loadAoiRadius()
 	s.startTicker()
 	s.StartActCodes()
+	s.ZwordPortWiring() // G6/G7/G8/G9/G12: world clock, actcode gate, world props, zone roster, GM extras
 	s.loadNPCsOnce()
 	s.loadSpawnedOnce()
 	slog.Printf("Start: done, spaces=%v", s.ownSpaces)
@@ -889,6 +890,7 @@ func (s *Server) gmMux() *http.ServeMux {
 	m.HandleFunc("/diag", func(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, map[string]any{"counts": s.diagCounts(), "avup": s.diagAvupLen(), "seen": s.diagSeenLens()})
 	})
+	s.GMExtraRoutes(m) // G9: teleport/ban/mail/zones/worldclock/npc-refresh/notice/selfcheck
 	return m
 }
 

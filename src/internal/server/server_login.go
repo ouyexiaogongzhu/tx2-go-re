@@ -98,6 +98,16 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	slog.Printf("onLoginPacketLocked: account=%q accepted", acct)
 	// task5-D: a1 -> a4ff only (golden #000). The account entity /
 	// charlist / RESET / 0080(2) burst rides the auth packet instead.
+	// G8: actcode gate (actCodeGate.c port) — enforce before login status.
+	tail := []byte(nil)
+	if pk != nil {
+		tail = pk.Tail
+	}
+	if !s.actCodeGateCheck(sess, acct, actCodeFromLoginTail(tail)) {
+		sess.Rejected = true
+		s.sendLoginFail(sess, "actcode rejected")
+		return
+	}
 	s.sendLoginStatus(sess, 0)
 }
 
