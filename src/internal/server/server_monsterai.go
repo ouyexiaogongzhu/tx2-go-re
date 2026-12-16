@@ -30,6 +30,8 @@ package server
 // every live player within the AoI radius (the binary's spawnedPushMoved path).
 
 import (
+	"sort"
+	"fmt"
 	"math"
 	"math/rand"
 	"time"
@@ -120,6 +122,8 @@ func (s *Server) monsterGet(eid int32) *monsterRec {
 }
 
 // monsterAITick — ported loop body (0xa3a080).
+var lastMonAILog time.Time
+
 func (s *Server) monsterAITick() {
 	now := time.Now()
 	s.monsterCombatIdleTick(now)
@@ -140,6 +144,19 @@ func (s *Server) monsterAITick() {
 			continue
 		}
 		s.monsterAIStep(m, now, dt)
+	}
+	if now.Sub(lastMonAILog) > 10*time.Second {
+		lastMonAILog = now
+		sample := ""
+	sortedSnap := append([]*monsterRec(nil), snap...)
+	sort.Slice(sortedSnap, func(i, j int) bool { return sortedSnap[i].EID < sortedSnap[j].EID })
+		for i, m := range sortedSnap {
+			if i >= 3 {
+				break
+			}
+			sample += fmt.Sprintf(" eid=%d pos=(%.1f,%.1f,%.1f)", m.EID, m.Pos[0], m.Pos[1], m.Pos[2])
+		}
+		slog.Printf("monsterAITick: n=%d active%s", n, sample)
 	}
 	s.tickStats.record("monsterAITick", time.Since(s.tickT0()))
 }
