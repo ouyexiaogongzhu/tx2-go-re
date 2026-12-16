@@ -640,17 +640,31 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	e.LoadInited = true
 	e.LoadMax = config.MaxLoadFinal(10, c.Level)
 	e.LoadCur = e.LoadMax
-	if len(e.Inventory) == 0 {
-		// starter inventory seed (wire createRole chars have none): 3 slots,
-		// persisted to characters.inventory (JSON) via the store.
+	if len(e.Inventory) == 0 && len(e.Equipment) == 0 {
+		// Starter template grounded on the VM original char (account 123 / T1
+		// lv70, tw2106serverc data/tw2.db characters row): real item/skill IDs,
+		// real equipment parts + durability. Persisted to the JSON columns.
 		e.Inventory = []store.InvSlot{
-			{Page: 0, Pos: 0, ID: 101, Count: 1},
-			{Page: 0, Pos: 1, ID: 102, Count: 1},
-			{Page: 0, Pos: 2, ID: 103, Count: 10},
+			{Page: 0, Pos: 0, ID: 4995, Count: 1},
 		}
+		e.Equipment = []store.EquipSlot{
+			{Part: 1, ID: 2197, Count: 1},
+			{Part: 3, ID: 2198, Count: 1},
+			{Part: 0, ID: 2196, Count: 1},
+			{Part: 5, ID: 1089, Count: 1, Dur: 326, WearMilli: 100},
+		}
+		e.Skills = []int{202, 210, 215, 217, 214, 207, 206, 205, 204, 203, 201, 200, 211, 209, 208, 216, 213, 212}
 		c.Inventory = e.Inventory
+		c.Equipment = e.Equipment
+		c.Skills = e.Skills
 		if err := s.Store.SaveCharacterInventory(c); err != nil {
-			slog.Printf("inventory seed: save failed: %v", err)
+			slog.Printf("seed: inventory save failed: %v", err)
+		}
+		if err := s.Store.SaveCharacterEquipment(c); err != nil {
+			slog.Printf("seed: equipment save failed: %v", err)
+		}
+		if err := s.Store.SaveCharacterSkills(c); err != nil {
+			slog.Printf("seed: skills save failed: %v", err)
 		}
 	}
 	e.Type = 4 // player wire type (golden #010 createBasePlayer type=4)

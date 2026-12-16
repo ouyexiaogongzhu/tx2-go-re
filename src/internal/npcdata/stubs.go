@@ -59,6 +59,8 @@ func load() {
 	}
 }
 
+var spawnSeq int
+
 func loadInto(b []byte, name string) {
 	var doc struct {
 		Map     string  `json:"map"`
@@ -83,6 +85,15 @@ func loadInto(b []byte, name string) {
 		}
 		if s.ID == 0 {
 			s.ID = i + 1
+		}
+		// clientIndex is not unique across a map (dups collapsed 66 rows into
+		// 18 buckets): on collision mint a synthetic unique key.
+		for {
+			if _, dup := byID[s.ID]; !dup {
+				break
+			}
+			spawnSeq++
+			s.ID = 1000000 + spawnSeq
 		}
 		byID[s.ID] = s
 		if doc.SpaceNo > 0 {
