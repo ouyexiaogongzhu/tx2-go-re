@@ -31,3 +31,22 @@
 2026-12-16T01:43:21.924 INFO map-17 store: remotedb 127.0.0.1:32220
 2026-12-16T01:43:21.925 INFO map-17 enrolled in registry 127.0.0.1:32210 as map-17(map)
 2026-12-16T01:43:44.929 INFO map-17 shutting down
+2026-12-17T07:41:02.020 INFO map-17 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:41:02.021 INFO map-17 map port login=base=127.0.0.1:32317 (space port 32317, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:41:02.023 INFO map-17 store: remotedb 127.0.0.1:32420
+2026-12-17T07:41:02.023 ERROR map-17 UDP BASE bind FAILED addr=127.0.0.1:32317: listen udp 127.0.0.1:32317: bind: address already in use
+2026-12-17T07:41:04.372 ERROR map-17 FATAL map-17: no UDP socket bound (want port 32317) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:41:04.378 INFO map-17 enrolled in registry 127.0.0.1:32410 as map-17(map)
+2026-12-17T07:46:53.728 INFO map-17 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:46:53.729 INFO map-17 map port login=base=127.0.0.1:32317 (space port 32317, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:46:53.735 INFO map-17 store: remotedb 127.0.0.1:32420
+2026-12-17T07:46:53.736 ERROR map-17 UDP BASE bind FAILED addr=127.0.0.1:32317: listen udp 127.0.0.1:32317: bind: address already in use
+2026-12-17T07:46:56.637 ERROR map-17 FATAL map-17: no UDP socket bound (want port 32317) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:46:56.639 INFO map-17 enrolled in registry 127.0.0.1:32410 as map-17(map)
+2026-12-17T07:49:52.894 INFO map-17 shutting down
+2026-12-17T07:50:08.368 INFO map-17 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:08.372 INFO map-17 map port login=base=127.0.0.1:32317 (space port 32317, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:50:08.373 INFO map-17 store: remotedb 127.0.0.1:32420
+2026-12-17T07:50:08.373 ERROR map-17 UDP BASE bind FAILED addr=127.0.0.1:32317: listen udp 127.0.0.1:32317: bind: address already in use
+2026-12-17T07:50:10.565 ERROR map-17 FATAL map-17: no UDP socket bound (want port 32317) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:50:10.567 INFO map-17 enrolled in registry 127.0.0.1:32410 as map-17(map)

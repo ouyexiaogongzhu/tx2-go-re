@@ -85,3 +85,11 @@
 2026-12-16T08:50:22.735 INFO chat tw2chat starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T08:50:22.735 INFO chat textenc gbk roundtrip ok (4 bytes)
 2026-12-16T08:50:22.736 INFO chat enrolled in registry 127.0.0.1:32210 as chat(chat)
+2026-12-17T07:41:02.540 INFO chat tw2chat starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:41:02.540 INFO chat textenc gbk roundtrip ok (4 bytes)
+2026-12-17T07:41:02.541 ERROR chat chat listen 127.0.0.1:32231: listen tcp 127.0.0.1:32231: bind: address already in use
+2026-12-17T07:41:02.545 INFO chat enrolled in registry 127.0.0.1:32410 as chat(chat)
+2026-12-17T07:50:09.016 INFO chat tw2chat starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:09.019 INFO chat textenc gbk roundtrip ok (4 bytes)
+2026-12-17T07:50:09.019 ERROR chat chat listen 127.0.0.1:32231: listen tcp 127.0.0.1:32231: bind: address already in use
+2026-12-17T07:50:09.023 INFO chat enrolled in registry 127.0.0.1:32410 as chat(chat)

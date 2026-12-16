@@ -83,3 +83,11 @@
 2026-12-16T08:50:22.987 INFO team tw2team starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T08:50:22.987 INFO team team registry ready (max=6 dist=30)
 2026-12-16T08:50:22.987 INFO team enrolled in registry 127.0.0.1:32210 as team(team)
+2026-12-17T07:41:02.947 INFO team tw2team starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:41:02.956 INFO team team registry ready (max=6 dist=30)
+2026-12-17T07:41:02.956 ERROR team team listen 127.0.0.1:32232: listen tcp 127.0.0.1:32232: bind: address already in use
+2026-12-17T07:41:02.958 INFO team enrolled in registry 127.0.0.1:32410 as team(team)
+2026-12-17T07:50:09.425 INFO team tw2team starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:09.432 INFO team team registry ready (max=6 dist=30)
+2026-12-17T07:50:09.433 ERROR team team listen 127.0.0.1:32232: listen tcp 127.0.0.1:32232: bind: address already in use
+2026-12-17T07:50:09.440 INFO team enrolled in registry 127.0.0.1:32410 as team(team)

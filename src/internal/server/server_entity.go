@@ -686,14 +686,12 @@ func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onQuestNpcTouchIE
+// onQuestNpcTouchIE — G5: IE 0x23 npc touch routed to the real dialog
+// handler (server_dialog.go onNpcDialogC2S, ported from zword
+// server--__*Server.onQuestNpcTouchIE.c). Was a sig-inferred stub that only
+// appended to QuestFlags.
 func (s *Server) onQuestNpcTouchIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onQuestNpcTouchIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	s.onNpcDialogC2S(sess, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).petAttack
 func (s *Server) petAttack(m *monsterRec) {

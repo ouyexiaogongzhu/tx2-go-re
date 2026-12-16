@@ -31,3 +31,22 @@
 2026-12-16T01:43:21.421 INFO map-14 store: remotedb 127.0.0.1:32220
 2026-12-16T01:43:21.422 INFO map-14 enrolled in registry 127.0.0.1:32210 as map-14(map)
 2026-12-16T01:43:44.929 INFO map-14 shutting down
+2026-12-17T07:41:01.151 INFO map-14 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:41:01.152 INFO map-14 map port login=base=127.0.0.1:32314 (space port 32314, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:41:01.153 INFO map-14 store: remotedb 127.0.0.1:32420
+2026-12-17T07:41:01.153 ERROR map-14 UDP BASE bind FAILED addr=127.0.0.1:32314: listen udp 127.0.0.1:32314: bind: address already in use
+2026-12-17T07:41:04.411 ERROR map-14 FATAL map-14: no UDP socket bound (want port 32314) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:41:04.419 INFO map-14 enrolled in registry 127.0.0.1:32410 as map-14(map)
+2026-12-17T07:46:52.786 INFO map-14 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:46:52.788 INFO map-14 map port login=base=127.0.0.1:32314 (space port 32314, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:46:52.789 INFO map-14 store: remotedb 127.0.0.1:32420
+2026-12-17T07:46:52.790 ERROR map-14 UDP BASE bind FAILED addr=127.0.0.1:32314: listen udp 127.0.0.1:32314: bind: address already in use
+2026-12-17T07:46:55.322 ERROR map-14 FATAL map-14: no UDP socket bound (want port 32314) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:46:55.324 INFO map-14 enrolled in registry 127.0.0.1:32410 as map-14(map)
+2026-12-17T07:49:52.901 INFO map-14 shutting down
+2026-12-17T07:50:07.455 INFO map-14 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:07.456 INFO map-14 map port login=base=127.0.0.1:32314 (space port 32314, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:50:07.456 INFO map-14 store: remotedb 127.0.0.1:32420
+2026-12-17T07:50:07.456 ERROR map-14 UDP BASE bind FAILED addr=127.0.0.1:32314: listen udp 127.0.0.1:32314: bind: address already in use
+2026-12-17T07:50:10.242 ERROR map-14 FATAL map-14: no UDP socket bound (want port 32314) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:50:10.243 INFO map-14 enrolled in registry 127.0.0.1:32410 as map-14(map)
