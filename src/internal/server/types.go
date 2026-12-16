@@ -1181,6 +1181,7 @@ type placed struct {
 type playerGrid struct {
     s          *Server
     sp         *aoi.Space
+    ents       map[uint32]*aoi.Entity
     mu         sync.Mutex
     byEID      map[uint32]*aoiEntry
     spc        map[uint32]uint32

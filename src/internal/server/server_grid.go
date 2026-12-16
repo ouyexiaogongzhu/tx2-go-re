@@ -179,7 +179,66 @@ func (g *playerGrid) noteCreated(e *aoiEntry) {
 	g.mu.Lock()
 	g.byEID[uint32(e.EID)] = e
 	g.spc[uint32(e.EID)] = e.SpaceID
+	sp := g.sp
+	if g.ents == nil {
+		g.ents = map[uint32]*aoi.Entity{}
+	}
+	// G2: mirror into the real aoi.Space interest grid (aoi--__*Space.Add
+	// @0x7d6520). Players get RangeXZ=150 (aoi.xml player), session-less
+	// entries (NPC/monster) 60 (aoi.xml monster).
+	var ent *aoi.Entity
+	if old, ok := g.ents[uint32(e.EID)]; ok {
+		ent = old
+	} else {
+		ent = &aoi.Entity{ID: uint32(e.EID), Name: e.Name, SpaceID: e.SpaceID}
+		g.ents[uint32(e.EID)] = ent
+	}
+	ent.Pos = aoi.Vec3{X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2]}
+	if e.Sess != nil {
+		ent.Kind = 0 // player
+		ent.RangeXZ = 150
+	} else {
+		ent.Kind = 1 // monster/npc
+		ent.RangeXZ = 60
+	}
+	ent.RangeY = 0 // unlimited Y band (inRange: RangeY<=0 → no Y check)
 	g.mu.Unlock()
+	if sp != nil {
+		sp.Add(ent)
+	}
+}
+
+// gridSyncPos mirrors an entry position into the aoi.Space grid
+// (aoi--__*Space.Move @0x7d74c0): cell rehash + reconcileLocked.
+func (g *playerGrid) gridSyncPos(e *aoiEntry) {
+	if g == nil || e == nil || g.s == nil {
+		return
+	}
+	g.mu.Lock()
+	sp := g.sp
+	ent := g.ents[uint32(e.EID)]
+	if ent != nil {
+		ent.Pos = aoi.Vec3{X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2]}
+	}
+	g.mu.Unlock()
+	if sp != nil && ent != nil {
+		sp.Move(ent, ent.Pos)
+	}
+}
+
+// gridRemove drops an entry from the aoi.Space grid on leave
+// (aoi--__*Space.Remove @0x7d7c40).
+func (g *playerGrid) gridRemove(eid int) {
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	sp := g.sp
+	delete(g.ents, uint32(eid))
+	g.mu.Unlock()
+	if sp != nil {
+		sp.Remove(uint32(eid))
+	}
 }
 // sig-inferred: tx2/internal/server.(*playerGrid).prune
 func (g *playerGrid) prune() {
@@ -195,7 +254,11 @@ func (g *playerGrid) prune() {
 func (g *playerGrid) rebuildObserver(eid uint32) {
 	g.mu.Lock()
 	delete(g.byEID, eid)
+	delete(g.ents, eid)
 	g.mu.Unlock()
+	if g.sp != nil {
+		g.sp.Remove(eid)
+	}
 }
 // sig-inferred: tx2/internal/server.(*playerGrid).rotateEIDs
 func (g *playerGrid) rotateEIDs() {

@@ -60,6 +60,10 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 	if e.Sess != nil && n > 0 {
 		s.rawSend(e.Sess, protocol.BuildLeaveAoIBatch([]uint32{uint32(e.WireEID)}, 0, 0, 0))
 	}
+	// G2: drop from the aoi.Space grid (Space.Remove @0x7d7c40).
+	if s.grid != nil {
+		s.grid.gridRemove(e.EID)
+	}
 	e.LeftOnce = true
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
@@ -104,6 +108,10 @@ func (s *Server) aoiUpdatePos(e *aoiEntry) {
 	e.HasLastPos = true
 	e.LastPosSentAt = time.Now()
 	e.SentCount++
+	// G2: mirror the move into the aoi.Space grid (Space.Move @0x7d74c0).
+	if s.grid != nil {
+		s.grid.gridSyncPos(e)
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).aoiPush
 func (s *Server) aoiPush(e *aoiEntry, pkt []byte) {

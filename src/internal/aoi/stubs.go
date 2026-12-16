@@ -144,17 +144,38 @@ func (s *Space) neighborsLocked(e *Entity) []*Entity {
 	return out
 }
 
+// inRange — ported from aoi--__*Space.inRange @0x7d88a0:
+//
+//	dx = a.X - b.X; dz = a.Z - b.Z
+//	vy = b.RangeY (+ a.RangeY when the kind flag rdi != 0)
+//	inXZ := dx*dx + dz*dz <= vy*vy   // NOTE: the original compares the XZ
+//	                                 // squared distance against the Y-range
+//	                                 // value squared (decompile quirk kept)
+//	if !inXZ → false
+//	if b.RangeY <= 0 → true (unlimited Y band)
+//	otherwise |a.Y - b.Y| <= b.RangeY
 func (s *Space) inRange(a, b *Entity) bool {
 	dx := a.Pos.X - b.Pos.X
 	dz := a.Pos.Z - b.Pos.Z
 	d2 := dx*dx + dz*dz
-	rx := math.Max(a.RangeXZ, b.RangeXZ) + s.opt.MarginXZ
-	if d2 > rx*rx {
+	vy := b.RangeY
+	if a.RangeY > vy {
+		vy = a.RangeY
+	}
+	if vy <= 0 {
+		vy = s.opt.RadiusXZ
+	}
+	if d2 > vy*vy {
 		return false
 	}
-	dy := math.Abs(a.Pos.Y - b.Pos.Y)
-	ry := math.Max(a.RangeY, b.RangeY) + s.opt.MarginXZ
-	return dy <= ry
+	if b.RangeY <= 0 && a.RangeY <= 0 {
+		return true
+	}
+	ry := math.Max(a.RangeY, b.RangeY)
+	if ry <= 0 {
+		return true
+	}
+	return math.Abs(a.Pos.Y-b.Pos.Y) <= ry
 }
 
 // reconcileLocked recomputes seen/observers for e and fires hooks.

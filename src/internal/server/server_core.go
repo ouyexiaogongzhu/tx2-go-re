@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/aoi"
 	"tx2/internal/npcdata"
 	"encoding/binary"
 	"encoding/hex"
@@ -1902,4 +1903,19 @@ func (s *Server) loadAoiRadius() {
 		s.aoiR2 = float64(*f.Player * *f.Player)
 	}
 	slog.Printf("aoi radius: r2=%.0f (%s)", s.aoiR2, p)
+	// G2: the original runs a real aoi.Space interest grid (Add/Move/Remove
+	// + reconcileLocked with seen/observers/forced maps, aoi--__*Space.*
+	// @0x7d6520..0x7d9fe0). Mirror every world entry into it; player cells
+	// use radius 150 (aoi.xml player=150), non-session entries (NPC/monster)
+	// 60 (aoi.xml monster=60). inRange semantics (aoi--__*Space.inRange
+	// @0x7d88a0): XZ squared distance <= (RangeXZ+margin)^2, plus a Y band
+	// |dy| <= RangeY when RangeY > 0 (0 = unlimited).
+	if s.grid != nil {
+		s.grid.ents = map[uint32]*aoi.Entity{}
+		s.grid.sp = aoi.NewSpace(1, aoi.Options{
+			RadiusXZ: math.Sqrt(s.aoiR2),
+			MarginXZ: 0,
+			Hooks:    s.grid,
+		})
+	}
 }
