@@ -13,13 +13,20 @@ import (
 	"tx2/internal/config"
 	"tx2/internal/guidenpc"
 	"tx2/internal/session"
+	"tx2/internal/skilldata"
 	"tx2/internal/store"
 )
 
 // sig-inferred: tx2/internal/server.(*Server).gmKickHandler
 func (s *Server) gmKickHandler(w http.ResponseWriter, r *http.Request) {
-	_ = r
-	rows, n := s.kickCharsLocked(func(ss *session.Session) bool { return ss.Selected != "" }, "gm-kick")
+	// GM console: ?name=<char> kicks just that char; no name = kick all
+	// selected (binary parity).
+	name := strings.TrimSpace(r.URL.Query().Get("name"))
+	pred := func(ss *session.Session) bool { return ss.Selected != "" }
+	if name != "" {
+		pred = func(ss *session.Session) bool { return ss.Selected == name }
+	}
+	rows, n := s.kickCharsLocked(pred, "gm-kick "+name)
 	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmOnlineCharsHandler
@@ -29,7 +36,7 @@ func (s *Server) gmOnlineCharsHandler(w http.ResponseWriter, r *http.Request) {
 	for _, e := range s.worldValues() {
 		rows = append(rows, gmCharRow{Name: e.Name, Level: e.Level, Exp: e.Exp, Cash: e.Cash,
 			School: e.School, SchoolName: config.SchoolNameOf(e.School), Hp: e.HP,
-			Mhp: config.MaxHPForSchool(e.School, max1(e.Level,1)), Sp: e.SP,
+			Mhp: config.MaxHPForSchool(e.School, max1(e.Level,1)), Sp: e.SP, PP: e.PP,
 			AttribLeft: e.AttribPoint, Space: e.SpaceID, X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2],
 			Yaw: e.Yaw, HasYaw: e.HasDir})
 	}
@@ -1021,7 +1028,17 @@ func gmMonsterCatalogRows() []gmMonsterRow {
 }
 
 func gmSkillCatalogRows() []gmSkillCatalogRow {
-	return []gmSkillCatalogRow{}
+	// GM console skill grid: real rows from the recovered skill table
+	// (was an empty stub; the console skillcatalog page needs ids/names).
+	all := skilldata.All()
+	out := make([]gmSkillCatalogRow, 0, len(all))
+	for _, sk := range all {
+		out = append(out, gmSkillCatalogRow{
+			ID: sk.ID, Name: sk.Name, School: sk.School, Diff: sk.Diff,
+			Row: sk.Row, Levels: len(sk.Levels), Apper: sk.Apper,
+		})
+	}
+	return out
 }
 
 func worldclockRateMul() float64 { return ExpMultiplier() }

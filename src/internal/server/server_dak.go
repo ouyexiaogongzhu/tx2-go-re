@@ -754,6 +754,17 @@ func (s *Server) gmDakHandler(w http.ResponseWriter, r *http.Request) {
 				"price": sl.Price, "seller": sl.SellerName, "bids": len(sl.Bids),
 				"settled": sl.Settled, "winner": sl.WinnerName, "winnerOffer": sl.WinnerOffer,
 				"incomeRemainDays": config.DakIncomeRemainDays(now),
+				"bidList": func() []map[string]any {
+					out := make([]map[string]any, 0, len(sl.Bids))
+					for _, b := range sl.Bids {
+						out = append(out, map[string]any{
+							"bidder": b.BidderName, "tag": b.BidderTag, "dbid": b.BidderDBID,
+							"offer": b.Offer, "feePaid": b.FeePaid, "price": b.Price,
+							"income": b.Income, "incomePaid": b.IncomePaid,
+						})
+					}
+					return out
+				}(),
 			})
 		}
 		wins := map[string]any{}

@@ -778,6 +778,7 @@ type gmCharRow struct {
     Mhp        int `json:"mhp"`
     Sp         int `json:"sp"`
     Msp        int `json:"msp"`
+    PP         int `json:"pp"`
     AttribLeft int `json:"attribPoint"`
     Space      uint32 `json:"space"`
     SpaceName  string `json:"spaceName"`
@@ -855,6 +856,7 @@ type gmSkillCatalogRow struct {
     School     int `json:"school"`
     Diff       int `json:"diff"`
     Row        int `json:"row"`
+    Levels     int `json:"levels"`
     Apper      []int `json:"apper"`
 }
 

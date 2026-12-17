@@ -16,13 +16,24 @@ import (
 	"tx2/internal/store"
 )
 
-// sig-inferred free function: aoiEntry -> store.Character projection
+// sig-inferred free function: aoiEntry -> store.Character projection.
+// Nil-Sess safe: world entries for NPCs/monsters/bots have no session
+// (GM setskill on a named NPC entry used to panic here — 2026-12-17).
 func roleToCharacter(e *aoiEntry) *store.Character {
+	var sessDBID int64
+	var sessAccount string
+	var sessAvatar int64
+	hasSess := e.Sess != nil
+	if hasSess {
+		sessDBID = e.Sess.CharDBID
+		sessAccount = e.Sess.Account
+		sessAvatar = e.Sess.AvatarDbid
+	}
 	c := &store.Character{
-		ID: e.Sess.CharDBID, Account: e.Sess.Account, Name: e.Name, NameHex: e.NameHex,
+		ID: sessDBID, Account: sessAccount, Name: e.Name, NameHex: e.NameHex,
 		Level: e.Level, Appearance: e.AppearanceHex, Physique: e.PhysiqueHex,
-		Birthplace: e.BirthplaceIdx, BirthBP: e.BirthBP, AvatarDbid: e.Sess.AvatarDbid,
-		HasAvatar: true, SpaceID: e.SpaceID, PosX: e.Pos[0], PosY: e.Pos[1], PosZ: e.Pos[2],
+		Birthplace: e.BirthplaceIdx, BirthBP: e.BirthBP, AvatarDbid: sessAvatar,
+		HasAvatar: hasSess, SpaceID: e.SpaceID, PosX: e.Pos[0], PosY: e.Pos[1], PosZ: e.Pos[2],
 		YawB: e.YawB, Cash: e.Cash, Exp: e.Exp, Inventory: e.Inventory, Equipment: e.Equipment,
 		Skills: e.Skills, SkillData: e.SkillData, Shortcut: e.Shortcut, Friends: e.Friends,
 		VehicleID: int(e.VehicleID), PP: e.PP, School: e.School, Dead: e.Dead,

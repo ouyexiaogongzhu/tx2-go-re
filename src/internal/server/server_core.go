@@ -851,8 +851,9 @@ func (s *Server) gmMux() *http.ServeMux {
 	m := http.NewServeMux()
 	page := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, GMUIHTML())
+		fmt.Fprint(w, GMConsoleHTML())
 	}
+	m.HandleFunc("/", page)
 	m.HandleFunc("/gm", page)
 	m.HandleFunc("/gm/", page)
 	m.HandleFunc("/gm/mapimg/", s.gmMapImgHandler)
@@ -889,6 +890,7 @@ func (s *Server) gmMux() *http.ServeMux {
 	m.HandleFunc("/gm/api/actcode/grant", s.gmActCodeGrantHandler)
 	m.HandleFunc("/gm/api/notice", s.gmNoticeHandler)
 	m.HandleFunc("/gm/api/kick", s.gmKickHandler)
+	m.HandleFunc("/gm/api/audit", s.gmAuditHandler) // GM console: gm_audit.jsonl tail
 	m.HandleFunc("/diag", func(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, map[string]any{"counts": s.diagCounts(), "avup": s.diagAvupLen(), "seen": s.diagSeenLens()})
 	})
@@ -898,7 +900,7 @@ func (s *Server) gmMux() *http.ServeMux {
 
 func (s *Server) startHTTP() {
 	addr := config.EnvStr("TW2_HTTP_ADDR", "127.0.0.1:18081")
-	s.httpSrv = &http.Server{Addr: addr, Handler: s.gmMux()}
+	s.httpSrv = &http.Server{Addr: addr, Handler: gmTokenAuth(s.gmMux())}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		slog.Printf("http listen %s: %v", addr, err)
@@ -916,12 +918,10 @@ func (s *Server) startHTTP() {
 
 func (s *Server) startGM() {
 	addr := config.EnvStr("TW2_GM_ADDR", "127.0.0.1:18082")
-	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, GMUIHTML())
-	})
-	s.gmSrv = &http.Server{Addr: addr, Handler: mux}
+	// GM console port: the full API surface (gmMux already serves the
+	// console at / and /gm) so the page can call /gm/api/* same-origin.
+	mux := s.gmMux()
+	s.gmSrv = &http.Server{Addr: addr, Handler: gmTokenAuth(mux)}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		slog.Printf("gm listen %s: %v", addr, err)
