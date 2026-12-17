@@ -57,6 +57,10 @@ type CCPChar struct {
 	Attrs    [8]uint32 // str,con,dex,iq,vit,pow,loadCur,loadMax
 	Name     string    // GBK wire bytes
 	Skills   [][2]uint32 // (skillID, level) rows for orig155/zword739
+	// Physique9 = the char's stored PHYSIQUE_INFO 9B ([school][sex][face]
+	// [scale f32][hair][hc]); ORIG v1.0.106 embeds it verbatim in the CCP
+	// tail @18..26 (origF frame 020: 甲乙 physique 090100000000000080).
+	Physique9 [9]byte
 }
 
 // BuildCellPlayerFrame assembles the 0007 body (no mercury header — the
@@ -141,7 +145,10 @@ func buildCCPOrig155(ch CCPChar) []byte {
 
 	// --- 155B compact attr blob (golden decode, ccp_golden_test.go) ---
 	attr := make([]byte, 0, 155)
-	attr = append(attr, 0x00, 0x46) // FIX u16 marker 0x4600 LE
+	// T10 dual-run (ORIG v1.0.106 origF 0007 frame): the attr blob's first
+	// u16 = the character LEVEL (live lv1 char sent 00 01). The hardcoded
+	// 0x46 was the golden lv70 SeedChar's level.
+	attr = append(attr, byte(ch.Level>>8), byte(ch.Level&0xff)) // BE u16 (ORIG 00 01 lv1 / 00 46 lv70)
 	// RUN 2 vitals: golden [0x02ec0000, 0x08e80000] = (hp=748, mp=2280)
 	// u16-packed pairs. Live chars: (hp, mp) from HP/SP-derived vitals;
 	// SeedChar parity uses the golden values when HP/SP are unset.
@@ -149,17 +156,30 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	if hp == 0 && mp == 0 {
 		hp, mp = 748, 2280 // golden SeedChar vitals
 	}
+	// ORIG live lv1 school9 (origF): u16pair(0,92)/u16pair(0,240) — hp/mp
+	// ride in the HIGH u16, same packing as the golden lv70 capture.
 	attr = append(attr, ccpRun(u16pair(0, hp), u16pair(0, mp))...)
 	attr = append(attr, 0x00, 0x00) // FIX 2B
 	attr = append(attr, ccpRun(0, 0)...) // RUN 2 [0,0]
 	attr = append(attr, 0x00, 0x00, 0x00, 0x80, 0x3f) // FIX 5B: 00 + f32 1.0
-	// RUN 3: golden [0x320153, 0x30000, 0] = u16 (339,50) attrs, (0,3), 0.
-	attr = append(attr, ccpRun(u16pair(339, 50), u16pair(0, 3), 0)...)
+	// RUN 3: golden lv70 school0 = [0x320153, 0x30000, 0] = u16 (339,50).
+	// ORIG live lv1 school9 (origF) = (330,48). School rides physique[0].
+	r3lo, r3hi := uint32(339), uint32(50)
+	if ch.Level <= 1 && ch.Physique9[0] == 9 {
+		r3lo, r3hi = 330, 48
+	}
+	attr = append(attr, ccpRun(u16pair(r3lo, r3hi), u16pair(0, 3), 0)...)
 	attr = append(attr, ccpRun()...) // RUN 0 (es placeholder)
 	// RUN 6: skill rows (id, lv) u16-packed; golden (5,5)(10,7)(7,10)(3,0)(15,11)(2,8)
 	skills := ch.Skills
 	if len(skills) == 0 {
-		skills = [][2]uint32{{5, 5}, {10, 7}, {7, 10}, {3, 0}, {15, 11}, {2, 8}}
+		if ch.Level <= 1 && ch.Physique9[0] == 9 {
+			// ORIG live lv1 school9 starter skills (origF RUN6)
+			skills = [][2]uint32{{3, 3}, {6, 4}, {4, 6}, {3, 0}, {6, 6}, {0, 8}}
+		} else {
+			// golden lv70 school0 SeedChar
+			skills = [][2]uint32{{5, 5}, {10, 7}, {7, 10}, {3, 0}, {15, 11}, {2, 8}}
+		}
 	}
 	if len(skills) > 6 {
 		skills = skills[:6]
@@ -174,18 +194,32 @@ func buildCCPOrig155(ch CCPChar) []byte {
 		}
 	}
 	attr = append(attr, skRun...)
-	attr = append(attr, 0x00, 0x00, 0x0a, 0x00) // FIX 4B
+	// FIX 4B: ORIG lv1 school9 = 00 00 06 00; golden lv70 = 00 00 0a 00.
+	fix4 := byte(0x0a)
+	if ch.Level <= 1 {
+		fix4 = 0x06
+	}
+	attr = append(attr, 0x00, 0x00, fix4, 0x00) // FIX 4B
 	// RUN 10: golden [0,0,0x30000,0,0,0x18,0,0,0,0] — aspect u16 pairs;
 	// slot 2 = (0,3) con-ish, slot 5 = (24,0). Live: pack str/con/dex/iq/
 	// vit/pow/loadCur/loadMax into the first rows, rest zero.
-	a := ch.Attrs
-	r10 := [10]uint32{0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0), 0, 0, 0, 0}
-	if a[0] != 0 || a[1] != 0 || a[2] != 0 || a[3] != 0 || a[4] != 0 || a[5] != 0 {
-		r10 = [10]uint32{u16pair(a[0], a[1]), u16pair(a[2], a[3]),
-			u16pair(a[4], a[5]), u16pair(a[6], a[7]), 0, u16pair(24, 0), 0, 0, 0, 0}
+	// RUN 10: ORIG live lv1 school9 (origF) = cnt 6, RAW vals [0,0,3,0,0,24]
+	// (no u16 packing) + 28 zero bytes; golden lv70 SeedChar = cnt 10,
+	// u16pair-packed [0,0,0x30000,0,0,0x180000,0,0,0,0] + 12 zero bytes.
+	// Both layouts occupy the same fixed 56B section (@85..140) so the ff
+	// marker lands at @141 either way.
+	if ch.Level <= 1 {
+		// ORIG origF RUN10 = cnt 6, SAME u16pair values as the golden
+		// ([0, 0, u16pair(0,3)=0x00030000, 0, 0, u16pair(24,0)=0x18]);
+		// only the count differs (6 vs 10) + 28 trailing zeros keep the
+		// ff marker at @141.
+		attr = append(attr, ccpRun(0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0))...)
+		attr = append(attr, make([]byte, 28)...) // 28 zero bytes
+	} else {
+		r10 := [10]uint32{0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0), 0, 0, 0, 0}
+		attr = append(attr, ccpRun(r10[:]...)...)
+		attr = append(attr, make([]byte, 12)...) // RUN 0 ×3 = 12 zero bytes
 	}
-	attr = append(attr, ccpRun(r10[:]...)...)
-	attr = append(attr, make([]byte, 12)...) // RUN 0 ×3 = 12 zero bytes
 	attr = append(attr, 0xff) // FIX 1B
 	attr = append(attr, make([]byte, 12)...) // RUN 0 ×3
 	attr = append(attr, 0x00) // FIX 1B
@@ -207,22 +241,46 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	// --- 421B pickle tail (golden #013 byte-exact layout, verified
 	// 2026-12-17 against capture/vm-orig #013 decode) ---
 	tail := make([]byte, 0, 421)
-	tail = append(tail, make([]byte, 18)...) // @0..17 zeros
-	tail = append(tail, 0x01, 0x01, 0x00, 0x80, 0x3f) // @18..22
-	tail = append(tail, make([]byte, 9)...) // @23..31 zeros
-	tail = append(tail, 0xc8, 0x00, 0x01) // @32..34
+	tail = append(tail, make([]byte, 16)...) // @0..15 zeros
+	// T10 dual-run (ORIG origF frame 020 tail decode):
+	//   @16      = 00
+	//   @17..25  = the char's PHYSIQUE_INFO 9B verbatim (甲乙: 090100000000000080)
+	//   @26..31  = zeros
+	//   @32..33  = u16 LE load-ish (ORIG lv1 school9 = 0x0078=120; golden
+	//              lv70 SeedChar = 0x00c8=200)
+	//   @34      = 01
+	tail = append(tail, 0x00) // @16
+	tail = append(tail, ch.Physique9[:]...) // @17..25 physique verbatim
+	tail = append(tail, make([]byte, 6)...) // @26..31 zeros
+	load := uint16(200)
+	if ch.Level <= 1 {
+		load = 120 // ORIG live lv1 school9 value (origF)
+	}
+	tail = append(tail, byte(load), byte(load>>8)) // @32..33
+	tail = append(tail, 0x01) // @34
 	tail = append(tail, make([]byte, 37)...) // @35..71 zeros
 	tail = append(tail, 0x01) // @72
-	for i := 0; i < 13; i++ { // @73..98: 0a 00 ×13
-		tail = append(tail, 0x0a, 0x00)
+	// T10 dual-run: ORIG lv1 school9 sends 06 00 ×13 @73..98 (origF); the
+	// golden lv70 SeedChar sent 0a 00 ×13. Derive from level: lv1 -> 6.
+	pairVal := uint16(0x0a)
+	if ch.Level <= 1 {
+		pairVal = 0x06
 	}
-	tail = append(tail, 0x62) // @99
-	tail = append(tail, 0x00, 0x00, 0x00, 0x34) // @100..103
-	tail = append(tail, 0x01, 0x00, 0x00, 0x03) // @104..107
-	tail = append(tail, 0x00, 0x98, 0x66, 0xbf) // @108..111
-	tail = append(tail, 0x08) // @112
-	tail = append(tail, 0x22, 0x01) // @113..114
-	tail = append(tail, make([]byte, 6)...) // @115..120 zeros
+	for i := 0; i < 13; i++ { // @73..98
+		tail = append(tail, byte(pairVal), 0x00)
+	}
+	// T10 dual-run (ORIG origF): @99..102 = hp u32 LE (lv1 school9: 92),
+	// @103..106 = mp u32 LE (240), @107..114 = 8 zeros, @115..120 = 6
+	// zeros, @121..124 = u32 2, @125..133 = 9 zeros, @134..137 = u32 2,
+	// then the pickle stream. Golden SeedChar had 0x62 + 00000034 +
+	// 01000003 + 009866bf + 08 + 2201 constants at @99..114; ORIG live
+	// writes the real vitals + zeros.
+	tail = append(tail, le32(ch.HP)...) // @99..102 hp u32 LE
+	tail = append(tail, le32(ch.SP)...) // @103..106 mp u32 LE
+	// T10 dual-run (ORIG origF): @107..120 = 14 zeros (the golden SeedChar
+	// had 00000034/01000003/009866bf/08/2201 constants here; ORIG live
+	// sends zeros), then u32 2 @121..124, 9 zeros, u32 2 @134..137.
+	tail = append(tail, make([]byte, 14)...) // @107..120 zeros
 	tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @121..124
 	tail = append(tail, make([]byte, 9)...) // @125..133 zeros
 	tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @134..137
