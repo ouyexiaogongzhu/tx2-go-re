@@ -4,22 +4,22 @@
 
   <public ip="127.0.0.1"/>
 
-  <ports login="32200" baseapp="32201" update="0" gm="8081"/>
+  <ports login="32600" baseapp="32601" update="0" gm="8081"/>
 
-  <registry host="127.0.0.1" port="32210"/>
+  <registry host="127.0.0.1" port="32610"/>
 
-  <db host="127.0.0.1" port="32220"/>
+  <db host="127.0.0.1" port="32620"/>
 
   <maps>
-    <map space="1"  name="江南"     port="32301"/>
-    <map space="2"  name="中原"     port="32302"/>
-    <map space="3"  name="燕丘"     port="32303"/>
-    <map space="4"  name="巴蜀"     port="32304"/>
-    <map space="5"  name="雷泽"     port="32305"/>
-    <map space="6"  name="九黎"     port="32306"/>
-    <map space="14" name="黄泉幽境" port="32314"/>
-    <map space="16" name="云麓仙居" port="32316"/>
-    <map space="17" name="天牢"     port="32317"/>
+    <map space="1"  name="江南"     port="32701"/>
+    <map space="2"  name="中原"     port="32702"/>
+    <map space="3"  name="燕丘"     port="32703"/>
+    <map space="4"  name="巴蜀"     port="32704"/>
+    <map space="5"  name="雷泽"     port="32705"/>
+    <map space="6"  name="九黎"     port="32706"/>
+    <map space="14" name="黄泉幽境" port="32714"/>
+    <map space="16" name="云麓仙居" port="32716"/>
+    <map space="17" name="天牢"     port="32717"/>
   </maps>
 
 </server>

@@ -528,8 +528,9 @@ type botRec struct {
     SkillList  []int
     SkillIdx   int
     NextSkillAt time.Time
-    ReviveAt   time.Time
-    Following  bool
+    ReviveAt    time.Time
+    LastReplyAt time.Time
+    Following   bool
     FollowPos  [3]float64
     State      string
     BornAt     time.Time

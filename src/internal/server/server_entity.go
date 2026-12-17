@@ -164,18 +164,6 @@ func (s *Server) boatTravelApplySameMap(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("boatTravelApplySameMap: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).botFindMonster
-func (s *Server) botFindMonster(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botFindMonster"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botFindMonster: bot=%s state=%s", b.Key, b.State)
-}
 // sig-inferred: tx2/internal/server.(*Server).broadcastCorpsePickable
 func (s *Server) broadcastCorpsePickable(e *aoiEntry) {
 	if e == nil {

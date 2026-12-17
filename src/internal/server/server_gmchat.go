@@ -81,6 +81,7 @@ var gmCmdMinLevel = map[string]int{
 	// Task 7 Tier-1 (server_gm3.go): TrinityCore-parity command set.
 	"modify":     gmGroupOM,
 	"setskill":   gmGroupOM,
+	"forget":     gmGroupOM,
 	"cooldown":   gmGroupGM,
 	"combatstop": gmGroupGM,
 	"auras":      gmGroupGM,
@@ -105,6 +106,7 @@ var gmTier1Commands = map[string]bool{
 	"auras": true, "announce": true, "gmnotify": true, "showarea": true,
 	"lookup": true, "tele": true, "go": true, "summon": true, "appear": true,
 	"acc": true, "crename": true, "cerase": true, "chacct": true,
+	"forget": true,
 }
 
 // gmCan mirrors tx2_perm.can: COMMON and above deny everything;

@@ -1485,6 +1485,26 @@ func (s *Server) gmTier1Chat(e *aoiEntry, cmd string, args []string) (bool, bool
 		s.saveSkills(e)
 		s.saveSkillData(e)
 		return true, true, fmt.Sprintf("skill %d → lv %d (total %d)", id, lv, len(e.Skills))
+	case "forget":
+		// Task 8: ch16 forget — "forget all" or "forget <slot>,<col>"
+		// routes through the zword-ported onSkillMasterForget{All,One}.
+		if e == nil {
+			return true, false, "forget: no role"
+		}
+		if len(args) == 0 {
+			return true, false, "usage: forget all | forget <slot>,<col>"
+		}
+		if strings.ToLower(args[0]) == "all" {
+			s.onSkillMasterForgetAll(e.Sess, u32le(0))
+			return true, true, fmt.Sprintf("forged all; skills left=%d", len(e.Skills))
+		}
+		var slot, col int
+		if _, err := fmt.Sscanf(args[0], "%d,%d", &slot, &col); err != nil {
+			return true, false, "usage: forget <slot>,<col> (e.g. forget 0,0)"
+		}
+		body := append(u32le(0), byte(slot), byte(col))
+		s.onSkillMasterForgetOne(e.Sess, body)
+		return true, true, fmt.Sprintf("forget %d,%d done; skills left=%d", slot, col, len(e.Skills))
 	case "cooldown":
 		if e == nil {
 			return true, false, "cooldown: no role"

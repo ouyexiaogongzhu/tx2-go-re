@@ -433,39 +433,15 @@ func (s *Server) tradeTick() {
 }
 // sig-inferred: tx2/internal/server.(*Server).botTick
 func (s *Server) botTick() {
+	now := time.Now()
 	for _, b := range s.botSnapshot() {
-		s.botStep(b)
+		s.botStep(b, now)
 	}
 	s.tickStats.record("botTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).botStep
-func (s *Server) botStep(b *botRec) {
-	if b == nil {
-		return
-	}
-	switch b.State {
-	case "idle":
-		if time.Now().After(b.RestUntil) {
-			b.State = "wander"
-		}
-	case "wander":
-		b.Target = [3]float64{b.Home[0] + (rand.Float64()-0.5)*20, b.Home[1], b.Home[2] + (rand.Float64()-0.5)*20}
-		b.HasTarget = true
-		b.State = "move"
-	case "move":
-		b.State = "idle"
-		b.RestUntil = time.Now().Add(botChatDelay())
-	case "fight":
-		if time.Now().After(b.EngageUntil) {
-			b.State = "idle"
-		}
-	default:
-		b.State = "idle"
-	}
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-	}
-}
+// botStep: ported to server_botdeep.go (zword @0x994d00) — real
+// fight/find/revive/walk/hear-chat state machine.
+
 // sig-inferred: tx2/internal/server.(*Server).botSnapshot
 func (s *Server) botSnapshot() []*botRec {
 	s.botMu.Lock()
@@ -531,18 +507,6 @@ func (s *Server) attackDistFor() {
 	_ = n
 	slog.Printf("attackDistFor: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).botArmRevive
-func (s *Server) botArmRevive(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botArmRevive"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botArmRevive: bot=%s state=%s", b.Key, b.State)
-}
 // sig-inferred: tx2/internal/server.(*Server).botCount
 func (s *Server) botCount(b *botRec) {
 	if b == nil {
@@ -579,15 +543,14 @@ func (s *Server) botCreate(b *botRec) {
 // Binary: lock bots mutex (server+0x3a8), mapaccess2 s.bots (server+0x3b0)
 // by key; present => mapdelete; unlock; missing entry => return; else read
 // the bot's soul/owner slot (rec+3 field_50/field_58) for the drop log.
-func (s *Server) botDrop(b *botRec) {
+// botDrop — zword botDrop @0x996d40: unregister from the bots map,
+// team-forget the bot's world entry, free its avatar id, log the removal
+// with the reason (zword passes a reason string constant).
+func (s *Server) botDrop(b *botRec, reason string) {
 	if b == nil {
 		return
 	}
-	b.State = "botDrop"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
+	b.State = "dropped"
 	s.botMu.Lock()
 	_, existed := s.bots[b.Key]
 	if existed {
@@ -597,67 +560,13 @@ func (s *Server) botDrop(b *botRec) {
 	if !existed {
 		return
 	}
-	slog.Printf("botDrop: bot=%s removed (souls=%d)", b.Key, len(b.SkillList))
-}
-// sig-inferred: tx2/internal/server.(*Server).botFace
-func (s *Server) botFace(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botFace"
 	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
+		s.teamForget(b.Entry)
+		if b.Entry.WireEID > 0 {
+			s.avatarIDFree(b.Entry.WireEID)
+		}
 	}
-	slog.Printf("botFace: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botFallbackHome
-func (s *Server) botFallbackHome(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botFallbackHome"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botFallbackHome: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botFight
-func (s *Server) botFight(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botFight"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botFight: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botHearChat
-func (s *Server) botHearChat(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botHearChat"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botHearChat: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botMoveToward
-func (s *Server) botMoveToward(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botMoveToward"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botMoveToward: bot=%s state=%s", b.Key, b.State)
+	slog.Printf("botDrop: bot=%s removed reason=%q skills=%d", b.Key, reason, len(b.SkillList))
 }
 // sig-inferred: tx2/internal/server.(*Server).botNameTaken
 func (s *Server) botNameTaken(b *botRec) {
@@ -711,78 +620,6 @@ func (s *Server) botRemove(b *botRec) {
 	s.botMu.Unlock()
 	slog.Printf("botRemove: bot=%s", b.Key)
 }
-// sig-inferred: tx2/internal/server.(*Server).botRevive
-func (s *Server) botRevive(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botRevive"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botRevive: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botSay
-func (s *Server) botSay(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botSay"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botSay: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botSayRaw
-func (s *Server) botSayRaw(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botSayRaw"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botSayRaw: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botStepY
-func (s *Server) botStepY(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botStepY"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botStepY: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botTeamStep
-func (s *Server) botTeamStep(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botTeamStep"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botTeamStep: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botTrySkill
-func (s *Server) botTrySkill(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botTrySkill"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botTrySkill: bot=%s state=%s", b.Key, b.State)
-}
 // sig-inferred: tx2/internal/server.(*Server).botUniqueName
 func (s *Server) botUniqueName(b *botRec) {
 	if b == nil {
@@ -794,18 +631,6 @@ func (s *Server) botUniqueName(b *botRec) {
 		b.Home = b.Entry.Pos
 	}
 	slog.Printf("botUniqueName: bot=%s state=%s", b.Key, b.State)
-}
-// sig-inferred: tx2/internal/server.(*Server).botWalk
-func (s *Server) botWalk(b *botRec) {
-	if b == nil {
-		return
-	}
-	b.State = "botWalk"
-	if b.Entry != nil {
-		b.Space = b.Entry.SpaceID
-		b.Home = b.Entry.Pos
-	}
-	slog.Printf("botWalk: bot=%s state=%s", b.Key, b.State)
 }
 // sig-inferred: tx2/internal/server.(*Server).botYSource
 func (s *Server) botYSource(b *botRec) {
@@ -2752,14 +2577,6 @@ func botEquipFor() {
 func botFillVars() {
 	slog.Printf("botFillVars: called")
 }
-// sig-inferred free function
-func botFillVarsFor() {
-	slog.Printf("botFillVarsFor: called")
-}
-// sig-inferred free function
-func botFloat() {
-	slog.Printf("botFloat: called")
-}
 // botNamePools recovered verbatim from the binary .data string-header tables
 // (decompile-verified: tx2/internal/server.botRandomName @ 0x99ca52 reads
 // g_1966b30 surname table (20 entries, cnt g_1966b38=60 bytes... slice len 20)
@@ -2776,20 +2593,8 @@ func botIntn(n int) int {
 	return rand.Intn(n)
 }
 // sig-inferred free function
-func botMatchRules() {
-	slog.Printf("botMatchRules: called")
-}
-// sig-inferred free function
 func botPickEquip() {
 	slog.Printf("botPickEquip: called")
-}
-// sig-inferred free function
-func botPickLine() {
-	slog.Printf("botPickLine: called")
-}
-// sig-inferred free function
-func botPickPatrolPoint() {
-	slog.Printf("botPickPatrolPoint: called")
 }
 // decompile-verified: tx2/internal/server.botRandomName @ 0x99ca52 —
 // up to 24 (0x18) attempts: surname[botIntn(20)] + given[botIntn(84)];
@@ -2802,10 +2607,6 @@ func botRandomName(taken func(string) bool) string {
 		}
 	}
 	return ""
-}
-// sig-inferred free function
-func botReplyReady() {
-	slog.Printf("botReplyReady: called")
 }
 // sig-inferred free function
 func botRowOf() {

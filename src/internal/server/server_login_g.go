@@ -337,6 +337,10 @@ func (s *Server) onChatIE(sess *session.Session, body []byte) {
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
+	// Task 8: bots hear world chat (zword botHearChat @0x99b400).
+	if e != nil {
+		s.botHearChat(e, decodeGBKBytes(body))
+	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCloseConsign

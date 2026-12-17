@@ -275,12 +275,31 @@ func (s *Server) gmBotSpawn(name string, lv, school int) gmSpawnResult {
 		State:  "idle",
 		BornAt: time.Now(),
 	}
-	s.botCreate(b)
-	eid := int32(0)
-	if b.Entry != nil {
-		eid = int32(b.Entry.EID)
+	// Task 8: bind the bot to a world entry (zword botCreate registers the
+	// bot as a live world entity) so botStep's worldHas gate passes and the
+	// bot can fight/walk/revive like a player.
+	space := uint32(1)
+	if len(s.ownSpaces) > 0 {
+		space = s.ownSpaces[0]
 	}
-	return gmSpawnResult{OK: true, Msg: "spawned", EID: eid, Name: name, Lv: lv, Space: b.Space, Count: 1}
+	eid := int(s.nextGeoEntry())
+	home := [3]float64{300 + float64(botIntn(200)), 0, 300 + float64(botIntn(200))}
+	be := &aoiEntry{
+		Key: worldKey(eid, space), EID: eid, WireEID: eid,
+		Name: name, SpaceID: space,
+		Pos: home, Home: home,
+		Level: lv, School: school,
+		HP: config.MaxHPForSchool(school, max1(lv, 1)),
+	}
+	s.worldSet(be.Key, be)
+	if s.grid != nil {
+		s.grid.noteCreated(be)
+	}
+	b.Entry = be
+	b.Space = space
+	b.Home = home
+	s.botCreate(b)
+	return gmSpawnResult{OK: true, Msg: "spawned", EID: int32(eid), Name: name, Lv: lv, Space: space, Count: 1}
 }
 
 // botNameTakenStr reports whether an online char or live bot already holds name.
