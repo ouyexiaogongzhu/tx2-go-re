@@ -298,6 +298,9 @@ func (s *Server) gmBotSpawn(name string, lv, school int) gmSpawnResult {
 	b.Entry = be
 	b.Space = space
 	b.Home = home
+	// zword botCreate rolls a skill list (botSkillsFor); give the bot its
+	// school basics so botTrySkill has something to rotate.
+	b.SkillList = []int{1, 2, 3}
 	s.botCreate(b)
 	return gmSpawnResult{OK: true, Msg: "spawned", EID: int32(eid), Name: name, Lv: lv, Space: space, Count: 1}
 }

@@ -351,7 +351,11 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 			m.Loot = append(m.Loot, &corpseLoot{Item: 2000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "equip"})
 		}
 	}
-	m.LootOwner = e.Sess.Tag
+	if e.Sess != nil {
+		m.LootOwner = e.Sess.Tag
+	} else {
+		m.LootOwner = e.Name // bot killer (no session): tag by name
+	}
 }
 
 // dropTierOfStar maps monster star to drop tier (1..3 normal -> 0, 4..5 -> 1 elite, 6+ -> 2 boss).

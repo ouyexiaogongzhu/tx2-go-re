@@ -82,6 +82,7 @@ var gmCmdMinLevel = map[string]int{
 	"modify":     gmGroupOM,
 	"setskill":   gmGroupOM,
 	"forget":     gmGroupOM,
+	"botdie":     gmGroupOM,
 	"cooldown":   gmGroupGM,
 	"combatstop": gmGroupGM,
 	"auras":      gmGroupGM,
@@ -106,7 +107,7 @@ var gmTier1Commands = map[string]bool{
 	"auras": true, "announce": true, "gmnotify": true, "showarea": true,
 	"lookup": true, "tele": true, "go": true, "summon": true, "appear": true,
 	"acc": true, "crename": true, "cerase": true, "chacct": true,
-	"forget": true,
+	"forget": true, "botdie": true,
 }
 
 // gmCan mirrors tx2_perm.can: COMMON and above deny everything;

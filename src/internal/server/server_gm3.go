@@ -1505,6 +1505,23 @@ func (s *Server) gmTier1Chat(e *aoiEntry, cmd string, args []string) (bool, bool
 		body := append(u32le(0), byte(slot), byte(col))
 		s.onSkillMasterForgetOne(e.Sess, body)
 		return true, true, fmt.Sprintf("forget %d,%d done; skills left=%d", slot, col, len(e.Skills))
+	case "botdie":
+		// Task 8 probe aid: kill a bot's world entry so botStep arms and
+		// fires the zword revive path (botArmRevive@0x99d960 -> botRevive@0x99dc20).
+		if len(args) < 1 {
+			return true, false, "usage: botdie <botname>"
+		}
+		s.botMu.Lock()
+		b := s.bots[args[0]]
+		s.botMu.Unlock()
+		if b == nil || b.Entry == nil {
+			return true, false, "botdie: no such bot " + args[0]
+		}
+		b.Entry.Dead = true
+		b.Entry.DeadAt = time.Now()
+		b.ReviveAt = time.Time{}
+		slog.Printf("botdie: GM killed bot=%s eid=%d", b.Key, b.Entry.EID)
+		return true, true, "bot " + args[0] + " died; revive arms in 12s"
 	case "cooldown":
 		if e == nil {
 			return true, false, "cooldown: no role"

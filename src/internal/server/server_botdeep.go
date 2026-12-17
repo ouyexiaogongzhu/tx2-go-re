@@ -85,10 +85,26 @@ func botChatEnabled() bool { return config.EnvBool("TW2_BOT_CHAT", true) }
 func botFightEnabled() bool { return config.EnvBool("TW2_BOT_FIGHT", true) }
 func botWalkEnabled() bool  { return config.EnvBool("TW2_BOT_WALK", true) }
 
-// isBotName mirrors the zword "bot" prefix check (0x3a746f62 = "bot\0" LE):
-// bots never hear themselves and other bots are skipped as speakers.
+// isBotName mirrors the zword "bot" prefix check (0x3a746f62 = "bot\0" LE).
 func isBotName(name string) bool {
 	return len(name) >= 3 && strings.EqualFold(name[:3], "bot")
+}
+
+// isBotEntry reports whether the world entry belongs to a live bot (the
+// s.bots registry) — GM-spawned bots carry bot* names, so registry
+// membership is the reliable speaker filter.
+func (s *Server) isBotEntry(e *aoiEntry) bool {
+	if e == nil {
+		return false
+	}
+	s.botMu.Lock()
+	defer s.botMu.Unlock()
+	for _, b := range s.bots {
+		if b != nil && b.Entry == e {
+			return true
+		}
+	}
+	return false
 }
 
 // botStep — port of zword botStep @0x994d00. now is passed by botTick.
@@ -291,7 +307,9 @@ func (s *Server) botWalk(b *botRec, now time.Time) {
 	dx := b.Target[0] - e.Pos[0]
 	dz := b.Target[2] - e.Pos[2]
 	dist := math.Hypot(dx, dz)
-	if dist >= botArriveM() {
+	// zword botWalk @0x995e00: dist <= g_100f070 (arrival radius) → arrived:
+	// clear target, idle + rest (botIntn(3000)+1000 ms); else step toward.
+	if dist <= botArriveM() {
 		b.HasTarget = false
 		b.State = "idle"
 		rest := time.Duration((botIntn(3000) + 1000)) * time.Millisecond
@@ -428,7 +446,9 @@ func (s *Server) botHearChat(speaker *aoiEntry, text string) {
 	if speaker == nil || strings.TrimSpace(text) == "" {
 		return
 	}
-	if isBotName(speaker.Name) {
+	// zword skips bot speakers (the "bot" name prefix check @0x99b400);
+	// GM-spawned bots are identified by registry membership instead.
+	if s.isBotEntry(speaker) {
 		return
 	}
 	rules := botMatchRules(text)
@@ -442,7 +462,7 @@ func (s *Server) botHearChat(speaker *aoiEntry, text string) {
 		if b == nil || b.Entry == nil {
 			continue
 		}
-		if isBotName(b.Entry.Name) || b.Entry == speaker {
+		if b.Entry == speaker {
 			continue
 		}
 		if b.Entry.SpaceID != space {
