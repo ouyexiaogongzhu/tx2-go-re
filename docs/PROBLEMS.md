@@ -140,6 +140,42 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - **缺**：/gm/api/item-attr endpoint（attr 值/打磨/耐久調整）＋equipment 模型對接（store characters equipment：inventory 4995、parts 2196/2197/2198/1089 dur 326 T1 模板）＋0xE0 push payload（而家 :442 係 nil）＋lv/aspect/physique 專屬 push
 - 原裝只有 INV/EQU 送裝＋GMSkill 除錯——**attr 微調原裝都無現成**，係新造（mechanism verified、endpoint 新寫）
 
+
+## 功能缺口（12-17 四問調研）
+
+### Q1 倉庫/生活機能/攻城器械製造——原裝 server 本身就零
+- **原裝 tw2server v1.0.106 server-side 零符號**：craft/formula/exchange（兌換合成）=0、jail/prison/captor（天牢）=0、CityEngine/Barrack/cityProduce（城池/兵營）=0、Wed/Clan（婚禮/門閥）=0、押鏢=0（净係得 BuildSpanWare tagged builder）
+- **client .py 係 wire 參考**：entities-src 341 個模組（DepotHouse/formula/InlayMng/CityEngine/Wed*/Jailer/SpanPoint）——opcode/幀形全喺 client Python
+- **zword 有嘅 relevante**：dak/house/bank/depot/armory **139 符號**（config--DakBidPhase/BidSettled/DayStart/InWindow/IncomeRemainDays/PhaseWindowOf＝拍賣六階段全在）、SummonedBeast（BuildSummonedBeastPropUpdate/TaggedProps）、itemrepair gemFactor/RepairCostGems（宝石只喺維修成本）
+- **開發估算**（client .py＋BW-CKS 參考、單人有 AI）：
+
+| 功能 | 估算 | 備註 |
+|---|---|---|
+| 倉庫/錢莊（DepotHouse/Bank） | 2-3d | wire 喺 client .py；sqlite stock＋handlers |
+| 裝備製造（formula/item_exchanger） | 3-4d | formula 數據喺 cdata/WDF |
+| 寶石鑲嵌（InlayMng） | 2-3d | itemrepair gemFactor 做錨 |
+| 坐騎（horseData） | 1-2d | |
+| 婚禮／門閥 | 各 3-4d | |
+| 天牢執法（Jailer/Turnkey/通緝/Captor/punish_data） | 4-5d | |
+| 押鏢（SpanPoint/SpanTrap） | 2-3d | BuildSpanWare 已有 |
+| **城池養成/攻城**（八級 CityEngine＋CityGate/Guard/Solider/Warrior＋Barrack＋cityProduce＋residentCmd＋GateMng） | **8-12d** | 最大件 |
+| 書院/神廟/二轉 | 各 2-3d | |
+| Dak 拍賣（zword 有源 port） | 2-3d | |
+
+**全包 ~20-30 人天；2-3 個並行 agent ~10-15 日。**
+
+### Q3 遺忘機能/機器人
+- **遺忘（技能师傅忘技）**：zword **真身有**（onSkillMasterForgetAll/onSkillMasterForgetOne/pushSkillForget decompile 完整）；Go 係 **sig-inferred stub**（server_gameplay.go:1277-1289 只 log tag/len、零邏輯）→ port ~0.5-1d
+- **機器人**：zword **63 符號**（botFight/botFindMonster/botHearChat/botArmRevive/botCreate/botDrop/botFace/botFallbackHome/botCount/BotSmokeForTest）；Go botTick→botStep **真但淺**（idle/wander/move/fight 狀態機、wander=home±20m 隨機、**fight 係計時器唔會真打**、botHearChat 有）→ 補齊 botFight/botFindMonster/botArmRevive/botCreate/botDrop ~1-2d
+- 聊天：BW-CKS cursor-c6-chat **verified**（world/school/team/gm/private 路由）；組隊：team-wire-dual-session-proof **verified**（邀請→接受→成員→隊長轉移）
+
+### Q4 其他未開發（BW-CKS 對照）
+- **Server 側全零/近零**：城池養成/攻城、天牢執法、婚禮、門閥、書院、神廟、二轉（SecondSkillMaster）、押鏢 wire、RingQuest（rq_counter 661 cdata）、SQMonsterCreator、坐騎、時裝（Fashion）、ReliveWare
+- **zword 有源可 port**：Dak 拍賣六階段（139 符號）、SummonedBeast（Go petTick 深度未核）
+- **已有但淺**：bot（見上）、forget（stub）、shop wire（G14 格式唔對）
+
+### Q2 GM 工具 → 已合併入 G9 扩展（見上）
+
 ## 12-17 核查輪結果（未確定→已查）
 
 | 項 | 結果 |
