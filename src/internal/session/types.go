@@ -43,6 +43,11 @@ type Session struct {
     // the first frame also provisions the 0006 account entity.
     B801ChanCtr uint32
     B801First   bool
+    // AoiChanSeq: 0-based index of the next 9c01/9801 channel frame in the
+    // session channel stream (ORIG origF: 3x 9801 auth + 1x 9c01 create-ack
+    // precede the world-entry storm, so the first storm frame carries seq=4;
+    // 0x0c/0x0a carry it as u16, 0x33 as u32).
+    AoiChanSeq uint32
     SentLoginStatus2 bool
     SentAvatar bool
     SentAttrs  bool

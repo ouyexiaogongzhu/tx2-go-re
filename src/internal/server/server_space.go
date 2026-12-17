@@ -16,6 +16,7 @@ func (s *aoiEntry) nameIfAny() string {
 	}
 	return s.Name
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiEnter
 func (s *Server) aoiEnter(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
@@ -26,7 +27,15 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 			continue
 		}
 		if o.Sess == nil {
-			// NPC (no session): deliver its createEntity to the entering player only.
+			// NPC (no session): ORIG world entry delivers NPC visibility via
+			// the 9c01 channel storm AFTER CCP (origF fr024+: 0x0c attr +
+			// 0x0a avatarUpdate per NPC), not via b801/0x06 createEntity.
+			// First entry (PreEntryDone false): the storm in
+			// autoEnterAfterCreate covers it — stay silent. Re-entry /
+			// teleport: keep the b801 createEntity path.
+			if !e.Sess.PreEntryDone {
+				continue
+			}
 			s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(o.WireEID), uint16(o.Type),
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
 				[3]float64{o.Yaw, o.Pitch, 0}, taggedBodyOf(o), 0x06, 0, 0))
@@ -43,6 +52,7 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 	}
 	e.EnteredAt = time.Now()
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiLeave
 func (s *Server) aoiLeave(e *aoiEntry) {
 	if e == nil {
@@ -67,6 +77,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 	e.LeftOnce = true
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiSyncTick
 func (s *Server) aoiSyncTick() {
 	for _, e := range s.worldValues() {
@@ -87,6 +98,7 @@ func (s *Server) aoiSyncTick() {
 	}
 	s.tickStats.record("aoiSyncTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiSyncPos
 func (s *Server) aoiSyncPos(e *aoiEntry) {
 	if e == nil {
@@ -99,6 +111,7 @@ func (s *Server) aoiSyncPos(e *aoiEntry) {
 		[3]float32{0, 0, 0}, 0, 0)
 	s.rawSend(e.Sess, pkt)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiUpdatePos
 func (s *Server) aoiUpdatePos(e *aoiEntry) {
 	if e == nil {
@@ -113,6 +126,7 @@ func (s *Server) aoiUpdatePos(e *aoiEntry) {
 		s.grid.gridSyncPos(e)
 	}
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiPush
 func (s *Server) aoiPush(e *aoiEntry, pkt []byte) {
 	if e == nil || e.Sess == nil || len(pkt) == 0 {
@@ -120,6 +134,7 @@ func (s *Server) aoiPush(e *aoiEntry, pkt []byte) {
 	}
 	s.rawSend(e.Sess, pkt)
 }
+
 // fposScanStep — decompile-verified (tw2server 0x98954b): gated by
 // TW2_AOI_FPOS_SCAN; lazily loads config.FPOSScanIDs()
 // (TW2_AOI_FPOS_SCAN_IDS). The scan index is TIME-driven, not a tick
@@ -188,6 +203,7 @@ func (s *Server) sendForcedPositionSelfID(sess *session.Session, wireEID uint32,
 		uint32(sess.EnterPos[0]*100), uint32(sess.EnterPos[2]*100), float32(sess.EnterPos[1]),
 		0, 0, 0, 0, 0, uint64(method), 0))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).findEntryByName
 func (s *Server) findEntryByName(name string) *aoiEntry {
 	for _, e := range s.worldValues() {
@@ -197,6 +213,7 @@ func (s *Server) findEntryByName(name string) *aoiEntry {
 	}
 	return nil
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiEnterResendTick
 func (s *Server) aoiEnterResendTick() {
 	for _, e := range s.worldValues() {
@@ -204,6 +221,7 @@ func (s *Server) aoiEnterResendTick() {
 	}
 	s.tickStats.record("aoiEnterResendTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiFixSchedule
 func (s *Server) aoiFixSchedule(e *aoiEntry) {
 	if e == nil {
@@ -212,6 +230,7 @@ func (s *Server) aoiFixSchedule(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiFixSchedule: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiFixTick
 func (s *Server) aoiFixTick() {
 	for _, e := range s.worldValues() {
@@ -219,6 +238,7 @@ func (s *Server) aoiFixTick() {
 	}
 	s.tickStats.record("aoiFixTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiForgetWatchersOf
 func (s *Server) aoiForgetWatchersOf(e *aoiEntry) {
 	if e == nil {
@@ -227,6 +247,7 @@ func (s *Server) aoiForgetWatchersOf(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiForgetWatchersOf: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiIdleTick
 func (s *Server) aoiIdleTick() {
 	for _, e := range s.worldValues() {
@@ -234,6 +255,7 @@ func (s *Server) aoiIdleTick() {
 	}
 	s.tickStats.record("aoiIdleTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiNearOf
 func (s *Server) aoiNearOf(e *aoiEntry) {
 	if e == nil {
@@ -242,6 +264,7 @@ func (s *Server) aoiNearOf(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiNearOf: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiProbeExpectedLocked
 func (s *Server) aoiProbeExpectedLocked(e *aoiEntry) {
 	if e == nil {
@@ -250,6 +273,7 @@ func (s *Server) aoiProbeExpectedLocked(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiProbeExpectedLocked: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiProbeOn0x07Locked
 func (s *Server) aoiProbeOn0x07Locked(e *aoiEntry) {
 	if e == nil {
@@ -258,6 +282,7 @@ func (s *Server) aoiProbeOn0x07Locked(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiProbeOn0x07Locked: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiReenter
 func (s *Server) aoiReenter(e *aoiEntry) {
 	if e == nil {
@@ -266,6 +291,7 @@ func (s *Server) aoiReenter(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiReenter: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiResendEntity
 func (s *Server) aoiResendEntity(e *aoiEntry) {
 	if e == nil {
@@ -274,6 +300,7 @@ func (s *Server) aoiResendEntity(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiResendEntity: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiResendPos
 func (s *Server) aoiResendPos(e *aoiEntry) {
 	if e == nil {
@@ -282,6 +309,7 @@ func (s *Server) aoiResendPos(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiResendPos: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiResetObserver
 func (s *Server) aoiResetObserver(e *aoiEntry) {
 	if e == nil {
@@ -290,6 +318,7 @@ func (s *Server) aoiResetObserver(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiResetObserver: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiScan
 func (s *Server) aoiScan(e *aoiEntry) {
 	if e == nil {
@@ -298,6 +327,7 @@ func (s *Server) aoiScan(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiScan: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiScanTick
 func (s *Server) aoiScanTick() {
 	s.grid.dispatch()
@@ -306,6 +336,7 @@ func (s *Server) aoiScanTick() {
 	}
 	s.tickStats.record("aoiScanTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiSlot
 func (s *Server) aoiSlot(e *aoiEntry) {
 	if e == nil {
@@ -314,6 +345,7 @@ func (s *Server) aoiSlot(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiSlot: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiSlotIsCreateNow
 func (s *Server) aoiSlotIsCreateNow(e *aoiEntry) {
 	if e == nil {
@@ -322,6 +354,7 @@ func (s *Server) aoiSlotIsCreateNow(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiSlotIsCreateNow: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiSpaceBoot
 func (s *Server) aoiSpaceBoot(e *aoiEntry) {
 	if e == nil {
@@ -330,6 +363,7 @@ func (s *Server) aoiSpaceBoot(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiSpaceBoot: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiTaggedSkip
 func (s *Server) aoiTaggedSkip(e *aoiEntry) {
 	if e == nil {
@@ -338,6 +372,7 @@ func (s *Server) aoiTaggedSkip(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiTaggedSkip: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiVisCandidates
 func (s *Server) aoiVisCandidates(e *aoiEntry) {
 	if e == nil {
@@ -346,6 +381,7 @@ func (s *Server) aoiVisCandidates(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiVisCandidates: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiVisOne
 func (s *Server) aoiVisOne(e *aoiEntry) {
 	if e == nil {
@@ -354,6 +390,7 @@ func (s *Server) aoiVisOne(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiVisOne: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiVisSplitNote
 func (s *Server) aoiVisSplitNote(e *aoiEntry) {
 	if e == nil {
@@ -362,6 +399,7 @@ func (s *Server) aoiVisSplitNote(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("aoiVisSplitNote: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).aoiVisTick
 func (s *Server) aoiVisTick() {
 	for _, e := range s.worldValues() {
@@ -369,6 +407,7 @@ func (s *Server) aoiVisTick() {
 	}
 	s.tickStats.record("aoiVisTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).broadcastWorldChatLocal
 func (s *Server) broadcastWorldChatLocal(e *aoiEntry) {
 	if e == nil {
@@ -377,6 +416,7 @@ func (s *Server) broadcastWorldChatLocal(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("broadcastWorldChatLocal: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).cellOf
 func (s *Server) cellOf(e *aoiEntry) {
 	if e == nil {
@@ -385,6 +425,7 @@ func (s *Server) cellOf(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("cellOf: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).enterProbeTick
 func (s *Server) enterProbeTick() {
 	for _, e := range s.worldValues() {
@@ -392,6 +433,7 @@ func (s *Server) enterProbeTick() {
 	}
 	s.tickStats.record("enterProbeTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).friendWatchersLocked
 func (s *Server) friendWatchersLocked(e *aoiEntry) {
 	if e == nil {
@@ -400,6 +442,7 @@ func (s *Server) friendWatchersLocked(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("friendWatchersLocked: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).leaveScanTick
 func (s *Server) leaveScanTick() {
 	for _, e := range s.worldValues() {
@@ -407,6 +450,7 @@ func (s *Server) leaveScanTick() {
 	}
 	s.tickStats.record("leaveScanTick", time.Since(s.tickT0()))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).onLeaveHorse
 func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
@@ -416,6 +460,7 @@ func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).onWorldChatIE
 func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
@@ -429,12 +474,15 @@ func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
+
 // sig-inferred: tx2/internal/server.(*Server).playerAttackDamageOf
 // decompile-verified: tx2/internal/server.(*Server).playerAttackDamageOf @ 0x9a8246.
 // Binary gates on level delta (defLv - atkLv, entry fields +0x2d0/+0x18):
-//   delta > -5  -> full hit (100%)
-//   delta == -4 -> 50% hit roll, miss -> dmg 1
-//   delta <= -5 -> guaranteed miss -> dmg 1
+//
+//	delta > -5  -> full hit (100%)
+//	delta == -4 -> 50% hit roll, miss -> dmg 1
+//	delta <= -5 -> guaranteed miss -> dmg 1
+//
 // then damage = combatStatsOf atk/def min-max weapon roll (sig-inferred scale).
 func (s *Server) playerAttackDamageOf(e *aoiEntry, m *monsterRec) int {
 	if e == nil || m == nil {
@@ -464,6 +512,7 @@ func (s *Server) playerAttackDamageOf(e *aoiEntry, m *monsterRec) int {
 func (s *Server) attackDmgOverride() int {
 	return config.EnvInt("TW2_ATK_DMG_OVERRIDE", 0)
 }
+
 // portalAttrStream — decompile-verified (tw2server 0xa6c1c0): hex-decode
 // the entry appearance + name hex, derive school from physique, compute
 // roleVitalsOf/roleAttrOf values, and return the BuildCellPlayerAttrStream
@@ -494,6 +543,7 @@ func (s *Server) portalAttrStream(e *aoiEntry) []byte {
 	vals2 := []uint32{uint32(e.AttribPoint), uint32(e.LoadCur), uint32(e.LoadMax)}
 	return protocol.BuildCellPlayerAttrStream(nil, vals1, vals2)
 }
+
 // portalCheck — decompile-verified (tw2server 0xa66de0): gated by
 // TW2_PORTAL_TRIGGER; requires a bound session. A handoff grace window
 // (e.PortalAt, set by handoffBeforeEnter, TW2_PORTAL_GAP_MS) suppresses
@@ -506,7 +556,7 @@ func (s *Server) portalCheck(e *aoiEntry) {
 		return
 	}
 	e.Signal++
-	if !e.PortalAt.IsZero() && time.Now().Before(e.PortalAt.Add(time.Duration(s.portalGapMS) * time.Millisecond)) {
+	if !e.PortalAt.IsZero() && time.Now().Before(e.PortalAt.Add(time.Duration(s.portalGapMS)*time.Millisecond)) {
 		return
 	}
 	recs := s.portals[e.SpaceID]
@@ -542,6 +592,7 @@ func portalPointHitDef(pd *PortalDef, pos [3]float64) bool {
 	}
 	return d2 <= r2
 }
+
 // sig-inferred: tx2/internal/server.(*Server).portalEdgePos
 func (s *Server) portalEdgePos(e *aoiEntry) {
 	if e == nil {
@@ -550,6 +601,7 @@ func (s *Server) portalEdgePos(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("portalEdgePos: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).portalGhostRetryPush
 func (s *Server) portalGhostRetryPush(e *aoiEntry) {
 	if e == nil {
@@ -558,6 +610,7 @@ func (s *Server) portalGhostRetryPush(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("portalGhostRetryPush: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // portalGo — decompile-verified (tw2server 0xa66785): end any active
 // soul shift first (mark settled + soulEndShift), resolve the portal
 // geometry for the entry's space; with no portal or no edge list, or when
@@ -617,6 +670,7 @@ func (s *Server) portalTargetSpace(e *aoiEntry) uint32 {
 	}
 	return uint32(recs[best].ToSpace)
 }
+
 // portalHandoff — decompile-verified (tw2server 0xa33ca0): cross-progress
 // migration. Persist role data (hell revive persist when applicable), set
 // the handoff grace mark (e.PortalAt — suppresses portalCheck for
@@ -638,6 +692,7 @@ func (s *Server) portalHandoff(e *aoiEntry) {
 		s.portalTeleport(e)
 	})
 }
+
 // sig-inferred: tx2/internal/server.(*Server).portalSelfVitalsResync
 func (s *Server) portalSelfVitalsResync(e *aoiEntry) {
 	if e == nil {
@@ -646,6 +701,7 @@ func (s *Server) portalSelfVitalsResync(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("portalSelfVitalsResync: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // portalTeleport — decompile-verified (tw2server 0xa67600 + func2 world
 // entry burst): persist + clear per-space seen trackers (stone/dak/boat),
 // drop the NPC alias, aoiLeave + stopSwing, UpdateCharacterBirthplacePos,
@@ -708,6 +764,7 @@ func (s *Server) portalForcedPosMethod() uint64 {
 	}
 	return uint64(m)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).porterAfterProgress
 func (s *Server) porterAfterProgress(e *aoiEntry) {
 	if e == nil {
@@ -716,6 +773,7 @@ func (s *Server) porterAfterProgress(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("porterAfterProgress: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).porterArrive
 func (s *Server) porterArrive(e *aoiEntry) {
 	if e == nil {
@@ -724,6 +782,7 @@ func (s *Server) porterArrive(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("porterArrive: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).pushTeamEnterLocked
 func (s *Server) pushTeamEnterLocked(e *aoiEntry) {
 	if e == nil {
@@ -735,6 +794,7 @@ func (s *Server) pushTeamEnterLocked(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
 	slog.Printf("pushTeamEnterLocked: eid=%d pushed", e.EID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).relayWorldChat
 func (s *Server) relayWorldChat(e *aoiEntry) {
 	if e == nil {
@@ -743,12 +803,14 @@ func (s *Server) relayWorldChat(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("relayWorldChat: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).repushShiftVisual
 func (s *Server) repushShiftVisual() {
 	n := s.worldLen()
 	_ = n
 	slog.Printf("repushShiftVisual: world=%d", n)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).sendLeaveAoI
 func (s *Server) sendLeaveAoI(sess *session.Session) {
 	e := s.entryOfSession(sess)
@@ -760,18 +822,21 @@ func (s *Server) sendLeaveAoI(sess *session.Session) {
 	}
 	slog.Printf("sendLeaveAoI: tag=%q", sess.Tag)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).spawnQuestFixedForAccept
 func (s *Server) spawnQuestFixedForAccept() {
 	n := s.worldLen()
 	_ = n
 	slog.Printf("spawnQuestFixedForAccept: world=%d", n)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).syncInvCell
 func (s *Server) syncInvCell() {
 	n := s.worldLen()
 	_ = n
 	slog.Printf("syncInvCell: world=%d", n)
 }
+
 // sig-inferred: tx2/internal/server.(*Server).usePorterTalisman
 func (s *Server) usePorterTalisman(e *aoiEntry) {
 	if e == nil {
@@ -780,38 +845,47 @@ func (s *Server) usePorterTalisman(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("usePorterTalisman: eid=%d space=%d", e.EID, e.SpaceID)
 }
+
 // sig-inferred free function
 func aoiPlanDropped() {
 	slog.Printf("aoiPlanDropped: called")
 }
+
 // sig-inferred free function
 func aoiPlanSlots() []string {
 	return nil
 }
+
 // sig-inferred free function
 func aoiProbeCollect() {
 	slog.Printf("aoiProbeCollect: called")
 }
+
 // sig-inferred free function
 func aoiProbeCompare() {
 	slog.Printf("aoiProbeCompare: called")
 }
+
 // sig-inferred free function
 func friendLeaveIsOffline() {
 	slog.Printf("friendLeaveIsOffline: called")
 }
+
 // sig-inferred free function
 func invConsumeSlot() int {
 	return 0
 }
+
 // sig-inferred free function
 func newPlayerGrid() {
 	slog.Printf("newPlayerGrid: called")
 }
+
 // sig-inferred free function
 func skillslotDump() {
 	slog.Printf("skillslotDump: called")
 }
+
 // sig-inferred free function
 func soulSlotFix() {
 	slog.Printf("soulSlotFix: called")

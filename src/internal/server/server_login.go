@@ -1,16 +1,17 @@
 package server
 
 import (
-	"tx2/internal/looks"
-	"math"
-	"os"
-	"strings"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"net"
+	"os"
+	"sort"
+	"strings"
 	"time"
+	"tx2/internal/looks"
 
 	"tx2/internal/config"
 	"tx2/internal/protocol"
@@ -146,7 +147,7 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	// ORIG live (2026-12-18 VM capture): right after the 00ff claim the map
 	// pushes ONE 98-channel downlink frame [98 01][key LE][00][00 00 00].
 	// go-re used to push kind=00 + kind=01; ORIG only sends kind=00.
-	s.rawSend(sess, chan98Frame(sess.ChannelKey, 0x00))
+	s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, 0x00))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -352,7 +353,7 @@ func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 			if n > len(payload)-1 {
 				n = len(payload) - 1
 			}
-			s.selectCharacter(sess, string(payload[1 : 1+n]))
+			s.selectCharacter(sess, string(payload[1:1+n]))
 		} else if sess.Selected != "" {
 			s.selectCharacter(sess, sess.Selected)
 		}
@@ -456,7 +457,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	switch inner[0] {
 	case 0xC0:
 		sess.B801ChanCtr++
-		s.rawSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
+		s.chanSeqSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
 		s.onBaseLoginWrapped(sess, inner[1:])
 		return
 	case 0xC2, 0xC3:
@@ -466,7 +467,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		if nameEnd > len(inner) {
 			nameEnd = len(inner)
 		}
-		s.rawSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), inner[2:nameEnd]))
+		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), inner[2:nameEnd]))
 		if inner[0] == 0xC2 {
 			s.onCreateRoleWrapped(sess, reconstructed)
 		} else {
@@ -523,9 +524,9 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	sess.B801ChanCtr++
 	ackId := byte(sess.B801ChanCtr)
 	if enableEnt {
-		s.rawSend(sess, b8AckFrame(key, ackId, seq))
+		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
 		sess.B801ChanCtr++
-		s.rawSend(sess, chan98Frame(key, byte(sess.B801ChanCtr)))
+		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr)))
 		if !sess.SentCharList {
 			s.sendCharacterListNow(sess)
 		}
@@ -534,7 +535,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		}
 		return
 	}
-	s.rawSend(sess, b8AckFrame(key, ackId, seq))
+	s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
 	if first {
 		s.sendAccountEntityProvision(sess)
 	}
@@ -950,7 +951,7 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 		Name: c.Name, NameHex: gbkHexOf(c.Name),
 		AppearanceHex: c.Appearance, PhysiqueHex: c.Physique,
 		SpaceID: c.SpaceID, Pos: [3]float64{c.PosX, c.PosY, c.PosZ},
-		Home:       [3]float64{c.PosX, c.PosY, c.PosZ},
+		Home:          [3]float64{c.PosX, c.PosY, c.PosZ},
 		BirthplaceIdx: c.Birthplace, BirthBP: c.BirthBP,
 		RoleLoaded: true, Cash: c.Cash, PP: c.PP, HP: c.HP, SP: c.SP,
 		Level: c.Level, Exp: c.Exp, School: c.School,
@@ -1115,10 +1116,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	ccpCh := protocol.CCPChar{
 		SpaceID:   e.SpaceID,
 		VehicleID: 0, // field2 = vehicleID; MUST be 0 for foot chars
-		Pos: [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0},
-		Level: uint32(e.Level),
-		HP:    uint32(e.HP),
-		SP:    uint32(e.SP),
+		Pos:       [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0},
+		Level:     uint32(e.Level),
+		HP:        uint32(e.HP),
+		SP:        uint32(e.SP),
 		Attrs: [8]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),
 			uint32(ccpAttrs[3]), uint32(ccpAttrs[4]), uint32(ccpAttrs[5]),
 			uint32(e.LoadCur), uint32(e.LoadMax)},
@@ -1134,64 +1135,154 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// 0080 loginStatus flag=6 (golden #014).
 	s.rawSend(sess, mercLoginStatus(1, 6))
 
-	// 9c01 AoI channel frames (golden #015-#030): [9c 01][channelKey LE]
-	// [ieId][payload][u32 LE seq][u32 LE 1]. ieId 0x33 detailedPosition,
-	// 0xed shapeshift, 0x0c attr stream, 0x0a avatarUpdate.
+	// 9c01 AoI channel storm — ORIG origF ground truth (Task E, 2026-12-17):
+	// after CCP 0007 + 0080 flag=6 the original streams, on the session
+	// channel (seq = 0-based channel frame index; 3x 9801 auth + 1x 9c01
+	// create-ack precede the storm, so the player 0x33 carries seq=4):
+	//   fr022 9c01/0x33 player detailedPosition (eid=2, heading 0)
+	//   fr023 9c01/0xed player shapeshift (static body)
+	//   then per visible NPC, batched: 0x0c attr rows then 0x0a avatarUpdates
+	//   (families: 0x11 monster u6=0x61 run A16; 0x20/0x21 NPC u6=0x77/0x7a
+	//   runs B8/C; 0x30/0x40 special u6=0x13/0x2a), and a later 0x33 pass
+	//   for movers (monsters + 0x21 NPCs).
 	chKey := sess.ChannelKey
 	if chKey == 0 {
 		chKey = sess.BaseSessionKey
 	}
-	// 0x33 detailedPosition (golden #015, 37B payload): [u32 LE 6]
-	// [f32 x][f32 y][f32 z][f32 hx][f32 hy][f32 hz][u32 LE 3][u32 LE 3]
-	// [u8 01]. Golden first u32 = 6 (float-count marker).
-	dp := make([]byte, 0, 37)
-	dp = append(dp, u32le(6)...)
-	dp = append(dp, f32le(float32(e.Pos[0]))...)
-	dp = append(dp, f32le(float32(e.Pos[1]))...)
-	dp = append(dp, f32le(float32(e.Pos[2]))...)
-	dp = append(dp, f32le(0)...)
-	dp = append(dp, f32le(0)...)
-	dp = append(dp, f32le(0)...)
-	dp = append(dp, u32le(3)...)
-	dp = append(dp, u32le(3)...)
-	dp = append(dp, 0x01)
-	s.rawSend(sess, chanFrame(chKey, 0x33, dp))
+	nextSeq := func() uint32 {
+		v := sess.AoiChanSeq
+		sess.AoiChanSeq++
+		return v
+	}
+	// Player self frames (origF fr022-023).
+	s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
+		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+		[3]float32{0, 0, 0}))
+	s.rawSend(sess, protocol.BuildChanShapeshift(chKey))
+	sess.AoiChanSeq++ // 0xed consumes a channel slot too
 
-	// 0xed shapeshift (golden #016, 23B payload byte-exact):
-	// [u8 00][u8 0c][u16 LE 6][u16 LE 0][u16 LE 2][u32 LE 0][u16 LE 0]
-	// [u16 LE 4][u16 LE 0][u16 LE 3][u16 LE 0][u8 01].
-	sh := []byte{0x00, 0x0c, 0x06, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01}
-	s.rawSend(sess, chanFrame(chKey, 0xed, sh))
+	// Visible NPCs: same space, within AoI radius, no session.
+	type stormNPC struct {
+		o   *aoiEntry
+		fam uint32 // wire eid family byte<<16
+		u6  uint16
+	}
+	var npcs []stormNPC
+	for _, o := range s.worldValues() {
+		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
+			continue
+		}
+		// ORIG streams the WHOLE space at world entry (origF 0x33 entities
+		// span 0-4043u from the birthplace, median 1650u) — no AoI radius
+		// filter here; the 150u aoiR2 governs later move/enter events only.
+		_ = dist2(o.Pos, e.Pos)
+		fam, u6 := uint32(0x21), uint16(0x7a)
+		if s.monsterGet(int32(o.EID)) != nil {
+			fam, u6 = 0x11, 0x61
+		} else if o.AppearanceHex != "" {
+			fam, u6 = 0x20, 0x77
+		}
+		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6})
+	}
+	// Deterministic order: family (monsters 0x21/0x20/0x11 priority like
+	// ORIG's batch mix), then wire eid.
+	sort.Slice(npcs, func(i, j int) bool {
+		if npcs[i].fam != npcs[j].fam {
+			return npcs[i].fam > npcs[j].fam
+		}
+		return npcs[i].o.WireEID < npcs[j].o.WireEID
+	})
 
-	// 0x0c attr stream (golden #017, 14B payload byte-exact):
-	// [u32 LE tag][u32 LE 0x00000500][u32 LE 0x00000300][u16 LE 0x0100].
-	// Golden tag=0x00113d69 (run-specific entity tag); use the wire eid.
-	at := make([]byte, 0, 14)
-	at = append(at, u32le(uint32(e.WireEID))...)
-	at = append(at, 0x00, 0x05, 0x00, 0x00)
-	at = append(at, 0x00, 0x03, 0x00, 0x00)
-	at = append(at, 0x00, 0x01)
-	s.rawSend(sess, chanFrame(chKey, 0x0c, at))
+	stormBlob := func(o *aoiEntry, n int) []byte {
+		out := make([]byte, n)
+		src := []byte(o.Name)
+		if b, err := hexBytes(o.AppearanceHex); err == nil && len(b) > 0 {
+			src = b
+		}
+		for i := range out {
+			if i < len(src) {
+				out[i] = src[i]
+			} else {
+				out[i] = byte(0xd3 + i)
+			}
+		}
+		return out
+	}
 
-	// 0x0a avatarUpdate (golden #021, 44B payload byte pattern):
-	// [u8 00][u8 21][u8 a2][u16 LE 0x300f][u16 LE 0x1300]
-	// [u32 tag cd 4c a8 c3][f32 x][f32 z][u32 0x03400000]
-	// [u8 00][u8 a2][u8 0f][u8 01][u8 04][u24 d4 c6 d0]
-	// [u16 0x02f9][u8 00][u8 0a][u32 LE 3][u32 LE 1].
-	au := []byte{0x00, 0x21, 0xa2, 0x0f, 0x30, 0x00, 0x13, 0x00}
-	au = append(au, 0xcd, 0x4c, 0xa8, 0xc3) // golden tag constant
-	au = append(au, f32le(float32(e.Pos[0]))...)
-	au = append(au, f32le(float32(e.Pos[2]))...)
-	au = append(au, 0x00, 0x00, 0x40, 0x03)
-	au = append(au, 0x00, 0xa2, 0x0f, 0x01, 0x04, 0xd4, 0xc6, 0xd0)
-	au = append(au, 0xf9, 0x02, 0x00, 0x0a)
-	// golden tail: [u32 BE 3][u32 BE 1] (bytes 00 00 00 03 00 00 00 01).
-	au = append(au, 0x00, 0x00, 0x00, 0x03)
-	au = append(au, 0x00, 0x00, 0x00, 0x01)
-	s.rawSend(sess, chanFrame(chKey, 0x0a, au))
+	// 0x0c attr rows + 0x0a avatarUpdates, batched 4 entities at a time
+	// (ORIG batches 2-4; 0x0c block then 0x0a block per batch).
+	specialCtr := 0
+	for b := 0; b < len(npcs); b += 4 {
+		end := b + 4
+		if end > len(npcs) {
+			end = len(npcs)
+		}
+		batch := npcs[b:end]
+		for _, np := range batch {
+			o := np.o
+			weid := uint32(o.WireEID) | np.fam<<16
+			aByte := byte(0)
+			if np.fam == 0x20 || np.fam == 0x30 || np.fam == 0x40 {
+				aByte = byte(0x0a + specialCtr)
+				specialCtr++
+			}
+			s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()&0xff), 0, 0))
+		}
+		for _, np := range batch {
+			o := np.o
+			weid := uint32(o.WireEID) | np.fam<<16
+			variant := uint32(0x0200+(o.WireEID%0x1c0)) << 16
+			var runs []byte
+			switch np.fam {
+			case 0x11:
+				m := s.monsterGet(int32(o.EID))
+				rid := uint16(o.WireEID)
+				if m != nil && m.MonsterNo > 0 {
+					rid = uint16(m.MonsterNo)
+				}
+				runs = protocol.ChanAvRunA(rid, stormBlob(o, 4))
+			case 0x20:
+				runs = protocol.ChanAvRunB(stormBlob(o, 6))
+			case 0x30, 0x40:
+				runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(o, 4))
+			default: // 0x21 NPC: shape C [N1=6][look6][01][N2=8][phys8][02][X][00]
+				look := stormBlob(o, 6)
+				phys := stormBlob(o, 8)
+				runs = protocol.ChanAvRunC(6, look, 8, phys, byte(0x02+(o.WireEID%6)))
+			}
+			s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
+				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+				variant, runs, uint16(nextSeq()&0xff)))
+		}
+	}
+
+	// Second pass: 0x33 detailedPosition for movers (monsters + 0x21 NPCs),
+	// matching ORIG's later 0x33 run (fr196+: monsters + 0x2100xx NPCs;
+	// static 0x20/0x30/0x40 specials stay position-less).
+	for _, np := range npcs {
+		if np.fam != 0x11 && np.fam != 0x21 {
+			continue
+		}
+		o := np.o
+		weid := uint32(o.WireEID) | np.fam<<16
+		s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
+			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+			[3]float32{0, 0, float32(o.Yaw)}))
+	}
+
+	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.AoiChanSeq)
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+}
+
+// chanSeqSend sends a 9c01/9801 channel frame and advances the session
+// channel counter (ORIG origF: the world-entry storm seq is the 0-based
+// index of the frame in the session channel stream — 3x 9801 auth + 1x
+// 9c01 create-ack precede it, so the first storm frame carries seq=4).
+func (s *Server) chanSeqSend(sess *session.Session, frame []byte) {
+	sess.AoiChanSeq++
+	s.rawSend(sess, frame)
 }
 
 // chanFrame builds an ORIGINAL [9c 01] channel frame:
@@ -1469,6 +1560,7 @@ func (s *Server) onAccountDisconnect(sess *session.Session, body []byte) {
 }
 
 var _ = fmt.Sprintf
+
 // ---------------------------------------------------------------- b8-wrapped Account cell methods
 // Wire shapes from the old dial (tx2_session.py handle_baselogin/reply_create/
 // handle_selectrole + tx2_wire.py build_login_reply_enter), verified against
@@ -1476,8 +1568,8 @@ var _ = fmt.Sprintf
 
 var (
 	gbkCreateOK    = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB4, 0xB4, 0xBD, 0xA8, 0xB3, 0xC9, 0xB9, 0xA6} // 角色创建成功 (ORIG v1.0.106 simplified, 12B GBK)
-	gbkNameInvalid = []byte{0xC3, 0xFB, 0xD7, 0xD6, 0xB2, 0xBB, 0xBA, 0xCF, 0xB7, 0xA8} // mingzi buhefa
-	gbkNoChar      = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB2, 0xBB, 0xB4, 0xE6, 0xD4, 0xDA} // juese bucuozai
+	gbkNameInvalid = []byte{0xC3, 0xFB, 0xD7, 0xD6, 0xB2, 0xBB, 0xBA, 0xCF, 0xB7, 0xA8}             // mingzi buhefa
+	gbkNoChar      = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB2, 0xBB, 0xB4, 0xE6, 0xD4, 0xDA}             // juese bucuozai
 )
 
 func packedInt(n int) []byte {
@@ -1702,12 +1794,12 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		//     e6: [e6][00][08][02][u32 n=6+2i][u32 entID=base+3i+1][name][01]
 		//     9801: [98 01][key][kind=0x9b+3i][02][00 00]
 		// No 0080 loginReply(6), no 0006/0008/0007 re-entry.
-		s.rawSend(sess, chanSelectAck(chKey, nameGBK))
+		s.chanSeqSend(sess, chanSelectAck(chKey, nameGBK))
 		base := uint32(sess.AvatarID)
 		for i := 0; i < 3; i++ {
-			s.rawSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), base+uint32(3*i), nameGBK))
-			s.rawSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), base+uint32(3*i)+1, nameGBK))
-			s.rawSend(sess, chan98Frame(chKey, byte(0x9b+3*i)))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), base+uint32(3*i), nameGBK))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), base+uint32(3*i)+1, nameGBK))
+			s.chanSeqSend(sess, chan98Frame(chKey, byte(0x9b+3*i)))
 		}
 		// swap the live world entry to the newly selected char in place
 		// (ORIG keeps the same world entity; the client re-reads look from
@@ -1736,7 +1828,6 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	s.selectCharacter(sess, found.Name)
 }
-
 
 func min16(a, b int) int {
 	if a < b {
