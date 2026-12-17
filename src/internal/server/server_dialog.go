@@ -262,6 +262,9 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 		}
 	case "skill":
 		opts = append(opts, protocol.NpcOption{Value: placeID, Text: "學習技能", Flag: 3})
+		// Task 8: skill-master forget options (zword onSkillMasterForgetOne/
+		// All) — one per filled matrix slot + 遺忘全部.
+		opts = append(opts, s.forgetDialogOptions(e)...)
 	case "mentor":
 		opts = append(opts, protocol.NpcOption{Value: placeID, Text: "拜入師門", Flag: 3})
 	case "teleport":
@@ -349,6 +352,8 @@ func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int
 		s.dialogShopOpen(sess, e, placeID)
 	case 3: // skill/mentor/craft stub ack
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	case 6, 7: // Task 8: skill-master forget (zword onSkillMasterForgetOne/All)
+		s.dialogForgetAnswer(sess, e, placeID, optValue, flag)
 	case 4: // teleport to space
 		if e != nil {
 			s.dialogTeleport(e, uint32(optValue))

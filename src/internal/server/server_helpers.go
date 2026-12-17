@@ -119,10 +119,7 @@ func bwRound3() {
 func cancelPendingQiXingCast() bool {
 	return false
 }
-// sig-inferred free function
-func checkForgetOne() {
-	slog.Printf("checkForgetOne: called")
-}
+// checkForgetOne: ported to server_forget.go (matrix slot validation).
 // sig-inferred free function
 func checkKeep() {
 	slog.Printf("checkKeep: called")

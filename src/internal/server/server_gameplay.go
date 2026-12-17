@@ -1274,24 +1274,8 @@ func (s *Server) onSkillMasterAnswer(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onSkillMasterForgetAll
-func (s *Server) onSkillMasterForgetAll(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onSkillMasterForgetAll: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.SpeedAttackSent++
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
-// sig-inferred: tx2/internal/server.(*Server).onSkillMasterForgetOne
-func (s *Server) onSkillMasterForgetOne(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onSkillMasterForgetOne: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.SpeedAttackSent++
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
+// onSkillMasterForgetAll / onSkillMasterForgetOne: ported to
+// server_forget.go (zword @0xb132a0 / @0xb12980) — real matrix forget.
 // sig-inferred: tx2/internal/server.(*Server).onSkillMasterStrengthen
 func (s *Server) onSkillMasterStrengthen(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
@@ -1559,17 +1543,7 @@ func (s *Server) pushSkill(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
 	slog.Printf("pushSkill: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushSkillForget
-func (s *Server) pushSkillForget(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
-	slog.Printf("pushSkillForget: eid=%d pushed", e.EID)
-}
+// pushSkillForget: ported to server_forget.go (zword @0xb12000).
 // sig-inferred: tx2/internal/server.(*Server).pushSkillMemoryHint
 func (s *Server) pushSkillMemoryHint(e *aoiEntry) {
 	if e == nil {
@@ -1687,12 +1661,7 @@ func (s *Server) setChasing() {
 	_ = n
 	slog.Printf("setChasing: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).settleForget
-func (s *Server) settleForget() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("settleForget: world=%d", n)
-}
+// settleForget: ported to server_forget.go (persist + pushSkillForget).
 // sig-inferred: tx2/internal/server.(*Server).shopOpen
 func (s *Server) shopOpen(e *aoiEntry) {
 	if e == nil {
