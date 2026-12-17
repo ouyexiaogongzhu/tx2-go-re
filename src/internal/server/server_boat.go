@@ -191,6 +191,11 @@ func (s *Server) spawnStallsAndTraders(space uint32) int {
 		e.AppearanceHex = hex.EncodeToString(s.stallPropsFor(eid, fam, pid))
 		s.worldSet(key, e)
 		setPropMeta(key, worldPropMeta{StallKind: fam, PlaceID: pid, TypeNo: npc.TypeNo})
+		// G14: register the shop so c2s use()/turnPage()/detail()/buy()/
+		// sell()/retrieve() (0x80-0x85) resolve against this wire eid.
+		if fam == "shop" || fam == "stall" {
+			s.registerStallShop(uint32(eid), pid, npc.RoleName, guidenpc.ShopItemsOf(pid))
+		}
 		n++
 	}
 	return n

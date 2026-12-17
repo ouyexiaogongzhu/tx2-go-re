@@ -385,9 +385,15 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onQuestNpcTouchIE(sess, ie.Body)
 	case 0x25:
 		s.onAcceptQuestIE(sess, ie.Body)
+	case 0x80, 0x81, 0x83, 0x84, 0x85:
+		// G14: SystemTrader stall cell methods (BW-CKS shop-wire-npc-store):
+		// body = [eid u32 LE][args]. 0x82 collides with the attack uplink —
+		// disambiguated in onStallOrAttackIE.
+		s.onStallC2S(sess, ie.ID, ie.Body)
 	case 0x82:
-		// attack uplink inside b8 bundle (pk-20603134): u32 cellEID(=0) + u32 OBJECT_ID
-		s.onAttackIE(sess, ie.Body)
+		// attack uplink inside b8 bundle (pk-20603134): u32 cellEID(=0) +
+		// u32 OBJECT_ID — or stall detail(page,pos) when the eid is a shop.
+		s.onStallOrAttackIE(sess, ie.Body)
 	default:
 		s.logUnknownIe(ie.ID, ie.Len)
 	}

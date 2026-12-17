@@ -3,6 +3,7 @@ package itemdata
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -68,7 +69,19 @@ func parseItemAttr(b []byte) {
 		Items map[string]json.RawMessage `json:"items"`
 	}
 	if json.Unmarshal(b, &doc) == nil && len(doc.Items) > 0 {
-		for _, raw := range doc.Items {
+		for k, raw := range doc.Items {
+			// Real item_attr.json shape (bwpack eval_module_data fold):
+			// "4001": [{"key":"hp","value":200,"label":"生命恢复值"}, ...]
+			var kvs []struct {
+				Key   string          `json:"key"`
+				Value json.RawMessage `json:"value"`
+			}
+			if json.Unmarshal(raw, &kvs) == nil && len(kvs) > 0 {
+				if it := itemFromKV(k, kvs); it != nil {
+					items[it.ID] = it
+				}
+				continue
+			}
 			var it Item
 			if json.Unmarshal(raw, &it) == nil {
 				items[it.ID] = &it
@@ -83,6 +96,56 @@ func parseItemAttr(b []byte) {
 			items[it.ID] = &it
 		}
 	}
+}
+
+// itemFromKV converts the [{"key":..,"value":..}] cdata fold shape into an
+// Item. Keys mirror the Item struct json tags.
+func itemFromKV(idKey string, kvs []struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}) *Item {
+	it := &Item{}
+	ints := map[string]*int{
+		"id": &it.ID, "type": &it.Type, "stype": &it.Stype, "pr": &it.Pr,
+		"rpr": &it.Rpr, "wt": &it.Wt, "lv": &it.Lv, "mwrap": &it.Mwrap,
+		"reqlv": &it.ReqLv, "atype": &it.Atype, "pmin": &it.Pmin,
+		"pmax": &it.Pmax, "mdur": &it.Mdur, "sch": &it.Sch, "hgt": &it.Hgt,
+		"range": &it.Rng, "atspd": &it.Spd, "mmin": &it.Mmin, "mmax": &it.Mmax,
+		"pdef": &it.Pdef, "mdef": &it.Mdef, "avoid": &it.Avoid, "hit": &it.Hit,
+		"cri": &it.Cri, "rhp": &it.Rhp, "rsp": &it.Rsp, "mhp": &it.Mhp,
+		"msp": &it.Msp, "learn_skill": &it.LearnSkill, "use_sch": &it.UseSch,
+		"use_lv": &it.UseLv, "horse": &it.Horse, "power": &it.Power,
+		"shape": &it.Shape, "need_target": &it.NeedTarget,
+		"prototype": &it.Prototype, "hp": &it.Hp, "sp": &it.Sp,
+		"use_max_lv": &it.UseMaxLv, "self_cooldown": &it.SelfCooldown,
+		"common_cooldown": &it.CommonCooldown, "food_time": &it.FoodTime,
+		"dst": &it.Dst, "pp": &it.PP, "utime": &it.Utime, "str": &it.Str,
+		"con": &it.Con, "int": &it.Int, "mind": &it.Mind, "dex": &it.Dex,
+		"dog": &it.Dog, "ntr": &it.Ntr, "nconsign": &it.Nconsign,
+	}
+	strs := map[string]*string{"name": &it.Name, "intro": &it.Intro}
+	for _, kv := range kvs {
+		if p, ok := ints[kv.Key]; ok {
+			var v int
+			if json.Unmarshal(kv.Value, &v) == nil {
+				*p = v
+			}
+			continue
+		}
+		if p, ok := strs[kv.Key]; ok {
+			var v string
+			if json.Unmarshal(kv.Value, &v) == nil {
+				*p = v
+			}
+		}
+	}
+	if it.ID == 0 {
+		fmt.Sscanf(idKey, "%d", &it.ID)
+	}
+	if it.ID == 0 {
+		return nil
+	}
+	return it
 }
 
 func loadVisual() {

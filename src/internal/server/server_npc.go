@@ -1,6 +1,7 @@
 package server
 
 import (
+	"tx2/internal/guidenpc"
 	"tx2/internal/npcdata"
 )
 
@@ -38,6 +39,11 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 			Type:          uint16(npcWireTypeOf(row)),
 		}
 		s.worldSet(e.Key, e)
+		// G14: SystemTrader rows spawned from npcdata join the stall shop
+		// table so c2s 0x80-0x85 resolve against their wire eid.
+		if row.EntityType == "SystemTrader" || row.EntityType == "Stall" {
+			s.registerStallShop(uint32(e.WireEID), row.PlaceID, row.RoleName, guidenpc.ShopItemsOf(row.PlaceID))
+		}
 		// G2: register the NPC into the aoi.Space interest grid at boot so player
 		// movement fires enter events for it via dispatch() (event-driven AoI).
 		if s.grid != nil {
