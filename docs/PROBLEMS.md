@@ -17,7 +17,7 @@
 | G8 | actcode gate | ✅ | runtime verified（grant/consume/bind/query/admin）；login hook 接埋；TW2_ACTCODE=0 off by conf |
 | G9 | GM console | 🔶 | HTTP ~20 route＋gm2 extras mounted；扩展→G15/G16 |
 | G10 | Monster HP/exp/drop | ✅ | rate_mul.xml 全接（exp=2 atk/hp/dodge tiers）；live kill→exp→loot 未跑；tiers 係 behavior-inferred |
-| G11 | crg vs map-pm | ⬜ | 两个 store 未統一（Go 圖 5017 nodes vs zword 索引 3707 symbols） |
+| G11 | crg vs map-pm | ✅ | 已統一：map_platform_dev（183 map-pm-pg）canonical——ORIG 16585/Go 11466/zword 3707 entities＋31999 call edges；crg .graph-tx2 降級做 scratch；parity 工具 tools/parity_diff.py＋docs/parity-report.md |
 | G12 | 16 zones | 🔶 | roster live（server.ini GBK 16區）；per-zone 進程 spawn 未接 |
 | G13 | 0082 charlist name 渲染 | 🔴 NEW | 真 client 渲染**空名**（name="\x00\x00"）；Go 發 golden 格式；根因未明；單角 fallback 係 bandaids |
 | G14 | Shop/stall wire 格式 | 🔴 NEW | Go BuildStallSemiArgs tagged ≠ BW-CKS verified 0x80-0x85 entity msg＋PYTHON marshal＋cash 0x58＋res_insert 0xAE/0xAF |
@@ -103,8 +103,10 @@ Go：/gm UI＋/gm/api/* ~20 route（catalog/online/chars/character/give/skillcat
 rate_mul.xml 全 port（server_ratemul.go）：exp/drop/atk/hp/dodge/cha_atk＋tier normal/elite/boss→mutex gRateMul（zword globals g_19d7708/g_19d7ed0/g_19d7ef0 pattern）。接埋：怪攻 tier mul、怪血 HpBase tier mul（loadSpawnedOnce＋gmSpawn）、ExpNOfLv growth from file、玩家 dodge roll（pushCombatDodged）、chaAtkMulDamage min 1。Live boot log 確認。Monster HP=max(100,Lv*100)@0xb2dc60（monsters.json  legitimately 無 hp column）。
 **Remaining**：live kill→exp→loot 未跑；**tiers 係 behavior-inferred**（StrongMark>=2|Star>=6=boss、StrongMark>0|Star>=4=elite——corpus 無 tier 表）。
 
-### G11 — crg vs map-pm ⬜
-crg（Go call-graph 5017 nodes/17648 edges、.graph-tx2 隔離）vs map-pm（Go 5738＋zword 3707 symbols/20343 CALLS、tx2106serverc-zword repo 9034c7f4）——两个 store 未統一；原裝 binary 無 call graph。
+### G11 — crg vs map-pm ✅ resolved（2026-12-17，Task B）
+**決定：map_platform_dev（183 map-pm-pg）係 canonical 3-way graph store**——ORIG tw2106serverc-v1.1（3ea7ae67，16585 entities）／Go tx2-go-re（1077a112，11466）／zword（9034c7f4，3707）＋31999 call edges（zword 15732、Go 16267；ORIG repo 無 edges）。crg `.graph-tx2`（5017 nodes/17648 edges）降級做 scratch，唔再係 parity 來源。
+
+Parity baseline（tools/parity_diff.py → docs/parity-report.md）：unique zword 2271（raw 3707 dedup by name+addr）、matched 2260、**parity metric 0.9952**；STUBBED 663、MISSING 11、HOT gaps 168（call-graph reachable stubs，feed Task C/D/E）、COLD 436。aoci-code 對 top hot symbols 0 curated Entries。
 
 ### G12 — 16 zones 🔶
 data/server.ini（原裝 copy、GBK 16區：北京1满江红:32200...河南0洛阳春:32800）live 載入（'zones: 16 loaded'）；server_zone.go parse [zoneN]/zone=/name/space/port/base/ip＋cluster.ini [zone] merge。**Remaining**：per-zone 進程 spawn 未接（而家單進程 space 1；zonePortsEnv 給 TW2_LOGIN_ADDR/TW2_BASE_ADDR 但 cluster supervisor 未用）。
@@ -261,7 +263,7 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - ✅ FIXED+verified：G1（CCP 3-format）、G2（AoI event-driven）、G3（怪 AI）、G5（dialog+quest runtime）、G6（worldclock）、G8（actcode）、G10（rate_mul）、**G13（charlist 根因）、G15（channel-16 GM）、G16（item-attr）**
 - 🔶 IN-PROGRESS：G4（出生點 live 驗證）、G9（GM console——Tier-1 擴展 T7 待做）、G12（16 zones per-zone spawn）
 - ⏸️ PARKED：G7（boat/dak json 無源；dak 拍賣 T13  separately 起）
-- ⬜ OPEN：G11（crg vs map-pm store）
+- ✅ RESOLVED：G11（map_platform_dev canonical；crg .graph-tx2 降級 scratch——Task B parity-report.md）
 - 🔴 待做（Wave 2+）：T3（shop wire 0x80-0x85）、T4（0xA6 对白文字＋dialog grounding）、T7（GM Tier-1 account/character/teleport/modify/skill）、T8（GM 143 stubs＋forget＋bot 深）、T9（G2 已做、G4/G10 live 驗證）、T10（E2E 截圖＋dual-run wire diff）、T11（G12 zones＋G11 store）、T12（golden 169 Build*）、T13（dak 拍賣）
 
 ## Wave 2 结果（12-17，gm-ext 9f7026d＋ccp-wire 3d5825e/6897a1b merged to master 9ad6fd3）
