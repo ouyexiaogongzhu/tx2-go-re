@@ -304,3 +304,34 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 ### Plan v2 进度（Wave 2 后）
 - ✅ T1（G13 charlist）／T2（G1 CCP 3-format）／T3（G14 shop wire）／T4（G5 尾 0xA6＋dialog.sqlite）／T5（G15 channel-16 GM）／T6（G16 item-attr）／**T7（G9 GM Tier-1）**
 - ⬜ T8（GM 143 stubs＋forget 真作＋bot  deepen）／T9（G4 出生點 live 驗證＋G10 kill→exp→loot 全鏈）／T10（E2E 截圖＋dual-run wire diff）／T11（G12 zones per-zone spawn＋G11 store）／T12（golden 169 Build*）／T13（dak 拍卖六阶段）
+
+## Wave 3 结果（12-17，gm-ext T8 merged master a3206e8；ccp-wire T9 進行中）
+
+### Q3 遺忘機能＋機器人（T8）— ✅ FIXED（gm-ext e361836/bf74049/9320ef0/a3206e8）
+- **forget 真作**（server_forget.go 新）：port zword onSkillMasterForgetAll@0xb132a0／onSkillMasterForgetOne@0xb12980／pushSkillForget@0xb12000／settleForget／checkForgetOne——真 6×2 skill matrix（entry+0x340 ↔ SkillData.Memory[6][2][2]）per-slot＋forget-all、dedupe ids、persist saveSkillData+SaveCharacterSkills、BuildSkillsUpdate push、len-mismatch hex-dump、「你沒有學會任何技能」combat notice。Wire：0xA6 skill dialog flag6（per-slot 遺忘）/flag7（遺忘全部）via dialogForgetAnswer＋ch16 `forget all|slot,col`
+  - **probe_forget.py 5/5 PASS**（live wd 32600）：setskill 101/102→skills 20；forget 0,0→`settleForget: forgot=[202] skills-left=19`＋`pushSkillForget: eid=66 n=19`；forget all→skills-left=0
+- **bot deepen**（server_botdeep.go 新，20 zword 符號）：botStep@0x994d00（dead→revive arm/fire、chat timer、teamStep、fight/walk gate）、botFight@0x9951a0（engage spawnedGet monster、in-range landHitMonster w/ chaAtkMulDamage rate_mul＋botTrySkill、out-of-range botMoveToward）、botFindMonster@0x995900、botArmRevive@0x99d960（12s revive delay）、botRevive@0x99dc20（DEAD→ALIVE full HP pos=home）、botWalk@0x995e00、botMoveToward@0x995bc0、botFace@0x995d40（atan2 yaw）、botSay/botSayRaw@0x995120、botHearChat@0x99b400（rule match、same-space+listen-radius+reply-cooldown、25% single-replier burst、delayed reply）、botDrop@0x996d40、botTrySkill@0x99d720（4.5s cooldown rotate→IE 0x0D）、botTeamStep、botPickPatrolPoint@0x9961a0、botMatchRules@0x99ade0、botReplyReady@0x99b080、botPickLine、botFillVarsFor、botChatDelay@0x9950a0。gmBotSpawn 家綁 world entry（zword botCreate parity）
+  - **Live 證據**：botFight 86 次 engage＋kill chain（`botFight: bot=botProbe3 engage mon=169("炼心教教众") lv=14`→`landHitMonster atk=424 dmg=560 hp=420 result=1`→`killMonsterBy eid=424`）；botTrySkill 4.5s cooldown rotate；botHearChat 真人 chat「你好啊，邊度有怪打？」(GBK)→`botSayRaw line="北門嗰頭有狼，一齊去？"`＋延遲 reply；revive path ch16 `botdie`→`botArmRevive delay=12s`→`botRevive hp=128/128`
+  - **3 bug 修复**：botWalk arrival check 同 zword 反轉（dist<=arrive→idle+rest）；grantKillDrop nil-Sess bot killer panic（gate 成个 process 死过）；isBotName prefix filter  excludes GM bot* names（改行 s.bots registry）
+- **GM stubs audit**（docs/gm-audit-t8.md）：zword tw2gm 73 符號 enumerate——有真 body 嘅全部已 port（mux.func1-23→cmd/tw2gm mux+handleGatherList+handlePost+pickTarget；gather/mergedChars/mergedSpawned/postOne/firstLive/anyLive/findByName/findByEID/getOne/writeJSON/accessLog/statusRecorder/main/gmHost/targetsFromPorts/urlQueryEscape/npcRowSig；server--gmBotSchools/gmKickRowsBrief/gmMapImgHandler/gmParseDBID/gmSkillCatalog/gmSpawnedRows/GMUIHTML/gmUIPageSiblingOK Wave 1 已 port）。Skip：11 个 ForTest harness（test-only）。Go sig-inferred gm* stubs（gmGive/gmKickLocked/gmNpc*/gmOnline*/gmSet*/gmSpawn* 等）zword 無對應 body——Wave1/2 自創，功能已由 Tier-1 32/32 probe 覆蓋
+
+### G4 出生點＋G10 kill→exp→loot（T9）— 🔶 G4 ✅／G10 進行中（ccp-wire，sa-1 continue）
+- **G4 出生點 ✅ PASS**（live we 32800）：fresh char space 1 喺 jn birthplace **(1582.0, 1.0, -302.0)** 江南·流云渡，CCP 0007 plain32 hex `00070020 01000000 00000000 00c0c544 0000803f 000097c3`（spaceID=1、vehicleID=0、pos f32）＋9c01-channel 0x33 detailedPosition 两个 position frames 一致。Matches looks.BirthplaceByClientSpaceNo(1)=jn（zword .data@0x1014c88 row）。tools/probe_spawn.py exit 0、130 entry frames。**Fix 唔需要**——selectCharacter→BirthplaceByClientSpaceNo path 本来就啱，G4 係首次 live 驗證
+- **G10 🔶 partial**：server_corpse.go（新）——pickleItemInstances＝dial2 [L7] cPickle p2 Item-REDUCE list（bwPackedInt <255→1B else 0xFF+3B LE）、pushCorpseLootShow（raw varlen 0x80 [eid][packed-int len][pickle] to killer+viewers）、pushCorpsePickable（entity prop 0x1a flag=0＋BuildMonsterProtectID 0x1b）、onCorpseGetItem（IE 0x82 7B [corpseEID][index][page][pos]→dead check→protect gate→stack-merge/new slot→res_insert 0xAE→pushCombatItemGain→monsterRemoveItem 0x69→corpse-empty 0x1a flag=1→persist）。server_stall.go onStallOrAttackIE 7B body→onCorpseGetItem（length disambiguation：6B stall/7B corpse/8B attack）。data/monsters.json expf backfill 1912 rows（game-day1 sqlite monsters.exp；KillMonsterExp(2,20) rate_mul exp=2→exp=2 wire-visible）
+  - **BLOCKED**：attack IE 0x82（8B）到咗 gate base socket（gate.log recv hex `b801d42b661b 0200 82 08 00000000 c4010000`）但 onAttackIE/landHitMonster 零 fire（40 swings×10 spawns）——base b801 inner-IE route 无去到 server_login.go case 0x82 table。Kill→exp（0xE8 frame）→showItem 0x80→pickup 0xAE chain 已实作＋unit-built 但未 wire-proven。sa-1 continue 修 dispatch＋commit
+  - GM-spawned 怪 Previously 无 world entry（real client  invisible）——已修（worldSet+grid.noteCreated），teleported player createEntity delivery 未測
+
+### Wave 3 新问题
+1. **probe_gm_tier1 teleport-file FAIL 係 pre-existing**：master cluster（32200）跑同一 probe 都 FAIL（pos ~831.5,-651.5 攞到 (827.64,-652.33)）——非 T8 引入，BuildForcedPosition 坐标偏移要查
+2. **bot Sess=nil→monster aggro 永远 skip 佢**（monsterAggroScan 要求 o.Sess != nil）→bot 唔会畋怪打反、revive 要靠 GM botdie 先触到；zword 原裝 bot 有真 session——要俟 bot 綁 synthetic session 先彻底對齊
+3. **zword bot chat 線係 config 驅動**（botChatLinePool 由 config 載入）；Go 無 config 源→而家內建 8 句粵語 pool stand-in（botSayChatLines/botReplyRules），有 cdata/config 源應替換
+4. **settleForget/checkForgetOne/botSayRaw/botStepY/botTeamStep 無独立 .c**（missing from zword bundle）——從 caller pseudocode＋相鄰符號重建，behavior-inferred
+5. **GBK 角色名 server-side mangled**（獵殺測試員→'yԇԱ' in GM online）；probe 用 ASCII names 繞過——onCreateCharacter name decode path 要查（G13-adjacent）
+6. **expf=sqlite monsters.exp 係 documented data substitution**（UNVERIFIED vs zword cdata expf float）；rate_mul exp=2 visibility（exp 2 vs 1 per 3001 kill）係 dispatch 修好後嘅 live discriminator
+7. **wd cluster announce ch16 probe FAIL 係環境 artifact**（extra online chars 令 `1 chars` 断言唔 match）；HTTP /gm/api/announce 本身 PASS
+
+### Plan v2 进度（Wave 3 后）
+- ✅ T1-T8（charlist/CCP/shop wire/0xA6 对白/channel-16 GM/item-attr/GM Tier-1/forget+bot+GM audit）
+- 🔶 T9（G4 ✅ 出生點 verified；G10 kill→exp→loot 実作但卡 base IE 0x82 dispatch，sa-1 continue 修紧＋未 commit）
+- 🔶 T13（dak 拍卖六阶段，sa-0 起咗）
+- ⬜ T10（E2E 截圖＋dual-run wire diff——需 Vincent 上機）／T11（G12 zones per-zone spawn＋G11 store）／T12（golden 169 Build*）
