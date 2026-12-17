@@ -55,7 +55,12 @@ func (s *Server) registerMonster(m *monsterRec) {
 	if m == nil {
 		return
 	}
+	// G12: lock the registry — the boot load now registers 3253 monsters while
+	// monsterCombatIdleTick/botFindMonster iterate under monstersMu.RLock
+	// (concurrent map iteration and map write fatal otherwise).
+	monstersMu.Lock()
 	monsters[m.EID] = m
+	monstersMu.Unlock()
 	slog.Printf("registerMonster eid=%d %s lv=%d", m.EID, m.Name, m.Lv)
 }
 // sig-inferred: tx2/internal/server.(*Server).attackGateForMonster

@@ -19,7 +19,7 @@ import os, socket, struct, hashlib, sys, time, json, re, urllib.request, urllib.
 
 acct = (sys.argv[1] if len(sys.argv) > 1 else "g12zone%d" % (time.time() % 100000)).encode()
 pw = (sys.argv[2] if len(sys.argv) > 2 else "probe12").encode()
-charname = sys.argv[3].encode("gbk") if len(sys.argv) > 3 else "G12_zones".encode("gbk")
+charname = sys.argv[3].encode("gbk") if len(sys.argv) > 3 else ("G12Z%d" % (time.time() % 1000000)).encode("gbk")
 
 GATE = ("127.0.0.1", int(os.environ.get("PROBE_GATE", "32800")))
 BASE = ("127.0.0.1", int(os.environ.get("PROBE_BASE", "32801")))
@@ -179,8 +179,8 @@ r = gm(f"/gm/api/tele?op=go&target=area&name={cq}&space=2&x={ax}&y={ay}&z={az}")
 print("GM go area sp2:", r)
 assert r.get("ok"), "GM tele failed: %r" % r
 
-recvall(0.5)  # drain
-tp_frames = recvall(3.0)
+drain1 = recvall(0.6)  # frames land while the GM HTTP call is in flight
+tp_frames = drain1 + recvall(3.0)
 ce2 = create_entities(tp_frames)
 mons2 = [e for e in ce2 if e[1] != 4]
 check("space-2 createEntity monsters after teleport", len(mons2) > 0,
@@ -199,8 +199,8 @@ else:
 r = gm(f"/gm/api/tele?op=go&target=area&name={cq}&space=1&x={ax}&y={ay}&z={az}")
 print("GM go area sp1:", r)
 assert r.get("ok"), "GM tele back failed"
-recvall(0.5)
-back_frames = recvall(3.0)
+drain2 = recvall(0.6)
+back_frames = drain2 + recvall(3.0)
 ceb = create_entities(back_frames)
 monsb = [e for e in ceb if e[1] != 4]
 check("space-1 re-entry monsters after teleport back", len(monsb) > 0,
