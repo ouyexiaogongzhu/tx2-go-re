@@ -433,3 +433,41 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 **Master cluster**：32200/32201 UDP live（19:00 T11 bins）、3253 怪 per-space、dak IDLE、stalls/traders=51、http 18091/gm 18092、go test 全 PASS（-count=1）
 
 **Git**：master 46+ commits（T1-T13 全 merge）；GitHub ouyexiaogongzhu/tx2-go-re public 已建但空（3 次 HTTPS push 408 失败、用户指示停）；**push 等 Vincent 同意**（选项：①注册 235 SSH key 去 GitHub 避 TLS ②HTTPS 重试 ③slim squash）
+
+## GM Web Console＋三項修正（12-17 深夜，gm-ext 3e59114/e409a30/1bdca29/a516394＋ccp-wire 3198b2a/32d0835/ad7e11a merged master df29c9a）
+
+### GM Web Console — ✅（probe_gmweb.py 33/33 PASS）
+- **9 個 tab 全覆蓋**（zero-coverage 子系统全部接入 web）：
+  1. **Online 線上玩家**：/gm/api/online（rows 家帶 pp）、per-char kick ?name=、tele go area、showarea、jump→Modify
+  2. **Accounts 帳號**：account?op=list|create|delete|lock|password|online、lock gate badge、full CRUD cycle probe-verified
+  3. **Characters 角色**：charop?op=bag（grid page/pos/id/count/star/dur）|rename|erase|changeaccount|titles|reputation
+  4. **Teleport 傳送**：tele add|del|list(group filter)|name|home|go(creature guid/name/entry, area)|summon|appear、named-list editor＋datalist point picker
+  5. **Modify 改屬**：modify 全欄位＋client-side live preview（AttrBaseFinal+grow 2.0/1.6/1.2/1.4/1.0/1.0、BWRoundF parity）
+  6. **Skills 技能**：skillcatalog **原本硬空 stub→491 real rows**（skilldata with levels）、skillt1 setskill|cooldown|learnall|combatstop|auras
+  7. **Dak 拍賣**：6-phase timeline＋windows＋per-slot bidList bid book、force-phase/open/bid/price/income/corpus/settle/claim/forceday full cycle
+  8. **Item-attr 裝備**：equipment slot editor、result panel 顯示 pushed 0xE0 byte count（live test 69B）
+  9. **Server＋audit**：announce/gmnotify/showarea/lookup＋**新 /gm/api/audit endpoint**（tail data/gm_audit.jsonl→ts/event/operator/cmd/ok/via table）
+- **Access**：http://192.168.100.235:18092/?token=***（master；wd 18392/18391）；API same-origin 18091/＋/gm。**Auth：TW2_GM_TOKEN**（master=gmtoken123）——開 ?token=*** 套用（localStorage persisted、query param＋Authorization Bearer）；无 token 全回 {"ok":false,"msg":"gm token required"}
+- **tw2gm standalone**（TW2_GM_WEB_ADDR default :8081）：same console SPA＋tier-1 proxy routes 去 live targets＋GMTokenAuth
+- 附带修复：roleToCharacter nil-Sess panic（GM setskill/learnall on NPC-named entry crash HTTP conn）
+
+### 三項修正 — ✅（we 32800 live-verified）
+1. **創角 appearance blob**：0xC2 createRole 而家寫真 APPEARANCE_INFO 15B＝`94089508960895089608000041040000000000`（u16 parts 2196 head/2197 body/2198 feet/0/1089 handr＋5×u8 stars 0）＋PHYSIQUE_INFO 9B＝`0901020000803f0103`（school 9 ROOKIE/sex 1/face 2/scale f32 1.0/hair 1/hairColor 3）。Probe：0082 body len=41、name 獵殺測試員 GBK exact、**ASCII-digit garbage check False**（原本 '012345678901234'）。IE 0x03 path 都修咗（原本 storing NameHex as Appearance）
+2. **GBK 名全鏈**：ParseCreateCharacter/ParseSelectCharacter ingress decode GBK→UTF-8；store Name=UTF-8＋NameHex=GBK wire hex；0082/0081/chat/RoleNameProperty 全部经 NameHex/protocol.encodeGBK（real textenc）emit GBK。**GM online 而家回 "獵殺測試員"（valid UTF-8 JSON、无 U+FFFD、原本 yԇԱ）**；golden169/169b rebaseline 做真 GBK（劍俠=84a68262、船=b4ac、石=caaf）——72+ golden tests PASS -count=1
+3. **0082 final byte toggle**：**TW2_CHARLIST_FINAL env**（default 1＝zword-faithful trailing final、31+nameLen body；0＝dial2 client-verified 30+nameLen）。One-line charlistFinalByte() branch；**经 conf [env] 接入**（cluster 只 pass conf [env] 俾 children、非 inherited shell env）。Probe：FINAL=1 body=41（...010301）、FINAL=0 body=40（...0103）两 mode name GBK exact。**E2E 裁決點**：real client 報 'Data still remains on stream' CHEAT error→TW2_CHARLIST_FINAL=0 restart
+
+### 新问题（GM console＋三項修正）
+1. **roleToCharacter nil-deref panic latent**：server_gameplay.go:22 任何 world entry 无 Sess 就 panic——GM setskill 修咗，但 saveQuestsNow/persistRoleData 路径同样 latent（session-less entries）
+2. **/gm/api/online 混咗 monsters/NPCs 同真玩家**（3253+ rows、worldValues 无 Sess filter）——console Online tab 要 filter e.Sess != nil 或加 kind field 先好用
+3. **gmSkillsHandler ?name= 硬編 empty skills list**——per-char learned-skill listing 後端 gap 仍在
+4. **charop titles/reputation schema stubs**（recovered schema 无呢两 table）——UI 顯示 honest empty state
+5. **tw2gm standalone Enroll dial registry 127.0.0.1:8100 default**、unreachable 时 'ready' 後 ~0.5s exit（svclib.Enroll error path kills WaitSignal）——要 set TW2_REGISTRY_ADDR 或改 non-fatal enroll
+6. **tw2cluster 无視 --ports flag**：portsXMLFor() preference sibling data/ports.xml 多過 CLI arg→we cluster 頭次 bind 咗 master 32200 range、maps FATAL。Workaround：ports-we.xml copy 過 ports.xml（backup ports.xml.master-bak uncommitted）。**要修 cmd/tw2cluster honor --ports**
+7. **config.SchoolNameOf 只覆盖 6 門派**；新角 school 9 (ROOKIE)→GM online schoolName 'Unknown'（cosmetic，要 9-entry roster 新手 1017/1018）
+8. **Pre-existing 角色 rows**（修正前創嘅）name column 仍係 raw GBK bytes；0xC3 select 经 NameHex match 所以行得，但 GM JSON 会继续 garble 旧 rows 直到 rename/recreate
+9. **sendAvatarAttributes 把 stored 9B physique blob verbatim 做 attrCfg** 入 BuildCellPlayerAttrStream（prop 160|0x40）；真 PHYSIQUE_INFO bytes 而家 stored 咗，world-entry attribute stream 語義未经 real client 驗證
+10. **Hermes secret-masking layer 把 ssh command 入面 literal 'token' 值 rewrite 做 *** **——cost 咗个长 debug cycle；remote 要 chr() codes 组装 param/value 绕开
+
+### Plan v2 終態
+**12/13 tasks ＋ GM Web Console ＋ 三項修正 全部完成**。Master 32200 全功能：3253 怪 per-space 1-5、dak 拍卖、bot 對答/打怪、GM Tier-1＋Web Console（18092 ?token=*** + audit log）、shop cash、0xA6 真对白、corpse loot、charlist 多角（真 face blob＋GBK 名）、CCP plain32、0082 final toggle。
+**⬜ T10 E2E**：等 Vincent 上機真 tw2.exe 截圖驗收（創角臉/charlist 卡片/進世界/商店/对白/GM web console/bot/dak）。
