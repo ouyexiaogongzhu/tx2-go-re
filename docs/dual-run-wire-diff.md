@@ -90,3 +90,97 @@ frame = [00 07][BE16 0265][body 613B]; body = header 32B + attr 155B + namelen+n
 - ORIG captures: origF.txt (697 frames), orig_tw2.db (characters: 甲乙 id=10 lv1 school9 hp6 sp12 pp1 birthplace=63 physique=090100000000000080; 丙丁 id=11; T8 lv1 school9 hp92 sp240 physique=0902000000803f0300; SeedChar lv70 school0 hp119 sp374).
 - GO captures: goG2..goG7.txt (iteration history; goG7 = final converged).
 - Commit: ccp-wire 641256b.
+---
+
+# 2026-12-18 real-client b801 channel + charlist converge (ORIG live VM capture)
+
+Vincent real-client test 2026-12-18 00:28 (tw2.exe @ 192.168.100.183:48421 →
+235:32200): login a1→a4 OK, baseAppLogin OK, then client sent
+`08 d3d3d3d3d3d3d3d3 01000000` (×3, b801-wrapped) + b801 ctr storm (53×,
+incrementing seq) and froze at 创建角色 → 與服務器斷開 → relogin loop.
+Go had NO handler for the b801 reliable channel: the 19B frame died in
+ParseBaseAppPacketWith as `flags 0xd3 unsupported`, the 10B frames died as
+`unknown IE 0x00`, zero 9c01 acks ever left the server.
+
+## Method
+
+`tools/probe_orig_replay.py` (in VM, guest python 3.11) replays the EXACT
+tw2.exe frame sequence — a1 (163B byte-identical to the log capture, acct v /
+machine E50622C4D7558), 0401 keepalive, baseAppLogin (rid 0x5d86),
+[00 01 key] startBusiness ×2, b801 ctr=0 empty bundle, 19B enableEntities
+`08 d3*8 seq=1`, 0401, b801 ctr=1..12 @65ms, C2 create, C3 select — against
+ORIG (VM 127.0.0.1:32200/32201, tw2cluster.exe v1.0.106) and Go (235:32200).
+Captures: `capture/orig-live-20261218/{orig_replay,go_replay2,go_replay3}.log`.
+
+## ORIG ground truth (live capture, account v, 3 chars T10/T11/X1)
+
+| client frame | ORIG response |
+|---|---|
+| a1 | a4ff 40B (identical shape to Go) |
+| `040100000001` (6B, login socket) | **SILENT** |
+| baseAppLogin 20B | `00ff` claim + ONE `9801 key 00 000000` (not 00+01) |
+| `[00 01 key]` startBusiness | **SILENT** (ORIG onBaseApp 0x876780: body[1]==1 → return) |
+| b801 ctr=0 (10B empty bundle) | `9c01 key 01 000000 00000000 01` ack FIRST, then `0006 0006 01000000 0200` account entity |
+| b801 `08 d3*8 seq=1` (19B enableEntities) | `9c01 ieId=02 seq=1` ack + `9801 key 03 000000` + **charlist burst**: 0082 rows `[eid=1][nameLen][name GBK][lv][aspect15][physique9][final=01]`, 0081 `[eid=1][number=3][create=3][nameLen][last]`, 0080 flag=2 |
+| b801 ctr=1..12 (10B retries) | one `9c01 ieId=04..0f seq=ctr` ack EACH (channel counter continues; trailing u32 = StripTail seq tail, NOT an IE) |
+| C2 create | `9c01 key ctr 000000 <name tail 4B> 01` + 0080 (ORIG errored on probe's trailer-less C2: 角色创建失败 name truncated — real client sends rest 9B) |
+| C3 select | same name ack + `000500` RESET + 9801 0x13/0x14 (world entry async; probe window too short to see it) |
+
+Key decodes:
+- `08 d3d3d3d3d3d3d3d3` = **enableEntities** (C2S msg id 0x08, FIXED 8B body;
+  old-dial tx2_handle_b8.py: msg id lives at d[6], client pads body with d3).
+  NOT a mercury kind/flags pair — Go's ParseBaseAppPacketWith read d3 as
+  flags and rejected `flags&2`.
+- b801 transport: `[b8][01][SessionKey u32 LE][msg/IEs][seq u32 LE]`; the
+  trailing u32 is the client's OWN reliable send-ring seq (old-dial B8RR:
+  unacked seq 0 pins slot 0 of the 256-entry ring → retransmit forever →
+  Nub::send fail at seq 256 → 斷線 relogin loop).
+- ORIG ParseBaseAppPacketWith (0x7e19a0): flags-tail==1 && len>=6 →
+  Error="channel", RequestID=u32@data[2:6] (the key), IEs=SplitIEsWith;
+  onBaseApp (0x876780) then runs onServerIE per IE. `[00 01 key]` (body[1]==1)
+  is dropped silently; `body[0]&0x80==0` → onServerIE(ieId=body[1],
+  len=ror16(u16@body[2]), body@body+4).
+- 0081 create byte: ORIG live=3 with 3 chars, golden origF=5 with 1 char →
+  create = 6 − charCount (free slots; dial2 CC_CAN_CREATE=3 ship-proven).
+
+## Go fixes (commit this section)
+
+1. `onB8Channel` (server_login.go): full b801/bc01 channel handler —
+   key bind, 15B long-variant strip (K2 retries only), trailing-seq tail,
+   IE split (G10 `[02 00]` header skipped), per-frame `9c01` ack
+   `[9c 01][key][ctr][00 00 00][seq LE][01]` with per-session channel
+   counter (matches ORIG 01,02,04..0f,11,12), first frame → 0006 account
+   entity AFTER the ack, enableEntities IE 0x08 → 9c01 + 9801 kind=ctr +
+   charlist burst (0082/0081/0080(2)/0005 via sendCharacterListNow),
+   C0/C2/C3 → name-tail ack + existing handlers.
+2. `040100000001` on login socket: silent (server_core.go handleDatagram
+   a1-gate; was duplicate a4ff reqID=0).
+3. startBusiness `[00 01 key]`: silent (was 9801 kind=02).
+4. baseAppLogin claim: ONE 9801 kind=00 (was 00+01).
+5. 0081 create byte = 6−charCount (was fixed 5).
+6. Cold select: `000500` RESET before world-entry bundle (ORIG live).
+7. Create path: single 9c01 name ack (onB8Channel); removed duplicate
+   chan9cAck from onCreateRoleWrapped.
+
+## Verification (probe vs ORIG, same sequence)
+
+- acct v (2 chars): a4/00ff/9801(00)/silent-sb/9c01(01)+0006/9c01(02)+
+  9801(03)+0082×2+0081(number=2,create=4)+0080(2)+0005, storm 12× 9c01
+  ieId=04..0f seq-echo, C2 name-ack+"Char"+0080, C3 name-ack+0005+world
+  entry (0006 player eid=2, 0008×2, 0007 CCP 622B, 0080(6), 9c01 world IEs).
+- fresh acct vcap2: empty charlist 0081 `[00][06][00]` (create=6) → C2 →
+  auto world-entry → C3 light-switch (9802 + e5/e6/9801×3).
+- Remaining known deltas vs ORIG: 0080 createOK frame shape (Go
+  loginReplyFrame(1,2) 22B vs ORIG 56B GBK 角色创建失败/success text —
+  ORIG probe C2 was trailer-less so its success frame unobserved); ORIG's
+  async 9801 kind=0x10/0x11/0x13/0x14 phantom pushes (AoI/timing artifacts).
+
+## Reproduce
+
+```
+# VM (ORIG): sshpass -p vincent ssh -p 10022 admin@127.0.0.1
+cd C:\Users\admin && python probe_orig_replay.py 127.0.0.1 32200 vprobe
+# Go: same from VM against 192.168.100.235, or from 235:
+python3 tools/probe_orig_replay.py 127.0.0.1 32200 vprobe
+# fresh-account variant: PROBE_A1=<hex with acct patched @0x0b> python probe_orig_replay.py ...
+```

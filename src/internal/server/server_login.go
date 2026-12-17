@@ -143,11 +143,10 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	}
 	sess.ChannelKey = (oldSkey * 0x01010101) ^ 0x52e55202
 	s.rawSend(sess, protocol.BuildBaseAppLoginReply(oldSkey))
-	// T10 dual-run (ORIG v1.0.106 origF frames 005/006): right after the
-	// 00ff claim the map pushes two 98-channel downlink frames
-	// [98 01][key LE][kind][00 00 00] — kind=00 then kind=01.
+	// ORIG live (2026-12-18 VM capture): right after the 00ff claim the map
+	// pushes ONE 98-channel downlink frame [98 01][key LE][00][00 00 00].
+	// go-re used to push kind=00 + kind=01; ORIG only sends kind=00.
 	s.rawSend(sess, chan98Frame(sess.ChannelKey, 0x00))
-	s.rawSend(sess, chan98Frame(sess.ChannelKey, 0x01))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -177,14 +176,12 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 		if sess.ChannelKey == 0 {
 			sess.ChannelKey = key
 		}
-		// T10 dual-run (ORIG v1.0.106 origF frame 008): startBusiness
-		// pkt1 is answered with a SINGLE 98-channel downlink frame
-		// [98 01][key LE][02][00 00 00] — the old 9c01/00 ack + full
-		// auth burst (0006 account entity + 0082/0081 charlist + 0005
-		// RESET + 0080 flag=2) was go-re ordering. ORIG defers the
-		// account entity + charlist until the FIRST create (origF
-		// frames 010-016), then auto-enters the world (017-021).
-		s.rawSendQuiet(sess, chan98Frame(key, 0x02))
+		// ORIG live (2026-12-18 VM capture): startBusiness pkt1 gets NO reply
+		// at all — ORIG onBaseApp (0x876780) drops [00 01...] via the
+		// body[1]==1 -> return path. go-re's 9801 kind=02 reply was an
+		// invention. Account entity + charlist ride the b801 reliable
+		// channel instead: first b801 frame -> 9c01 ack + 0006 account
+		// entity; enableEntities (IE 0x08) -> charlist burst.
 		return
 	}
 	// 20B baseAppLogin canon (miniclient sendBaseAppLogin):
@@ -193,36 +190,16 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 		s.onBaseAppLogin(sess, body[4:])
 		return
 	}
-	// Real-client transport wrapper (old-dial tx2_translate.py:688-724): the client
-	// wraps base.login/createRole/selectCharacter in [b8|bc][01][sessionKey u32 LE][inner],
-	// long variant [b8][01][key][01][key][inner]. Inner ids = Account cell methods:
-	// 0xC0 base.login(md5,ekey,key), 0xC2 createRole, 0xC3 selectCharacter.
+	// Real-client transport wrapper (old-dial tx2_translate.py:688-724 +
+	// ORIG live VM capture 2026-12-18): the client wraps its reliable
+	// channel in [b8|bc][01][sessionKey u32 LE][inner], long variant
+	// [b8][01][key][01][key][inner]. ORIG parses the WHOLE frame as a
+	// mercury "channel" packet (ParseBaseAppPacketWith 0x7e19a0:
+	// flags-tail==1 && len>=6 -> Error="channel", RequestID=key,
+	// IEs=SplitIEsWith(frame,6)) and runs onServerIE per IE.
 	if len(body) > 6 && (body[0] == 0xb8 || body[0] == 0xbc) && body[1] == 0x01 {
-		inner := body[6:]
-		if len(body) > 11 && inner[0] == 0x01 {
-			inner = body[11:] // long variant
-		}
-		if len(inner) > 0 {
-			switch inner[0] {
-			case 0xC0:
-				s.onBaseLoginWrapped(sess, inner[1:])
-				return
-			case 0xC2:
-				s.onCreateRoleWrapped(sess, inner[1:])
-				return
-			case 0xC3:
-				onSelectCharWrapped(s, sess, inner[1:])
-				return
-			default:
-				// G10: in-world b801-wrapped mercury IE bundle
-				// [b8 01][skey u32][02 00 <ieId> <len> <body>...]. The wrapper
-				// prefix must be stripped before ParseBaseAppPacket — otherwise
-				// Kind=0xb8/Flags=0x01 hits the seq-packet path and the IEs
-				// (0x82 attack uplink pk-20603134, 0x82 corpse getItem, ...)
-				// never reach dispatchIE.
-				body = inner
-			}
-		}
+		s.onB8Channel(sess, body)
+		return
 	}
 	pk := protocol.ParseBaseAppPacket(body)
 	if pk == nil {
@@ -392,6 +369,187 @@ func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 	ack = append(ack, byte((seq+1)>>24), byte((seq+1)>>16), byte((seq+1)>>8), byte(seq+1))
 	ack = append(ack, 0x00, 0x00, 0x00, 0x01)
 	s.rawSendQuiet(sess, ack)
+}
+
+// ---------------------------------------------------------------- b801 channel
+//
+// ORIG live capture 2026-12-18 (VM tw2106serverc v1.0.106, exact replay of
+// the real tw2.exe 2026-12-18 00:28 flow, account v / 3 chars) + ORIG
+// miniclient Session.onBaseApp decompile 0x876780 / ParseBaseAppPacketWith
+// 0x7e19a0. The client's reliable channel rides the [b8|bc][01][key u32 LE]
+// wrapper; the trailing u32 of every frame is the client's own send-ring
+// seq/retry counter. ORIG acks EVERY b801 frame with a 9c01 channel ack and
+// provisions state off the IE ids:
+//
+//	first b801 (10B empty bundle [b8 01][key][seq=0]):
+//	  9c01 ack [9c 01][key][ieId=01][00 00 00][seq LE][01]  (15B)
+//	  0006 account entity [00 06 0006][eid=1 u32 LE][type=2 u16 LE]
+//	19B enableEntities [b8 01][key][08][d3*8][seq=1]  (C2S msg 0x08,
+//	  old-dial tx2_handle_b8.py: msg id lives at d[6], FIXED 8B body):
+//	  9c01 ack ieId=02 + 9801 push [98 01][key][03][00 00 00]
+//	  + charlist burst: 0082 detail rows, 0081 count, 0080 flag=2
+//	10B retry [b8 01][key][seq=N]  (N=1..):
+//	  9c01 ack ieId=04,05,... (channel counter continues)
+//	C2 create:  9c01 ack [9c 01][key][ctr][00 00 00][name tail 4B][01]
+//	C3 select:  same ack + 0005 RESET, then world entry.
+//
+// Without these acks the client GBN send ring never drains: unacked seq 0
+// occupies slot 0 of the 256-entry ring, the client retransmits forever
+// (Vincent log: 53x), then Nub::send fails at seq 256 -> 與服務器斷開
+// relogin loop (old-dial tx2_translate.py B8RR notes, 2026-11-21).
+
+// b8AckFrame builds the ORIG 9c01 reliable-channel ack
+// [9c 01][key LE][ieId][00 00 00][seq u32 LE][01] (15B, live capture).
+func b8AckFrame(key uint32, ieId byte, seq uint32) []byte {
+	out := make([]byte, 0, 15)
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId, 0x00, 0x00, 0x00)
+	out = append(out, u32le(seq)...)
+	out = append(out, 0x01)
+	return out
+}
+
+// b8NameAckFrame builds the ORIG C2/C3 ack [9c 01][key][ieId][00 00 00]
+// [name tail 4B][01] — live capture: create/select acks carry the LAST 4
+// name bytes ("ProbeChar" -> "Char"), not the seq.
+func b8NameAckFrame(key uint32, ieId byte, name []byte) []byte {
+	tail := name
+	if len(tail) > 4 {
+		tail = tail[len(tail)-4:]
+	}
+	out := make([]byte, 0, 11+len(tail))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId, 0x00, 0x00, 0x00)
+	out = append(out, tail...)
+	out = append(out, 0x01)
+	return out
+}
+
+// onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
+// wrapper, ORIG-faithful (see the b801 channel block comment above).
+func (s *Server) onB8Channel(sess *session.Session, body []byte) {
+	key := binary.LittleEndian.Uint32(body[2:6])
+	if sess.ChannelKey == 0 {
+		sess.ChannelKey = key
+	}
+	inner := body[6:]
+	// long variant [b8 01][key][01][key][inner] — 15B K2 retries only
+	// (old-dial _bc_k2_retry15). A 10B bundle with counter=1 carries
+	// inner [01 00 00 00] and must NOT be mistaken for the long variant.
+	if len(body) >= 15 && len(inner) > 5 && inner[0] == 0x01 &&
+		binary.LittleEndian.Uint32(inner[1:5]) == key {
+		inner = inner[5:]
+	}
+	if len(inner) == 0 {
+		return
+	}
+	// trailing reliable seq u32 (ORIG StripTail tail / old-dial counter).
+	seq := uint32(0)
+	if len(inner) >= 4 {
+		seq = binary.LittleEndian.Uint32(inner[len(inner)-4:])
+	}
+	// Account cell methods ride the wrapper directly. IE framing is
+	// [id][len u8][body]; re-prepend the len byte so the existing
+	// [nameLen][name][rest] handlers parse the frame verbatim.
+	switch inner[0] {
+	case 0xC0:
+		sess.B801ChanCtr++
+		s.rawSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
+		s.onBaseLoginWrapped(sess, inner[1:])
+		return
+	case 0xC2, 0xC3:
+		reconstructed := append([]byte{inner[1]}, inner[2:]...)
+		sess.B801ChanCtr++
+		nameEnd := 2 + int(inner[1])
+		if nameEnd > len(inner) {
+			nameEnd = len(inner)
+		}
+		s.rawSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), inner[2:nameEnd]))
+		if inner[0] == 0xC2 {
+			s.onCreateRoleWrapped(sess, reconstructed)
+		} else {
+			onSelectCharWrapped(s, sess, reconstructed)
+		}
+		return
+	}
+	// first b801 frame of the session -> account entity provisioning
+	// (ORIG live: the 10B empty bundle draws 9c01 ieId=01 + 0006; the ack
+	// goes out FIRST, then the entity).
+	first := !sess.SentAccountEntity
+	if first {
+		sess.SentAccountEntity = true
+		sess.B801First = true
+	}
+	// IE split over the post-wrapper bytes. ORIG StripTail treats the
+	// trailing u32 as the reliable-seq tail, so the IE region excludes it
+	// (live capture: a ctr=1 retry [01 00 00 00] draws ONLY the 9c01 ack —
+	// no IE 0x01 account-login re-push; go-re's raw split re-parsed the
+	// seq bytes as IE id=0x01 and re-sent 0006+charlist on every retry).
+	ieRegion := inner
+	if len(inner) >= 4 {
+		ieRegion = inner[:len(inner)-4]
+	}
+	// G10 in-world bundles carry a [02 00] mercury channel header before
+	// the IE stream (old-dial BUNDLE-UP shape); the pre-b801-channel code
+	// split from offset 2 — keep that so the header does not dispatch as
+	// an empty select IE.
+	ieStart := 0
+	if len(ieRegion) >= 2 && ieRegion[0] == 0x02 && ieRegion[1] == 0x00 {
+		ieStart = 2
+	}
+	ies, _ := protocol.SplitIEsWith(ieRegion, ieStart)
+	enableEnt := false
+	for _, ie := range ies {
+		if ie == nil {
+			continue
+		}
+		switch ie.ID {
+		case 0x00:
+			// empty-bundle filler ([00][00] pairs): frame ack below.
+		case 0x08:
+			// enableEntities: charlist trigger (ORIG live).
+			enableEnt = true
+		default:
+			// G10: in-world b801-wrapped mercury IE bundle
+			// (0x82 attack uplink pk-20603134, corpse getItem, ...).
+			s.dispatchIE(sess, ie)
+		}
+	}
+	sess.BundleSeen++
+	sess.LastAckedClientSeq = int64(seq)
+	// frame ack (ORIG acks EVERY b801 frame; ieId = channel counter).
+	sess.B801ChanCtr++
+	ackId := byte(sess.B801ChanCtr)
+	if enableEnt {
+		s.rawSend(sess, b8AckFrame(key, ackId, seq))
+		sess.B801ChanCtr++
+		s.rawSend(sess, chan98Frame(key, byte(sess.B801ChanCtr)))
+		if !sess.SentCharList {
+			s.sendCharacterListNow(sess)
+		}
+		if first {
+			s.sendAccountEntityProvision(sess)
+		}
+		return
+	}
+	s.rawSend(sess, b8AckFrame(key, ackId, seq))
+	if first {
+		s.sendAccountEntityProvision(sess)
+	}
+}
+
+// sendAccountEntityProvision sends the ORIG 0006 account entity (eid=1,
+// type=2) that provisions the client's entity table before charlist /
+// world entry (golden frames.hex #003; ORIG live capture 2026-12-18: the
+// first b801 frame draws it right after the 9c01 ack).
+func (s *Server) sendAccountEntityProvision(sess *session.Session) {
+	accBody := append(u32le(1), u16le(2)...)
+	s.rawSend(sess, mercFrame(0x06, accBody))
+	s.mu.Lock()
+	s.avatarIDsInUse[1] = true
+	s.mu.Unlock()
 }
 
 func (s *Server) onBaseAppPacket_fm(sess *session.Session, body []byte) {
@@ -676,9 +834,18 @@ func (s *Server) sendCharCountRow(sess *session.Session) {
 	nb := protocol.NameBytes(nameHex, len(nameHex), name, len(name))
 	countBody := make([]byte, 0, 4+2+1+len(nb))
 	countBody = append(countBody, u32le(charlistAccountEID)...)
-	// T10 dual-run (ORIG v1.0.106 origF 0081 frame 014): create byte = 5,
-	// not dial2's CC_CAN_CREATE=3. ORIG is wire ground truth.
-	countBody = append(countBody, byte(number), 5)
+	// T10 dual-run (ORIG v1.0.106 origF 0081 frame 014, 1 char): create=5.
+	// ORIG live capture 2026-12-18 (VM, 3 chars T10/T11/X1): create=3.
+	// Both fit create = 6 - charCount (free slots left; dial2 ship-proven
+	// CC_CAN_CREATE=3 for its single-char push). ORIG is wire ground truth.
+	createByte := 6 - len(chars)
+	if createByte < 0 {
+		createByte = 0
+	}
+	if createByte > 255 {
+		createByte = 255
+	}
+	countBody = append(countBody, byte(number), byte(createByte))
 	countBody = append(countBody, byte(len(nb)))
 	countBody = append(countBody, nb...)
 	s.rawSend(sess, mercFrame(0x81, countBody))
@@ -1436,17 +1603,14 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	sess.Selected = nameU
 	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameU, slot, c.ID, lookHex, physHex)
 	_ = nameRaw
-	chKey := sess.ChannelKey
-	if chKey == 0 {
-		chKey = sess.BaseSessionKey
-	}
 	if slot == 1 {
 		// T10 dual-run (ORIG v1.0.106 origF frames 010-021): FIRST create
 		// runs the full auth+charlist+world-entry burst:
-		//   9c01/03 ack | 0006 account entity | 0080 createOK |
+		//   0006 account entity | 0080 createOK |
 		//   0082 charDetail | 0081 charCount | 0080 flag=2 | 0005 RESET |
 		//   0006 player | 0008 spaceData | 0008 Tod | 0007 CCP | 0080 flag=6 | AoI
-		s.rawSend(sess, chan9cAck(chKey, 0x03, 0x00))
+		// (the 9c01 name ack rides onB8Channel — ORIG live capture
+		// 2026-12-18 shows exactly ONE 9c01 ack per create.)
 		if !sess.SentAccountEntity {
 			sess.SentAccountEntity = true
 			accBody := append(u32le(1), u16le(2)...)
@@ -1465,9 +1629,9 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		return
 	}
 	// T10 dual-run (ORIG frame 531/532): later creates are light —
-	// 9c01/00 sub=02 ack + 0080 createOK. No charlist re-push, no re-entry
-	// (the player is already in-world from the first create).
-	s.rawSend(sess, chan9cAck(chKey, 0x00, 0x02))
+	// 0080 createOK only (9c01 name ack rides onB8Channel). No charlist
+	// re-push, no re-entry (the player is already in-world from the first
+	// create).
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
 }
 
@@ -1564,9 +1728,12 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		return
 	}
 	// Cold select (relogin with existing chars, never created this session):
-	// REPLY_ENTER first (client realEnter() -> loading page), then the full
-	// world-entry bundle through selectCharacter.
+	// ORIG live (2026-12-18 VM capture): the 9c01 name ack (sent by
+	// onB8Channel) is followed by a 0005 RESET entities frame, THEN the
+	// world entry. REPLY_ENTER first (client realEnter() -> loading page),
+	// then RESET + the full world-entry bundle through selectCharacter.
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
+	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	s.selectCharacter(sess, found.Name)
 }
 

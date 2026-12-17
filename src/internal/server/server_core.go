@@ -324,7 +324,13 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 		s.Log.Infof("隧道建立 tag=%s base=%s loginKey=%d", sess.Tag, peer, sess.LoginSessionKey)
 	}
 	if which == "login" {
-		s.onLoginPacket(sess, pkt)
+		// ORIG live (2026-12-18 VM capture): the login socket answers ONLY
+		// the a1 frame. The client's 6B 040100000001 keepalive draws no
+		// reply — go-re used to re-run onLoginPacketLocked on it and emit a
+		// duplicate a4ff with reqID=0 (ORIG is silent).
+		if len(pkt) >= 1 && pkt[0] == 0xa1 {
+			s.onLoginPacket(sess, pkt)
+		}
 	} else {
 		s.onBaseAppPacket(sess, pkt)
 	}

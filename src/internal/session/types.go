@@ -37,6 +37,12 @@ type Session struct {
     InWorldAt  time.Time
     SentAccountEntity bool
     SentCharList bool
+    // ORIG b801/bc01 reliable-channel accounting (live VM capture
+    // 2026-12-18): every b801 frame draws a 9c01 ack whose ieId is a
+    // per-session server channel counter (observed 01,02,04..0f,11,12);
+    // the first frame also provisions the 0006 account entity.
+    B801ChanCtr uint32
+    B801First   bool
     SentLoginStatus2 bool
     SentAvatar bool
     SentAttrs  bool
