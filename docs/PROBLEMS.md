@@ -15,7 +15,7 @@ Client attribute panel may render garbage (HP/MP/SP serialised wrong).
 **zword**: `protocol--CellPlayerAttrOffsets.c`, `protocol--BuildCellPlayerAttrStream.c`,
 `protocol--BuildCellPlayerAttrValues.c`, `protocol--BuildCellPlayerHeaderV.c`,
 `protocol--AttrStreamBaseLen.c`
-**Fix status**: IN-PROGRESS — BuildCellPlayerAttrStream ported @0x7fba20: 78-row attrValues blob w/ embedded runs, baseLen 4+0x186/0x19b, vals1={lv,hp,sp} vals2={str,con,dex,iq,vit,pow,loadCur,loadMax} (replaces {HP,SP,PP} guess). Probe reaches loginReply; byte-decode vs golden 589B body still pending.
+**Fix status**: IN-PROGRESS (golden decoded) — golden CCP FOUND: capture/vm-orig/frames.hex #013 len=621, decoded field-by-field ([u32 spaceID][6xf32 pos][155B attr blob w/ runs][u8 namelen+SeedChar][421B pickle tail]). REAL BUG FIXED: Go BuildCellPlayerAttrStream computed runs but never embedded them (567B all-zero -> 739B w/ r1,r2,es,pyEs,skill,soul per zword @0x7fba20). Go zword 78-row layout vs golden orig-cellapp 155B compact — byte-exact parity needs adopting orig format wholesale; structure verified by ccp_golden_test.go (TestGoldenCCPDecode + runs-embedded).
 **Verify**: probe world entry, decode CCP frame bytes vs CellPlayerAttrOffsets; client attribute panel.
 
 ## G2 — AoI radius 150 interpretation + grid dispatch semantics
@@ -56,7 +56,7 @@ ring 661 / school 3830) all unreachable. guidenpc package = stubs.
 TeleporterOf/...), `questdata--*.c` (25 files: FixedSpawns/SpawnMonsters/loadSpawn/...),
 `server--__*Server.onNpcDialog*.c` / `server--*NpcTalk*.c` / `server--*QuestGive*.c` /
 `server--*QuestTurnIn*.c` (grep server-- for npc/quest/dialog)
-**Fix status**: IN-PROGRESS — NPC dialog + quest chain implemented (server_dialog.go: wireNPCIDToSpawn, npcDialogOptions by guidenpc family skill/mentor/quest/shop/craft/teleport/boat; server_quest.go: onQuestNpcTouch/Accept/Abandon/Complete real; questdata/chains.go loader; guidenpc/family.go). Build-verified; runtime (client click→dialog→quest round-trip) unverified (build-only task).
+**Fix status**: FIXED (runtime-verified) — REAL BUG: IE 0x23 dispatch called sig-inferred stub (only appended len(body) to QuestFlags); now routes to onNpcDialogC2S (zword onQuestNpcTouchIE). Live probe (tools/probe_g5.py vs cluster-c 32400): NPC touch wire=0x8000002f spawn 47 老夫子 RingQuestNpc -> BuildNpcDialog method 0x51 opts=1; quest accept IE 0x25 [u32 wire][u16 qid=11 爱护花林] -> BuildAcceptQuest 0x52 + quest update 0x59; level gate live (q=1 req=10 rejected lv1). Remaining: dialog.sqlite 2392-row text grounding (currently generic guidenpc defaults), npc_dialog 0xA6 (BW-CKS) vs entClientMethod 0x51 (zword/Go) reconciliation.
 **Verify**: probe C2S npc-dialog packet -> guidenpc Catalog -> quest offer; client dialog UI.
 
 ## G6 — worldclock day/night (dead)
@@ -75,7 +75,7 @@ BuildSpanWare/BuildSystemTraderTaggedProps/BuildQuestNpcTaggedProps/BuildSkillMa
 exist in Go; but NO spawn logic -> waterways/housing/market stalls/traders empty.
 **zword**: `boatdata--*.c` (8), `server--__*Server.boat*.c`, `server--__*Server.dak*.c`,
 `server--__*Server.stall*.c`, `server--__*Server.spanWare*.c`, `server--__*Server.trader*.c`
-**Fix status**: IN-PROGRESS — world props spawn implemented (server_boat.go ensureWorldPropsSpawned: ferry NPC/dak/stall/system-trader/quest-NPC as aoiEntry rows; boatdata/ext.go over AllCities/ByCity/FrontOf/Landing/Npcs). BLOCKED on data: data/boats.json + shops.json absent in worktree → spawns empty at runtime until exported.
+**Fix status**: BLOCKED-no-source — orig tw2server.exe strings reference boat_spawns.json/merchant_shops.json/dak_spawns.json/dak_paths.json/npc_spawns.json/drops.json but NONE shipped: searched v1.1 dist, VM server dir (ssh vm10022), VM tw2.db (tbl_Boatyard/Shoppe/SystemTrader/Dak/ShoppeMan all 0 rows), tx2 sqlite indexes, cdata 48 cq_* tables, client WDF. Orig server generated or dev-owned these; lost. LIVE: ensureWorldPropsSpawned no crash x10 procs, 'world props: boats=0 dak=0 stalls/traders=51' (51 from npcdata SystemTrader 桑老头 etc). boatdata--load ported (@0x7dbae0 encoding_json_Unmarshal {npcs,routes}, Npc stride 0x80). Shop wire opcodes per BW-CKS shop-wire-npc-store verified claim (cross-check vs Go dialogShop pending).
 **Verify**: probe — boat/dak/stall createEntity frames appear in world.
 
 ## G8 — actcode gate (off in Go, on in original)
@@ -100,7 +100,7 @@ exp rate_mul exp=2 set but exp gain path not ported.
 **zword**: `dropdata--*.c` (12), `monsterdata--*.c` (12), `config--Attr*.c` (AttrBaseFinal/
 AttrBaseForLevel/AttrGrowPct/AttrAddCost/AttrPointCost/...), `server--__*Server.monsterDeath*.c`,
 `server--__*Server.expGain*.c` / `server--*GiveExp*.c`, `server--*DropLoot*.c`
-**Fix status**: IN-PROGRESS — real monster HP FOUND: HpBase=max(100,Lv*100) @spawnedEnsureCombatRec 0xb2dc60 (monsters.json legitimately has no hp column — HP is derived); monsterdata Expf/Dropf/Star clamp 1..6 (EffStar)/StrArg→AtkLo DexArg→AtkHi wired. Death→exp (KillMonsterExp, rate_mul exp=2) + loot (loot.json 1591/2248) chain decompile-verified; live kill→exp→loot cycle not yet exercised.
+**Fix status**: FIXED — rate_mul.xml fully ported (server_ratemul.go): exp/drop/atk/hp/dodge/cha_atk + tier normal/elite/boss parsed into mutex-guarded gRateMul (zword pattern: g_19d7708/g_19d7ed0/g_19d7ef0 globals). Wired: monster atk tier mul (monsterAttackDamageOf), monster HP HpBase tier mul (loadSpawnedOnce+gmSpawn), ExpMultiplier=exp from file + ExpNOfLv growth reads rateMulExpGrowth (not hardcoded 2.0), player dodge roll (pushCombatDodged), chaAtkMulDamage truncates min 1. Live boot: 'LoadRateMul: loaded data/rate_mul.xml exp=2 drop=1 atk=0.7 hp=0.7 dodge=0.1 cha_atk=10 (tiers atk 0.7/1/1.2 hp 0.7/1/1.2 dodge 0.1/0.2/0.3)'. Remaining: live kill->exp->loot cycle not exercised.
 **Verify**: monster kill -> HP from config--AttrBase*, exp gained (rate_mul exp=2), loot dropped per loot.json.
 
 ## G11 — crg graph vs map-pm zword split (no unified original impact analysis)
