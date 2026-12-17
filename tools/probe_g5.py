@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """G5/G7 runtime probe — world entry then NPC dialog (IE 0x23) + quest accept
-(IE 0x25) against the cluster-c ports (32400/32401).
+(IE 0x25) against the cluster ports (default 32400/32401; we cluster =
+32800/32801 via PROBE_GATE/PROBE_BASE env).
+
+G1 Task 2 addition: dumps the 0007 CCP frame hex and asserts field2
+(2nd u32 = vehicleID) == 0 in every mode (TW2_CCP_MODE=plain32|orig155|
+zword739).
 
 Usage: python3 probe_g5.py [acct] [pw] [charname]
 """
-import socket, struct, hashlib, sys, time
+import os, socket, struct, hashlib, sys, time
 
 acct = (sys.argv[1] if len(sys.argv) > 1 else "g5probe").encode()
 pw = (sys.argv[2] if len(sys.argv) > 2 else "probe12").encode()
 charname = sys.argv[3].encode("gbk") if len(sys.argv) > 3 else "G5测试员".encode("gbk")
 
-GATE = ("127.0.0.1", 32400)
-BASE = ("127.0.0.1", 32401)
+GATE = ("127.0.0.1", int(os.environ.get("PROBE_GATE", "32400")))
+BASE = ("127.0.0.1", int(os.environ.get("PROBE_BASE", "32401")))
 
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.settimeout(3)
@@ -84,6 +89,27 @@ frames = recvall(4.0)
 print("world entry:", len(frames), "frames")
 ccp = [f for f in frames if f[:2] == b"\x00\x07"]
 print("CCP 0007 frames:", len(ccp), ("len=%d" % len(ccp[0])) if ccp else "")
+
+# --- G1 Task 2: CCP mode evidence — hex dump + field2(vehicleID)==0 assert ---
+mode = os.environ.get("TW2_CCP_MODE", "") or "plain32(default)"
+if not ccp:
+    print("FATAL: no 0007 frame captured"); sys.exit(1)
+f0 = ccp[0]
+body0 = f0[4:]  # strip [00 07][BE16 len]
+spaceID = struct.unpack_from("<I", body0, 0)[0]
+field2 = struct.unpack_from("<I", body0, 4)[0]
+print("CCP mode=%s frameLen=%d bodyLen=%d spaceID=%d field2(vehicleID)=%d"
+      % (mode, len(f0), len(body0), spaceID, field2))
+print("CCP hex:", f0.hex())
+assert field2 == 0, "field2 (vehicleID) != 0: %d" % field2
+if mode.startswith("plain32"):
+    assert len(body0) == 32, "plain32 body %d != 32" % len(body0)
+elif mode.startswith("orig155"):
+    assert len(body0) == 617, "orig155 body %d != 617" % len(body0)
+    assert body0[32:34] == b"\x00\x46", "orig155 attr marker missing"
+elif mode.startswith("zword739"):
+    assert len(body0) > 0x40, "zword739 body too short: %d" % len(body0)
+print("CCP field2/mode asserts OK")
 
 # --- G5a: NPC dialog click. IE 0x23 body = [u32 LE wireNPCID], wire = spawn^0x80000000.
 # spawn 47 = 老夫子 RingQuestNpc (data/npc/01-江南.json placeId 317)
