@@ -317,6 +317,10 @@ func (s *Server) onBackStone(sess *session.Session, body []byte) {
 func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onChatChannelIE: tag=%q len=%d", sessTag(sess), len(body))
+	// G15: channel-16 (CHAT_CHANNEL_GM 客服) / "/gm " prefix → GM parser.
+	if s.maybeGMChat(sess, body) {
+		return
+	}
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
@@ -326,6 +330,10 @@ func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 func (s *Server) onChatIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onChatIE: tag=%q len=%d", sessTag(sess), len(body))
+	// G15: channel-16 / "/gm " / "$" prefix → GM parser (0x93 echo).
+	if s.maybeGMChat(sess, body) {
+		return
+	}
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
