@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/hex"
 	"time"
 	"tx2/internal/config"
 	"tx2/internal/protocol"
@@ -430,8 +431,13 @@ func (s *Server) progressEnd() {
 // behavior-inferred: tx2/internal/server.(*Server).pushAspectForce — no
 // pushAspectForce symbol in the 14-exe bundle. Round-7B: routed via
 // BuildAvatarPropUpdate propType 0xE0 => wire msgID 0xA0 (attr channel, the
-// E2E-asserted 158|0x40/160|0x40 family); body [u32 eid]. Old
-// BuildEntityProperty(0x40|160 = 0xE0) returned nil (>0x3f guard).
+// E2E-asserted 158|0x40/160|0x40 family). G16 (2026-12-17): payload was nil
+// (body [u32 eid] only) — now the real attr block per property-channel
+// verified claim (lv/aspect/physique only via 0x40|propertyDataID):
+// [u32 lv][aspect 15B][physique 9B][6xu32 str con dex iq vit pow]
+// (protocol.BuildAttrBlockPayload). aspect/physique come from the entry's
+// AppearanceHex/PhysiqueHex blobs; attrs from config.AttrBaseFinal with the
+// standard grow table (buildAttrStd: 2.0/1.6/1.2/1.4/1.0/1.0).
 func (s *Server) pushAspectForce(e *aoiEntry) {
 	if e == nil {
 		return
@@ -439,8 +445,42 @@ func (s *Server) pushAspectForce(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildAvatarPropUpdate(uint32(e.WireEID), 0xE0, nil, 0, 0, 0))
-	slog.Printf("pushAspectForce: eid=%d pushed", e.EID)
+	s.rawSend(e.Sess, s.buildAvatarPropUpdate0E0(e))
+	slog.Printf("pushAspectForce: eid=%d pushed payload=%dB", e.EID, len(s.attrBlockOf(e)))
+}
+
+// attrBlockOf builds the G16 0xE0 attr payload for an entry:
+// lv + aspect(15B) + physique(9B) + str/con/dex/iq/vit/pow (u32 each).
+func (s *Server) attrBlockOf(e *aoiEntry) []byte {
+	lv := uint32(max1(e.Level, 1))
+	var aspect, physique []byte
+	if b, err := hexDecodeString(e.AppearanceHex); err == nil {
+		aspect = b
+	}
+	if b, err := hexDecodeString(e.PhysiqueHex); err == nil {
+		physique = b
+	}
+	// attrs: base(level) + equip adds, standard grow (config.buildAttrStd).
+	base := config.BaseAttributeBuf(max1(e.Level, 1))
+	grow := [6]float64{2.0, 1.6, 1.2, 1.4, 1.0, 1.0}
+	final := config.AttrBaseFinal(base, e.AttribAdd, grow, max1(e.Level, 1))
+	var attrs [6]uint32
+	for i := 0; i < 6; i++ {
+		attrs[i] = uint32(max1(final[i], 0))
+	}
+	return protocol.BuildAttrBlockPayload(lv, aspect, physique, attrs)
+}
+
+// buildAvatarPropUpdate0E0 — 0xE0 wire frame with the real attr payload.
+func (s *Server) buildAvatarPropUpdate0E0(e *aoiEntry) []byte {
+	return protocol.BuildAvatarPropUpdate(uint32(e.WireEID), 0xE0, s.attrBlockOf(e), 0, 0, 0)
+}
+
+func hexDecodeString(h string) ([]byte, error) {
+	if h == "" {
+		return nil, nil
+	}
+	return hex.DecodeString(h)
 }
 // sig-inferred: tx2/internal/server.(*Server).pushAtkRange
 func (s *Server) pushAtkRange(e *aoiEntry) {

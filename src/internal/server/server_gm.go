@@ -1110,3 +1110,199 @@ func (s *Server) gmNoticeQuery(r *http.Request) gmBatchOpResult {
 	}
 	return gmBatchOpResult{OK: true, Msg: fmt.Sprintf("notice sent to %d chars", n), Action: "notice", Total: n, Done: n}
 }
+
+// ------------------------------------------------------------------ G16 ----
+// /gm/api/item-attr — equipment attr GM endpoint (PROBLEMS.md G16, Vincent
+// 12-17). Query params:
+//   name=<char>            target (online char preferred; store fallback)
+//   slot=<part|index>      equipment part id (0-9) or index into Equipment
+//   item=<id>              optional: replace the slot's item id
+//   polish=<n>             打磨 (star level, 0-12)
+//   dur=<n>                current durability
+//   mdur=<n>               max durability (default: keep / 326 T1 template)
+//   str/con/dex/iq/vit/pow=<n>  char attr overrides (go into AttribAdd, the
+//                           0xE0 payload's 6 attr u32s)
+// Writes store equipment (SaveCharacterEquipment) and pushes the 0xE0 attr
+// frame (BuildAvatarPropUpdate propType 0xE0 → wire 0xA0, real payload per
+// G16) to the player + viewers in the same space.
+func (s *Server) gmItemAttrHandler(w http.ResponseWriter, r *http.Request) {
+	gmWriteJSON(w, s.gmItemAttrQuery(r))
+}
+
+type gmItemAttrResult struct {
+	OK      bool   `json:"ok"`
+	Msg     string `json:"msg"`
+	Name    string `json:"name,omitempty"`
+	Slot    int    `json:"slot,omitempty"`
+	ItemID  int    `json:"itemId,omitempty"`
+	Polish  int    `json:"polish,omitempty"`
+	Dur     int    `json:"dur,omitempty"`
+	MaxDur  int    `json:"maxDur,omitempty"`
+	Pushed  int    `json:"pushed0xE0"` // bytes of the 0xE0 frame pushed
+	Online  bool   `json:"online"`
+}
+
+func (s *Server) gmItemAttrQuery(r *http.Request) gmItemAttrResult {
+	q := r.URL.Query()
+	name := q.Get("name")
+	if name == "" {
+		return gmItemAttrResult{OK: false, Msg: "missing name"}
+	}
+	slot, _ := strconv.Atoi(q.Get("slot"))
+	res := gmItemAttrResult{OK: true, Name: name, Slot: slot}
+
+	intOpt := func(k string, def int) int {
+		if v := q.Get(k); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				return n
+			}
+		}
+		return def
+	}
+	polish := intOpt("polish", -1)
+	dur := intOpt("dur", -1)
+	mdur := intOpt("mdur", -1)
+	itemID := intOpt("item", -1)
+	attrKeys := [6]string{"str", "con", "dex", "iq", "vit", "pow"}
+	var attrs [6]int
+	anyAttr := false
+	for i, k := range attrKeys {
+		if v := q.Get(k); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				attrs[i] = n
+				anyAttr = true
+			}
+		}
+	}
+
+	// Online char: mutate the live entry + push.
+	e := s.findEntryByName(name)
+	if e != nil {
+		res.Online = true
+		if len(e.Equipment) == 0 {
+			// seed the T1 template (store characters: parts 2196/2197/2198/1089 dur 326)
+			e.Equipment = []store.EquipSlot{
+				{Part: 0, ID: 2196, Count: 1, Dur: 326, MaxDur: 326},
+				{Part: 1, ID: 2197, Count: 1, Dur: 326, MaxDur: 326},
+				{Part: 3, ID: 2198, Count: 1, Dur: 326, MaxDur: 326},
+				{Part: 5, ID: 1089, Count: 1, Dur: 326, MaxDur: 326, WearMilli: 100},
+			}
+		}
+		idx := -1
+		for i := range e.Equipment {
+			if e.Equipment[i].Part == slot {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			if slot >= 0 && slot < len(e.Equipment) {
+				idx = slot
+			} else {
+				e.Equipment = append(e.Equipment, store.EquipSlot{Part: slot, Count: 1})
+				idx = len(e.Equipment) - 1
+			}
+		}
+		es := &e.Equipment[idx]
+		if itemID >= 0 {
+			es.ID = itemID
+		}
+		if polish >= 0 {
+			es.Star = polish
+			res.Polish = polish
+		}
+		if dur >= 0 {
+			es.Dur = dur
+			res.Dur = dur
+		}
+		if mdur >= 0 {
+			es.MaxDur = mdur
+			res.MaxDur = mdur
+		}
+		if anyAttr {
+			e.AttribAdd = attrs
+		}
+		if s.Store != nil {
+			if err := s.Store.SaveCharacterEquipment(roleToCharacter(e)); err != nil {
+				res.OK = false
+				res.Msg = "store save: " + err.Error()
+				return res
+			}
+		}
+		// push 0xE0 (real payload) to the player + viewers in space.
+		pkt := s.buildAvatarPropUpdate0E0(e)
+		s.rawSend(e.Sess, pkt)
+		s.broadcastToViewersOfPlayer(e, pkt)
+		res.Pushed = len(pkt)
+		res.ItemID = es.ID
+		slog.Printf("GM item-attr %q slot=%d item=%d star=%d dur=%d pushed=%dB online",
+			name, slot, es.ID, es.Star, es.Dur, len(pkt))
+		res.Msg = fmt.Sprintf("slot %d ← item %d star %d dur %d/%d; 0xE0 pushed %dB",
+			slot, es.ID, es.Star, es.Dur, es.MaxDur, len(pkt))
+		return res
+	}
+
+	// Offline char: store-level update (equipment JSON column + attrib).
+	if s.Store == nil {
+		return gmItemAttrResult{OK: false, Msg: "no store"}
+	}
+	c, err := s.Store.FindCharacterByNameGlobal(name)
+	if err != nil || c == nil {
+		return gmItemAttrResult{OK: false, Msg: "char not found: " + name}
+	}
+	if len(c.Equipment) == 0 {
+		c.Equipment = []store.EquipSlot{
+			{Part: 0, ID: 2196, Count: 1, Dur: 326, MaxDur: 326},
+			{Part: 1, ID: 2197, Count: 1, Dur: 326, MaxDur: 326},
+			{Part: 3, ID: 2198, Count: 1, Dur: 326, MaxDur: 326},
+			{Part: 5, ID: 1089, Count: 1, Dur: 326, MaxDur: 326, WearMilli: 100},
+		}
+	}
+	idx := -1
+	for i := range c.Equipment {
+		if c.Equipment[i].Part == slot {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		if slot >= 0 && slot < len(c.Equipment) {
+			idx = slot
+		} else {
+			c.Equipment = append(c.Equipment, store.EquipSlot{Part: slot, Count: 1})
+			idx = len(c.Equipment) - 1
+		}
+	}
+	es := &c.Equipment[idx]
+	if itemID >= 0 {
+		es.ID = itemID
+	}
+	if polish >= 0 {
+		es.Star = polish
+		res.Polish = polish
+	}
+	if dur >= 0 {
+		es.Dur = dur
+		res.Dur = dur
+	}
+	if mdur >= 0 {
+		es.MaxDur = mdur
+		res.MaxDur = mdur
+	}
+	if anyAttr {
+		c.AttribAdd = attrs
+		if err := s.Store.SaveCharacterAttrib(c); err != nil {
+			slog.Printf("GM item-attr %q attrib save: %v", name, err)
+		}
+	}
+	if err := s.Store.SaveCharacterEquipment(c); err != nil {
+		res.OK = false
+		res.Msg = "store save: " + err.Error()
+		return res
+	}
+	res.ItemID = es.ID
+	res.Msg = fmt.Sprintf("offline: slot %d ← item %d star %d dur %d/%d (0xE0 on next world entry)",
+		slot, es.ID, es.Star, es.Dur, es.MaxDur)
+	slog.Printf("GM item-attr %q slot=%d item=%d star=%d dur=%d offline", name, slot, es.ID, es.Star, es.Dur)
+	return res
+}

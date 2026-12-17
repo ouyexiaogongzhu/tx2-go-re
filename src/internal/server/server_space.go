@@ -420,6 +420,10 @@ func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onWorldChatIE: tag=%q len=%d", sessTag(sess), len(body))
+	// G15: "/gm " / "$" prefix on any chat channel → GM parser.
+	if s.maybeGMChat(sess, body) {
+		return
+	}
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
