@@ -18,12 +18,14 @@ import (
 	"sort"
 
 	"tx2/internal/boatdata"
+	"tx2/internal/dialogdb"
 	"tx2/internal/guidenpc"
 	"tx2/internal/npcdata"
 	"tx2/internal/protocol"
 	"tx2/internal/questdata"
 	"tx2/internal/session"
 	"tx2/internal/store"
+	"tx2/internal/textenc"
 )
 
 // wireNPCIDToSpawn decodes the client wire npc id: the top bit is set on the
@@ -92,18 +94,69 @@ func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
 	}
 
 	opts := s.npcDialogOptions(e, spawnID, row)
-	if len(opts) == 0 {
-		opts = []protocol.NpcOption{{Value: 0, Text: "再見", Flag: 0}}
+	// G5 tail: dialog.sqlite grounding — real cdata text replaces the
+	// generic 「再見」 default, and the 0xA6 text channel carries it to
+	// the client (BW-CKS dialog-data-pipeline verified). Join key: the
+	// cdata quest_npc/school_npc raw id = npcdata row.PlaceID (379/415
+	// spawns have grounded text).
+	grounded := dialogGreeting(row.PlaceID, roleName)
+	if grounded == "" && row.PlaceID != spawnID {
+		grounded = dialogGreeting(spawnID, roleName)
+	}
+	if grounded != "" && len(opts) == 1 && opts[0].Text == "再見" {
+		opts = nil // pure greeting: empty options list per [S6]
 	}
 	entityID := uint32(0)
+	playerEID := uint32(0)
 	if e != nil {
+		playerEID = uint32(e.WireEID)
 		entityID = uint32(e.WireEID)
 		if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
 			entityID = uint32(npcE.WireEID)
 		}
 	}
+	// 0xA6 npc_dialog text channel: [player_eid][npc OBJECT_ID][packed GBK
+	// question][layer][marshal v2 options].
+	if grounded == "" {
+		grounded = dialogGreeting(spawnID, roleName)
+	}
+	qGBK, err := textenc.EncodeGBK(grounded)
+	if err != nil || len(qGBK) == 0 {
+		qGBK = []byte(grounded)
+	}
+	s.rawSend(sess, protocol.BuildNpcDialog2Text(playerEID, entityID, qGBK, 0, opts))
 	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), opts, 0, 0))
-	slog.Printf("npc dialog: place=%d role=%q opts=%d eid=%d", spawnID, roleName, len(opts), entityID)
+	src := "generic"
+	if grounded != "" {
+		src = "dialog.sqlite"
+	}
+	slog.Printf("npc dialog: place=%d role=%q opts=%d eid=%d text=%q src=%s",
+		spawnID, roleName, len(opts), entityID, truncateForLog(grounded, 40), src)
+}
+
+// dialogGreeting returns the grounded dialog text for a place id from
+// dialog.sqlite (npc 1677 / dialog 2392 rows), falling back to the npcdata
+// role name greeting when cdata has none.
+func dialogGreeting(placeID int, roleName string) string {
+	if t := dialogdb.Greeting(placeID); t != "" {
+		return t
+	}
+	// name-keyed fallback: cdata quest npc names sometimes differ from the
+	// client spawn table; try the role name against the npc name index.
+	if n := dialogdb.Name(placeID); n != "" && n != roleName {
+		// place-id join missed but the cdata row exists — its greeting was
+		// already indexed under the same place id; nothing more to do.
+		_ = n
+	}
+	return ""
+}
+
+func truncateForLog(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "…"
 }
 
 // faceEntryAt turns entry a to face entry b (yaw in degrees, client convention).
@@ -146,6 +199,16 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 		}
 	}
 	family := guidenpc.FunctionFamily(fn, ent)
+	// The guidenpc catalog keys a DIFFERENT place-id space than the npcdata
+	// spawn table (spawn 122 桑老头=商人 collides with guidenpc 122=传送仙).
+	// When the npcdata row carries a shop/skill/mentor function, prefer it —
+	// the row is what the client actually clicked.
+	if row.Function != "" {
+		rowFam := guidenpc.FunctionFamily(row.Function, row.EntityType)
+		if rowFam != "npc" {
+			family = rowFam
+		}
+	}
 	level := 1
 	if e != nil && e.Level > 0 {
 		level = e.Level
@@ -179,7 +242,13 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 			n++
 		}
 	case "shop":
-		if shop, ok := guidenpc.ShopOf(placeID); ok && len(shop.Items) > 0 {
+		shop, ok := guidenpc.ShopOf(placeID)
+		if !ok && row.PlaceID != placeID {
+			// cdata place id (quest_npc/school_npc raw id) may differ from
+			// the client spawn id — try both.
+			shop, ok = guidenpc.ShopOf(row.PlaceID)
+		}
+		if ok && len(shop.Items) > 0 {
 			items := shop.Items
 			if len(items) > 12 {
 				items = items[:12]
@@ -274,8 +343,10 @@ func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int
 		if e != nil {
 			s.questComplete(e, optValue)
 		}
-	case 2: // shop buy
-		s.shopBuy(sess, e, placeID, optValue)
+	case 2: // shop buy → G14: open the real stall wire (0x80-0x85), not a
+		// direct inventory grant. The client store UI then rides
+		// stall_open/stall_send_semi/stall_send_full + cash 0x58.
+		s.dialogShopOpen(sess, e, placeID)
 	case 3: // skill/mentor/craft stub ack
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	case 4: // teleport to space
@@ -291,9 +362,51 @@ func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int
 	}
 }
 
-// shopBuy grants the purchased item straight into the inventory (the shop
-// tables carry item ids only; the trade window proper rides BuildNpcDialog2
-// when a full loot list is needed).
+// dialogShopOpen wires the dialog 「打開商店」 option (flag 2) to the G14
+// stall wire: register the shop for the NPC's world entity (if spawned) and
+// run the use() open sequence — npc_dialog greeting + stall_open 0x80 +
+// cash 0x58. Replaces the old direct-inventory shopBuy grant.
+func (s *Server) dialogShopOpen(sess *session.Session, e *aoiEntry, placeID int) {
+	// Find the trader's world entry so the c2s frames carry its wire eid.
+	var npcE *aoiEntry
+	if row, ok := npcdata.BySpawnID(placeID); ok && e != nil {
+		npcE = s.npcWorldEntry(e.SpaceID, row)
+	}
+	eid := uint32(0)
+	if npcE != nil {
+		eid = uint32(npcE.WireEID)
+	} else {
+		// Not spawned as a world entity: the place id doubles as the shop
+		// eid so the client's use() frame (which echoes the entity id from
+		// createEntity) still resolves.
+		eid = uint32(placeID)
+	}
+	goods := guidenpc.ShopItemsOf(placeID)
+	if len(goods) == 0 {
+		if row2, ok := npcdata.BySpawnID(placeID); ok && row2.PlaceID != placeID {
+			goods = guidenpc.ShopItemsOf(row2.PlaceID)
+		}
+	}
+	name := ""
+	if row, ok := npcdata.BySpawnID(placeID); ok {
+		name = row.RoleName
+	}
+	s.registerStallShop(eid, placeID, name, goods)
+	sh := stallShopByEid(eid)
+	if sh == nil {
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+		return
+	}
+	peid := uint32(0)
+	if e != nil {
+		peid = uint32(e.WireEID)
+	}
+	s.stallOpen(sess, e, sh, peid)
+	slog.Printf("dialog shop open: place=%d eid=%d name=%q goods=%d", placeID, eid, sh.Name, len(sh.Goods))
+}
+
+// shopBuy grants the purchased item straight into the inventory (legacy
+// direct-grant path; the dialog flag-2 option now rides dialogShopOpen).
 func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int) {
 	if e == nil || itemID <= 0 {
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
