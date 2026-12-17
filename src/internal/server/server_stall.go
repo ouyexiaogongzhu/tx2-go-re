@@ -203,6 +203,13 @@ func (s *Server) onStallOrAttackIE(sess *session.Session, body []byte) {
 			return
 		}
 	}
+	// G10: 7-byte corpse pickup [corpseEID u32][index u8][page u8][pos u8]
+	// (MSG_C2S_GET_ITEM getItem, dial2 tx2_item_wire) vs the 8-byte attack
+	// uplink [cellEID=0 u32][targetID u32] (pk-20603134). Length disambiguation.
+	if len(body) == 7 {
+		s.onCorpseGetItem(sess, body)
+		return
+	}
 	s.onAttackIE(sess, body)
 }
 

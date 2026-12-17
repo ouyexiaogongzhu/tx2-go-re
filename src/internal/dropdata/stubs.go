@@ -93,6 +93,18 @@ func load() {
 			continue
 		}
 		if json.Unmarshal(b, &rm) == nil {
+			// data/rate_model.json export wraps the table: {"rate_model": {...}}.
+			// A flat unmarshal of the wrapped shape silently yields all-zero
+			// fields (no error) -> every drop rate 0. Unwrap when empty.
+			if rm.SoulByStar == nil && rm.MiscNormal == 0 && rm.EquipNorm == 0 {
+				var wrapped struct {
+					RateModel RateModel `json:"rate_model"`
+				}
+				if json.Unmarshal(b, &wrapped) == nil &&
+					(wrapped.RateModel.MiscNormal > 0 || wrapped.RateModel.SoulByStar != nil) {
+					rm = wrapped.RateModel
+				}
+			}
 			model = rm
 			break
 		}

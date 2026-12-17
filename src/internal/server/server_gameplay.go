@@ -302,7 +302,14 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 		s.applyExpGain(e, exp)
 	}
 	s.grantKillDrop(e, m)
-	slog.Printf("killMonsterBy eid=%d killed %s lv=%d exp=%d", e.EID, m.Name, m.Lv, exp)
+	// G10 corpse loot: announce the lootable corpse (entity property 0x1a
+	// not-empty + protect ID) and push the showItem loot list (dial2 wire:
+	// varlen 0x80 [eid u32][packed-int len][cPickle p2 Item-REDUCE list]).
+	if len(m.Loot) > 0 {
+		s.pushCorpsePickable(e, m)
+		s.pushCorpseLootShow(e, m)
+	}
+	slog.Printf("killMonsterBy eid=%d killed %s lv=%d exp=%d loot=%d", e.EID, m.Name, m.Lv, exp, len(m.Loot))
 }
 // sig-inferred: tx2/internal/server.(*Server).grantKillDrop
 // decompile-verified: grantKillDrop wires RollSoulBall @0x9d7ca0, RollMiscDrop
