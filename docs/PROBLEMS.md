@@ -362,3 +362,26 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - ✅ T1-T9、T13 進行中（sa-0 dak 拍卖）
 - 🔶 T11 進行中（sa-0 zones per-zone spawn＋G11 store）
 - ⬜ T10（E2E 截圖——**master 32200 已 ready，等 Vincent 上機真 tw2.exe**：charlist 多角渲染／CCP plain32 進世界／mesh+原版貼圖／商店買嘢 cash 真扣／0xA6 真对白／channel-16 GM／bot 對答）／T12（golden 169 Build*）
+
+## T13 dak 拍卖六阶段 — ✅ FIXED（gm-ext d59750d/5abc95f/cc2e0cc/0e02a8a merged master，probe_dak.py 19/19 PASS live wd 32600）
+
+### zword 符號 port（27 個）
+- config 家族：DakNow@0x523200（TW2_DAK_NOW HH:MM override）／DakDayStart@0x523440／DakPhaseWindowOf@0x523720（phases 1..6 OFFER/PRICE/RUN/CORPUS/INCOME/OUTDATE＋TW2_DAK_WINDOWS env）／parseDakWindows@0x522260／parseDakHHMM@0x5230c0／DakInWindow@0x523860／DakBidPhase@0x523340（start,end,now→1/0/-1，signature 对正 binary）／DakBidSettled@0x523b40／DakIncomeRemainDays@0x523f00（INCOME-window gated、cap 7）／DakRunAt@0x523d80／DakRoundAnchorOf@0x523520／DakRoundAnchorDaysAgo@0x5236a0（daily 非 weekly——fixed）／DakLastSettledAnchorOf@0x5242c0／DakIntervalName@0x524180／DakCurrentPhase/DakPhaseName（new helpers）
+- server 家族：dakTick@0x9bda40（full lifecycle：DayStart reset＋phase push＋OUTDATE settle）／onDakBidStation@0x9cc0a0／onDakPriceStation@0x9cdd40／onDakDrawIncome@0x9ce900／onDakDrawCorpus@0x9cfea0／onDakUse@0x9bee00／onDakAnswer@0x9bfea0（dialog options 1-6）／onDakArrive@0x9c0900／dakCreditCash（0x58 push＋persist）／dakPush/dakPushPhase（0x62-0x66 station frames）／dakBidBook family（place/setPrice/winnerLocked/takeIncome/takeCorpus/pruneLocked/hasIncome/holdsStation）
+
+### Live probe 19/19（wd 32600，gmprobe acct）
+login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 price=100 → **bid 500（cash 5000→4500、0x58 cash push＋0x65 offer frame on wire）** → force-phase PRICE(2) → price 120 → **settle（0xAE res_insert verified；dakItemTransfer winner item=4001→inventory pos=1；dakCreditCash +120 seller payout；dakBidSettled num=280 winner offer=500 price=120）** → force-phase INCOME(5) → **income draw +120（cash 4740）** → force-phase OUTDATE(6) → dak list settled=true winner recorded＋6 windows（OFFER 20:00-21:00…OUTDATE 23:00-24:00）→ forceday daily reset → ch16 'dak list'/'dak force-phase 6' 0x93 GM echo → force-phase 0 auto
+- Settlement：winner item res_insert 0xAE＋cash 0x58、seller payout dakCreditCash、offline winner dak_escrow＋op=claim；store dak_bid/dak_escrow persist（LoadDakBids/LoadDakEscrows/CountDak*）
+- GM HTTP /gm/api/dak op=list|phase|force-phase|open|bid|price|income|corpus|settle|claim|forceday；ch16 dak cmds（gmGroupOM）；dispatchIE 0x26/0x27/0x28/0x2B/0x2C/0x2D/0x2E
+
+### T13 新问题
+1. **dak C2S IE ids（0x26 use/0x27 bid/0x28 price/0x2B income/0x2C corpus/0x2D answer/0x2E arrive）係 INFERRED**——无 golden C2S capture；client Dak.o（entities-src/ec6df053.py）只证明 s2c station_map/offer/price/income/corpus＝entity methods 0x64/0x65/0x66/0x63/0x62（zword-verified methodids.go）。老 dial tx2_wire.py/tx2_translate.py **ZERO dak refs**——client .py 係唯一 wire source。Real client bid frames 要 VM capture 先确认
+2. **In-process GM API 行 TW2_HTTP_ADDR（18391 wd/18091 master）唔係 TW2_GM_ADDR（18392/18092＝standalone tw2gm HTML UI）**——probe/docs 要用 18391/18091 打 /gm/api/dak
+3. **G7 仍 PARKED**：dak_spawns/dak_paths.json 无源（WDF/tw2.db/cdata 0 rows）。拍卖 time-driven 完全运行不需要 paths；stationID＝dakdata site num；GM open 无 item param 时 goods fallback item 4001
+4. **dak_bid schema 无 seller column**——seller name memory-only across restarts（bids+price persist；GM op=open 重立 seller）。要 seller persist 需 schema ALTER
+5. **TW2_TOD=1 加速 world clock 唔动 dak phase clock**（config.DakNow 係 wall-time＋TW2_DAK_NOW env override per zword @0x523200）。Testing 用 GM op=force-phase／ch16 dak force-phase；TW2_DAK_NOW=HH:MM env 都有
+
+### Plan v2 进度（T13 后）
+- ✅ T1-T9、T13
+- 🔶 T11 進行中（sa-0-c867c9de zones per-zone spawn＋G11 store）
+- ⬜ T10（E2E 截圖——master 32200 ready 等 Vincent 上機）／T12（golden 169 Build*——派工紧）
