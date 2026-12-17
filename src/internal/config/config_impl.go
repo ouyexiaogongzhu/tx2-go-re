@@ -1360,6 +1360,10 @@ var hpSchools = map[int]hpSchoolParams{
 	3: {BaseHP60: 1.05, CBlood: 1.1},
 	4: {BaseHP60: 0.9, CBlood: 1.3},
 	5: {BaseHP60: 1.15, CBlood: 0.95},
+	// T10 dual-run (ORIG origF): school 9 (ROOKIE/流氓) verified from ORIG
+	// live lv1 char: MaxHP(9,1)=92=1.0*(83+9), MaxSP(9,1)=240=(212+28)*1.0.
+	// Without this entry the default (0.9, 1.3) gave hp=83 mp=0 vs ORIG 92/240.
+	9: {BaseHP60: 1.0, CBlood: 1.0},
 }
 
 func HPBaseHP60Min() float64 { return 0.9 }

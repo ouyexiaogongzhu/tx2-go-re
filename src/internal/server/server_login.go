@@ -143,6 +143,11 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	}
 	sess.ChannelKey = (oldSkey * 0x01010101) ^ 0x52e55202
 	s.rawSend(sess, protocol.BuildBaseAppLoginReply(oldSkey))
+	// T10 dual-run (ORIG v1.0.106 origF frames 005/006): right after the
+	// 00ff claim the map pushes two 98-channel downlink frames
+	// [98 01][key LE][kind][00 00 00] — kind=00 then kind=01.
+	s.rawSend(sess, chan98Frame(sess.ChannelKey, 0x00))
+	s.rawSend(sess, chan98Frame(sess.ChannelKey, 0x01))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -172,34 +177,14 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 		if sess.ChannelKey == 0 {
 			sess.ChannelKey = key
 		}
-		// golden #002 9c01/00 payload (8B): [u32 BE 1][u32 BE 1] — the
-		// channel ack seq/ack fields are BIG-endian (golden bytes
-		// 00 00 00 01 00 00 00 01).
-		ack := append([]byte{0x9c, 0x01}, u32le(key)...)
-		ack = append(ack, 0x00)
-		ack = append(ack, 0x00, 0x00, 0x00, 0x01)
-		ack = append(ack, 0x00, 0x00, 0x00, 0x01)
-		s.rawSendQuiet(sess, ack)
-		// task5-D golden auth burst order (#002-#009):
-		//   9c01/00 ack | 0006 account entity | 0082 charlist rows |
-		//   0005 RESET | 0081 char count | 0080 loginStatus flag=2
-		if !sess.SentAccountEntity && sess.Account != "" {
-			sess.SentAccountEntity = true
-			// 0006 account entity (golden #003): eid=1, u16 type=2.
-			accBody := append(u32le(1), u16le(2)...)
-			s.rawSend(sess, mercFrame(0x06, accBody))
-			s.mu.Lock()
-			s.avatarIDsInUse[1] = true
-			s.mu.Unlock()
-			// 0082 charlist detail rows (golden #005).
-			s.sendCharDetailRows(sess)
-			// 0005 RESET fixed 3B (golden #007) BETWEEN rows and count.
-			s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
-			// 0081 char count (golden #008).
-			s.sendCharCountRow(sess)
-			// 0080 loginStatus flag=2 (golden #009) closes the burst.
-			s.rawSend(sess, mercLoginStatus(1, 2))
-		}
+		// T10 dual-run (ORIG v1.0.106 origF frame 008): startBusiness
+		// pkt1 is answered with a SINGLE 98-channel downlink frame
+		// [98 01][key LE][02][00 00 00] — the old 9c01/00 ack + full
+		// auth burst (0006 account entity + 0082/0081 charlist + 0005
+		// RESET + 0080 flag=2) was go-re ordering. ORIG defers the
+		// account entity + charlist until the FIRST create (origF
+		// frames 010-016), then auto-enters the world (017-021).
+		s.rawSendQuiet(sess, chan98Frame(key, 0x02))
 		return
 	}
 	// 20B baseAppLogin canon (miniclient sendBaseAppLogin):
@@ -301,6 +286,57 @@ func mercLoginStatus(status uint32, flag byte) []byte {
 // enableEntities, 0x0a avatarUpdate, 0x0b poseUpdate, 0xc3 select. Every
 // kind is acked with [9c 01][key LE][ieId=kind][seq+1 LE][1 LE] (golden
 // #002/#004/#006).
+// chan98Frame builds the ORIG 98-channel downlink frame
+// [98 01][key u32 LE][kind u8][00 00 00] (origF frames 005/006/008/691).
+func chan98Frame(key uint32, kind byte) []byte {
+	out := make([]byte, 0, 10)
+	out = append(out, 0x98, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, kind, 0x00, 0x00, 0x00)
+	return out
+}
+
+// chan9cAck builds the ORIG 9c-channel ack [9c 01][key LE][ieId][sub]
+// [00 00 00][00 00 01][01] (origF frame 010 create1: ieId=03 sub=00;
+// frame 531 create2: ieId=00 sub=02).
+func chan9cAck(key uint32, ieId, sub byte) []byte {
+	out := make([]byte, 0, 15)
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId, sub, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01)
+	return out
+}
+
+// chanSelectAck builds the ORIG select ack [9c 01][key LE][98][02][00 00]
+// [name GBK][01] (origF frame 688, 15B for a 4-byte name).
+func chanSelectAck(key uint32, nameGBK []byte) []byte {
+	out := make([]byte, 0, 7+len(nameGBK))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, 0x98, 0x02, 0x00, 0x00)
+	out = append(out, nameGBK...)
+	out = append(out, 0x01)
+	return out
+}
+
+// chanEntFrame builds the ORIG e5/e6 entity-notification channel frame
+// [9c 01][key LE][e5|e6][00][08][02][u32 LE n][u32 LE entID][name GBK][01]
+// (origF frames 689/690/692/693/695/696, 26B for a 4-byte name).
+func chanEntFrame(key uint32, ieId byte, n, entID uint32, nameGBK []byte) []byte {
+	out := make([]byte, 0, 13+len(nameGBK))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId, 0x00, 0x08, 0x02)
+	// ORIG origF e5/e6 (frames 689/690): 3 zero bytes between the 02
+	// marker and the n field (26B total for a 4B name).
+	out = append(out, 0x00, 0x00, 0x00)
+	out = append(out, u32le(n)...)
+	out = append(out, u32le(entID)...)
+	out = append(out, nameGBK...)
+	out = append(out, 0x01)
+	return out
+}
+
 func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 	if len(body) < 8 {
 		return
@@ -522,9 +558,12 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 		s.sendLoginFail(sess, "charlist: "+err.Error())
 		return
 	}
+	// T10 dual-run (ORIG origF frames 013-016): 0082 rows, then 0081
+	// count, then 0080 flag=2, then 0005 RESET last.
 	s.sendCharDetailRows(sess)
-	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	s.sendCharCountRow(sess)
+	s.rawSend(sess, mercLoginStatus(1, 2))
+	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	sess.SentCharList = true
 	slog.Printf("sendCharacterListNow: %d chars for %q", len(chars), sess.Account)
 }
@@ -590,11 +629,12 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		detail = append(detail, byte(lv)) // LEVEL u8
 		detail = append(detail, look[:]...)
 		detail = append(detail, physique[:]...)
-		// TW2_CHARLIST_FINAL: default 1 = zword-faithful trailing final byte
-		// (golden #005, 31+nameLen body); 0 = dial2 client-verified shape
-		// (gui-charlist-golden-20261122, 30+nameLen, no independent final).
+		// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): the trailing
+		// final byte = the char's birthplace byte (C2 tail rest[8]), NOT a
+		// fixed 0x01. ORIG live sent final=0x3f because the probe's tail
+		// byte 8 was 0x3f; a real client bp=1 sends final=0x01.
 		if charlistFinalByte() {
-			detail = append(detail, 0x01) // zword final byte (golden #005)
+			detail = append(detail, byte(c.Birthplace&0xff))
 		}
 		s.rawSend(sess, mercFrame(0x82, detail))
 	}
@@ -636,7 +676,9 @@ func (s *Server) sendCharCountRow(sess *session.Session) {
 	nb := protocol.NameBytes(nameHex, len(nameHex), name, len(name))
 	countBody := make([]byte, 0, 4+2+1+len(nb))
 	countBody = append(countBody, u32le(charlistAccountEID)...)
-	countBody = append(countBody, byte(number), 3)
+	// T10 dual-run (ORIG v1.0.106 origF 0081 frame 014): create byte = 5,
+	// not dial2's CC_CAN_CREATE=3. ORIG is wire ground truth.
+	countBody = append(countBody, byte(number), 5)
 	countBody = append(countBody, byte(len(nb)))
 	countBody = append(countBody, nb...)
 	s.rawSend(sess, mercFrame(0x81, countBody))
@@ -725,7 +767,17 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	sess.Selected = c.Name
 	sess.CharDBID = c.ID
 	sess.AvatarDbid = c.AvatarDbid
-	eid := s.avatarIDAlloc()
+	// T10 dual-run (ORIG origF): the player wire eid is a small per-server
+	// sequence (account entity=1, first player=2), NOT the avatarIDAlloc
+	// scan — monsters squat the low ids (2..408) in avatarIDsInUse and the
+	// scan handed the player eid=409 vs ORIG's 2.
+	s.mu.Lock()
+	s.playerEidSeq++
+	if s.playerEidSeq < 2 {
+		s.playerEidSeq = 2
+	}
+	eid := s.playerEidSeq
+	s.mu.Unlock()
 	e := &aoiEntry{
 		Key: worldKey(eid, c.SpaceID), Sess: sess, EID: eid, WireEID: eid,
 		Name: c.Name, NameHex: gbkHexOf(c.Name),
@@ -745,6 +797,11 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	}
 	if e.HP <= 0 {
 		e.HP = config.MaxHPForSchool(c.School, max1(c.Level, 1))
+	}
+	// T10 dual-run (ORIG origF): CCP vitals carry MaxSP too (lv1 school9:
+	// mp=240). ORIG recomputes both from school+level at world entry.
+	if e.SP <= 0 {
+		e.SP = config.MaxSPForSchool(c.School, max1(c.Level, 1))
 	}
 	for _, sl := range c.Souls.List {
 		e.Souls = append(e.Souls, protocol.SoulVal{
@@ -884,6 +941,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// orig155: golden #013 byte-parity (155B compact attr + name + 421B
 	// pickle tail). zword739: 78-row attr stream + golden tail constants.
 	ccpAttrs := config.AttributeBufForLevel(e.Level)
+	var phys9 [9]byte
+	if b, err := hex.DecodeString(e.PhysiqueHex); err == nil && len(b) >= 9 {
+		copy(phys9[:], b[:9])
+	}
 	ccpCh := protocol.CCPChar{
 		SpaceID:   e.SpaceID,
 		VehicleID: 0, // field2 = vehicleID; MUST be 0 for foot chars
@@ -894,7 +955,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		Attrs: [8]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),
 			uint32(ccpAttrs[3]), uint32(ccpAttrs[4]), uint32(ccpAttrs[5]),
 			uint32(e.LoadCur), uint32(e.LoadMax)},
-		Name: e.Name,
+		Physique9: phys9,
+		Name:      e.Name,
 	}
 	ccpMode := protocol.CCPModeFromEnv(os.Getenv)
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
@@ -1246,7 +1308,7 @@ var _ = fmt.Sprintf
 // real client captures (bot-run 2026-11-21 VinWarrior session).
 
 var (
-	gbkCreateOK    = []byte{0x84, 0x93, 0xBD, 0xA8, 0xB3, 0xC9, 0xB9, 0xA6}             // chuangjian chenggong
+	gbkCreateOK    = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB4, 0xB4, 0xBD, 0xA8, 0xB3, 0xC9, 0xB9, 0xA6} // 角色创建成功 (ORIG v1.0.106 simplified, 12B GBK)
 	gbkNameInvalid = []byte{0xC3, 0xFB, 0xD7, 0xD6, 0xB2, 0xBB, 0xBA, 0xCF, 0xB7, 0xA8} // mingzi buhefa
 	gbkNoChar      = []byte{0xBD, 0xC7, 0xC9, 0xAB, 0xB2, 0xBB, 0xB4, 0xE6, 0xD4, 0xDA} // juese bucuozai
 )
@@ -1273,13 +1335,32 @@ func loginReplyFrame(eid uint32, status byte, msg []byte) []byte {
 	body = append(body, status)
 	body = append(body, packedInt(len(msg))...)
 	body = append(body, msg...)
-	f := []byte{0x80, byte(len(body) >> 8), byte(len(body))}
-	return append(f, body...)
+	// T10 dual-run (ORIG v1.0.106 origF frame 012/532): the create/select
+	// loginReply rides the mercury [00][80][BE16 len][body] envelope — the
+	// bare [80][BE16][body] frame was a go-re invention.
+	return mercFrame(0x80, body)
 }
 
 func parseNameLen(b []byte) (string, []byte) {
 	if len(b) < 1 {
 		return "", b
+	}
+	// T10 dual-run: the real client wraps Account methods in varlen form
+	// (tx2_wire.py parse_creatrole/parse_selectrole; ORIG v1.0.106 parses
+	// it identically — origF frame 009/687):
+	//   C2: [len BE16][nl][name GBK][tail]
+	//   C3: [00 flag][len BE16][nl][name GBK]
+	// Without skipping the BE16 prefix the high length byte 0x00 was read
+	// as nameLen=0 and the fallback swallowed the whole payload as a
+	// 21-byte garbage name.
+	if len(b) >= 3 && b[0] == 0x00 {
+		if vl := int(binary.BigEndian.Uint16(b[0:2])); vl >= 1 && vl <= len(b)-2 {
+			b = b[2 : 2+vl]
+		} else if b[1] == 0x00 {
+			if vl := int(binary.BigEndian.Uint16(b[1:3])); vl >= 1 && vl <= len(b)-3 {
+				b = b[3 : 3+vl]
+			}
+		}
 	}
 	n := int(b[0])
 	if n < 1 || 1+n > len(b) {
@@ -1329,9 +1410,10 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		scale = math.Float32frombits(binary.LittleEndian.Uint32(rest[2:6]))
 		hair = int(rest[6])
 		hairColor = int(rest[7])
-		if b := int(rest[8]); b >= 1 && b <= 3 {
-			birthplace = b
-		}
+		// T10 dual-run: ORIG v1.0.106 stores the raw tail byte 8 and echoes
+		// it verbatim as the 0082 final byte (origF sent final=0x3f from a
+		// probe tail byte 0x3f). No 1..3 clamp — wire parity first.
+		birthplace = int(rest[8])
 	}
 	lookHex, physHex := buildCharCreateBlob(sex, face, scale, hair, hairColor)
 	c := &store.Character{
@@ -1353,11 +1435,40 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	}
 	sess.Selected = nameU
 	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameU, slot, c.ID, lookHex, physHex)
+	_ = nameRaw
+	chKey := sess.ChannelKey
+	if chKey == 0 {
+		chKey = sess.BaseSessionKey
+	}
+	if slot == 1 {
+		// T10 dual-run (ORIG v1.0.106 origF frames 010-021): FIRST create
+		// runs the full auth+charlist+world-entry burst:
+		//   9c01/03 ack | 0006 account entity | 0080 createOK |
+		//   0082 charDetail | 0081 charCount | 0080 flag=2 | 0005 RESET |
+		//   0006 player | 0008 spaceData | 0008 Tod | 0007 CCP | 0080 flag=6 | AoI
+		s.rawSend(sess, chan9cAck(chKey, 0x03, 0x00))
+		if !sess.SentAccountEntity {
+			sess.SentAccountEntity = true
+			accBody := append(u32le(1), u16le(2)...)
+			s.rawSend(sess, mercFrame(0x06, accBody))
+			s.mu.Lock()
+			s.avatarIDsInUse[1] = true
+			s.mu.Unlock()
+		}
+		s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
+		s.sendCharDetailRows(sess)
+		s.sendCharCountRow(sess)
+		s.rawSend(sess, mercLoginStatus(1, 2))
+		s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+		// world entry: the char is immediately playable (ORIG auto-enter).
+		s.selectCharacter(sess, nameU)
+		return
+	}
+	// T10 dual-run (ORIG frame 531/532): later creates are light —
+	// 9c01/00 sub=02 ack + 0080 createOK. No charlist re-push, no re-entry
+	// (the player is already in-world from the first create).
+	s.rawSend(sess, chan9cAck(chKey, 0x00, 0x02))
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
-	// dial2 create_role.py:125 — 成功時再補一份 charlist 刷新（新角色要出現在
-	// 列表）。G13 part 3: the 0xC2 path never re-pushed, so a client that
-	// created its first char sat on an empty charlist until relogin.
-	s.sendCharacterListNow(sess)
 }
 
 // buildCharCreateBlob builds the APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B pair
@@ -1369,12 +1480,15 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 //	  2198 feet / 1089 right-hand weapon), stars 0.
 //	PHYSIQUE_INFO = school u8 (9 ROOKIE) sex u8 face u8 scale f32 LE hair u8 hairColor u8.
 func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int) (string, string) {
-	parts := [5]uint16{2196, 2197, 2198, 0, 1089}
+	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): a freshly created
+	// char carries an ALL-ZERO 15B APPEARANCE_INFO — no starter-gear part
+	// ids. The 2196/2197/2198/1089 seeding was a go-re invention; the
+	// original only hands out gear through the world-entry path.
 	look := make([]byte, 15)
-	for i, p := range parts {
-		look[i*2] = byte(p)
-		look[i*2+1] = byte(p >> 8)
-	}
+	// PHYSIQUE_INFO 9B, ORIG byte order (tw2.db characters.physique for
+	// 甲乙 = '090100000000000080'): [school][sex][face][scale f32 LE]
+	// [hair][hairColor] — school-first, same as the old Go blob. ORIG's
+	// 0082 extra9 IS the stored physique verbatim.
 	phys := make([]byte, 9)
 	phys[0] = 9 // school ROOKIE
 	phys[1] = byte(sex & 0xff)
@@ -1410,12 +1524,52 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		return
 	}
 	s.Log.Infof("selectCharacter(0xC3): account=%q name=%q id=%d level=%d -> loginReply(6) + world entry", sess.Account, nameB, found.ID, found.Level)
+	chKey := sess.ChannelKey
+	if chKey == 0 {
+		chKey = sess.BaseSessionKey
+	}
+	nameGBK := []byte(nameB)
+	if sess.PreEntryDone && sess.AvatarID != 0 {
+		// T10 dual-run (ORIG origF frames 688-697): select while ALREADY
+		// in-world (created chars auto-enter) is a light character switch:
+		//   9c01/98 ack [02][0000][name][01]
+		//   then 3× (e5 entity frame, e6 entity frame, 9801 kind ack):
+		//     e5: [e5][00][08][02][u32 n=3+i][u32 entID=base+3i][name][01]
+		//     e6: [e6][00][08][02][u32 n=6+2i][u32 entID=base+3i+1][name][01]
+		//     9801: [98 01][key][kind=0x9b+3i][02][00 00]
+		// No 0080 loginReply(6), no 0006/0008/0007 re-entry.
+		s.rawSend(sess, chanSelectAck(chKey, nameGBK))
+		base := uint32(sess.AvatarID)
+		for i := 0; i < 3; i++ {
+			s.rawSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), base+uint32(3*i), nameGBK))
+			s.rawSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), base+uint32(3*i)+1, nameGBK))
+			s.rawSend(sess, chan98Frame(chKey, byte(0x9b+3*i)))
+		}
+		// swap the live world entry to the newly selected char in place
+		// (ORIG keeps the same world entity; the client re-reads look from
+		// the e5/e6 pushes).
+		s.worldMu.Lock()
+		for _, e := range s.world {
+			if e.Sess == sess {
+				e.Name = found.Name
+				e.NameHex = found.NameHex
+				e.AppearanceHex = found.Appearance
+				e.PhysiqueHex = found.Physique
+				e.Level = found.Level
+				e.School = found.School
+			}
+		}
+		s.worldMu.Unlock()
+		sess.Selected = found.Name
+		return
+	}
+	// Cold select (relogin with existing chars, never created this session):
 	// REPLY_ENTER first (client realEnter() -> loading page), then the full
-	// world-entry bundle through selectCharacter (same path as the [98 01]
-	// select: aoiEntry + worldSet + grid + autoEnterAfterCreate 0006/0008/0007/0080).
+	// world-entry bundle through selectCharacter.
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
 	s.selectCharacter(sess, found.Name)
 }
+
 
 func min16(a, b int) int {
 	if a < b {

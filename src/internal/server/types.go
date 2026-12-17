@@ -225,6 +225,7 @@ type Server struct {
     dakSeen    map[string]map[int32]int32
     boatSeen   map[string]map[int32]int32
     avatarIDsInUse map[int]bool
+    playerEidSeq   int // T10: ORIG-parity player wire eid (account=1, first player=2)
     avatarIDNext int
     avatarWireHigh int
     avatarWireNext int
