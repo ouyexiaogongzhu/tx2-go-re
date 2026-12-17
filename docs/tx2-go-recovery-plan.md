@@ -17,10 +17,10 @@
 - Create: `~/rea-work/tx2-go-re/extract.sh`
 - Output: `extract/types-<name>.json` ×14、`extract/sweep-<name>.txt` ×14、`extract/symbols-<name>.txt` ×14
 
-- [ ] GoReSym -t ×14（tw2server 28MB 最慢，預留 5min/個）
-- [ ] zword sweep-prepare + sweep-run --all ×14（gate/server/map/native 已跑，補其余 10 個）
-- [ ] 每二進制 dump tx2/* 符號清單（sweep-page 分頁，limit≤128）
-- [ ] 驗收：14×3 文件齊、每個 types JSON >1MB
+- [x] GoReSym -t ×14（tw2server 28MB 最慢，預留 5min/個）
+- [x] zword sweep-prepare + sweep-run --all ×14（gate/server/map/native 已跑，補其余 10 個）
+- [x] 每二進制 dump tx2/* 符號清單（sweep-page 分頁，limit≤128）
+- [x] 驗收：14×3 文件齊、每個 types JSON >1MB
 
 ### Task 2: Boot set 判定
 
@@ -28,9 +28,9 @@
 - Read: tw2cluster.exe zword decompile（main.main + run）
 - Output: `docs/boot-set.md`
 
-- [ ] 反編譯 tw2cluster main → 它 spawn 哪些服务、順序、命令行參數
-- [ ] 對照 server.ini/ports.xml/data/*.xml → 最小可玩 boot set（預測：cluster+gate+map+server+dbmgr+gm）
-- [ ] 驗收：boot-set.md 列出進程×端口×依賴
+- [x] 反編譯 tw2cluster main → 它 spawn 哪些服务、順序、命令行參數
+- [x] 對照 server.ini/ports.xml/data/*.xml → 最小可玩 boot set（預測：cluster+gate+map+server+dbmgr+gm）
+- [x] 驗收：boot-set.md 列出進程×端口×依賴
 
 ### Task 3: 源碼樹 scaffold + Go 工具鏈
 
@@ -38,8 +38,8 @@
 - Create: `src/go.mod`（module tx2, go 1.18）、`src/cmd/tw2*/`、`src/internal/*/`
 - 235 裝 Go（user-local tarball ~/opt/go，免 root）
 
-- [ ] go mod init；目錄 internal/{protocol,server,store,config,aoi,boatdata,itemdata,skilldata,questdata,guidenpc,worldclock,itemrepair,actcode,cluster,proxy,console}/
-- [ ] go build 空樹通過
+- [x] go mod init；目錄 internal/{protocol,server,store,config,aoi,boatdata,itemdata,skilldata,questdata,guidenpc,worldclock,itemrepair,actcode,cluster,proxy,console}/
+- [x] go build 空樹通過
 
 ### Task 4: types.go 生成（stitch.py）
 
@@ -47,9 +47,9 @@
 - Create: `tools/stitch.py`
 - Output: `src/internal/<pkg>/types.go` ×16
 
-- [ ] GoReSym JSON → 按包命名空間去重、剥 `pkg.` 前綴（同包）、跨包引用保留＋import、剔 stdlib
-- [ ] 每包 types.go 生成；`go vet ./internal/protocol` 通過
-- [ ] 驗收：16 包 types.go、protocol 包含 BaseAppPacket 等 61 結構體、零重名衝突
+- [x] GoReSym JSON → 按包命名空間去重、剥 `pkg.` 前綴（同包）、跨包引用保留＋import、剔 stdlib
+- [x] 每包 types.go 生成；`go vet ./internal/protocol` 通過
+- [x] 驗收：16 包 types.go、protocol 包含 BaseAppPacket 等 61 結構體、零重名衝突
 
 ### Task 5: protocol 包函數體（169 Build*）＋ golden test
 
@@ -63,9 +63,9 @@
 
 ### Task 6: config + store
 
-- [ ] config 103 函數（server.ini/ports.xml/rate_mul.xml 對照默认值）
-- [ ] store 85 方法 vs data/schema.sql；核實賬號后端（account.xml vs SQLite）
-- [ ] 驗收：store 開 schema.sql 建庫成功
+- [x] config 103 函數（server.ini/ports.xml/rate_mul.xml 對照默认值）
+- [x] store 85 方法 vs data/schema.sql；核實賬號后端（account.xml vs SQLite）
+- [x] 驗收：store 開 schema.sql 建庫成功
 
 ### Task 7: server 包（821 方法，按子系統分批）
 
@@ -75,8 +75,8 @@
 
 ### Task 8: cmd mains + cluster 監管器
 
-- [ ] tw2cluster run 循環（spawn/監督）、tw2ctl stop、各 cmd main（thin）
-- [ ] 驗收：Ubuntu 上 `./tw2cluster run` 全服務起、端口聽、GM 8081 響應
+- [x] tw2cluster run 循環（spawn/監督）、tw2ctl stop、各 cmd main（thin）
+- [x] 驗收：Ubuntu 上 `./tw2cluster run` 全服務起、端口聽、GM 8081 響應
 
 ### Task 9: E2E 驗證（Vincent 驗收標準）
 
@@ -87,9 +87,9 @@
 
 ### Task 10: 知識落地
 
-- [ ] MAP findings：BaseAppPacket 布局、MsgID 表、boot set、類型計數
-- [ ] ContextForge project-knowledge-create（≥1 條/任務）
-- [ ] 源碼 git commit（235 ~/rea-work/tx2-go-re/src）
+- [x] MAP findings：BaseAppPacket 布局、MsgID 表、boot set、類型計數
+- [x] ContextForge project-knowledge-create（≥1 條/任務）
+- [x] 源碼 git commit（235 ~/rea-work/tx2-go-re/src）
 
 ---
 
@@ -97,3 +97,13 @@
 
 背景執行、不報中間過程、僅在需要用戶參與（憑證/裁決/驗收）時打斷。
 里程碑報告點：Task 1+4 完成（types 生成）、Task 5（protocol golden 綠）、Task 8（Ubuntu 跑起）、Task 9（E2E 截圖）。
+
+---
+
+## 12-17 進度備註（checkbox 更新）
+
+- Task 1-4,6,8,10：✅ 完成（提取/boot-set/scaffold/types.go/config+store/cluster 監管/知識落地）
+- Task 5：🔶 protocol Build* 大部分 port＋golden test（ccp_golden 等）有，但 169 Build* 冇全覆蓋 golden
+- Task 7：🔶 server 包(login/aoi/quest/combat/chat/gm/mob)經 zword-port A/B/C＋rounds 大致完成；殘＝143/192 GM sig-inferred stub＋其他 sig-inferred body（forget/bot 淺）
+- Task 9：🔶 E2E——bot/probe login→charlist→select→world entry trigger 通（C）；**殘＝真 tw2.exe 截圖驗收＋dual-run wire diff（Windows 原版 vs Ubuntu 位元組比對報告）**
+- 計劃外新 gap：G13 0082 charlist 空名根因、G14 shop wire 格式、G15 channel 16 GM、G16 装备属性 GM（見 PROBLEMS.md）
