@@ -385,3 +385,26 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 - ✅ T1-T9、T13
 - 🔶 T11 進行中（sa-0-c867c9de zones per-zone spawn＋G11 store）
 - ⬜ T10（E2E 截圖——master 32200 ready 等 Vincent 上機）／T12（golden 169 Build*——派工紧）
+
+## T11 zones per-zone spawn＋G11 store — ✅ FIXED（ccp-wire f0928a4/4081984/526f8c2/c442c93 merged master，probe_zones.py 9/9 PASS live we 32800）
+
+### G12 per-zone spawn — 3253 怪 per-space 1-5
+- **根因**：zword spawnedPersistLoad@0xb31120 glob 成个 data/spawned/ 所有 spawned_*.json、每行 spawn 入自己嘅 row.Space；Go port 偏离咗——只讀 spawned_<space>.json 且 ownSpaces 硬編 [1]（server_core.go:72），所以 **spawned_2..5.json 入面現成嘅 798/1004/510/569 怪从来無載入**
+- **修法**：(1) loadSpawnedOnce 改 glob 全部檔案、per-row space（row.Space→doc.Space→filename parsed via spawnedPersistSpaceOfFile@0xb2ff70 port）；(2) monsterRec 加 Space 欄位＋SpaceOf() 由 const 1 變真值（3 個建構 site）；(3) gmMoveChar space change 行完整 leave-old-space batch＋aoiEnter re-entry＋grid re-add；(4) grid dispatch 加 same-space filter（monolith 一个 aoi.Space 食 5 个 space）；(5) loadNPCsOnce 覆蓋全部 npcdata spaces（1-6+16）；(6) **意外收獲**：3253-row boot load race——monsterCombatIdleTick monstersMu RLock iteration vs 無鎖 registerMonster write→fatal concurrent map crash（maps 2-5 原本成日炸），registerMonster 加鎖修复
+- **Boot log 實測**：`loadSpawned: 3253 monsters spawned per-space=map[1:372 2:798 3:1004 4:510 5:569]`（gate＋全部 9 個 map process 一致）；NPC：space1=65/66, 2=142/144, 3=46/47, 4=58/59, 5=45/46, 6=31/32, 16=21/21
+- **Probe 9/9 PASS**：world entry space==1；space-1 entry createEntity 4 怪；boot-log regression 1:372/2:798/3:1004/4:510/5:569；GM tele go area sp2（野猪王 anchor 559,0,436）→ wire 收 30-60 個 space-2 monster createEntity(0x06) frames；GM online space=2；tele 返 sp1→12 怪 re-entry；T9 probe_kill 回归全過（kill→exp 2/kill→showItem 4001→pickup 0xAE→corpse-empty）
+
+### G11 store 决策 — map-pm/crg 并存分工（docs/g11-store-decision.md）
+- **map-pm**（ContextForge repo tx2106serverc-zword=9034c7f4，zword 3707 symbols/20343 CALLS）＝binary RE 知識權威 store（binary wins 原則下函數 body 真相以 zword 為準；T11 G12 修復即直接引 spawnedPersistLoad@0xb31120/spawnedPersistSpaceOfFile@0xb2ff70）
+- **crg**（code-review-graph --data-dir .graph-tx2）＝Go 重建 repo 嘅 call-graph audit 工具（dead-code/stub/impact），2026-12-17 rebuild 後 **16368 nodes/50286 edges/3161 files**（PROBLEMS.md 舊數字 5017/17648 已過時），dead-code verified 行得
+- 原裝 binary 無 call graph 所以 crg 取代唔到 map-pm；兩邊入嘅物不同（原裝 binary vs Go 重建碼），合併只会造多 one store two truth。無 code wiring（docs-only decision）
+
+### T11 新问题
+1. **G11a**：platform code_search_text repository_id=tx2106serverc-zword → REPOSITORY_NOT_FOUND（project tianxia2-revival）——map-pm 嗰 3707 zword symbols 喺 18766 platform API 呢層而家搵唔到；zword decompiles 目前只靠磁盘 extract/decompiled/（2849 files）直接讀。Map platform 邊要確認 repo registration
+2. **spaces 6-17 無 spawned_*.json 數據檔**（原裝 recovered data 只覆盖 spaces 1-5）——呢啲 zones 而家有 NPC（npcdata 1-6/16）但零怪；要 per-zone 怪就要嘛补 data、嘛按 zone bounds 由 spawned_1-5 templates 生成（option b，未做）
+3. **monolith gate 而家一个 process 食晒 5 个 space**（3253 怪＋全 NPC），同原裝 per-zone process 部署（server.ini 16 zones 各帶 ports）仲係两个形态；zonePortsEnv/TW2_ZONE wiring 喺 server_zone.go 有但 cluster supervisor 未用——per-zone process 拆分支援留低（功能 Equivalent：player teleport 搵到怪）
+
+### Plan v2 进度（T11 后）
+- ✅ T1-T9、T11、T13
+- 🔶 T12 進行中（sa-0-c7a05699 golden 169 Build* coverage）
+- ⬜ T10（E2E 截圖——master 32200 全功能 ready：3253 怪 per-zone、dak 拍卖、bot、GM Tier-1、shop、0xA6 对白、corpse loot——等 Vincent 上機真 tw2.exe）
