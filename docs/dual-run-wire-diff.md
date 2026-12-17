@@ -183,4 +183,74 @@ cd C:\Users\admin && python probe_orig_replay.py 127.0.0.1 32200 vprobe
 # Go: same from VM against 192.168.100.235, or from 235:
 python3 tools/probe_orig_replay.py 127.0.0.1 32200 vprobe
 # fresh-account variant: PROBE_A1=<hex with acct patched @0x0b> python probe_orig_replay.py ...
-```
+```---
+
+# 2026-12-18 Task E: AoI NPC entry wire = ORIG 9c01 channel storm (commit f54265b)
+
+## Golden decode — origF storm structure (capture/t10/t10_origF.txt)
+
+ORIG world entry (CCP 0007 fr020) streams 664 9c01 channel frames after:
+
+| fr | class | len | content |
+|----|-------|-----|---------|
+| 022 | 9c01/0x33 | 44 | player detailedPosition: [u32 eid=2][6xf32 pos/hdr][u32 seq=4][u24 0][01][01] |
+| 023 | 9c01/0xed | 30 | player shapeshift, static body `000c020000000200000000000000050000000000000101` |
+| 024+ | 9c01/0x0c | 21 | attr row: [u32 tag(eid)][u8 a][u16 seq][u16 x][u16 y][00][01][01]; a=0x0a+i for 0x20/0x30/0x40 families, 0 for 0x11/0x21 |
+| 028+ | 9c01/0x0a | 43-67 | avatarUpdate: [00][b1=bodylen-11][u32 eid][u16 u6][3xf32 pos][u32 u20][00][runs][u16 seq][00x5 01 01] |
+| 196+ | 9c01/0x33 | 44 | mover pass: monsters (0x11) + 0x21 NPCs, heading hz!=0 |
+
+**Channel seq**: 0-based index of the frame in the session 9c01/9801 stream.
+origF: 3x 9801 auth + 1x 9c01 create-ack precede -> first storm frame seq=4.
+0x0c/0x0a carry u16 (wraps mod 256), 0x33 carries u32. Verified 656/664
+exact (8 adjacent-transposition artifacts in ORIGs own send order).
+
+**0x0a appearance run shapes** (region between [00] marker and seq):
+- A16 (eid fam 0x11 monsters u6=0x61, 0x30 u6=0x13): `[u16 rid][01][N][blob N][02][00]`
+- B8 (fam 0x20 NPCs u6=0x77): `[N][blob N][01][00]`
+- C (fam 0x21 NPCs u6=0x7a): `[N1][blob N1][01][N2][blob N2][02][X][00]`
+- u20 = u32 LE, hi16 = per-entity variant id, lo16 = 0.
+
+**Space-wide**: ORIG 0x33 entities span 0-4043u from birthplace (median
+1650u) — world entry streams the WHOLE space, not the 150u AoI radius.
+
+## Go rework (f54265b)
+
+- `protocol/aoi_storm.go`: BuildChanDetailedPosition / BuildChanShapeshift /
+  BuildChanAttrRow / BuildChanAvatarUpdate + ChanAvRunA/B/C.
+- `aoi_storm_golden_test.go`: 9 byte-exact golden cases vs origF — ALL PASS.
+- autoEnterAfterCreate: player 0x33+0xed, then space-wide NPC batches of 4
+  (0x0c block + 0x0a block), then 0x33 mover pass (monsters + 0x21).
+  Session `AoiChanSeq`; `chanSeqSend` counts every 9c01/9801 frame.
+- aoiEnter: pre-CCP b801/0x06 NPC createEntity burst suppressed on first
+  entry (PreEntryDone false); re-entry/teleport keeps b801 path.
+
+## Probe verification (goE4, t10_capture vs 235:32200 orig155)
+
+| metric | ORIG origF | GO goE4 |
+|--------|-----------|---------|
+| 0x33 | 204 | 373 (1 player + 372 monsters) |
+| 0xed | 1 | 1 |
+| 0x0c | 223 | 423 (51 NPC 0x20 + 372 monster 0x11) |
+| 0x0a | 223 | 423 |
+| pre-CCP b801/0x06 NPC | 0 | 0 (was 5x in goG7) |
+| seq continuity | 656/664 | 1222/1222 (gate.log) |
+| chan frames total | 664 | 1222 |
+
+Count delta = Go space-1 data density (372 spawned monsters + 66 npcdata
+rows, 5 within birthplace) vs ORIG ~223 visible entities — wire structure
+identical, entity population is a data-spawn issue (G12 spawned_*.json),
+not a wire issue.
+
+## Remaining known deltas
+
+- seq base: Go storm starts seq=2 (1x 9801 kind=00 + 1x 9c01 create-ack);
+  origF miniclient flow had 3x 9801 (kind 00/01/02). The 2026-12-18
+  real-client ORIG capture shows startBusiness silent + single 9801 kind=00
+  — Go matches the real-client flow; origFs extra 9801 pushes are
+  miniclient-flow artifacts (pk-95805232).
+- 0x21/0x30/0x40 NPC families: Go npcdata rows all classify as 0x20
+  (AppearanceHex set) or monsters 0x11; ORIG had distinct 0x21 (u6=0x7a,
+  run C), 0x30 (u6=0x13), 0x40 (u6=0x2a) populations. Builder supports all;
+  server classification needs npcdata EntityType->family mapping (future).
+- Probe UDP capture truncates the 1222-frame burst (rcvbuf); full storm
+  verified via gate.log hex (TW2_LOG_HEX=1).

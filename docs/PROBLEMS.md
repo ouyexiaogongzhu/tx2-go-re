@@ -8,7 +8,7 @@
 | Gap | 標題 | 狀態 | 一句 |
 |---|---|---|---|
 | G1 | CCP 0007 attr stream | 🔶 | field2=0 ✓合規；三格式並存（原裝155B/dial2 32B/Go 739B）；真client驗收＝C截圖 |
-| G2 | AoI grid dispatch | 🔶 | aoi.Space 已接；hook-driven 切換未做（aoiEnter 仍 direct-scan） |
+| G2 | AoI grid dispatch | ✅ | aoi.Space 已接；Task E (f54265b)：world-entry NPC visibility = ORIG 9c01 channel storm（0x33/0xed/0x0c/0x0a，space-wide，seq=u16/u32 channel index），pre-CCP b801/0x06 createEntity burst 已 suppress；9 golden tests byte-exact vs origF |
 | G3 | Monster AI + navg | ✅ | 372怪巡逻 live（eid 52/53/54 XZ wander）；navgrid LoadedN=9；caveat：巡逻無視地形（只 combat gate 用 Blocked） |
 | G4 | Birthplace 出生點 | 🔶 | 9 rows from binary .data@0x1014c88；live 位置驗證未做 |
 | G5 | NPC dialog + quest | ✅ runtime | IE 0x23 stub→onNpcDialogC2S；probe：老夫子 dialog 0x51＋accept qid11 愛護花林＋level gate；尾：0xA6 文字通道＋dialog.sqlite grounding |
