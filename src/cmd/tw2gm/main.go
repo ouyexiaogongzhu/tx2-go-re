@@ -71,7 +71,7 @@ func main() {
 	gms := newGmServer(targets)
 	lg.Infof("gm targets: %v", targets)
 
-	mux := gms.mux()
+	mux := server.GMTokenAuth(gms.mux())
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
 		lg.Errorf("gm listen %s: %v", *addr, err)
@@ -142,6 +142,19 @@ func (g *gmServer) mux() *http.ServeMux {
 	m.HandleFunc("/gm/api/npc/refresh", g.handlePost("/gm/api/npc/refresh"))
 	m.HandleFunc("/gm/api/actcode/grant", g.handlePost("/gm/api/actcode/grant"))
 	m.HandleFunc("/gm/api/notice", g.handlePost("/gm/api/notice"))
+	// Wave-2/3 tier-1 surface (GM console pages proxy through here too).
+	m.HandleFunc("/gm/api/account", g.handlePost("/gm/api/account"))
+	m.HandleFunc("/gm/api/charop", g.handlePost("/gm/api/charop"))
+	m.HandleFunc("/gm/api/tele", g.handlePost("/gm/api/tele"))
+	m.HandleFunc("/gm/api/modify", g.handlePost("/gm/api/modify"))
+	m.HandleFunc("/gm/api/skillt1", g.handlePost("/gm/api/skillt1"))
+	m.HandleFunc("/gm/api/announce", g.handlePost("/gm/api/announce"))
+	m.HandleFunc("/gm/api/gmnotify", g.handlePost("/gm/api/gmnotify"))
+	m.HandleFunc("/gm/api/showarea", g.handlePost("/gm/api/showarea"))
+	m.HandleFunc("/gm/api/lookup", g.handlePost("/gm/api/lookup"))
+	m.HandleFunc("/gm/api/dak", g.handlePost("/gm/api/dak"))
+	m.HandleFunc("/gm/api/item-attr", g.handlePost("/gm/api/item-attr"))
+	m.HandleFunc("/gm/api/audit", g.handlePost("/gm/api/audit"))
 	m.HandleFunc("/gm/api/teleport", g.handlePost("/gm/api/teleport"))
 	m.HandleFunc("/gm/api/ban", g.handlePost("/gm/api/ban"))
 	m.HandleFunc("/gm/api/mail", g.handlePost("/gm/api/mail"))
@@ -160,7 +173,7 @@ func (g *gmServer) handleUI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, server.GMUIHTML())
+	fmt.Fprint(w, server.GMConsoleHTML())
 }
 
 // handleGatherList returns a handler that GETs path from every target in
