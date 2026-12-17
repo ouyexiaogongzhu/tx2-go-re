@@ -2,6 +2,7 @@ package server
 
 import (
 	"tx2/internal/looks"
+	"os"
 	"strings"
 	"encoding/binary"
 	"encoding/hex"
@@ -491,53 +492,95 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 // 0x1f(31): [charID u32 LE][nameLen u8][name raw GBK][face u8]
 // [look 15B][extra 9B][final u8]. Golden extra9 = 00 01 01 00 80 3f 00
 // 00 00; final = 01.
+// sendCharDetailRows emits the 0082 characterDetail rows.
+//
+// Client def (unpacked/entities/_packed_xml/3f2feccf.bwpack.xml Account
+// ClientMethods): characterDetail(KEY_NAME name, LEVEL lv, APPEARANCE_INFO
+// 15B, PHYSIQUE_INFO 9B). Entity-method body = [entityID u32] + args.
+//
+// G13 root cause (probe_charlist.py 2026-12-17, cluster 32800): the first
+// u32 was the DB row ID (3,4,5,...) — the client dispatches entity method
+// 0x82 by entityID and the only entity alive at charlist time is the
+// Account (eid=1, created by the 0006 frame). Rows for entity 3/4/... were
+// dropped → zero cards → empty-name charlist → client sent C3 with
+// "\x00\x00" NULL padding. dial2 client-verified (GUI screenshot,
+// gui-charlist-golden-20261122): every row carries eid=1 and all cards
+// render.
+//
+// Wire per row (zword BuildCharacterDetail @0x7e0174 + dial2 byte shape):
+//
+//	[entityID u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final u8=01]
+//
+// aspect = APPEARANCE_INFO 5×u16 parts + 5×u8 stars (first 15B of the
+// stored 25B look blob); physique = PHYSIQUE_INFO school,sex,face,scale f32,
+// hair,hairColor (stored 9B; defaults school=9 ROOKIE sex=1 scale=1.0 when
+// absent — school 0 = SCHOOL_DEFAULT renders an empty school label).
+const charlistAccountEID = 1
+
 func (s *Server) sendCharDetailRows(sess *session.Session) {
 	chars, err := s.Store.ListCharacters(sess.Account)
 	if err != nil {
 		return
 	}
-	for i, c := range chars {
+	for _, c := range chars {
 		var look [15]byte
 		if b, err := hexBytes(c.Appearance); err == nil && len(b) >= 15 {
 			copy(look[:], b[:15])
 		}
+		physique := [9]byte{9, 1, 0, 0x00, 0x00, 0x80, 0x3f, 0, 0} // school=ROOKIE sex=male face=0 scale=1.0
+		if b, err := hexBytes(c.Physique); err == nil && len(b) >= 9 {
+			copy(physique[:], b[:9])
+		}
+		lv := c.Level
+		if lv < 1 {
+			lv = 1
+		}
+		if lv > 255 {
+			lv = 255
+		}
 		nb := protocol.NameBytes("", 0, c.Name, len(c.Name))
 		detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
-		detail = append(detail, u32le(int64ToU32(c.ID))...)
-		detail = append(detail, byte(len(nb))) // nameLen u8 per decompile
+		detail = append(detail, u32le(charlistAccountEID)...)
+		detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
 		detail = append(detail, nb...)
-		detail = append(detail, 0x46) // face byte per golden #005
+		detail = append(detail, byte(lv)) // LEVEL u8
 		detail = append(detail, look[:]...)
-		// extra 9B: golden pattern 00 01 01 00 80 3f 00 00 00
-		extra := []byte{0x00, 0x01, 0x01, 0x00, 0x80, 0x3f, 0x00, 0x00, 0x00}
-		if c.Slot+i < 256 {
-			extra[1] = byte(c.Slot + i)
-		}
-		if c.SpaceID < 256 {
-			extra[2] = byte(c.SpaceID)
-		}
-		detail = append(detail, extra...)
-		detail = append(detail, 0x01) // final u8 per golden
+		detail = append(detail, physique[:]...)
+		detail = append(detail, 0x01) // zword final byte (golden #005)
 		s.rawSend(sess, mercFrame(0x82, detail))
 	}
 }
 
-// sendCharCountRow emits the golden 0081 count frame: [count u32 LE]
-// [sex][race][class][GBK name RAW — no length prefix] (golden #008, 15B).
+// sendCharCountRow emits the 0081 characterCount frame.
+//
+// Client def (3f2feccf.bwpack.xml): characterCount(UINT8 number, UINT8
+// create, KEY_NAME last) — entity-method body = [entityID u32] + args.
+// dial2 client-verified byte shape (gui-charlist-golden-20261122):
+//
+//	[entityID u32=1][number u8][create u8=3][nameLen u8][last name GBK]
+//
+// G13 part 2: Go used to send [count u32][sex][race][class][name RAW no len
+// prefix] — the client read entityID=count, number=sex(1), create=race(5),
+// nameLen=class(8) and a garbage `last` → wrong card count + empty auto-
+// select name. create=3 = CC_CAN_CREATE (ship-proven dial2 pair).
 func (s *Server) sendCharCountRow(sess *session.Session) {
 	chars, err := s.Store.ListCharacters(sess.Account)
 	if err != nil {
 		return
 	}
-	sex, race, classIdx := uint8(1), uint8(5), uint8(8)
+	number := len(chars)
+	if number > 255 {
+		number = 255
+	}
 	name := ""
 	if len(chars) > 0 {
-		name = chars[0].Name
+		name = chars[len(chars)-1].Name // dial2: last row's name
 	}
 	nb := protocol.NameBytes("", 0, name, len(name))
-	countBody := make([]byte, 0, 7+len(nb))
-	countBody = append(countBody, u32le(uint32(len(chars)))...)
-	countBody = append(countBody, sex, race, classIdx)
+	countBody := make([]byte, 0, 4+2+1+len(nb))
+	countBody = append(countBody, u32le(charlistAccountEID)...)
+	countBody = append(countBody, byte(number), 3)
+	countBody = append(countBody, byte(len(nb)))
 	countBody = append(countBody, nb...)
 	s.rawSend(sess, mercFrame(0x81, countBody))
 }
@@ -774,36 +817,28 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
 	s.rawSend(sess, mercFrame(0x08, todBody))
 
-	// 0007 createCellPlayer (golden #013, 589B body): [spaceID u32][0 u32]
-	// [6×f32 pos/vals][attr stream][nameLen][GBK name][golden tail]. The
-	// golden CCP embeds the role name ([08]SeedChar) plus golden constants
-	// after the attr stream; e2e checks name containment + len>0x40.
-	// G1: full attr stream for the CCP frame — same vals1/vals2 shape as
-	// sendAvatarAttributes (lv/hp/sp + six attrs + load).
+	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
+	// plain32 = dial2 client-verified shape per claim gui-enters-world-
+	// 20261122). plain32: 32B [spaceID][vehicleID=0][6×f32], no attr.
+	// orig155: golden #013 byte-parity (155B compact attr + name + 421B
+	// pickle tail). zword739: 78-row attr stream + golden tail constants.
 	ccpAttrs := config.AttributeBufForLevel(e.Level)
-	attrPayload := protocol.BuildCellPlayerAttrStream(nil,
-		[]uint32{uint32(e.Level), uint32(e.HP), uint32(e.SP)},
-		[]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),
+	ccpCh := protocol.CCPChar{
+		SpaceID:   e.SpaceID,
+		VehicleID: 0, // field2 = vehicleID; MUST be 0 for foot chars
+		Pos: [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0},
+		Level: uint32(e.Level),
+		HP:    uint32(e.HP),
+		SP:    uint32(e.SP),
+		Attrs: [8]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),
 			uint32(ccpAttrs[3]), uint32(ccpAttrs[4]), uint32(ccpAttrs[5]),
-			uint32(e.LoadCur), uint32(e.LoadMax)})
-	nb := protocol.NameBytes("", 0, e.Name, len(e.Name))
-	cellBody := make([]byte, 0, 64+len(attrPayload)+len(nb))
-	cellBody = append(cellBody, u32le(e.SpaceID)...)
-	cellBody = append(cellBody, u32le(0)...)
-	for _, v := range [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0} {
-		cellBody = append(cellBody, f32le(v)...)
+			uint32(e.LoadCur), uint32(e.LoadMax)},
+		Name: e.Name,
 	}
-	cellBody = append(cellBody, attrPayload...)
-	cellBody = append(cellBody, byte(len(nb)))
-	cellBody = append(cellBody, nb...)
-	// golden #012/#013 tail constants.
-	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x46)
-	cellBody = append(cellBody, 0x02, 0x00, 0x00, 0x00)
-	cellBody = append(cellBody, 0x00, 0x00, 0xec, 0x02)
-	cellBody = append(cellBody, 0x00, 0x00, 0xe8, 0x08)
-	cellBody = append(cellBody, 0x00, 0x00, 0x02, 0x00)
-	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x00)
-	cellBody = append(cellBody, 0x00, 0x00, 0x00, 0x00)
+	ccpMode := protocol.CCPModeFromEnv(os.Getenv)
+	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
+	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
+		binary.LittleEndian.Uint32(cellBody[4:8]))
 	s.rawSend(sess, mercFrame(0x07, cellBody))
 
 	// 0080 loginStatus flag=6 (golden #014).
@@ -1244,6 +1279,10 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	sess.Selected = nameB
 	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d", sess.Account, nameB, slot, c.ID)
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
+	// dial2 create_role.py:125 — 成功時再補一份 charlist 刷新（新角色要出現在
+	// 列表）。G13 part 3: the 0xC2 path never re-pushed, so a client that
+	// created its first char sat on an empty charlist until relogin.
+	s.sendCharacterListNow(sess)
 }
 
 // onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
