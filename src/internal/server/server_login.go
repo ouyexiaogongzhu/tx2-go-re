@@ -226,6 +226,14 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 			case 0xC3:
 				onSelectCharWrapped(s, sess, inner[1:])
 				return
+			default:
+				// G10: in-world b801-wrapped mercury IE bundle
+				// [b8 01][skey u32][02 00 <ieId> <len> <body>...]. The wrapper
+				// prefix must be stripped before ParseBaseAppPacket — otherwise
+				// Kind=0xb8/Flags=0x01 hits the seq-packet path and the IEs
+				// (0x82 attack uplink pk-20603134, 0x82 corpse getItem, ...)
+				// never reach dispatchIE.
+				body = inner
 			}
 		}
 	}
@@ -233,6 +241,10 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 	if pk == nil {
 		s.logUnknownIe(0, len(body))
 		return
+	}
+	if pk.Error != "" && len(pk.IEs) == 0 {
+		slog.Printf("baseApp parse: err=%q kind=%q flags=0x%02x len=%d head=%x",
+			pk.Error, pk.Kind, pk.Flags, len(body), body[:min16(len(body), 16)])
 	}
 	if pk.HasSeq {
 		sess.LastAckedClientSeq = int64(pk.Seq)
@@ -1325,4 +1337,11 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// select: aoiEntry + worldSet + grid + autoEnterAfterCreate 0006/0008/0007/0080).
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
 	s.selectCharacter(sess, found.Name)
+}
+
+func min16(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
