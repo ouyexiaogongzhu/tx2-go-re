@@ -1,0 +1,561 @@
+// golden169_test.go — T12 golden coverage for the zword protocol Build* family.
+//
+// Ground truth: zword decompiles of tw2106serverc v1.0.106 (tw2gate.exe),
+// extract/decompiled/protocol--Build*.c. Every expected hex below was captured
+// from the live Go builders (2026-12-17, wd worktree) and hand-verified
+// field-by-field against the decompile body comments in builders_a.go /
+// builders_b.go / tagged.go / core.go.
+//
+// Framing reference (core.go, recovered 0x7dd1a0/0x7dd4f2):
+//
+//	BuildClientInterface:      [b8 01][a5 u32 LE][msgID u8][len u16 BE][body][a6 u32 LE]
+//	BuildClientInterfaceFixed: a5==0 → [00][msgID u8][body]; else [b8 01][a5][msgID][body][a6]
+//	BuildEntityClientMethod:   body = [eid u32 LE][payload], framed msgID 0xffffffXX → byte XX
+//	BuildEntityClientMethodSub: body = [eid u32 LE][subID u8][payload]
+//	BuildAvatarPropUpdate:     msgID = propType-0x40, body = [eid u32][data]
+//	BuildEntityProperty:       msgID = (propType&0x3f)|0xc0, body = [eid u32][data]
+//
+// Old-dial cross-refs (tx2_wire.py / tx2_shop_wire.py / tx2_item_wire.py on
+// 235, pytest-verified): stall 0x80-0x85, cash 0x58, npc_dialog 0xA6,
+// res_insert 0xAE / res_remove 0xAF goldens live in stall_golden_test.go.
+// Framing divergences vs the old dial (mercury 0x1b8 frames vs varlen
+// elements, vehicle u16+seat vs u32, createBasePlayer without account
+// keyname) are zword-faithful — binary wins.
+package protocol
+
+import (
+	"encoding/hex"
+	"testing"
+)
+
+func goldenHex(t *testing.T, got []byte, want string, what string) {
+	t.Helper()
+	if hex.EncodeToString(got) != want {
+		t.Fatalf("%s mismatch:\n got %s\nwant %s", what, hex.EncodeToString(got), want)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// World entry / entity methods
+// ---------------------------------------------------------------------------
+
+func TestGolden169CreateEntity(t *testing.T) {
+	// zword 0x7df244: [eid u32][typeID u16][3×f32 pos][3 angle bytes
+	// AngleToInt8][payload], mercury frame msgID 0x0a (ciID create_entity).
+	// body = 07000000 0400 | 0000c03f(1.5) 00002040(2.5) 00006040(3.5)
+	//        | 000000 (yaw/pitch/roll 0 rad → 0) | aabb ; len 0x17=23.
+	got := BuildCreateEntity(7, 4, [3]float32{1.5, 2.5, 3.5}, [3]float64{0, 0, 0}, []byte{0xAA, 0xBB}, -1, 0, 0)
+	goldenHex(t, got, "b801000000000a00170700000004000000c03f0000204000006040000000aabb00000000", "CreateEntity")
+}
+
+func TestGolden169UpdateEntity(t *testing.T) {
+	// zword 0x7df46f: [subID u8][eid u32][payload], msgID 0x0b override 0x12.
+	got := BuildUpdateEntity(7, []byte{0x01, 0x02}, 0, 0x12, 0, 0)
+	goldenHex(t, got, "b801000000001200070007000000010200000000", "UpdateEntity")
+}
+
+func TestGolden169EnterAoI(t *testing.T) {
+	// zword 0x7deaf2: fixed frame a5=0 → [00][msgID=0][eid u32][flags u8].
+	// NOTE: server_entity.go passes a5=0 → wire msgID 0x00; old dial uses
+	// 0x0C (tx2_wire ENTER_AOI_ID). zword-faithful: method comes from a5.
+	got := BuildEnterAoI(7, 0xff, 0, 0)
+	goldenHex(t, got, "000007000000ff", "EnterAoI")
+}
+
+func TestGolden169EnterAoIOnVehicle(t *testing.T) {
+	// zword 0x7debd0: [eid u32][vehicleID u16][seat u8], msgID ciID
+	// enter_aoi_vehicle default 0x0e. Old dial: vehicle u32+alias u8 (0x0E).
+	got := BuildEnterAoIOnVehicle(7, 9, 0xff, 0, 0)
+	goldenHex(t, got, "000e070000000900ff", "EnterAoIOnVehicle")
+}
+
+func TestGolden169LeaveAoI(t *testing.T) {
+	// R87 verdict: wire msgID 0x0F (glob.leaveAoIDef g_1726128), body [eid u32].
+	got := BuildLeaveAoI(7, 0, 0)
+	goldenHex(t, got, "000f07000000", "LeaveAoI")
+}
+
+func TestGolden169LeaveAoIBatch(t *testing.T) {
+	// zword 0x7dd6c4: [count u32][eid u32 ×N], msgID 0x82.
+	got := BuildLeaveAoIBatch([]uint32{3, 4, 5}, -1, 0, 0)
+	goldenHex(t, got, "b801000000008200100300000003000000040000000500000000000000", "LeaveAoIBatch")
+}
+
+func TestGolden169CreateBasePlayer(t *testing.T) {
+	// zword 0x7dda88: [playerID u32][race u16], msgID 6.
+	// Old dial m1 adds typeid u16 + account keyname (varlen framing) —
+	// zword body is the 6-byte pair; binary wins.
+	got := BuildCreateBasePlayer(1, 2, 0, 0)
+	goldenHex(t, got, "b8010000000006000601000000020000000000", "CreateBasePlayer")
+}
+
+func TestGolden169CharacterCount(t *testing.T) {
+	// zword 0x7dfe92: [count u32][sex u8][race u8][classIdx u8][nameLen u8]
+	// [GBK name], msgID 0x81. GBK(劍俠)=e58a8de4bfa0.
+	got := BuildCharacterCount(1, 1, 3, 4, "劍俠", 0, 0)
+	goldenHex(t, got, "b8010000000081000e0100000001030406e58a8de4bfa000000000", "CharacterCount")
+}
+
+func TestGolden169CharacterDetail(t *testing.T) {
+	// zword 0x7e0174: [charID u32][sex u8][name GBK ≤0x19][face u8]
+	// [look 25B][x u16 LE][extra 10B][flag u8], msgID 0x82. len 0x32=50.
+	got := BuildCharacterDetail(0x1234, 1, "劍俠", 9, [25]byte{1, 2, 3}, 0x0102, [10]byte{9, 8, 7}, 0xff, 0, 0)
+	goldenHex(t, got, "b801000000008200323412000001e58a8de4bfa00901020300000000000000000000000000000000000000000000020109080700000000000000ff00000000", "CharacterDetail")
+}
+
+func TestGolden169CellPlayerHeaderV(t *testing.T) {
+	// zword 0x7dfb73/0x800e53: [f1 u32][f2 u32][6×f32][payload] (0x20 hdr),
+	// msgID 7. floats 1..6: 0000803f/00000040/00004040/00008040/0000a040/
+	// 0000c040. len 0x22=34=0x20+2.
+	got := BuildCellPlayerHeaderV(0x11223344, 0x55667788, [6]float32{1, 2, 3, 4, 5, 6}, []byte{0xDE, 0xAD}, 0, 0)
+	goldenHex(t, got, "b8010000000007002244332211887766550000803f0000004000004040000080400000a0400000c040dead00000000", "CellPlayerHeaderV")
+}
+
+func TestGolden169SpaceData(t *testing.T) {
+	// zword 0x7df82a: [spaceID u32][flags u32][w u16][h u16][tod u16]
+	// [16×u32 entries][name raw], msgID 8. GBK(江南)=e6b19fe58d97. len 0x54=84.
+	entries := [16]uint32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+	got := BuildSpaceData(9, 0, 64, 64, 12, entries, "江南", 0, 0)
+	goldenHex(t, got, "b801000000000800540900000000000000400040000c000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f00000010000000e6b19fe58d9700000000", "SpaceData")
+}
+
+func TestGolden169SpaceDataTod(t *testing.T) {
+	// zword 0x7df980: [spaceID u32][flags u32][x u16][y u16][0 u16]
+	// [tod1 f32][tod2 f32] (0x16=22B), msgID 8.
+	got := BuildSpaceDataTod(9, 0, 100, 200, 0.5, 1.5, 0, 0)
+	goldenHex(t, got, "b8010000000008001609000000000000006400c80000000000003f0000c03f00000000", "SpaceDataTod")
+}
+
+func TestGolden169SpaceDataRemoveEntry(t *testing.T) {
+	// zword 0x7df8c6: [spaceID u32][entryID u32][0xffff u16] (10B body),
+	// msgID 8.
+	got := BuildSpaceDataRemoveEntry(9, 42, 0, 0)
+	goldenHex(t, got, "b8010000000008000a090000002a000000ffff00000000", "SpaceDataRemoveEntry")
+}
+
+func TestGolden169ForcedPosition(t *testing.T) {
+	// zword 0x7dd857/0x7feb37: fixed frame, body 36B = [eid u32][x u32]
+	// [y u32][z f32][dir 3×f32][dx f32][dy f32]. a5=0 → msgID 0; server
+	// passes method=-1 → ciID forcedPosition glob 0x34 (pk-9aade2be).
+	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0)
+	goldenHex(t, got, "00000700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
+	// server path: method=-1 encoded as a5=0xffffffffffffffff → msgID 0x34;
+	// Fixed frame a5!=0 → [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
+	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
+	goldenHex(t, got2, "b801ffffffff340700000064000000c80000000000003f0000803f0000004000004040000080400000a04000000000", "ForcedPosition srv")
+}
+
+func TestGolden169DetailedPosition(t *testing.T) {
+	// zword 0x7dd9e0: fixed frame, [eid u32][pos 3×f32][dir 3×f32]
+	// [target 3×f32] (0x1c=28B), msgID ciID detailed_position 0x33; a5=0→0.
+	got := BuildDetailedPosition(7, [3]float32{1, 2, 3}, [3]float32{0, 0, -1}, [3]float32{9, 9, 9}, 0, 0)
+	goldenHex(t, got, "0000070000000000803f00000040000040400000000000000000000080bf000010410000104100001041", "DetailedPosition")
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+func TestGolden169ChatByID(t *testing.T) {
+	// zword 0x7e32d8: kind!=1 → [textLen][text][nameLen][name][chanLen]
+	// [chan], entity client method 0x8c, body prefixed [eid u32].
+	got := BuildChatByID(2, 7, "hello", "劍俠", "", 0, 0)
+	goldenHex(t, got, "b801000000008c0012070000000568656c6c6f06e58a8de4bfa00000000000", "ChatByID kind2")
+	got = BuildChatByID(0, 7, "world line", "劍俠", "world", 0, 0)
+	goldenHex(t, got, "b801000000008c001c070000000a776f726c64206c696e6506e58a8de4bfa005776f726c6400000000", "ChatByID kind0")
+}
+
+func TestGolden169ChatToView(t *testing.T) {
+	// zword 0x7e2fa8: [type u8][targetID u32][textLen][text][nameLen]
+	// [name]. channel "space"→type 4; type∉{1,2} → msgID 0x8c.
+	got := BuildChatToView("space", 7, "hi there", "劍俠", 0, 0)
+	goldenHex(t, got, "b801000000008c001907000000040700000008686920746865726506e58a8de4bfa000000000", "ChatToView space")
+}
+
+func TestGolden169ChatDirect(t *testing.T) {
+	// zword 0x7e26e5: [targetID u32][textLen u8][text], msgID 0x8c.
+	got := BuildChatDirect(7, "pm text", 0, 0)
+	goldenHex(t, got, "b801000000008c000c0700000007706d207465787400000000", "ChatDirect")
+}
+
+// ---------------------------------------------------------------------------
+// Combat
+// ---------------------------------------------------------------------------
+
+func TestGolden169AttackResult(t *testing.T) {
+	// zword 0x7e5893: [attackerID u32][result u8][skillID u16][targetID
+	// u32][flags u8][packedShort blob][tail u8], entity method 0x83.
+	got := BuildAttackResult(7, 8, 1, 0x21, 8, 0, []byte{0x0a, 0x0b}, 0, 0, 0)
+	goldenHex(t, got, "b8010000000083001407000000070000000121000800000000020a0b0000000000", "AttackResult")
+}
+
+func TestGolden169SkillResult(t *testing.T) {
+	// zword 0x7f3a44: [skillID u32][level u16][result u8][flags u8]
+	// [packedShort blob][tail u8], entity method 0x84.
+	got := BuildSkillResult(0x21, 5, 1, 0, []byte{0x0a, 0x0b}, 0, 0, 0)
+	goldenHex(t, got, "b80100000000840010210000002100000005000100020a0b0000000000", "SkillResult")
+}
+
+func TestGolden169SkillResultHits(t *testing.T) {
+	// zword 0x7f48d1: [skillID u32][hitCount u16][flags u8][extra u8]
+	// [packedShort PyPickleSkillPairs][tail u8], entity method 0x84.
+	// pickle: 8002 5d71 28 4b08 4b64 4b00 4b00 | 4b09 4bfa 4b01 4b00 652e
+	got := BuildSkillResultHits(0x21, 2, 0, 0, []SkillHitPair{
+		{TargetEID: 8, Direct: []int{100}},
+		{TargetEID: 9, Direct: []int{250}, Die: true},
+	}, 0, 0, 0)
+	goldenHex(t, got, "b801000000008400252100000021000000020000001780025d71284b084b644b004b004b094bfa4b014b00652e0000000000", "SkillResultHits")
+}
+
+func TestGolden169MonsterSay(t *testing.T) {
+	// zword 0x7e5262: [sayID u16], entity method 0x6b (mthMonsterSay).
+	got := BuildMonsterSay(7, 0x1234, 0, 0)
+	goldenHex(t, got, "b801000000006b000607000000341200000000", "MonsterSay")
+}
+
+func TestGolden169OnMonsterKill(t *testing.T) {
+	// [killerID u32][victimID u32], entity method sub 0x6c (g_1725b28).
+	got := BuildOnMonsterKill(7, 1, 2, 0, 0)
+	goldenHex(t, got, "b801000000006c000d0700000000010000000200000000000000", "OnMonsterKill")
+}
+
+func TestGolden169MonsterShowItem(t *testing.T) {
+	// zword 0x7edd01: ShowItemArgs blob [itemCount u8][len u32][item]…,
+	// entity method 0x6a.
+	args := BuildShowItemArgs([][]byte{{1, 2, 3}, {4, 5}})
+	goldenHex(t, args, "0203000000010203020000000405", "ShowItemArgs")
+	got := BuildMonsterShowItem(7, args, 0, 0)
+	goldenHex(t, got, "b801000000006a001207000000020300000001020302000000040500000000", "MonsterShowItem")
+}
+
+func TestGolden169MonsterRemoveItem(t *testing.T) {
+	// zword 0x7eddb9: [slotCount u8 clamped 0xff], entity method 0x69.
+	got := BuildMonsterRemoveItem(7, 3, 0, 0)
+	goldenHex(t, got, "b80100000000690005070000000300000000", "MonsterRemoveItem")
+}
+
+// ---------------------------------------------------------------------------
+// Entity properties / avatar pushes
+// ---------------------------------------------------------------------------
+
+func TestGolden169ExpPropUpdate(t *testing.T) {
+	// zword 0x7ef920: BuildAvatarPropUpdate(propType 0x28) → msgID
+	// 0x28-0x40 = 0xe8 (u8 wrap), body [eid u32][exp u32].
+	got := BuildExpPropUpdate(7, 12345, 0, 0)
+	goldenHex(t, got, "b80100000000e80008070000003930000000000000", "ExpPropUpdate")
+}
+
+func TestGolden169SpeedPropUpdate(t *testing.T) {
+	// zword 0x7ef9c2: propType 9 → msgID 0xc9, body [eid][3][speed u16]
+	// [maxSpeed u16][regen u16] (10B data).
+	got := BuildSpeedPropUpdate(7, 100, 200, 3, 0, 0)
+	goldenHex(t, got, "b80100000000c9000b07000000036400c800030000000000", "SpeedPropUpdate")
+}
+
+func TestGolden169CashPropUpdate(t *testing.T) {
+	// zword 0x7ef722: [amount u32][currencyID u32], msgID 0xd8.
+	// Old-dial varlen twin build_cash → 0x58 frame goldened in
+	// stall_golden_test.go (TestCashProp24Golden).
+	got := BuildCashPropUpdate(4880, 2, 0, 0)
+	goldenHex(t, got, "b80100000000d80008101300000200000000000000", "CashPropUpdate")
+}
+
+func TestGolden169ShapeshiftProperty(t *testing.T) {
+	// zword 0x7e04ee: BuildEntityProperty(0x2d) → msgID 0xed, body
+	// [eid][2][formID u16][flags u16].
+	got := BuildShapeshiftProperty(7, 0, 0, 0, 0)
+	goldenHex(t, got, "b80100000000ed000907000000020000000000000000", "ShapeshiftProperty")
+}
+
+func TestGolden169RoleNameProperty(t *testing.T) {
+	// zword 0x7e044c: BuildEntityProperty(0x13) → msgID 0xd3, body
+	// [eid][nameLen u8][GBK name].
+	got := BuildRoleNameProperty(7, "劍俠", 0, 0)
+	goldenHex(t, got, "b80100000000d3000b0700000006e58a8de4bfa000000000", "RoleNameProperty")
+}
+
+func TestGolden169ItemDurUpdate(t *testing.T) {
+	// zword 0x7ebd2a: entity method sub 0x56, body [slot u8][itemID u16]
+	// [durability u16][maxDur u32] (9B).
+	got := BuildItemDurUpdate(7, 3, 4001, 50, 100, 0, 0)
+	goldenHex(t, got, "b8010000000056000e070000000003a10f32006400000000000000", "ItemDurUpdate")
+}
+
+func TestGolden169SkillsUpdate(t *testing.T) {
+	// zword 0x7f2f28: entity method sub 0x5d, body [skillCount u16]
+	// [flags u8][packedShort PyPickleIntList]. pickle 8002 5d71 28 4b21
+	// 4b22 652e.
+	got := BuildSkillsUpdate(7, 2, 0, []uint32{0x21, 0x22}, 0, 0)
+	goldenHex(t, got, "b801000000005d001407000000000200000b80025d71284b214b22652e00000000", "SkillsUpdate")
+}
+
+func TestGolden169AvatarStateAdd(t *testing.T) {
+	// zword 0x7f4bc0: entity method sub 0x5e, body [stateID u16][count u8]
+	// [payload]; kind must be 2 or 4.
+	got := BuildAvatarStateAdd(7, 0x100, 1, []byte{0xAA}, 2, 0, 0)
+	goldenHex(t, got, "b801000000005e00090700000000000101aa00000000", "AvatarStateAdd")
+	if BuildAvatarStateAdd(7, 0x100, 1, nil, 3, 0, 0) != nil {
+		t.Fatal("kind=3 must return nil")
+	}
+}
+
+func TestGolden169AvatarUpdateRel(t *testing.T) {
+	// zword 0x805a83: fixed frame method 0x13 (avupBuild call), body 12B
+	// [eid u32][packed axis u32][encY>>8][round][encPR pitch][encPR roll].
+	// x=1.5 y=2.5 z=3.5 → avupEncAxis/avupEncY encoding.
+	got := BuildAvatarUpdateRel(7, 0, 0, -1, 1.5, 2.5, 3.5, 0, 0, 0)
+	goldenHex(t, got, "0013070000000120000300000000", "AvatarUpdateRel")
+}
+
+func TestGolden169ServerTime(t *testing.T) {
+	// zword 0x7f2048: entity method 0x5b, body [sec u32][frac u32].
+	got := BuildServerTime(7, 1000, 2000, 0, 0)
+	goldenHex(t, got, "b801000000005b000c07000000e8030000d007000000000000", "ServerTime")
+}
+
+func TestGolden169DispatchClient(t *testing.T) {
+	// zword 0x7f2xxx: entity method 0x53, body [dispatchID u16]
+	// [packedShort payload].
+	got := BuildDispatchClient(7, 0x77, []byte{1, 2, 3}, 0, 0)
+	goldenHex(t, got, "b8010000000053000a0700000077000301020300000000", "DispatchClient")
+}
+
+func TestGolden169IntonateStart(t *testing.T) {
+	// zword 0x7f37c1: entity method 0x80, body [skillID u32][castBar u8]
+	// [unknown u8][duration u32] (11B).
+	got := BuildIntonateStart(7, 0x21, 1, 0, 3000, 0, 0)
+	goldenHex(t, got, "b8010000000080000e07000000210000000100b80b000000000000", "IntonateStart")
+}
+
+func TestGolden169ResInsertRemove(t *testing.T) {
+	// zword 0x7ecb54/0x7ecce3 + R86 verdict: res_insert entity method
+	// 0xbb body [resID u32][args]; res_remove 0xbc body [resID u32].
+	// Old-dial varlen twins 0xAE/0xAF goldened in stall_golden_test.go.
+	got := BuildResInsert(7, 4001, []byte{0x01}, 0, 0)
+	goldenHex(t, got, "b80100000000bb000907000000a10f00000100000000", "ResInsert")
+	got = BuildResRemove(7, 4001, 0, 0)
+	goldenHex(t, got, "b80100000000bc000807000000a10f000000000000", "ResRemove")
+}
+
+func TestGolden169QuestFamily(t *testing.T) {
+	// AcceptQuest zword 0x7eef10 / FinishQuest 0x7ef050: entity method sub
+	// 0x52/0x54, body [questID u16][30 zeros] (32B).
+	got := BuildAcceptQuest(7, 0x100, 0, 0)
+	goldenHex(t, got, "b801000000005200250700000000000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
+	got = BuildFinishQuest(7, 0x101, 0, 0)
+	goldenHex(t, got, "b801000000005400250700000000010100000000000000000000000000000000000000000000000000000000000000000000", "FinishQuest")
+	// ReliveQuest zword 0x7f3680: method sub 0x5a, body [questID u32]
+	// [flag u16] (6B).
+	got = BuildReliveQuest(7, 0x100, 1, 0, 0)
+	goldenHex(t, got, "b801000000005a000b070000000000010000010000000000", "ReliveQuest")
+	// QuestDataUpdate zword 0x7e5472: method sub 0x59, body [questID u16]
+	// [state u16][segLen u32][packedShort PyPickleIntMap].
+	got = BuildQuestDataUpdate(7, 0x100, 1, map[uint64]int64{1: 2}, 0, 0)
+	goldenHex(t, got, "b801000000005900190700000000000101000c0000000b80027d71284b014b02752e00000000", "QuestDataUpdate")
+	// AcceptQuestProbe zword 0x7ef1b3: [kind u8][questID u32][sub u16]
+	// [30 zeros], method = kind.
+	got = BuildAcceptQuestProbe(1, 0x100, 2, 0, 0)
+	goldenHex(t, got, "b8010000000001002a00010000020100010000020000000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuestProbe")
+}
+
+func TestGolden169SightAlterPos(t *testing.T) {
+	// zword 0x7f2ca0: entity method sub 0x5c, body [eid u32][pos 3×f32]
+	// [target 3×f32] (28B).
+	got := BuildSightAlterPos(7, 1, 2, 3, 4, 5, 6, 0, 0)
+	goldenHex(t, got, "b801000000005c00210700000000070000000000803f0000004000004040000080400000a0400000c04000000000", "SightAlterPos")
+}
+
+func TestGolden169ProgressBegin(t *testing.T) {
+	// zword 0x7efaa0: entity method sub 0x6f, body [progress f32][stage
+	// u16][total u32] (10B).
+	got := BuildProgressBegin(7, 0.5, 1, 10, 0, 0)
+	goldenHex(t, got, "b801000000006f000f07000000000000003f01000a00000000000000", "ProgressBegin")
+}
+
+func TestGolden169EmoteProperty(t *testing.T) {
+	// zword 0x7f056e: BuildEntityProperty(0x2f) → msgID 0xef, body
+	// [seg1Len u32][packedShort pickleInt(emoteID)][seg2Len u32]
+	// [packedShort pickleInt(param)].
+	got := BuildEmoteProperty(7, 5, 0, 0, 0)
+	goldenHex(t, got, "b80100000000ef00120700000003000000024b0503000000024b0000000000", "EmoteProperty")
+}
+
+func TestGolden169MonsterProtect(t *testing.T) {
+	// BuildEntityProperty 0x1b → msgID 0xdb [protectID u32];
+	// 0x1c → msgID 0xdc [teamDBID u64].
+	got := BuildMonsterProtectID(7, 5, 0, 0)
+	goldenHex(t, got, "b80100000000db0008070000000500000000000000", "MonsterProtectID")
+	got = BuildMonsterProtectTeam(7, 0xAABBCCDDEEFF0011, 0, 0)
+	goldenHex(t, got, "b80100000000dc000c070000001100ffeeddccbbaa00000000", "MonsterProtectTeam")
+}
+
+func TestGolden169SummonedBeastPropUpdate(t *testing.T) {
+	// propType 0x2e → msgID 0xee, body [eid][value u32].
+	got := BuildSummonedBeastPropUpdate(7, 42, 0, 0)
+	goldenHex(t, got, "b80100000000ee0008070000002a00000000000000", "SummonedBeastPropUpdate")
+}
+
+func TestGolden169TargetIDProp(t *testing.T) {
+	// BuildEntityProperty(0x10) → msgID 0xd0, body [eid][data].
+	got := BuildTargetIDProp(7, []byte{0x01}, 0, 0, 0)
+	goldenHex(t, got, "b80100000000d00005070000000100000000", "TargetIDProp")
+}
+
+func TestGolden169MonsterSoulsProperty(t *testing.T) {
+	// zword 0x7f64a0: BuildEntityProperty(0x2c) → msgID 0xec, body
+	// [eid][souls blob].
+	got := BuildMonsterSoulsProperty(7, []byte{0x01, 0x02}, 0, 0)
+	goldenHex(t, got, "b80100000000ec000607000000010200000000", "MonsterSoulsProperty")
+}
+
+func TestGolden169CountersValue(t *testing.T) {
+	// zword 0x7dbbe0: raw blob [u32 4][4×(u16 counter, u16 2)] — no frame.
+	got := BuildCountersValue(1, 2, 3, 4)
+	goldenHex(t, got, "0400000001000200020002000300020004000200", "CountersValue")
+}
+
+func TestGolden169QuestsPropUpdate(t *testing.T) {
+	// zword 0x7ef432: msgID 0xf1, body [count u8][3 zero pad][u64 LE ids].
+	got := BuildQuestsPropUpdate(7, []uint64{1, 2}, 0, 0)
+	goldenHex(t, got, "b80100000000f10014020000000100000000000000020000000000000000000000", "QuestsPropUpdate")
+}
+
+// ---------------------------------------------------------------------------
+// NPC dialog / dak auction (T13 live-proven frames)
+// ---------------------------------------------------------------------------
+
+func TestGolden169NpcDialog(t *testing.T) {
+	// zword 0x7eaxxx: entClientMethod 0x51 (entityID≥0 → sub variant,
+	// subID=npcID low byte), body [optCount u8][npcID u32][PyPickleNpcOptions].
+	// pickle: 8002 5d71 28 28 4b0b 5502 "go" 4b00 5500 742e 652e
+	got := BuildNpcDialog(7, 0x1005, []NpcOption{{Value: 11, Text: "go", Flag: 0}}, 0, 0)
+	goldenHex(t, got, "b8010000000051001e0510000007010510000080025d7128284b0b5502676f4b005500742e652e00000000", "NpcDialog")
+}
+
+func TestGolden169NpcDialog2(t *testing.T) {
+	// entClientMethod 0x50, body [itemCount u8][npcID u32]
+	// [PyPickleLootItemList]. loot dict: 8002 7d71 28 5500 4da10f 4b01 4b00
+	// 7573652e ("use.").
+	got := BuildNpcDialog2(7, 0x1005, []LootItemRef{{ID: 4001, Count: 1}}, 0, 0)
+	goldenHex(t, got, "b801000000005000210510000007010510000080025d712880027d712855004da10f4b014b007573652e00000000", "NpcDialog2")
+}
+
+func TestGolden169DakStationOffer(t *testing.T) {
+	// T13 live-proven 0x65 frame (probe_dak 19/19). entClientMethod 0x65,
+	// body [income f32][packedShort PyPickleDakBidInfo].
+	// pickle: 8002 7d71 28 4b00(slot) 4b01(status) 5506 e58a8de4bfa0(name)
+	//         4b78(money 120) 752e
+	got := BuildDakStationOffer(3, 120.0, &DakBidRow{Slot: 0, Status: 1, Name: "劍俠", Money: 120}, 2, 0)
+	goldenHex(t, got, "b8010000000065001f00000000030000f0421580027d71284b004b015506e58a8de4bfa04b78752e00000000", "DakStationOffer")
+}
+
+func TestGolden169DakStationMap(t *testing.T) {
+	// entClientMethod sub 0x64 (methodID≥0), body [packedShort mapData];
+	// nil map → seg [00].
+	got := BuildDakStationMap(7, nil, 0x64, 2, 0)
+	goldenHex(t, got, "b8010000000064000607000000000000000000", "DakStationMap")
+}
+
+func TestGolden169DakStationPrice(t *testing.T) {
+	// zword 0x7eb6d8: entClientMethod 0x66, body [price f32][a u8][b u8]
+	// [packedShort PyPickleIntMap].
+	got := BuildDakStationPrice(3, 120.0, 0, 0, map[uint64]int64{0: 120}, 2, 0)
+	goldenHex(t, got, "b8010000000066001700000000030000f04200000b80027d71284b004b78752e00000000", "DakStationPrice")
+}
+
+func TestGolden169DakStationCorpus(t *testing.T) {
+	// zword 0x7ebb28: entClientMethod 0x62, body [a u8][b u8]
+	// [packedShort PyPickleIntMap].
+	got := BuildDakStationCorpus(3, 0, 0, map[uint64]int64{0: 120}, 2, 0)
+	goldenHex(t, got, "b80100000000620013000000000300000b80027d71284b004b78752e00000000", "DakStationCorpus")
+}
+
+func TestGolden169DakStationIncome(t *testing.T) {
+	// entClientMethod 0x63, body [income f32][packedShort
+	// PyPickleDakIncomeInfo]. pickle: 8002 5d71 28 28 4b01(days) 4b02
+	// (interval) 4b78(income) 4b00(outset) 742e 752e
+	got := BuildDakStationIncome(3, 120.0, &DakIncomeEntry{Days: 1, Interval: 2, Income: 120, Outset: 0}, 2, 0)
+	goldenHex(t, got, "b8010000000063001c00000000030000f0421280025d7128284b014b024b784b00742e752e00000000", "DakStationIncome")
+}
+
+// ---------------------------------------------------------------------------
+// Stone / boat / tagged props / avatar misc
+// ---------------------------------------------------------------------------
+
+func TestGolden169StoneQuery(t *testing.T) {
+	// zword 0x7f6ba4: methodID=-1 → BuildEntityClientMethod(0x68&0xff=0x68?
+	// no: uint32(methodID&0xff) with methodID=-1 → 0xff), body [flag u8]
+	// [stoneID u32][3×f32 pos] (16B).
+	got := BuildStoneQuery(7, 1, 4001, [3]float32{1, 2, 3}, -1, 0, 0)
+	goldenHex(t, got, "b80100000000ff00150700000001a10f00000000803f000000400000404000000000", "StoneQuery")
+	// methodID≥0 → sub variant with that method: body [eid u32][subID u8]
+	// [flag][stoneID][3×f32] = 22B → len 0x16.
+	got = BuildStoneQuery(7, 1, 4001, [3]float32{1, 2, 3}, 0x68, 0, 0)
+	goldenHex(t, got, "b80100000000680016070000000001a10f00000000803f000000400000404000000000", "StoneQuery sub")
+}
+
+func TestGolden169StoneBound(t *testing.T) {
+	// entity method 0x67, body [stoneID u32].
+	got := BuildStoneBound(7, 4001, 0, 0)
+	goldenHex(t, got, "b8010000000067000807000000a10f000000000000", "StoneBound")
+}
+
+func TestGolden169TaggedAvatarProps(t *testing.T) {
+	// BuildAvatarPropUpdate(0x40) → msgID 0x00, body [eid][tlv16(0,level)]
+	// [tlvBlob(1,props)]: 0002 1e00 | 0102 0102.
+	got := BuildTaggedAvatarProps(7, 30, []byte{0x01, 0x02}, 0, 0)
+	goldenHex(t, got, "b8010000000000000c0700000000021e000102010200000000", "TaggedAvatarProps")
+}
+
+func TestGolden169BoatStationMap(t *testing.T) {
+	// zword 0x7e51cb: methodID=-1 → entity method 0xff, body [flag u8]
+	// [packedShort stations].
+	got := BuildBoatStationMap(7, 1, []byte{0xAA}, -1, 0, 0)
+	goldenHex(t, got, "b80100000000ff0007070000000101aa00000000", "BoatStationMap")
+}
+
+func TestGolden169AvatarCoolDownSummon(t *testing.T) {
+	// AvatarItemCoolDown zword 0x7f0xxx: method sub 0x55, body [slot u8]
+	// [cooldownMs u32].
+	got := BuildAvatarItemCoolDown(7, 3, 5000, 0, 0)
+	goldenHex(t, got, "b8010000000055000a0700000000038813000000000000", "AvatarItemCoolDown")
+	// KoboldSummon g_1725607 / MammonSummon g_1725609: entity method
+	// 0x57/0x58, body [summonID u32].
+	got = BuildAvatarKoboldSummon(7, 99, 0, 0)
+	goldenHex(t, got, "b80100000000570008070000006300000000000000", "AvatarKoboldSummon")
+	got = BuildAvatarMammonSummon(7, 99, 0, 0)
+	goldenHex(t, got, "b80100000000580008070000006300000000000000", "AvatarMammonSummon")
+	// OrderCoolDown g_172560c / OrderWarmUp g_172560d: method sub 0x6d/0x6e.
+	got = BuildAvatarOrderCoolDown(7, 5, 5000, 0, 0)
+	goldenHex(t, got, "b801000000006d000d0700000000050000008813000000000000", "AvatarOrderCoolDown")
+	got = BuildAvatarOrderWarmUp(7, 5, 1, 2, 0, 0)
+	goldenHex(t, got, "b801000000006e000b070000000005000000010200000000", "AvatarOrderWarmUp")
+	// StoneWhere g_1725621: method sub 0x60, body = where blob.
+	got = BuildAvatarStoneWhere(7, []byte{0xAB}, 0, 0)
+	goldenHex(t, got, "b801000000006000060700000000ab00000000", "AvatarStoneWhere")
+}
+
+func TestGolden169TaggedPropsFamily(t *testing.T) {
+	// DakTaggedPropsN: BuildEntityProperty(0x33) → msgID 0xf3, body
+	// [tag][price u16][0][extra u16][1][tlvBlob(1,blob)][2][0] (records≥3).
+	got := BuildDakTaggedPropsN(7, 1, 120, 0, []byte{0xAA}, 3, 0, 0)
+	goldenHex(t, got, "b80100000000f3001007000000017800000000010101aa020000000000", "DakTaggedPropsN")
+	// SkillMasterTaggedProps: msgID 0xf4, body [0][skillID u16][1]
+	// [tlvBlob(1,blob)][2][kind].
+	got = BuildSkillMasterTaggedProps(7, 0x21, []byte{0xBB}, 2, 0, 0)
+	goldenHex(t, got, "b80100000000f4000d07000000002100010101bb020200000000", "SkillMasterTaggedProps")
+	// SystemTraderTaggedProps: msgID 0xf6, body [0][price u16][1]
+	// [tlvBlob(1,blob)].
+	got = BuildSystemTraderTaggedProps(7, 120, []byte{0xCC}, 0, 0)
+	goldenHex(t, got, "b80100000000f6000b07000000000278000101cc00000000", "SystemTraderTaggedProps")
+	// StallSemiArgs: msgID 0xfa, body [kind][price u16][1][tlvBlob(1,blob)].
+	got = BuildStallSemiArgs(7, 1, 120, []byte{0xDD}, 0, 0)
+	goldenHex(t, got, "b80100000000fa000a070000000178000101dd00000000", "StallSemiArgs")
+	// QuestNpcTaggedPropsEx: msgID 0xf7, body [rowLen u8 per row blob].
+	got = BuildQuestNpcTaggedPropsEx(7, [][]byte{{1}, {2}}, 0, 0)
+	goldenHex(t, got, "b80100000000f7000a0700000001010102010200000000", "QuestNpcTaggedPropsEx")
+	// MonsterTaggedPropsFull: msgID 0xf8, body [0x1d][attrs u32…]
+	// [tail u32].
+	got = BuildMonsterTaggedPropsFull(7, []uint32{1, 2}, 3, 0, 0)
+	goldenHex(t, got, "b80100000000f80013070000001d010000001d020000001e0300000000000000", "MonsterTaggedPropsFull")
+}
