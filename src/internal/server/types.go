@@ -1031,6 +1031,7 @@ type mfRec struct {
 
 type monsterRec struct {
     EID        int32
+    Space      uint32 // G12: owning space (zword per-space monsters; monolith hosts 1-5)
     Name       string
     Lv         int
     MonsterNo  int

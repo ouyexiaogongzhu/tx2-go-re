@@ -79,6 +79,11 @@ func (g *playerGrid) dispatch() {
 			if obs == nil || tgt == nil {
 				continue
 			}
+			// G12: single-process multi-space — only deliver within the same space
+			// (zword: one aoi.Space per map process, cross-space pairs impossible).
+			if obs.SpaceID != tgt.SpaceID {
+				continue
+			}
 			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
 			// player only (zword reconcileLocked/observers event-driven, Space.ObserversOf@0x7d9fe0).
 			if obs.Sess != nil {
@@ -195,6 +200,7 @@ func (g *playerGrid) noteCreated(e *aoiEntry) {
 	var ent *aoi.Entity
 	if old, ok := g.ents[uint32(e.EID)]; ok {
 		ent = old
+		ent.SpaceID = e.SpaceID // G12: GM space-change rekeys must refresh the grid entity
 	} else {
 		ent = &aoi.Entity{ID: uint32(e.EID), Name: e.Name, SpaceID: e.SpaceID}
 		g.ents[uint32(e.EID)] = ent

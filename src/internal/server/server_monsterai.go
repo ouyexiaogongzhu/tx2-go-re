@@ -607,9 +607,13 @@ func (s *Server) monsterWorldEntry(m *monsterRec) *aoiEntry {
 
 // SpaceOf resolves the monster's space from its world entry.
 func (m *monsterRec) SpaceOf() uint32 {
-	// monsterRec carries no space; callers resolve via the world entry. The
-	// single-zone deployment keeps everything in space 1.
-	return 1
+	// G12: monsterRec.Space is set at every construction site (loadSpawnedOnce
+	// per-row space, gmSpawnMonster ownSpaces[0], quest spawn space). 0 means
+	// unset (legacy path) — fall back to space 1 like the old single-zone code.
+	if m == nil || m.Space == 0 {
+		return 1
+	}
+	return m.Space
 }
 
 func min32(a, b uint32) uint32 {

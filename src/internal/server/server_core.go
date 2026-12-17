@@ -1488,24 +1488,63 @@ func (s *Server) migrateSpaceNumberingOnce() {
 }
 
 func (s *Server) loadNPCsOnce() {
+	// G12: the monolith gate serves every space that has spawn data, not just
+	// ownSpaces — zword loads NPCs per space from the npc table (data/npc/*.json
+	// covers spaces 1-6 + 16). Own spaces first (order-stable), then the rest.
+	seen := map[uint32]bool{}
 	for _, sp := range s.ownSpaces {
+		if seen[sp] {
+			continue
+		}
+		seen[sp] = true
+		s.ensureNPCsSpawned(sp)
+	}
+	for sp := range npcdata.Spaces() {
+		if seen[sp] {
+			continue
+		}
+		seen[sp] = true
 		s.ensureNPCsSpawned(sp)
 	}
 	slog.Printf("loadNPCsOnce: guide npc table preloaded spaces=%v total=%d", s.ownSpaces, npcdata.Total())
 }
 
+// loadSpawnedOnce — G12: zword truth. spawnedPersistLoad@0xb31120 globs EVERY
+// spawned_*.json in the persist dir (spawnedPersistGlob = filepath.Join(dir,
+// "spawned_*.json")) and loadSpawnedOnce@0xb31140 spawns each row into its own
+// row.Space. The old Go port deviated: it only read spawned_<space>.json for
+// ownSpaces=[1], so spaces 2-5 (spawned_2..5.json: 798/1004/510/569 rows)
+// never loaded and zones 2+ were empty. Now: glob all files; per-row space =
+// row.Space, fallback doc.Space, fallback space parsed from the filename
+// (spawnedPersistSpaceOfFile@0xb2ff70 semantics).
 func (s *Server) loadSpawnedOnce() {
 	total := 0
-	for _, sp := range s.ownSpaces {
-		doc := spawnedPersistLoad(sp)
-		if doc == nil || len(doc.Monsters) == 0 {
+	perSpace := map[uint32]int{}
+	files, _ := filepath.Glob(filepath.Join(spawnedPersistDir(), "spawned_*.json"))
+	sort.Strings(files)
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
 			continue
 		}
+		var doc spawnedPersistDoc
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			slog.Printf("loadSpawned: bad doc %s: %v", f, err)
+			continue
+		}
+		fileSpace := spawnedPersistSpaceOfFile(f)
 		for i := range doc.Monsters {
 			row := &doc.Monsters[i]
+			sp := row.Space
+			if sp == 0 {
+				sp = doc.Space
+			}
+			if sp == 0 {
+				sp = fileSpace
+			}
 			eid := int(s.nextGeoEntry())
 			m := &monsterRec{
-				EID: int32(eid), Name: row.Name, Lv: max1(row.Lv, 1),
+				EID: int32(eid), Space: sp, Name: row.Name, Lv: max1(row.Lv, 1),
 				MonsterNo: row.MonsterNo, Prototype: uint16(row.MonsterNo),
 				Star: 0, Expf: 1.0, Dropf: 1.0,
 				Hp: monHpBase(row.Lv), Mhp: monHpBase(row.Lv), HpBase: monHpBase(row.Lv),
@@ -1535,10 +1574,12 @@ func (s *Server) loadSpawnedOnce() {
 				s.grid.noteCreated(e)
 			}
 			total++
+			perSpace[sp]++
 		}
 	}
-	slog.Printf("loadSpawned: %d monsters spawned across spaces=%v", total, s.ownSpaces)
+	slog.Printf("loadSpawned: %d monsters spawned per-space=%v (own spaces=%v)", total, perSpace, s.ownSpaces)
 }
+
 
 func (s *Server) diffOnePlayer(a, b *aoiEntry) string {
 	if a == nil || b == nil {

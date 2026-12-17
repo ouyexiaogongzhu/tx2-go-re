@@ -178,7 +178,7 @@ func (s *Server) newQuestMonster(monsterNo, qid int, space uint32, pos [3]float6
 		}
 	}
 	m := &monsterRec{
-		EID: int32(eid), Name: fmt.Sprintf("怪%d", monsterNo), Lv: lv,
+		EID: int32(eid), Space: space, Name: fmt.Sprintf("怪%d", monsterNo), Lv: lv,
 		MonsterNo: monsterNo, Prototype: uint16(monsterNo), Star: 0,
 		Expf: expf, Dropf: dropf,
 		Hp: hp, Mhp: hp, HpBase: hp, Sp: 100, Msp: 100,

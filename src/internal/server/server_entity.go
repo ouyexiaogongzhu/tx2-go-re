@@ -17,8 +17,12 @@ var monsters = map[int32]*monsterRec{}
 var monstersMu sync.RWMutex
 // sig-inferred: tx2/internal/server.(*Server).gmSpawnMonster
 func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
+	gsp := uint32(1)
+	if len(s.ownSpaces) > 0 {
+		gsp = s.ownSpaces[0]
+	}
 	m := &monsterRec{
-		EID: int32(s.nextGeoEntry()), Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
+		EID: int32(s.nextGeoEntry()), Space: gsp, Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
 		MonsterNo: no, Prototype: uint16(no), Star: 0, Expf: 1.0, Dropf: 1.0,
 		Hp: monHpBase(lv), Mhp: monHpBase(lv), HpBase: monHpBase(lv),
 		Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
@@ -33,10 +37,7 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 	// world entry so the client sees the monster (loadSpawnedOnce parity):
 	// grid.noteCreated arms the interest grid; player movement within AoI
 	// radius fires enter events delivering createEntity.
-	sp := uint32(1)
-	if len(s.ownSpaces) > 0 {
-		sp = s.ownSpaces[0]
-	}
+	sp := gsp
 	we := &aoiEntry{
 		Key: worldKey(int(m.EID), sp), EID: int(m.EID), WireEID: int(m.EID),
 		Name: m.Name, SpaceID: sp, Pos: m.Pos, Home: m.Pos,

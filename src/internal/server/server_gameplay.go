@@ -5,6 +5,9 @@ import (
 	"tx2/internal/cluster"
 	"fmt"
 	"math/rand"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 	"tx2/internal/config"
 	"tx2/internal/dropdata"
@@ -3441,9 +3444,21 @@ func spawnedPersistRenumberLegacyDoc() int {
 func spawnedPersistRenumberSpaces() int {
 	return 0
 }
-// sig-inferred free function
-func spawnedPersistSpaceOfFile() {
-	slog.Printf("spawnedPersistSpaceOfFile: called")
+// spawnedPersistSpaceOfFile — port of spawnedPersistSpaceOfFile@0xb2ff70:
+// parse the space number out of "spawned_<n>.json" (basename, "spawned_" prefix
+// check, ".json" suffix check, Atoi on the middle). 0 when the name does not match.
+func spawnedPersistSpaceOfFile(path string) uint32 {
+	base := filepath.Base(path)
+	const prefix = "spawned_"
+	if !strings.HasPrefix(base, prefix) || !strings.HasSuffix(base, ".json") {
+		return 0
+	}
+	mid := base[len(prefix) : len(base)-len(".json")]
+	n, err := strconv.Atoi(mid)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return uint32(n)
 }
 // sig-inferred free function
 func spawnedPersistWriteFile() {

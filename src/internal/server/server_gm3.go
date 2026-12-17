@@ -646,8 +646,24 @@ func (s *Server) gmTeleHandler(w http.ResponseWriter, r *http.Request) {
 // update (applies on next world entry). Returns a human msg.
 func (s *Server) gmMoveChar(name string, space uint32, x, y, z float64, why string) string {
 	if e := s.findEntryByName(name); e != nil {
-		if space > 0 && uint32(space) != e.SpaceID {
+		spaceChanged := space > 0 && uint32(space) != e.SpaceID
+		oldSpace := e.SpaceID
+		if spaceChanged {
 			oldKey := e.Key
+			// G12: drop the old-space entities from this client first (zword space
+			// change = leave old space batch + enter new space).
+			if e.Sess != nil {
+				var leaves []uint32
+				for _, o := range s.worldValues() {
+					if o == e || o.SpaceID != oldSpace {
+						continue
+					}
+					leaves = append(leaves, uint32(o.WireEID))
+				}
+				if len(leaves) > 0 {
+					s.rawSend(e.Sess, protocol.BuildLeaveAoIBatch(leaves, 0, 0, 0))
+				}
+			}
 			e.SpaceID = uint32(space)
 			e.Key = fmt.Sprintf("%d/%d", e.SpaceID, e.EID)
 			s.worldDelete(oldKey)
@@ -662,6 +678,17 @@ func (s *Server) gmMoveChar(name string, space uint32, x, y, z float64, why stri
 		s.aoiBroadcastPos(e)
 		s.gmPushForcedPosition(e)
 		s.gmStoreCharPos(e)
+		if spaceChanged {
+			// G12: re-enter the new space so the client receives createEntity for
+			// the new space's monsters/NPCs (aoiEnter delivers same-space entries
+			// within aoiR2), and re-add the player to the interest grid at the new
+			// pos/space so grid reconcile fires enter events too.
+			s.aoiEnter(e)
+			if s.grid != nil {
+				s.grid.noteCreated(e)
+			}
+			slog.Printf("GM space change %q: space %d -> %d, re-entered (leave+enter+grid re-add)", name, oldSpace, e.SpaceID)
+		}
 		slog.Printf("GM move %q → space=%d %.1f,%.1f,%.1f (%s)", name, e.SpaceID, x, y, z, why)
 		return fmt.Sprintf("moved %s → space=%d pos=%.1f,%.1f,%.1f (online)", name, e.SpaceID, x, y, z)
 	}
