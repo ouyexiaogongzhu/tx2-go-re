@@ -83,6 +83,7 @@ var gmCmdMinLevel = map[string]int{
 	"setskill":   gmGroupOM,
 	"forget":     gmGroupOM,
 	"botdie":     gmGroupOM,
+	"dak":        gmGroupOM, // Task 13: six-phase auction commands
 	"cooldown":   gmGroupGM,
 	"combatstop": gmGroupGM,
 	"auras":      gmGroupGM,
@@ -107,7 +108,7 @@ var gmTier1Commands = map[string]bool{
 	"auras": true, "announce": true, "gmnotify": true, "showarea": true,
 	"lookup": true, "tele": true, "go": true, "summon": true, "appear": true,
 	"acc": true, "crename": true, "cerase": true, "chacct": true,
-	"forget": true, "botdie": true,
+	"forget": true, "botdie": true, "dak": true,
 }
 
 // gmCan mirrors tx2_perm.can: COMMON and above deny everything;
