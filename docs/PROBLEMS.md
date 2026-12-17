@@ -471,3 +471,15 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 ### Plan v2 終態
 **12/13 tasks ＋ GM Web Console ＋ 三項修正 全部完成**。Master 32200 全功能：3253 怪 per-space 1-5、dak 拍卖、bot 對答/打怪、GM Tier-1＋Web Console（18092 ?token=*** + audit log）、shop cash、0xA6 真对白、corpse loot、charlist 多角（真 face blob＋GBK 名）、CCP plain32、0082 final toggle。
 **⬜ T10 E2E**：等 Vincent 上機真 tw2.exe 截圖驗收（創角臉/charlist 卡片/進世界/商店/对白/GM web console/bot/dak）。
+
+## Menu 清除（Vincent 12-17 指示：Plan 外 bigworld類＋無源類 都清除）
+
+### 剔除（唔做、唔再喺 menu）
+1. **Tier-2 BigWorld WebConsole**（pyconsole/Watchers/SpaceViewer/StatGrapher/LogViewer，~5-8d）→ **DROPPED**。Go 側唔重現 BigWorld 引擎工具鏈；GM 功能已由 Tier-1（/gm/api/* 40+ endpoints）＋Web Console（18092 9 tabs）＋channel-16 覆盖
+2. **spaces 6-17 怪物數據** → **DROPPED（無源）**。原裝 recovered data 只覆蓋 spaces 1-5（spawned_1..5.json）；zones 6-17 永久 NPC-only（npcdata 1-6/16 有怪零），唔生成 synthetic spawns
+3. **G7 boat_spawns/dak_paths/merchant_shops.json** → **DROPPED（無源），PARKED 狀態正式關閉**。WDF/tw2.db/sqlite indexes/cdata 全 0 rows；dak 拍卖 time-driven 完全運行不需要 paths（stationID=dakdata site num）；船/商铺货架永久 fallback（stallDefaultGoods 4001/4002/5001/1001、sell pr/2）
+
+### Menu 剩低（有源、可做）
+- **T10 E2E**：dual-run wire diff 跑緊（sa-0-65fc2bbf）＋Vincent 上機截圖驗收
+- **Wave 5+ Q1 大件**（zword/client .py 有源）：倉庫/錢莊（dak/house/bank/depot/armory 139 符號）、裝備製造（client formula/InlayMng wire ref）、宝石鑲嵌、坐騎、婚禮（Wed*）、門閥（CityEngine）、天牢執法（Jailer）、押鏢（SpanPoint/BuildSpanWare）、城池養成/攻城（CityEngine/Barrack 八級）——~20-30 人天
+- **per-zone process 拆分**（monolith 一个 process 食 5 space → 原裝 per-zone process 形态；zonePortsEnv/TW2_ZONE wiring 喺 server_zone.go 有但 supervisor 未用）
