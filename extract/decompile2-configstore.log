@@ -1,9 +1,0 @@
-# config+store+miniclient+remotedb decompile job log (zword 0.2.2, round 2)
-config: 198/198 decompiled from tw2server.exe (binary_id be8c745082d1...)
-store: 203/204 decompiled from tw2server.exe (binary_id be8c745082d1...)
-miniclient: 48/48 decompiled from tw2mini.exe (binary_id 4f96ff563d89...)
-remotedb: 87/87 decompiled from tw2dbmgr.exe (binary_id dc674ec4f7d9...)
-
-failures:
-  tx2/internal/store.init: error
-CONFIGSTORE_DECOMPILE_DONE
