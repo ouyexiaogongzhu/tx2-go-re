@@ -30,8 +30,24 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 	m.HpBase = monHpBaseTier(m.Lv, m)
 	m.Hp, m.Mhp = m.HpBase, m.HpBase
 	s.registerMonster(m)
+	// world entry so the client sees the monster (loadSpawnedOnce parity):
+	// grid.noteCreated arms the interest grid; player movement within AoI
+	// radius fires enter events delivering createEntity.
+	sp := uint32(1)
+	if len(s.ownSpaces) > 0 {
+		sp = s.ownSpaces[0]
+	}
+	we := &aoiEntry{
+		Key: worldKey(int(m.EID), sp), EID: int(m.EID), WireEID: int(m.EID),
+		Name: m.Name, SpaceID: sp, Pos: m.Pos, Home: m.Pos,
+		Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
+	}
+	s.worldSet(we.Key, we)
+	if s.grid != nil {
+		s.grid.noteCreated(we)
+	}
 	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("spawned %s eid=%d", m.Name, m.EID),
-		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: 1, Count: 1}
+		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: sp, Count: 1}
 }
 // sig-inferred: tx2/internal/server.(*Server).registerMonster
 func (s *Server) registerMonster(m *monsterRec) {
@@ -632,15 +648,7 @@ func (s *Server) onCorpseCancelUse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onCorpseGetItem
-func (s *Server) onCorpseGetItem(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onCorpseGetItem: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
+// onCorpseGetItem: real port lives in server_corpse.go (G10, @0x9b5e00).
 // sig-inferred: tx2/internal/server.(*Server).onCorpseUse
 func (s *Server) onCorpseUse(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
@@ -900,17 +908,7 @@ func (s *Server) pushCorpseIsEmpty(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
 	slog.Printf("pushCorpseIsEmpty: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCorpsePickable
-func (s *Server) pushCorpsePickable(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	slog.Printf("pushCorpsePickable: eid=%d pushed", e.EID)
-}
+// pushCorpsePickable: real port lives in server_corpse.go (G10).
 // sig-inferred: tx2/internal/server.(*Server).pushCorpseProtect
 func (s *Server) pushCorpseProtect(e *aoiEntry) {
 	if e == nil {
