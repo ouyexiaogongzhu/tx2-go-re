@@ -14,10 +14,18 @@
 
 - Source of truth order: ORIG live capture > zword decompile > dial2/golden frames. Conflicts: binary wins.
 - Max 2 parallel subagents (Vincent 12-17). Each task: commit per batch on its branch, merge to master by main line after verify.
+- **Map platform MANDATORY every task (Vincent 12-18)**: (1) fix 前查 map_platform_dev incoming call edges = blast radius; (2) fix 後 merge master → push GitHub → re-index → 重跑 tools/parity_diff.py → parity metric 不得退步; (3) 收尾結論寫 aoci-code Entry (aoci_update_entry) 或 aoci_report，令後續 subagent aoci_search 攞到而唔使人讀 decompile。派工 payload 必帶呢三步（見 tx2-rulegate-dispatch skill）。
 - BigWorld source only 14.4.1 (~/rea-work/bw-1441/programming/) when engine semantics needed.
 - Real-client acceptance = Vincent screenshot on VM (final gate, not logs).
 - Go build: GOTOOLCHAIN=local ~/go/bin/go; cluster restart: pgrep -x per name → kill -9 literal pids → rm -f run/*.lock → setsid tw2cluster run --conf conf-test/cluster.ini --ports data/ports.xml.
 - Every task ends: docs/PROBLEMS.md update + CF knowledge record (project_knowledge_create via 18766 MCP, idempotency_key).
+
+## Parity baseline (Task B, cf464c0 — wave-over-wave 計呢個數)
+
+- metric = **0.9952** (2260/2271 unique zword matched); STUBBED 663, MISSING **11**, HOT gaps **168**, COLD 436.
+- HOT top-20 = miniclient.Session.* ×18 (SendMove/channelKey/emit/emitCharList/onBaseApp/onServerIE/onPropPacket…), remotedb ×22, itemdata ×18, aoi.Space.* ×6 (Add/inRange/neighborsLocked/reconcileLocked/removeLocked) → Task C/E 直接工單.
+- True MISSING hot: skilldata.ParseMight 0x81ea20, PetNOOf 0x81e8c0, remotedb.acceptLoop/roundTrip, protocol.CellPlayerAttrOffsets 0x7fd2c0.
+- **Caveat**: ORIG v1.1 repo 喺 map_platform_dev **無 call edges**（edges 只覆蓋 zword+Go）→ Task M 補。
 
 ## Review Focus
 
@@ -29,7 +37,9 @@
 
 ---
 
-### Task A: Full baseApp dispatch-tree diff (② — in flight, sa-0-f1371d66)
+### Task A: Full baseApp dispatch-tree diff (② — ✅ DONE e6170c4, 2026-12-18)
+
+**Result**: root cause = Go 無 b801 reliable channel handler → client GBN send ring 排唔乾 → 53 retransmit → 斷線 loop。`08 d3×8+01` = enableEntities (C2S 0x08, 非 mercury)。Fix: onB8Channel full port + 9c01 per-frame ack + 0081 create=6−charCount + cold-select 000500 RESET。Fresh acct 全流程行通。CF pk-95805232。
 
 **Files:** Modify: src/internal/server/server_login.go:162 (onBaseAppPacketLocked), src/internal/protocol/parse.go:362
 **Consumes:** ORIG live capture (VM probe), zword miniclient--Session.onBaseApp.c (0x876780), miniclient--Session.onServerIE.c (0x8791c0)
@@ -41,7 +51,9 @@
 - [ ] Step 4: go test ./... PASS; restart 32200; re-run probe vs Go = zero divergences on login→world-entry chain.
 - [ ] Step 5: Commit master; append capture+diff to docs/dual-run-wire-diff.md; CF record.
 
-### Task B: Map-graph 3-way parity diff (① inventory — SQL over map_platform_dev)
+### Task B: Map-graph 3-way parity diff (① inventory — ✅ DONE cf464c0, 2026-12-18)
+
+**Result**: parity baseline 0.9952（见上 Parity baseline 节）；tools/parity_diff.py + docs/parity-report.md + docs/parity.json；G11 resolved；CF pk-c7dbbbaa。Caveat：ORIG repo 無 call edges → Task M。
 
 **Files:** Create: tools/parity_diff.py, docs/parity-report.md
 **Consumes:** map_platform_dev (183 map-pm-pg): ORIG v1.1 (3ea7ae67, 16585) / Go (1077a112, 11466) / zword (9034c7f4, 3707) entities + 31999 call edges; extract/decompiled/*.c; aoci-code MCP (183:3001)
@@ -149,13 +161,29 @@
 2. **After fix:** push master → trigger map-pm re-index of tx2-go-re repo (IndexJob) → re-run tools/parity_diff.py → parity metric (matched/total zword symbols) must not regress; record delta in docs/parity-report.md.
 3. **Ledger sync:** docs/PROBLEMS.md G-items each link their parity-report section; gap closure = PROBLEMS.md status flip + parity metric delta + CF record. aoci_report when evidence insufficient for an Entry.
 
+### Task M: ORIG repo call-edge indexing (map graph caveat)
+
+**Files:** map_platform_dev (183 map-pm-pg) — ORIG v1.1 repo 3ea7ae67 而家 0 call edges
+**Consumes:** map-pm indexer (GitHub tx2-go-server-re full-history 有 ORIG binary? 無——ORIG 係 Windows exe，indexer 食源碼；方案：由 zword .zword/objects CALLS dump 入 ORGIG entities，或 map-crg .graph-tx2 匯入)
+
+- [ ] Step 1: 確定 ORIG entities 嘅 call edges 源：zword decompile JSON 入面有 CALLS（20343 edges 已入 zword repo）——ORIG v1.1 binary 符號同 zword 符號 name-match 後，將 zword call edges join/复制俾 ORIG entities（source_range 對照）。
+- [ ] Step 2: 寫入 map_platform_dev edges（ORIG repo source_entity_id）；验证 aoiEnter/onBaseApp family incoming edges 查得到。
+- [ ] Step 3: parity_diff.py reachability 改用 ORIG 圖（真 hot path，唔係 zword 代理）；commit; CF record。
+
+### Task N: aoci-code Entry 沉澱（每 wave 收尾）
+
+**Files:** aoci-code MCP 183:3001（aoci_update_entry / aoci_report）
+- [ ] Step 1: 每 task 完成嘅 stable 結論（wire 格式、表、eid 語義）寫成 Entry（tag=wire/attr/aoi/...，scope=code，link repo path）。
+- [ ] Step 2: 新 subagent 派工 payload 帶「先 aoci_search <topic>」步驟——唔使人重讀 decompile。
+- [ ] Step 3: 每 wave 尾 verify：aoci_search top hot symbols 有 Entry（而家係 0）。
+
 ## Wave plan (max 2 parallel)
 
-- Wave 1 (now): A (in flight sa-0-f1371d66) + B
-- Wave 2: E + G (wire/data, independent)
-- Wave 3: C + D (stubs, after B triage); H anytime a slot frees
-- Wave 4: I + J (needs ORIG live captures from A infra)
-- Wave 5: K + L
+- Wave 1: ✅ A (e6170c4) + B (cf464c0, baseline 0.9952)
+- Wave 2 (running): E (AoI 9c01 storm) + G (attr tables)
+- Wave 3: C (tw2native/miniclient stub fill — 工單=HOT top-20) + D (selfcheck stub fill); M (ORIG call edges) 執手
+- Wave 4: I (G13 charlist — ORIG multi-char capture) + J (G14 shop + G16 item-attr)
+- Wave 5: F (eid global counter 2h) + K (pbkdf2/IE 0x82/dak C2S) + L (per-zone/hook AoI/kick-ban) + H (656 skipped re-decompile — 若 B 的 HOT missing 話佢係源頭就升級) + N (aoci Entries)
 - Final: Vincent real-client full E2E screenshot acceptance (login→create→select→world→combat→shop→GM).
 
 ETA: A 1.2h (running) · B 1h · C 3h · D 2h · E 4h · F 2h · G 3h · H 3h · I 2h · J 3h · K 2.5h · L 4h ≈ 31.5h agent serial; with 2-parallel ≈ 4 working days.
