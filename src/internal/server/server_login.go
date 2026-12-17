@@ -1257,6 +1257,12 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 			break
 		}
 	}
+	if found == nil && len(chars) == 1 {
+		// real tw2.exe client sends C3 with empty/zero name when its charlist
+		// UI did not render the 0082 rows; with exactly one char, take it.
+		found = chars[0]
+		slog.Printf("selectCharacter: account=%q empty-name fallback -> %q", sess.Account, found.Name)
+	}
 	if found == nil {
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNoChar))
 		slog.Printf("selectCharacter: account=%q name=%q NOT FOUND (%d chars)", sess.Account, nameB, len(chars))
@@ -1267,5 +1273,5 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// world-entry bundle through selectCharacter (same path as the [98 01]
 	// select: aoiEntry + worldSet + grid + autoEnterAfterCreate 0006/0008/0007/0080).
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
-	s.selectCharacter(sess, nameB)
+	s.selectCharacter(sess, found.Name)
 }
