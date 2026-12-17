@@ -28,6 +28,7 @@ import (
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
+	"tx2/internal/textenc"
 )
 
 var _ = binary.LittleEndian
@@ -1657,7 +1658,15 @@ func u32ListText(ids []uint32) string {
 	return strings.Join(parts, ",")
 }
 
-func gbkHexOf(s string) string { return fmt.Sprintf("%x", []byte(s)) }
+// gbkHexOf hex-encodes the GBK wire bytes of s. Names are stored as UTF-8
+// since the GBK-decode fix, so NameHex must be the GBK encoding, not raw
+// UTF-8 bytes (NameBytes prefers the hex form on the wire).
+func gbkHexOf(s string) string {
+	if b, err := textenc.EncodeGBK(s); err == nil {
+		return fmt.Sprintf("%x", b)
+	}
+	return fmt.Sprintf("%x", []byte(s))
+}
 
 func benignUnknownIEDropConsole(id uint8) string { return fmt.Sprintf("unknown IE 0x%02x dropped", id) }
 

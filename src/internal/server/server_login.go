@@ -16,6 +16,7 @@ import (
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
+	"tx2/internal/textenc"
 )
 
 // ---------------------------------------------------------------- login channel
@@ -579,7 +580,9 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		if lv > 255 {
 			lv = 255
 		}
-		nb := protocol.NameBytes("", 0, c.Name, len(c.Name))
+		// Name rides the raw GBK wire bytes (NameHex); c.Name is UTF-8 since
+		// the GBK-decode fix.
+		nb := protocol.NameBytes(c.NameHex, len(c.NameHex), c.Name, len(c.Name))
 		detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
 		detail = append(detail, u32le(charlistAccountEID)...)
 		detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
@@ -591,6 +594,7 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		s.rawSend(sess, mercFrame(0x82, detail))
 	}
 }
+
 
 // sendCharCountRow emits the 0081 characterCount frame.
 //
@@ -614,10 +618,12 @@ func (s *Server) sendCharCountRow(sess *session.Session) {
 		number = 255
 	}
 	name := ""
+	nameHex := ""
 	if len(chars) > 0 {
 		name = chars[len(chars)-1].Name // dial2: last row's name
+		nameHex = chars[len(chars)-1].NameHex
 	}
-	nb := protocol.NameBytes("", 0, name, len(name))
+	nb := protocol.NameBytes(nameHex, len(nameHex), name, len(name))
 	countBody := make([]byte, 0, 4+2+1+len(nb))
 	countBody = append(countBody, u32le(charlistAccountEID)...)
 	countBody = append(countBody, byte(number), 3)
@@ -1298,6 +1304,9 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
 		return
 	}
+	// Store the name as proper UTF-8 (decoded from the client's GBK bytes);
+	// NameHex keeps the raw wire GBK bytes for the 0082/0081/prop channels.
+	nameU := textenc.DecodeGBK([]byte(nameRaw))
 	chars, _ := s.Store.ListCharacters(sess.Account)
 	slot := len(chars) + 1
 	sex, face, hair, hairColor, birthplace := 1, 0, 0, 0, 1
@@ -1318,7 +1327,7 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	c := &store.Character{
 		Account:    sess.Account,
 		Slot:       slot,
-		Name:       nameRaw,
+		Name:       nameU,
 		NameHex:    hex.EncodeToString([]byte(nameRaw)),
 		Level:      1,
 		Appearance: lookHex,
@@ -1328,12 +1337,12 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		BirthBP:    birthplace,
 	}
 	if err := s.Store.AddCharacter(c); err != nil {
-		slog.Printf("createRole %q slot=%d: %v", nameRaw, slot, err)
+		slog.Printf("createRole %q slot=%d: %v", nameU, slot, err)
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
 		return
 	}
-	sess.Selected = nameRaw
-	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameRaw, slot, c.ID, lookHex, physHex)
+	sess.Selected = nameU
+	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameU, slot, c.ID, lookHex, physHex)
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
 	// dial2 create_role.py:125 — 成功時再補一份 charlist 刷新（新角色要出現在
 	// 列表）。G13 part 3: the 0xC2 path never re-pushed, so a client that
@@ -1369,10 +1378,12 @@ func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int) (str
 // onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
 func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	nameB, _ := parseNameLen(body)
+	// Wire name is raw GBK; stored names are UTF-8 since the GBK-decode fix.
+	nameU := textenc.DecodeGBK([]byte(nameB))
 	chars, _ := s.Store.ListCharacters(sess.Account)
 	var found *store.Character
 	for i := range chars {
-		if chars[i].Name == nameB {
+		if chars[i].Name == nameU || chars[i].Name == nameB || chars[i].NameHex == hex.EncodeToString([]byte(nameB)) {
 			found = chars[i]
 			break
 		}

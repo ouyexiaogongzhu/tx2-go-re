@@ -91,16 +91,16 @@ func TestGolden169CreateBasePlayer(t *testing.T) {
 
 func TestGolden169CharacterCount(t *testing.T) {
 	// zword 0x7dfe92: [count u32][sex u8][race u8][classIdx u8][nameLen u8]
-	// [GBK name], msgID 0x81. GBK(劍俠)=e58a8de4bfa0.
+	// [GBK name], msgID 0x81. GBK(劍俠)=84a68262 (real GBK via textenc).
 	got := BuildCharacterCount(1, 1, 3, 4, "劍俠", 0, 0)
-	goldenHex(t, got, "b8010000000081000e0100000001030406e58a8de4bfa000000000", "CharacterCount")
+	goldenHex(t, got, "b8010000000081000c010000000103040484a6826200000000", "CharacterCount")
 }
 
 func TestGolden169CharacterDetail(t *testing.T) {
 	// zword 0x7e0174: [charID u32][sex u8][name GBK ≤0x19][face u8]
 	// [look 25B][x u16 LE][extra 10B][flag u8], msgID 0x82. len 0x32=50.
 	got := BuildCharacterDetail(0x1234, 1, "劍俠", 9, [25]byte{1, 2, 3}, 0x0102, [10]byte{9, 8, 7}, 0xff, 0, 0)
-	goldenHex(t, got, "b801000000008200323412000001e58a8de4bfa00901020300000000000000000000000000000000000000000000020109080700000000000000ff00000000", "CharacterDetail")
+	goldenHex(t, got, "b80100000000820030341200000184a682620901020300000000000000000000000000000000000000000000020109080700000000000000ff00000000", "CharacterDetail")
 }
 
 func TestGolden169CellPlayerHeaderV(t *testing.T) {
@@ -160,16 +160,16 @@ func TestGolden169ChatByID(t *testing.T) {
 	// zword 0x7e32d8: kind!=1 → [textLen][text][nameLen][name][chanLen]
 	// [chan], entity client method 0x8c, body prefixed [eid u32].
 	got := BuildChatByID(2, 7, "hello", "劍俠", "", 0, 0)
-	goldenHex(t, got, "b801000000008c0012070000000568656c6c6f06e58a8de4bfa00000000000", "ChatByID kind2")
+	goldenHex(t, got, "b801000000008c0010070000000568656c6c6f0484a682620000000000", "ChatByID kind2")
 	got = BuildChatByID(0, 7, "world line", "劍俠", "world", 0, 0)
-	goldenHex(t, got, "b801000000008c001c070000000a776f726c64206c696e6506e58a8de4bfa005776f726c6400000000", "ChatByID kind0")
+	goldenHex(t, got, "b801000000008c001a070000000a776f726c64206c696e650484a6826205776f726c6400000000", "ChatByID kind0")
 }
 
 func TestGolden169ChatToView(t *testing.T) {
 	// zword 0x7e2fa8: [type u8][targetID u32][textLen][text][nameLen]
 	// [name]. channel "space"→type 4; type∉{1,2} → msgID 0x8c.
 	got := BuildChatToView("space", 7, "hi there", "劍俠", 0, 0)
-	goldenHex(t, got, "b801000000008c001907000000040700000008686920746865726506e58a8de4bfa000000000", "ChatToView space")
+	goldenHex(t, got, "b801000000008c00170700000004070000000868692074686572650484a6826200000000", "ChatToView space")
 }
 
 func TestGolden169ChatDirect(t *testing.T) {
@@ -271,7 +271,7 @@ func TestGolden169RoleNameProperty(t *testing.T) {
 	// zword 0x7e044c: BuildEntityProperty(0x13) → msgID 0xd3, body
 	// [eid][nameLen u8][GBK name].
 	got := BuildRoleNameProperty(7, "劍俠", 0, 0)
-	goldenHex(t, got, "b80100000000d3000b0700000006e58a8de4bfa000000000", "RoleNameProperty")
+	goldenHex(t, got, "b80100000000d30009070000000484a6826200000000", "RoleNameProperty")
 }
 
 func TestGolden169ItemDurUpdate(t *testing.T) {
@@ -443,10 +443,10 @@ func TestGolden169NpcDialog2(t *testing.T) {
 func TestGolden169DakStationOffer(t *testing.T) {
 	// T13 live-proven 0x65 frame (probe_dak 19/19). entClientMethod 0x65,
 	// body [income f32][packedShort PyPickleDakBidInfo].
-	// pickle: 8002 7d71 28 4b00(slot) 4b01(status) 5506 e58a8de4bfa0(name)
+	// pickle: 8002 7d71 28 4b00(slot) 4b01(status) 5504 84a68262(name GBK)
 	//         4b78(money 120) 752e
 	got := BuildDakStationOffer(3, 120.0, &DakBidRow{Slot: 0, Status: 1, Name: "劍俠", Money: 120}, 2, 0)
-	goldenHex(t, got, "b8010000000065001f00000000030000f0421580027d71284b004b015506e58a8de4bfa04b78752e00000000", "DakStationOffer")
+	goldenHex(t, got, "b8010000000065001d00000000030000f0421380027d71284b004b01550484a682624b78752e00000000", "DakStationOffer")
 }
 
 func TestGolden169DakStationMap(t *testing.T) {

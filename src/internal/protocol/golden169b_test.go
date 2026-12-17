@@ -57,16 +57,16 @@ func TestGolden169BAvatarStoneBind(t *testing.T) {
 func TestGolden169BTaggedRawBodies(t *testing.T) {
 	// BuildBoatTaggedPropsN (decompile-verified tw2server 0x7e49c0):
 	// legs=2 → n=2: [n u8][0][nameLen u8][GBK name][1][flag u16 LE].
-	// GBK(船)=e888b9.
+	// GBK(船)=b4ac (real GBK via textenc).
 	got := BuildBoatTaggedPropsN(2, 0x1234, "", "船")
-	goldenHex(t, got, "020003e888b9013412", "BoatTaggedPropsN")
+	goldenHex(t, got, "020002b4ac013412", "BoatTaggedPropsN")
 	// legs=1 → n=1: no flag tail.
 	got = BuildBoatTaggedPropsN(1, 0x1234, "", "船")
-	goldenHex(t, got, "010003e888b9", "BoatTaggedPropsN legs1")
+	goldenHex(t, got, "010002b4ac", "BoatTaggedPropsN legs1")
 	// BuildStoneTaggedPropsN (decompile-verified tw2server 0x7f6a3a):
-	// count=2 → n=2: [n][0][nameLen][name][1][0]. GBK(石)=e79fb3.
+	// count=2 → n=2: [n][0][nameLen][name][1][0]. GBK(石)=caaf (real GBK).
 	got = BuildStoneTaggedPropsN(2, "", "石")
-	goldenHex(t, got, "020003e79fb30100", "StoneTaggedPropsN")
+	goldenHex(t, got, "020002caaf0100", "StoneTaggedPropsN")
 	// count=0 → nil.
 	if BuildStoneTaggedPropsN(0, "", "石") != nil {
 		t.Fatal("count=0 must return nil")

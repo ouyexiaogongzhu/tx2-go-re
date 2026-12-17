@@ -87,7 +87,9 @@ func BuildChatByID(kind uint8, targetID uint32, text, name, chanName string, a5,
 	if int64(len(tb)) > 0xff {
 		tb = tb[:0xff]
 	}
-	nb := []byte(name)
+	// Char names are UTF-8 in-process since the GBK-decode fix; the client
+	// wants GBK wire bytes (old dial tx2_wire.keyname: s.encode("gbk")).
+	nb := encodeGBK(name)
 	if int64(len(nb)) > 0xff {
 		nb = nb[:0xff]
 	}
@@ -139,7 +141,7 @@ func BuildChatToView(channel string, targetID uint32, text, name string, a5, a6 
 	if int64(len(tb)) > 0xff {
 		tb = tb[:0xff]
 	}
-	nb := []byte(name)
+	nb := encodeGBK(name) // UTF-8 in-process -> GBK wire (see BuildChatByID)
 	if int64(len(nb)) > 0xff {
 		nb = nb[:0xff]
 	}

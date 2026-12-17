@@ -6,6 +6,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+
+	"tx2/internal/textenc"
 )
 
 // ParseMoveStream parses a movement stream sub-packet. Recovered at
@@ -142,7 +144,9 @@ func ParseCreateCharacter(data []byte) (*CreateCharacterIE, error) {
 	}
 	nameBytes := data[2 : 2+nameLen]
 	ie.NameHex = bytesToHex(nameBytes)
-	ie.Name = string(nameBytes)
+	// Client sends GBK; store/JSON consumers expect UTF-8 (fix: was raw GBK
+	// bytes masquerading as a Go string -> U+FFFD garble in GM HTTP JSON).
+	ie.Name = textenc.DecodeGBK(nameBytes)
 	off := 2 + nameLen
 	ie.Sex = int(data[off])
 	ie.Face = int(binary.LittleEndian.Uint32(data[off+1 : off+5]))
@@ -173,8 +177,8 @@ func ParseSelectCharacter(data []byte) (*SelectCharacterIE, error) {
 }
 
 func decodeGBKBytes(b []byte) string {
-	// GBK is ASCII-compatible; pass through (full table in textenc).
-	return string(b)
+	// Real GBK decode (was identity pass-through -> UTF-8/GBK mix on the wire).
+	return textenc.DecodeGBK(b)
 }
 
 // ParseConsignItem parses a consign-item packet. Recovered at 0x7e79ae:
