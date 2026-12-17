@@ -2433,6 +2433,11 @@ func (s *Store) SaveCharacterSkills(c *Character) error { return s.db.SaveCharac
 func (s *Store) SaveCharacterVitals(c *Character) error { return s.db.SaveCharacterVitals(c) }
 
 func (s *Store) SaveDakBid(r DakBidRec) error       { return s.db.SaveDakBid(r) }
+func (s *Store) LoadDakBids() ([]DakBidRec, error)     { return s.db.LoadDakBids() }
+func (s *Store) LoadDakEscrows() ([]DakEscrowRec, error) { return s.db.LoadDakEscrows() }
+func (s *Store) CountDakBids() (int, error)            { return s.db.CountDakBids() }
+func (s *Store) CountDakEscrows() (int, error)         { return s.db.CountDakEscrows() }
+
 func (s *Store) SaveDakEscrow(r DakEscrowRec) error { return s.db.SaveDakEscrow(r) }
 func (s *Store) DeleteDakBid(num, slot int, outset int64) error {
 	return s.db.DeleteDakBid(num, slot, outset)

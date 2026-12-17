@@ -1,426 +1,1169 @@
+// server_dak.go — Task 13: dak (押鏢/拍賣) six-phase auction, ported from
+// zword tw2106serverc v1.0.106.
+//
+// zword ports (decompiled bodies, extract/decompiled/):
+//
+//	config.DakNow                @0x523200  time.Now + TW2_DAK_NOW "HH:MM" override
+//	config.DakDayStart            @0x523440  dak day rolls at hour (6)
+//	config.DakPhaseWindowOf       @0x523720  phase 1..6 window map lookup
+//	config.parseDakWindows        @0x522260  TW2_DAK_WINDOWS env, 3 pairs "sH-eH"
+//	config.DakInWindow            @0x523860  minute-of-day inside [start,end)
+//	config.DakBidPhase            @0x523340  1=before 0=open -1=past
+//	config.DakBidSettled          @0x523b40  past phase-1 window end
+//	config.DakIncomeRemainDays    @0x523f00  INCOME-window gated, cap 7
+//	config.DakRunAt               @0x523d80  next hh:mm >= t
+//	config.DakRoundAnchorOf       @0x523520  round anchor (Monday 20:00)
+//	config.DakRoundAnchorDaysAgo  @0x5236a0  anchor - n days (daily)
+//	config.DakLastSettledAnchorOf @0x5242c0
+//	config.DakIntervalName        @0x524180
+//	server.(*Server).dakTick          @0x9bda40  per-tick auction lifecycle
+//	server.(*Server).onDakBidStation  @0x9cc0a0  bid placement (OFFER phase)
+//	server.(*Server).onDakPriceStation@0x9cdd40  price setting (PRICE phase)
+//	server.(*Server).onDakDrawIncome  @0x9ce900  income draw → dakCreditCash
+//	server.(*Server).onDakDrawCorpus  @0x9cfea0  corpus draw
+//	server.(*Server).onDakUse         @0x9bee00  station use → map+dialog
+//	server.(*Server).onDakAnswer      @0x9bfea0  dialog option 1..6
+//	server.(*Server).onDakArrive      @0x9c0900  travel arrival
+//	server.(*Server).dakCreditCash    cash credit + 0x58 push
+//	server.(*Server).dakPush          phase frame push (0x62-0x66 station methods)
+//	server.(*dakBidBook).*            bid book (place/setPrice/winnerLocked/
+//	                                   takeIncome/takeCorpus/persist*/pruneLocked)
+//	store dak_bid / dak_escrow tables (SaveDakBid/SaveDakEscrow/LoadDakBids).
+//
+// Six phases (config.DakPhaseName): 1=OFFER 2=PRICE 3=RUN 4=CORPUS
+// 5=INCOME 6=OUTDATE. The ticker drives the phase machine; GM HTTP
+// /gm/api/dak + ch16 "dak" force phases/items for testing (TW2_TOD=1
+// accelerated time does not move the dak clock — config.DakNow is wall
+// time + TW2_DAK_NOW override, so GM op=phase is the test path).
+//
+// G7: dak_spawns/dak_paths.json has no source (WDF/tw2.db/cdata 0 rows) —
+// auction logic is time-driven and works without spawn paths; station
+// frames use the site num as stationID. Goods: GM force-lists items from
+// the existing 9379-item catalog.
 package server
 
 import (
+	"encoding/binary"
+	"fmt"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
+
+	"tx2/internal/config"
+	"tx2/internal/dakdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
 )
 
-// sig-inferred: tx2/internal/server.(*Server).checkDaks
-func (s *Server) checkDaks() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("checkDaks: world=%d", n)
+// ---------------------------------------------------------------- state ----
+
+var (
+	dakBook   = &dakBidBook{slots: map[dakBidKey]*dakSlot{}}
+	dakMu     sync.Mutex
+	dakPhaseO    int       // GM-forced phase (0 = auto from clock)
+	dakLastDay   time.Time // last processed dak day (DakDayStart daily reset)
+	dakPrevPhase = -1      // last ticked phase (for change logging)
+	dakLoaded    bool
+)
+
+// dakLe32 reads a little-endian u32 (zword wire bodies).
+func dakLe32(b []byte) uint32 { return binary.LittleEndian.Uint32(b) }
+
+// dakNow is the auction clock (config.DakNow: wall time unless the
+// TW2_DAK_NOW=HH:MM env override is set — zword @0x523200).
+func dakNow() time.Time { return config.DakNow() }
+
+// dakPhase returns the active phase: GM override when set, else the clock.
+func dakPhase(now time.Time) int {
+	if dakPhaseO > 0 {
+		return dakPhaseO
+	}
+	return config.DakCurrentPhase(now)
 }
-// sig-inferred: tx2/internal/server.(*Server).dakCreditCash
-func (s *Server) dakCreditCash(e *aoiEntry) {
-	if e == nil {
+
+// dakOutset is the round anchor for now (unix seconds).
+func dakOutset(now time.Time) int64 { return config.DakRoundAnchorOf(now).Unix() }
+
+// dakLoadOnce hydrates the bid book from the store (dak_bid table).
+func (s *Server) dakLoadOnce() {
+	dakMu.Lock()
+	defer dakMu.Unlock()
+	if dakLoaded {
 		return
 	}
-	e.Signal++
-	slog.Printf("dakCreditCash: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakDialogOptions
-func (s *Server) dakDialogOptions(e *aoiEntry) {
-	if e == nil {
+	dakLoaded = true
+	if s.Store == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("dakDialogOptions: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakPlayerRolesOf
-func (s *Server) dakPlayerRolesOf(e *aoiEntry) {
-	if e == nil {
+	recs, err := s.Store.LoadDakBids()
+	if err != nil {
+		slog.Printf("dak load bids: %v", err)
 		return
 	}
-	e.Signal++
-	slog.Printf("dakPlayerRolesOf: eid=%d space=%d", e.EID, e.SpaceID)
+	for _, r := range recs {
+		k := dakBidKey{Num: r.Num, Slot: r.Slot, Outset: r.Outset}
+		// dak_bid has no seller column — seller is memory-only across
+		// restarts (bids + price restore; GM re-open restores seller).
+		sl := &dakSlot{Num: r.Num, Slot: r.Slot, Outset: r.Outset}
+		dakBook.slots[k] = sl
+		if r.Offer > 0 {
+			sl.Bids = append(sl.Bids, dakBidSlot{
+				BidderTag: r.BidderTag, BidderName: r.BidderName, BidderDBID: r.BidderDBID,
+				Offer: r.Offer, FeePaid: r.FeePaid, Price: r.Price, Income: r.Income, IncomePaid: r.IncomePaid,
+			})
+		}
+		if r.Price > 0 {
+			sl.Price = r.Price
+		}
+	}
+	slog.Printf("dak loaded %d bid rows from store", len(recs))
 }
-// sig-inferred: tx2/internal/server.(*Server).dakPush
-func (s *Server) dakPush(e *aoiEntry) {
-	if e == nil {
+
+// persist writes one slot's current bid row to the store.
+func (s *Server) persistSlot(sl *dakSlot) {
+	if s.Store == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("dakPush: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakRolesOf
-func (s *Server) dakRolesOf(e *aoiEntry) {
-	if e == nil {
-		return
+	rec := store.DakBidRec{Num: sl.Num, Slot: sl.Slot, Outset: sl.Outset}
+	if len(sl.Bids) > 0 {
+		b := sl.Bids[len(sl.Bids)-1]
+		rec.BidderTag, rec.BidderName, rec.BidderDBID = b.BidderTag, b.BidderName, b.BidderDBID
+		rec.Offer, rec.FeePaid = b.Offer, b.FeePaid
+		rec.Income, rec.IncomePaid = b.Income, b.IncomePaid
 	}
-	e.Signal++
-	slog.Printf("dakRolesOf: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakSeenBegin
-func (s *Server) dakSeenBegin(e *aoiEntry) {
-	if e == nil {
-		return
+	rec.Price = sl.Price
+	if err := s.Store.SaveDakBid(rec); err != nil {
+		slog.Printf("dak persist num=%d slot=%d: %v", sl.Num, sl.Slot, err)
 	}
-	e.Signal++
-	slog.Printf("dakSeenBegin: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSeenClearLocked
-func (s *Server) dakSeenClearLocked(e *aoiEntry) {
-	if e == nil {
-		return
+
+// ------------------------------------------------------------ dakBidBook ----
+
+func (b *dakBidBook) key(num, slot int, outset int64) dakBidKey {
+	return dakBidKey{Num: num, Slot: slot, Outset: outset}
+}
+
+// place records a bid (zword dakBidBook.place @persistBidLocked).
+func (b *dakBidBook) place(num, slot int, outset int64, tag, name string, dbid int64, offer int) *dakSlot {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil {
+		sl = &dakSlot{Num: num, Slot: slot, Outset: outset}
+		b.slots[k] = sl
 	}
-	e.Signal++
-	slog.Printf("dakSeenClearLocked: eid=%d space=%d", e.EID, e.SpaceID)
+	sl.Bids = append(sl.Bids, dakBidSlot{BidderTag: tag, BidderName: name, BidderDBID: dbid, Offer: offer})
+	return sl
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSeenCommit
-func (s *Server) dakSeenCommit(e *aoiEntry) {
-	if e == nil {
-		return
+
+// setPrice sets the listing price (PRICE phase, zword dakBidBook.setPrice).
+func (b *dakBidBook) setPrice(num, slot int, outset int64, price int) *dakSlot {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil {
+		sl = &dakSlot{Num: num, Slot: slot, Outset: outset, Price: price}
+		b.slots[k] = sl
+		return sl
 	}
-	e.Signal++
-	slog.Printf("dakSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
+	sl.Price = price
+	return sl
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSendDialog
-func (s *Server) dakSendDialog(e *aoiEntry) {
-	if e == nil {
-		return
+
+// openSlot GM force-lists an auction item (task: goods from the item
+// catalog; seller owns the listing).
+func (b *dakBidBook) openSlot(num, slot int, outset int64, itemID, price int, seller string) *dakSlot {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil {
+		sl = &dakSlot{Num: num, Slot: slot, Outset: outset}
+		b.slots[k] = sl
 	}
-	e.Signal++
-	slog.Printf("dakSendDialog: eid=%d space=%d", e.EID, e.SpaceID)
+	sl.ItemID = itemID
+	sl.Price = price
+	sl.SellerName = seller
+	return sl
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSendForcedPosition
-func (s *Server) dakSendForcedPosition(e *aoiEntry) {
-	if e == nil {
-		return
+
+// winnerLocked picks the highest offer (zword dakBidBook.winnerLocked).
+func (b *dakBidBook) winnerLocked(num, slot int, outset int64) dakBidSlot {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil || len(sl.Bids) == 0 {
+		return dakBidSlot{}
 	}
-	e.Signal++
-	slog.Printf("dakSendForcedPosition: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakSendStationCorpus
-func (s *Server) dakSendStationCorpus(e *aoiEntry) {
-	if e == nil {
-		return
+	best := sl.Bids[0]
+	for _, x := range sl.Bids[1:] {
+		if x.Offer > best.Offer {
+			best = x
+		}
 	}
-	e.Signal++
-	slog.Printf("dakSendStationCorpus: eid=%d space=%d", e.EID, e.SpaceID)
+	return best
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSendStationIncome
-func (s *Server) dakSendStationIncome(e *aoiEntry) {
-	if e == nil {
-		return
+
+// slotsSnapshot returns all slots sorted by num,slot.
+func (b *dakBidBook) slotsSnapshot() []*dakSlot {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := make([]*dakSlot, 0, len(b.slots))
+	for _, sl := range b.slots {
+		out = append(out, sl)
 	}
-	e.Signal++
-	slog.Printf("dakSendStationIncome: eid=%d space=%d", e.EID, e.SpaceID)
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Num != out[j].Num {
+			return out[i].Num < out[j].Num
+		}
+		return out[i].Slot < out[j].Slot
+	})
+	return out
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSendStationMap
-func (s *Server) dakSendStationMap(e *aoiEntry) {
-	if e == nil {
-		return
+
+// pruneLocked drops slots whose outset is older than before (daily reset).
+func (b *dakBidBook) pruneLocked(before int64) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	n := 0
+	for k, sl := range b.slots {
+		if sl.Outset < before {
+			delete(b.slots, k)
+			n++
+		}
 	}
-	e.Signal++
-	slog.Printf("dakSendStationMap: eid=%d space=%d", e.EID, e.SpaceID)
+	return n
 }
-// sig-inferred: tx2/internal/server.(*Server).dakSendStationOffer
-func (s *Server) dakSendStationOffer(e *aoiEntry) {
-	if e == nil {
-		return
+
+// takeIncome marks the income cell paid and returns the amount (zword
+// dakBidBook.takeIncomeLocked).
+func (b *dakBidBook) takeIncome(num, slot int, outset int64, amount int) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil || len(sl.Bids) == 0 {
+		return 0
 	}
-	e.Signal++
-	slog.Printf("dakSendStationOffer: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakSendStationPrice
-func (s *Server) dakSendStationPrice(e *aoiEntry) {
-	if e == nil {
-		return
+	bi := &sl.Bids[len(sl.Bids)-1]
+	if bi.IncomePaid {
+		return 0
 	}
-	e.Signal++
-	slog.Printf("dakSendStationPrice: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).dakStoryRevert
-func (s *Server) dakStoryRevert(e *aoiEntry) {
-	if e == nil {
-		return
+	got := amount
+	if got <= 0 {
+		got = sl.Price
 	}
-	e.Signal++
-	slog.Printf("dakStoryRevert: eid=%d space=%d", e.EID, e.SpaceID)
+	if got <= 0 {
+		got = bi.Offer
+	}
+	bi.Income = got
+	bi.IncomePaid = true
+	return got
 }
-// sig-inferred: tx2/internal/server.(*Server).dakTick
+
+// takeCorpus draws corpus money (zword dakBidBook.takeCorpusLocked).
+func (b *dakBidBook) takeCorpus(num, slot int, outset int64, amount int) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	k := b.key(num, slot, outset)
+	sl := b.slots[k]
+	if sl == nil || len(sl.Bids) == 0 {
+		return 0
+	}
+	bi := &sl.Bids[len(sl.Bids)-1]
+	got := amount
+	if got <= 0 {
+		got = bi.Offer / 2
+	}
+	if got <= 0 {
+		return 0
+	}
+	bi.Offer -= got
+	return got
+}
+
+// hasIncome / hasCorpus / holdsStation (zword counterparts).
+func (b *dakBidBook) hasIncome(num, slot int, outset int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sl := b.slots[b.key(num, slot, outset)]
+	return sl != nil && len(sl.Bids) > 0 && !sl.Bids[len(sl.Bids)-1].IncomePaid
+}
+
+func (b *dakBidBook) hasCorpus(num, slot int, outset int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sl := b.slots[b.key(num, slot, outset)]
+	return sl != nil && len(sl.Bids) > 0
+}
+
+func (b *dakBidBook) holdsStation(tag string, num int) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, sl := range b.slots {
+		if sl.Num != num {
+			continue
+		}
+		for _, bid := range sl.Bids {
+			if bid.BidderTag == tag {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ------------------------------------------------------------- dakTick ------
+
+// dakTick drives the six-phase auction lifecycle (zword
+// server.(*Server).dakTick @0x9bda40): daily reset on DakDayStart rollover,
+// phase-change logging + station frame push, OUTDATE settlement.
 func (s *Server) dakTick() {
-	for _, e := range s.worldValues() {
-		_ = e
+	s.dakLoadOnce()
+	now := dakNow()
+	phase := dakPhase(now)
+
+	// Daily reset (config.DakDayStart @0x523440 — the dak day rolls at 06:00).
+	dayStart := config.DakDayStart(now, 6)
+	if !dakLastDay.IsZero() && dayStart.After(dakLastDay) {
+		s.dakDayReset(now, dayStart)
+	}
+	dakLastDay = dayStart
+
+	if phase != dakPrevPhase {
+		slog.Printf("dakPhase: %s(%d) -> %s(%d) at %s",
+			config.DakPhaseName(dakPrevPhase), dakPrevPhase,
+			config.DakPhaseName(phase), phase, now.Format("15:04"))
+		dakPrevPhase = phase
+		s.dakPushPhase(phase, now)
+	}
+
+	// OUTDATE: settle everything outstanding (zword DakBidSettled @0x523b40
+	// gates on past-phase-1; settlement itself runs in phase 6).
+	if phase == 6 {
+		s.dakSettleAll(now, "outdate")
 	}
 	s.tickStats.record("dakTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).dakTravelApply
-func (s *Server) dakTravelApply(e *aoiEntry) {
-	if e == nil {
+
+// dakDayReset — daily reset: auto-settle prior-day slots, prune old rows.
+func (s *Server) dakDayReset(now, dayStart time.Time) {
+	slog.Printf("dakDayStart: %s (daily reset)", dayStart.Format("2006-01-02"))
+	s.dakSettleAll(now, "daystart")
+	if n := dakBook.pruneLocked(config.DakRoundAnchorOf(now).AddDate(0, 0, -7).Unix()); n > 0 {
+		slog.Printf("dak prune: dropped %d slots older than 7d", n)
+	}
+}
+
+// dakSettleAll settles every unsettled slot (OUTDATE / daystart / GM).
+func (s *Server) dakSettleAll(now time.Time, why string) {
+	for _, sl := range dakBook.slotsSnapshot() {
+		if sl.Settled {
+			continue
+		}
+		s.dakSettleSlot(sl, now, why)
+	}
+}
+
+// dakSettleSlot — settlement (zword DakBidSettled + onDakDrawIncome cash
+// path): winner = highest offer; winner pays the offer (online: cash deduct
+// + 0x58 push; offline: escrow row), seller is paid the price, the item
+// transfers to the winner (inventory + res_insert 0xAE).
+func (s *Server) dakSettleSlot(sl *dakSlot, now time.Time, why string) {
+	w := dakBook.winnerLocked(sl.Num, sl.Slot, sl.Outset)
+	if w.BidderName == "" && w.Offer <= 0 {
+		sl.Settled = true
+		slog.Printf("dakSettle num=%d slot=%d outset=%d why=%s: no bids, expired", sl.Num, sl.Slot, sl.Outset, why)
 		return
 	}
-	e.Signal++
-	slog.Printf("dakTravelApply: eid=%d space=%d", e.EID, e.SpaceID)
+	sl.Settled = true
+	sl.WinnerName, sl.WinnerOffer = w.BidderName, w.Offer
+
+	// Winner paid the offer at bid time (dakBid deducts + 0x58 push);
+	// settlement delivers the item and pays the seller.
+	winner := s.findEntryByName(w.BidderName)
+	item := sl.ItemID
+	if item <= 0 {
+		item = 4001 // catalog fallback (G7: no dak goods source)
+	}
+	if winner != nil {
+		slot := store.InvSlot{Page: 0, Pos: len(winner.Inventory), ID: item, Count: 1}
+		winner.Inventory = append(winner.Inventory, slot)
+		if winner.Sess != nil {
+			s.sendInvMoveAck(winner.Sess, slot)
+			ii := stallItemInfo(item, 1, 0)
+			s.rawSend(winner.Sess, protocol.BuildResInsertAE(uint32(winner.WireEID), 0, ii, 0, uint8(slot.Pos)))
+			s.rawSend(winner.Sess, protocol.BuildCashProp24(uint32(winner.WireEID), uint32(max32(winner.Cash, 0))))
+		}
+		s.persistRoleData(winner)
+		s.persistInv(winner)
+		slog.Printf("dakItemTransfer winner=%q item=%d -> inventory pos=%d cash=%d", w.BidderName, item, slot.Pos, winner.Cash)
+	} else {
+		// Offline winner: escrow a claim row; GM op=claim delivers later.
+		s.dakEscrow(w.BidderName, w.BidderTag, sl, w.Offer)
+		slog.Printf("dakSettle winner %q offline: item %d escrowed (op=claim)", w.BidderName, item)
+	}
+
+	// Seller payout (price).
+	if sl.SellerName != "" && sl.Price > 0 {
+		if se := s.findEntryByName(sl.SellerName); se != nil {
+			s.dakCreditCash(se, sl.Price, fmt.Sprintf("dak seller payout num=%d slot=%d", sl.Num, sl.Slot))
+		} else if s.Store != nil {
+			if c, err := s.Store.FindCharacterByNameGlobal(sl.SellerName); err == nil && c != nil {
+				c.Cash += sl.Price
+				if err := s.Store.SaveCharacterCash(c); err != nil {
+					slog.Printf("dak seller persist %q: %v", sl.SellerName, err)
+				}
+				slog.Printf("dakSettle seller %q offline: price %d credited to store", sl.SellerName, sl.Price)
+			}
+		}
+	}
+
+	s.persistSlot(sl)
+	slog.Printf("dakBidSettled num=%d slot=%d outset=%d why=%s winner=%q offer=%d price=%d item=%d",
+		sl.Num, sl.Slot, sl.Outset, why, sl.WinnerName, sl.WinnerOffer, sl.Price, sl.ItemID)
 }
-// sig-inferred: tx2/internal/server.(*Server).dakTravelCheck
-func (s *Server) dakTravelCheck(e *aoiEntry) {
-	if e == nil {
+
+// persistInv writes the winner inventory to the store.
+func (s *Server) persistInv(e *aoiEntry) {
+	if s.Store == nil || e.Sess == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("dakTravelCheck: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).onDakAnswer
-func (s *Server) onDakAnswer(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onDakAnswer: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if err := s.Store.SaveCharacterInventory(roleToCharacter(e)); err != nil {
+		slog.Printf("dak persistInv %q: %v", e.Name, err)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onDakArrive
-func (s *Server) onDakArrive(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onDakArrive: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+
+// dakEscrow writes a dak_escrow row for an offline/unpaid winner.
+func (s *Server) dakEscrow(name, tag string, sl *dakSlot, amount int) {
+	if s.Store == nil || amount <= 0 {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	var dbid int64
+	if c, err := s.Store.FindCharacterByNameGlobal(name); err == nil && c != nil {
+		dbid = c.ID
+	}
+	if err := s.Store.SaveDakEscrow(store.DakEscrowRec{RoleName: name, RoleDBID: dbid, Num: sl.Num, Slot: sl.Slot, Outset: sl.Outset, Amount: amount}); err != nil {
+		slog.Printf("dak escrow %q: %v", name, err)
+	}
+	_ = tag
 }
-// sig-inferred: tx2/internal/server.(*Server).onDakBidStation
+
+// dakCreditCash — cash credit + 0x58 push + persist (zword
+// server.(*Server).dakCreditCash).
+func (s *Server) dakCreditCash(e *aoiEntry, amount int, notice string) {
+	if e == nil || amount <= 0 {
+		return
+	}
+	e.Cash += amount
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildCashProp24(uint32(e.WireEID), uint32(max32(e.Cash, 0))))
+		if notice != "" {
+			s.pushCombatNoticeText(e, notice)
+		}
+	}
+	s.persistRoleData(e)
+	slog.Printf("dakCreditCash: char=%q +%d cash=%d (%s)", e.Name, amount, e.Cash, notice)
+}
+
+// ------------------------------------------------------------ phase push ----
+
+// dakPushPhase pushes the station frames for a phase transition to every
+// online player (zword dakPush + BuildDakStation{Offer,Price,Income,Corpus}
+// entity methods 0x65/0x66/0x63/0x62).
+func (s *Server) dakPushPhase(phase int, now time.Time) {
+	slots := dakBook.slotsSnapshot()
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess == nil {
+			continue
+		}
+		peid := uint32(e.WireEID)
+		switch phase {
+		case 1: // OFFER — bid rows
+			for _, sl := range slots {
+				row := &protocol.DakBidRow{Slot: sl.Slot, Status: phase, Name: sl.SellerName, Money: sl.Price}
+				s.rawSend(e.Sess, protocol.BuildDakStationOffer(uint32(sl.Num), float32(sl.Price), row, uint64(peid), 0))
+			}
+		case 2: // PRICE
+			for _, sl := range slots {
+				s.rawSend(e.Sess, protocol.BuildDakStationPrice(uint32(sl.Num), float32(sl.Price), 0, 0, nil, uint64(peid), 0))
+			}
+		case 4: // CORPUS
+			for _, sl := range slots {
+				m := map[uint64]int64{uint64(sl.Slot): int64(sl.Price)}
+				s.rawSend(e.Sess, protocol.BuildDakStationCorpus(uint32(sl.Num), 0, 0, m, uint64(peid), 0))
+			}
+		case 5: // INCOME
+			remain := config.DakIncomeRemainDays(now)
+			for _, sl := range slots {
+				info := &protocol.DakIncomeEntry{Days: remain, Interval: 0, Income: sl.Price, Outset: int(sl.Outset)}
+				s.rawSend(e.Sess, protocol.BuildDakStationIncome(uint32(sl.Num), float32(sl.Price), info, uint64(peid), 0))
+			}
+		}
+	}
+	slog.Printf("dakPush phase=%s slots=%d players pushed", config.DakPhaseName(phase), len(slots))
+}
+
+// ------------------------------------------------------------ wire handlers --
+
+// onDakBidStation — C2S bid placement (zword @0x9cc0a0). Body (inferred,
+// no golden capture for dak C2S): [phase u8][num u32 LE][slot u8][offer u32 LE].
 func (s *Server) onDakBidStation(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
-	slog.Printf("onDakBidStation: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	slog.Printf("onDakBidStation: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
-// sig-inferred: tx2/internal/server.(*Server).onDakDrawCorpus
-func (s *Server) onDakDrawCorpus(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onDakDrawCorpus: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if len(body) < 10 {
+		slog.Printf("dak bid: short body %d", len(body))
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	phase := int(body[0])
+	num := int(dakLe32(body[1:5]))
+	slot := int(body[5])
+	offer := int(dakLe32(body[6:10]))
+	s.dakBid(e, num, slot, offer, phase)
 }
-// sig-inferred: tx2/internal/server.(*Server).onDakDrawIncome
-func (s *Server) onDakDrawIncome(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onDakDrawIncome: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+
+// dakBid is the shared bid path (wire + GM ch16 + HTTP).
+func (s *Server) dakBid(e *aoiEntry, num, slot, offer, phase int) {
+	now := dakNow()
+	cur := dakPhase(now)
+	w1 := config.DakPhaseWindowOf(1)
+	bp := config.DakBidPhase(w1.Start, w1.End, now)
+	if phase > 0 && phase != cur {
+		// GM/user phase hint: only OFFER accepts bids.
+		cur = phase
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
-// sig-inferred: tx2/internal/server.(*Server).onDakDrawSpecIncome
-func (s *Server) onDakDrawSpecIncome(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onDakDrawSpecIncome: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if cur != 1 || (bp == -1 && dakPhaseO == 0) {
+		slog.Printf("dak bid DENY char=%q num=%d slot=%d offer=%d: phase=%s bidphase=%d",
+			e.Name, num, slot, offer, config.DakPhaseName(cur), bp)
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	if offer <= 0 {
+		slog.Printf("dak bid DENY char=%q: offer=%d", e.Name, offer)
+		return
+	}
+	if e.Cash < offer {
+		slog.Printf("dak bid DENY cash: char=%q need=%d have=%d", e.Name, offer, e.Cash)
+		return
+	}
+	e.Cash -= offer
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildCashProp24(uint32(e.WireEID), uint32(max32(e.Cash, 0))))
+	}
+	s.persistRoleData(e)
+	outset := dakOutset(now)
+	sl := dakBook.place(num, slot, outset, e.Name, e.Name, int64(e.EID), offer)
+	s.persistSlot(sl)
+	slog.Printf("dak bid OK: char=%q num=%d slot=%d offer=%d cash=%d outset=%d bids=%d",
+		e.Name, num, slot, offer, e.Cash, outset, len(sl.Bids))
+	// Echo the offer row back (0x65 station offer).
+	row := &protocol.DakBidRow{Slot: slot, Status: 1, Name: e.Name, Money: offer}
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildDakStationOffer(uint32(num), float32(offer), row, uint64(e.WireEID), 0))
+	}
 }
-// sig-inferred: tx2/internal/server.(*Server).onDakPriceStation
+
+// onDakPriceStation — C2S price setting (zword @0x9cdd40). Body:
+// [num u32 LE][slot u8][price u32 LE].
 func (s *Server) onDakPriceStation(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
-	slog.Printf("onDakPriceStation: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	slog.Printf("onDakPriceStation: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || len(body) < 9 {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	num := int(dakLe32(body[0:4]))
+	slot := int(body[4])
+	price := int(dakLe32(body[5:9]))
+	s.dakSetPrice(e, num, slot, price)
 }
-// sig-inferred: tx2/internal/server.(*Server).onDakUse
+
+func (s *Server) dakSetPrice(e *aoiEntry, num, slot, price int) {
+	now := dakNow()
+	cur := dakPhase(now)
+	if cur != 2 {
+		slog.Printf("dak price DENY char=%q num=%d: phase=%s (need PRICE)", e.Name, num, config.DakPhaseName(cur))
+		return
+	}
+	sl := dakBook.setPrice(num, slot, dakOutset(now), price)
+	s.persistSlot(sl)
+	slog.Printf("dak price OK: char=%q num=%d slot=%d price=%d", e.Name, num, slot, price)
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildDakStationPrice(uint32(num), float32(price), 0, 0, nil, uint64(e.WireEID), 0))
+	}
+}
+
+// onDakDrawIncome — C2S income draw (zword @0x9ce900 → dakBidBook.takeIncome
+// → dakCreditCash + combat notice). Body: [num u32 LE][slot u8].
+func (s *Server) onDakDrawIncome(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDakDrawIncome: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || len(body) < 5 {
+		return
+	}
+	num := int(dakLe32(body[0:4]))
+	slot := int(body[4])
+	s.dakDrawIncome(e, num, slot, 0)
+}
+
+func (s *Server) dakDrawIncome(e *aoiEntry, num, slot, amount int) {
+	now := dakNow()
+	cur := dakPhase(now)
+	if cur != 5 {
+		slog.Printf("dak income DENY char=%q num=%d: phase=%s (need INCOME)", e.Name, num, config.DakPhaseName(cur))
+		return
+	}
+	outset := dakOutset(now)
+	got := dakBook.takeIncome(num, slot, outset, amount)
+	if got <= 0 {
+		slog.Printf("dak income DENY char=%q num=%d slot=%d: nothing to draw", e.Name, num, slot)
+		return
+	}
+	s.dakCreditCash(e, got, fmt.Sprintf("dak income draw num=%d slot=%d", num, slot))
+	slog.Printf("dak income OK: char=%q num=%d slot=%d +%d cash=%d remainDays=%d",
+		e.Name, num, slot, got, e.Cash, config.DakIncomeRemainDays(now))
+}
+
+// onDakDrawCorpus — C2S corpus draw (zword @0x9cfea0). Body: [num u32 LE][slot u8].
+func (s *Server) onDakDrawCorpus(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDakDrawCorpus: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || len(body) < 5 {
+		return
+	}
+	num := int(dakLe32(body[0:4]))
+	slot := int(body[4])
+	now := dakNow()
+	if dakPhase(now) != 4 {
+		slog.Printf("dak corpus DENY char=%q num=%d: phase=%s (need CORPUS)", e.Name, num, config.DakPhaseName(dakPhase(now)))
+		return
+	}
+	got := dakBook.takeCorpus(num, slot, dakOutset(now), 0)
+	if got <= 0 {
+		slog.Printf("dak corpus DENY char=%q num=%d slot=%d: empty", e.Name, num, slot)
+		return
+	}
+	s.dakCreditCash(e, got, fmt.Sprintf("dak corpus draw num=%d slot=%d", num, slot))
+}
+
+// onDakUse — station use (zword @0x9bee00): dialog + station map push.
+// Body: [num u32 LE].
 func (s *Server) onDakUse(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
-	slog.Printf("onDakUse: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	slog.Printf("onDakUse: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || e.Sess == nil {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	num := 0
+	if len(body) >= 4 {
+		num = int(dakLe32(body[0:4]))
+	}
+	// Station map (0x64) — G7: no path data, empty blob.
+	s.rawSend(e.Sess, protocol.BuildDakStationMap(uint32(e.WireEID), nil, 0x64, uint64(e.WireEID), 0))
+	// Current phase offer/price rows.
+	for _, sl := range dakBook.slotsSnapshot() {
+		if num > 0 && sl.Num != num {
+			continue
+		}
+		row := &protocol.DakBidRow{Slot: sl.Slot, Status: dakPhase(dakNow()), Name: sl.SellerName, Money: sl.Price}
+		s.rawSend(e.Sess, protocol.BuildDakStationOffer(uint32(sl.Num), float32(sl.Price), row, uint64(e.WireEID), 0))
+	}
+	slog.Printf("dak use: char=%q num=%d station map+offer pushed", e.Name, num)
 }
-// sig-inferred: tx2/internal/server.(*nopDakLog)
-func (n *nopDakLog) Error(msg string, err error) {}
-func (n *nopDakLog) Info(msg string) {}
-// sig-inferred: tx2/internal/server.(*dakBidBook).addFee
-func (b *dakBidBook) addFee(num, slot int, outset int64, amount int) int {
-	*b += dakBidBook(amount)
-	return int(*b)
+
+// onDakAnswer — dialog option answer (zword @0x9bfea0; options 1..6 map to
+// the six phases). Body: [option u8][num u32 LE].
+func (s *Server) onDakAnswer(sess *session.Session, body []byte) {
+	e := s.entryOfSession(sess)
+	slog.Printf("onDakAnswer: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || len(body) < 5 {
+		return
+	}
+	opt := int(body[0])
+	num := int(dakLe32(body[1:5]))
+	if opt < 1 || opt > 6 {
+		slog.Printf("dak answer: option %d out of range", opt)
+		return
+	}
+	slog.Printf("dak answer: char=%q option=%d (%s) num=%d", e.Name, opt, config.DakPhaseName(opt), num)
+	// Option drives the matching station frame push.
+	s.dakPushOne(e, opt, num)
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).attach
-func (b *dakBidBook) attach(num, slot int, tag, name string, dbid int64, offer int) {
-	slog.Printf("dakBidBook.attach num=%d slot=%d bidder=%s offer=%d", num, slot, name, offer)
+
+func (s *Server) dakPushOne(e *aoiEntry, phase, num int) {
+	if e.Sess == nil {
+		return
+	}
+	now := dakNow()
+	peid := uint32(e.WireEID)
+	for _, sl := range dakBook.slotsSnapshot() {
+		if num > 0 && sl.Num != num {
+			continue
+		}
+		switch phase {
+		case 1:
+			row := &protocol.DakBidRow{Slot: sl.Slot, Status: 1, Name: sl.SellerName, Money: sl.Price}
+			s.rawSend(e.Sess, protocol.BuildDakStationOffer(uint32(sl.Num), float32(sl.Price), row, uint64(peid), 0))
+		case 2:
+			s.rawSend(e.Sess, protocol.BuildDakStationPrice(uint32(sl.Num), float32(sl.Price), 0, 0, nil, uint64(peid), 0))
+		case 4:
+			s.rawSend(e.Sess, protocol.BuildDakStationCorpus(uint32(sl.Num), 0, 0, map[uint64]int64{uint64(sl.Slot): int64(sl.Price)}, uint64(peid), 0))
+		case 5:
+			info := &protocol.DakIncomeEntry{Days: config.DakIncomeRemainDays(now), Income: sl.Price, Outset: int(sl.Outset)}
+			s.rawSend(e.Sess, protocol.BuildDakStationIncome(uint32(sl.Num), float32(sl.Price), info, uint64(peid), 0))
+		}
+	}
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).corpusAmounts
-func (b *dakBidBook) corpusAmounts(num, slot int, outset int64) []dakCorpus {
-	return []dakCorpus{{Key: dakBidKey{Num: num, Slot: slot, Outset: outset}}}
+
+// onDakArrive — travel arrival (zword @0x9c0900). G7: no path data; log only.
+func (s *Server) onDakArrive(sess *session.Session, body []byte) {
+	_ = s.entryOfSession(sess)
+	slog.Printf("onDakArrive: tag=%q len=%d body=%x (G7: no dak_paths source)", sessTag(sess), len(body), body)
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).corpusLocked
-func (b *dakBidBook) corpusLocked(num, slot int, outset int64) int {
-	return 0
+
+// onDakDrawSpecIncome — special income draw (zword onDakDrawSpecIncome).
+func (s *Server) onDakDrawSpecIncome(sess *session.Session, body []byte) {
+	s.onDakDrawIncome(sess, body)
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).dakBidRows
-func (b *dakBidBook) dakBidRows(num, slot int, outset int64) []dakBidSlot {
-	return nil
+
+// ------------------------------------------------------------ GM surface ----
+
+// gmDakHandler — /gm/api/dak?op=list|phase|open|bid|price|income|corpus|settle|forceday|force-phase
+func (s *Server) gmDakHandler(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	op := strings.ToLower(q.Get("op"))
+	if op == "" {
+		op = "list"
+	}
+	now := dakNow()
+	res := map[string]any{"ok": true, "op": op, "now": now.Format("15:04:05"), "phase": dakPhase(now), "phaseName": config.DakPhaseName(dakPhase(now))}
+	switch op {
+	case "list":
+		rows := make([]map[string]any, 0)
+		for _, sl := range dakBook.slotsSnapshot() {
+			rows = append(rows, map[string]any{
+				"num": sl.Num, "slot": sl.Slot, "outset": sl.Outset, "item": sl.ItemID,
+				"price": sl.Price, "seller": sl.SellerName, "bids": len(sl.Bids),
+				"settled": sl.Settled, "winner": sl.WinnerName, "winnerOffer": sl.WinnerOffer,
+				"incomeRemainDays": config.DakIncomeRemainDays(now),
+			})
+		}
+		wins := map[string]any{}
+		for p := 1; p <= 6; p++ {
+			w := config.DakPhaseWindowOf(p)
+			wins[config.DakPhaseName(p)] = fmt.Sprintf("%02d:%02d-%02d:%02d", w.Start/60, w.Start%60, w.End/60, w.End%60)
+		}
+		res["slots"] = rows
+		res["windows"] = wins
+		res["count"] = len(rows)
+	case "phase":
+		// report current phase + windows (no force here; use force-phase).
+		wins := map[string]any{}
+		for p := 1; p <= 6; p++ {
+			w := config.DakPhaseWindowOf(p)
+			wins[config.DakPhaseName(p)] = fmt.Sprintf("%d-%d min", w.Start, w.End)
+		}
+		res["windows"] = wins
+		res["offerBidPhase"] = config.DakBidPhase(config.DakPhaseWindowOf(1).Start, config.DakPhaseWindowOf(1).End, now)
+		res["settled"] = config.DakBidSettled(now)
+	case "force-phase":
+		p, _ := strconv.Atoi(q.Get("p"))
+		if p < 0 || p > 6 {
+			res["ok"] = false
+			res["msg"] = "usage: op=force-phase&p=0..6 (0=auto)"
+			gmWriteJSON(w, res)
+			return
+		}
+		dakMu.Lock()
+		dakPhaseO = p
+		dakMu.Unlock()
+		dakPrevPhase = -1 // force a phase-change log+push next tick
+		slog.Printf("GM dak force-phase -> %d (%s)", p, config.DakPhaseName(p))
+		res["forced"] = p
+	case "open":
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		item, _ := strconv.Atoi(q.Get("item"))
+		price, _ := strconv.Atoi(q.Get("price"))
+		seller := q.Get("seller")
+		if num <= 0 {
+			num = 1
+		}
+		if item <= 0 {
+			item = 4001
+		}
+		sl := dakBook.openSlot(num, slot, dakOutset(now), item, price, seller)
+		s.persistSlot(sl)
+		slog.Printf("GM dak open: num=%d slot=%d item=%d price=%d seller=%q outset=%d", num, slot, item, price, seller, sl.Outset)
+		res["open"] = map[string]any{"num": num, "slot": slot, "item": item, "price": price, "seller": seller, "outset": sl.Outset}
+	case "bid":
+		name := q.Get("name")
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		offer, _ := strconv.Atoi(q.Get("offer"))
+		e := s.findEntryByName(name)
+		if e == nil {
+			res["ok"] = false
+			res["msg"] = "no online char " + name
+			gmWriteJSON(w, res)
+			return
+		}
+		s.dakBid(e, num, slot, offer, 1)
+		res["bid"] = map[string]any{"char": e.Name, "num": num, "slot": slot, "offer": offer, "cash": e.Cash}
+	case "price":
+		name := q.Get("name")
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		price, _ := strconv.Atoi(q.Get("price"))
+		if e := s.findEntryByName(name); e != nil {
+			s.dakSetPrice(e, num, slot, price)
+			res["price"] = map[string]any{"char": e.Name, "num": num, "slot": slot, "price": price}
+		} else {
+			// GM can set price without an online char.
+			sl := dakBook.setPrice(num, slot, dakOutset(now), price)
+			s.persistSlot(sl)
+			res["price"] = map[string]any{"num": num, "slot": slot, "price": price, "offline": true}
+		}
+	case "income":
+		name := q.Get("name")
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		if e := s.findEntryByName(name); e != nil {
+			s.dakDrawIncome(e, num, slot, 0)
+			res["income"] = map[string]any{"char": e.Name, "num": num, "slot": slot, "cash": e.Cash}
+		} else {
+			res["ok"] = false
+			res["msg"] = "no online char " + name
+		}
+	case "corpus":
+		name := q.Get("name")
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		if e := s.findEntryByName(name); e != nil {
+			now2 := dakNow()
+			got := dakBook.takeCorpus(num, slot, dakOutset(now2), 0)
+			if got > 0 {
+				s.dakCreditCash(e, got, fmt.Sprintf("dak corpus draw num=%d", num))
+			}
+			res["corpus"] = map[string]any{"char": e.Name, "num": num, "slot": slot, "got": got, "cash": e.Cash}
+		} else {
+			res["ok"] = false
+			res["msg"] = "no online char " + name
+		}
+	case "settle":
+		num, _ := strconv.Atoi(q.Get("num"))
+		n := 0
+		for _, sl := range dakBook.slotsSnapshot() {
+			if num > 0 && sl.Num != num {
+				continue
+			}
+			if !sl.Settled {
+				s.dakSettleSlot(sl, now, "gm")
+				n++
+			}
+		}
+		res["settled"] = n
+	case "claim":
+		// Deliver an escrowed settled item to an online winner.
+		name := q.Get("name")
+		num, _ := strconv.Atoi(q.Get("num"))
+		slot, _ := strconv.Atoi(q.Get("slot"))
+		e := s.findEntryByName(name)
+		if e == nil {
+			res["ok"] = false
+			res["msg"] = "no online char " + name
+			gmWriteJSON(w, res)
+			return
+		}
+		delivered := 0
+		for _, sl := range dakBook.slotsSnapshot() {
+			if (num <= 0 || sl.Num == num) && (slot < 0 || sl.Slot == slot) && sl.Settled && sl.WinnerName == name {
+				item := sl.ItemID
+				if item <= 0 {
+					item = 4001
+				}
+				is := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: item, Count: 1}
+				e.Inventory = append(e.Inventory, is)
+				if e.Sess != nil {
+					s.sendInvMoveAck(e.Sess, is)
+					ii := stallItemInfo(item, 1, 0)
+					s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
+				}
+				s.persistRoleData(e)
+				s.persistInv(e)
+				delivered++
+				slog.Printf("dak claim: %q got item %d (num=%d slot=%d)", name, item, sl.Num, sl.Slot)
+			}
+		}
+		res["claimed"] = delivered
+	case "forceday":
+		// Force the daily reset now (rolls dakLastDay back a day).
+		dakMu.Lock()
+		dakLastDay = dakLastDay.AddDate(0, 0, -1)
+		dakMu.Unlock()
+		s.dakDayReset(now, config.DakDayStart(now, 6))
+		res["forceday"] = true
+	default:
+		res["ok"] = false
+		res["msg"] = "usage: op=list|phase|force-phase&p=N|open&num=&slot=&item=&price=&seller=|bid&name=&num=&slot=&offer=|price&name=&num=&slot=&price=|income&name=&num=&slot=|corpus&name=&num=&slot=|settle[&num=]|forceday"
+	}
+	gmWriteJSON(w, res)
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).dropBidLocked
-func (b *dakBidBook) dropBidLocked(num, slot int, outset int64) {
-	*b = 0
+
+// RegisterDakRoutes mounts /gm/api/dak (called from GMTier1Routes).
+func (s *Server) RegisterDakRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/gm/api/dak", s.gmDakHandler)
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).dropEscrowLocked
-func (b *dakBidBook) dropEscrowLocked(num, slot int, outset int64) {
-	*b = 0
+
+// ------------------------------------------------------------ ch16 ----------
+
+// dakChat handles ch16 "dak ..." (gmTier1Chat). Subcommands mirror the GM
+// HTTP ops: list/phase/open/bid/price/income/settle/forceday/force-phase.
+func (s *Server) dakChat(e *aoiEntry, args []string) (bool, string) {
+	if len(args) == 0 {
+		return true, "usage: dak list|phase|open <num> <slot> <item> <price>|bid <num> <slot> <offer>|price <num> <slot> <price>|income <num> <slot>|settle [num]|forceday|force-phase <0-6>"
+	}
+	sub := strings.ToLower(args[0])
+	atoi := func(i int) int {
+		if i < len(args) {
+			n, _ := strconv.Atoi(args[i])
+			return n
+		}
+		return 0
+	}
+	now := dakNow()
+	switch sub {
+	case "list", "phase":
+		var sb strings.Builder
+		sb.WriteString(fmt.Sprintf("dak phase=%s(%d) now=%s\n", config.DakPhaseName(dakPhase(now)), dakPhase(now), now.Format("15:04")))
+		for p := 1; p <= 6; p++ {
+			w := config.DakPhaseWindowOf(p)
+			sb.WriteString(fmt.Sprintf("  %d %-8s %02d:%02d-%02d:%02d\n", p, config.DakPhaseName(p), w.Start/60, w.Start%60, w.End/60, w.End%60))
+		}
+		for _, sl := range dakBook.slotsSnapshot() {
+			sb.WriteString(fmt.Sprintf("  num=%d slot=%d item=%d price=%d seller=%s bids=%d settled=%v winner=%s\n",
+				sl.Num, sl.Slot, sl.ItemID, sl.Price, sl.SellerName, len(sl.Bids), sl.Settled, sl.WinnerName))
+		}
+		sb.WriteString(fmt.Sprintf("  incomeRemainDays=%d\n", config.DakIncomeRemainDays(now)))
+		return true, sb.String()
+	case "open":
+		if e == nil {
+			return true, "dak open: no role"
+		}
+		num, slot, item, price := atoi(1), atoi(2), atoi(3), atoi(4)
+		if num <= 0 {
+			num = 1
+		}
+		if item <= 0 {
+			item = 4001
+		}
+		sl := dakBook.openSlot(num, slot, dakOutset(now), item, price, e.Name)
+		s.persistSlot(sl)
+		return true, fmt.Sprintf("dak open num=%d slot=%d item=%d price=%d seller=%s", num, slot, item, price, e.Name)
+	case "bid":
+		if e == nil {
+			return true, "dak bid: no role"
+		}
+		num, slot, offer := atoi(1), atoi(2), atoi(3)
+		s.dakBid(e, num, slot, offer, 1)
+		return true, fmt.Sprintf("dak bid num=%d slot=%d offer=%d cash=%d", num, slot, offer, e.Cash)
+	case "price":
+		if e == nil {
+			return true, "dak price: no role"
+		}
+		num, slot, price := atoi(1), atoi(2), atoi(3)
+		s.dakSetPrice(e, num, slot, price)
+		return true, fmt.Sprintf("dak price num=%d slot=%d price=%d", num, slot, price)
+	case "income":
+		if e == nil {
+			return true, "dak income: no role"
+		}
+		num, slot := atoi(1), atoi(2)
+		s.dakDrawIncome(e, num, slot, 0)
+		return true, fmt.Sprintf("dak income num=%d slot=%d cash=%d", num, slot, e.Cash)
+	case "settle":
+		num := atoi(1)
+		n := 0
+		for _, sl := range dakBook.slotsSnapshot() {
+			if num > 0 && sl.Num != num {
+				continue
+			}
+			if !sl.Settled {
+				s.dakSettleSlot(sl, now, "gm-ch16")
+				n++
+			}
+		}
+		return true, fmt.Sprintf("dak settle: %d slots settled", n)
+	case "claim":
+		// ch16: dak claim [num] [slot] - deliver escrowed settled items.
+		if e == nil {
+			return true, "dak claim: no role"
+		}
+		num, slot := atoi(1), atoi(2)
+		delivered := 0
+		for _, sl := range dakBook.slotsSnapshot() {
+			if (num <= 0 || sl.Num == num) && (slot < 0 || sl.Slot == slot) && sl.Settled && sl.WinnerName == e.Name {
+				item := sl.ItemID
+				if item <= 0 {
+					item = 4001
+				}
+				is := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: item, Count: 1}
+				e.Inventory = append(e.Inventory, is)
+				if e.Sess != nil {
+					s.sendInvMoveAck(e.Sess, is)
+					ii := stallItemInfo(item, 1, 0)
+					s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
+				}
+				s.persistRoleData(e)
+				s.persistInv(e)
+				delivered++
+				slog.Printf("dak claim: %q got item %d (num=%d slot=%d)", e.Name, item, sl.Num, sl.Slot)
+			}
+		}
+		return true, fmt.Sprintf("dak claim: %d items delivered", delivered)
+	case "forceday":
+		dakMu.Lock()
+		dakLastDay = dakLastDay.AddDate(0, 0, -1)
+		dakMu.Unlock()
+		s.dakDayReset(now, config.DakDayStart(now, 6))
+		return true, "dak day forced"
+	case "force-phase":
+		p := atoi(1)
+		if p < 0 || p > 6 {
+			return true, "usage: dak force-phase <0-6>"
+		}
+		dakMu.Lock()
+		dakPhaseO = p
+		dakMu.Unlock()
+		dakPrevPhase = -1
+		return true, fmt.Sprintf("dak phase forced -> %d (%s)", p, config.DakPhaseName(p))
+	default:
+		return true, "dak: unknown subcommand " + sub
+	}
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).hasCorpus
-func (b *dakBidBook) hasCorpus(num, slot int, outset int64) bool {
-	return *b > 0
+
+// ------------------------------------------- sig-inferred leftovers (kept) ---
+
+// checkDaks (zword server.(*Server).checkDaks) — dak space boot check.
+func (s *Server) checkDaks() {
+	n := len(dakdata.Spaces())
+	slog.Printf("checkDaks: dak spaces=%d world=%d", n, s.worldLen())
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).hasIncome
-func (b *dakBidBook) hasIncome(num, slot int, outset int64) bool {
-	return *b > 0
+
+// dakDialogOptions — dialog option count (config.DakDialogOptionCount).
+func (s *Server) dakDialogOptions(e *aoiEntry) int {
+	if e == nil {
+		return 0
+	}
+	return config.DakDialogMaxOptionCount()
 }
-// sig-inferred: tx2/internal/server.(*dakBidBook).holdsStation
-func (b *dakBidBook) holdsStation(tag string, num int) bool {
-	return *b > 0
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).incomeCells
-func (b *dakBidBook) incomeCells(num, slot int, outset int64) []dakIncomeCell {
-	return nil
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).incomeCellsForIntervalLocked
-func (b *dakBidBook) incomeCellsForIntervalLocked(num, slot int, interval int) []dakIncomeCell {
-	return nil
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).incomeLocked
-func (b *dakBidBook) incomeLocked(num, slot int, outset int64) int {
-	return 0
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).persistBidLocked
-func (b *dakBidBook) persistBidLocked(rec store.DakBidRec) {
-	slog.Printf("dakBidBook.persistBid num=%d slot=%d", rec.Num, rec.Slot)
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).persistEscrowLocked
-func (b *dakBidBook) persistEscrowLocked(rec store.DakEscrowRec) {
-	slog.Printf("dakBidBook.persistEscrow num=%d slot=%d", rec.Num, rec.Slot)
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).place
-func (b *dakBidBook) place(num, slot int, tag, name string, dbid int64) {
-	*b = dakBidBook(num)
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).pruneLocked
-func (b *dakBidBook) pruneLocked(before int64) {
-	*b = 0
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).setPrice
-func (b *dakBidBook) setPrice(num, slot int, price int) {
-	*b = dakBidBook(price)
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeCorpus
-func (b *dakBidBook) takeCorpus(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeCorpusLocked
-func (b *dakBidBook) takeCorpusLocked(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeIncome
-func (b *dakBidBook) takeIncome(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeIncomeLocked
-func (b *dakBidBook) takeIncomeLocked(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeSpecIncome
-func (b *dakBidBook) takeSpecIncome(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).takeSpecIncomeLocked
-func (b *dakBidBook) takeSpecIncomeLocked(num, slot int, outset int64, amount int) int {
-	if *b < dakBidBook(amount) { amount = int(*b) }; *b -= dakBidBook(amount); return amount
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).winnerLocked
-func (b *dakBidBook) winnerLocked(num, slot int, outset int64) dakBidSlot {
-	return dakBidSlot{}
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).seedSlotForTest
-func (b *dakBidBook) seedSlotForTest(num, slot int, outset int64, offer int) {
-	*b = dakBidBook(offer)
-}
-// sig-inferred: tx2/internal/server.(*dakBidBook).submitStationFee
-func (b *dakBidBook) submitStationFee(num, slot int, outset int64, amount int) int {
-	*b += dakBidBook(amount); return int(*b)
-}
-// sig-inferred free function
-func R237DakTagSpaceForTest() string {
-	return "ok: R237DakTagSpaceForTest"
-}
-// sig-inferred free function
-func dakArrivePoint() {
-	slog.Printf("dakArrivePoint: called")
-}
-// sig-inferred free function
-func dakBidErr_String() string {
-	return ""
-}
-// sig-inferred free function
-func dakBootGeoPath() {
-	slog.Printf("dakBootGeoPath: called")
-}
-// sig-inferred free function
-func dakGameHourMin() {
-	slog.Printf("dakGameHourMin: called")
-}
-// sig-inferred free function
-func dakIncomeCellText() []string {
-	return nil
-}
-// sig-inferred free function
-func dakIntervalNow() {
-	slog.Printf("dakIntervalNow: called")
-}
-// sig-inferred free function
-func dakOfferEndText() string {
-	return ""
-}
-// sig-inferred free function
-func dakOwnerText() string {
-	return ""
-}
-// sig-inferred free function
-func dakParseSpecIncomeBody() []string {
-	return nil
-}
-// sig-inferred free function
-func dakSpaceList() []string {
-	return nil
-}
-// sig-inferred free function
-func dakStoryTattleID() {
-	slog.Printf("dakStoryTattleID: called")
-}
-// sig-inferred free function
-func dakYawOf() {
-	slog.Printf("dakYawOf: called")
-}
-// sig-inferred free function
-func isDakEIDBody() bool {
+
+// dakRolesOf / dakPlayerRolesOf — station role rows (no path source; empty).
+func (s *Server) dakRolesOf(e *aoiEntry) []string { return nil }
+func (s *Server) dakPlayerRolesOf(e *aoiEntry) []string { return nil }
+
+// dakSeenBegin/dakSeenCommit/dakSeenClearLocked — seen-station dedup (zword
+// dakSeen* map fast32 keyed by station eid+0x300000).
+func (s *Server) dakSeenBegin(e *aoiEntry) map[int]bool { return map[int]bool{} }
+func (s *Server) dakSeenCommit(e *aoiEntry, seen map[int]bool) {}
+func (s *Server) dakSeenClearLocked(e *aoiEntry) {}
+
+// dakSendDialog — 0xA6 dialog push for a station (text from dialogdb; no
+// dak rows → generic).
+func (s *Server) dakSendDialog(sess *session.Session, e *aoiEntry, num int) bool {
+	if sess == nil {
+		return false
+	}
+	slog.Printf("dakSendDialog: char=%q num=%d (no dak dialog rows)", e.Name, num)
 	return false
 }
-// sig-inferred free function
-func nopDakLog_Error() {
-	slog.Printf("nopDakLog_Error: called")
+
+// dakSendForcedPosition — forced position push (server_space fpos path).
+func (s *Server) dakSendForcedPosition(e *aoiEntry) {}
+
+// dakSendStation{Offer,Price,Income,Corpus,Map} — per-station frame pushes.
+func (s *Server) dakSendStationOffer(sess *session.Session, e *aoiEntry, sl *dakSlot) {
+	if sess == nil || sl == nil {
+		return
+	}
+	row := &protocol.DakBidRow{Slot: sl.Slot, Status: dakPhase(dakNow()), Name: sl.SellerName, Money: sl.Price}
+	s.rawSend(sess, protocol.BuildDakStationOffer(uint32(sl.Num), float32(sl.Price), row, uint64(e.WireEID), 0))
 }
-// sig-inferred free function
-func nopDakLog_Info() {
-	slog.Printf("nopDakLog_Info: called")
+
+func (s *Server) dakSendStationPrice(sess *session.Session, e *aoiEntry, sl *dakSlot) {
+	if sess == nil || sl == nil {
+		return
+	}
+	s.rawSend(sess, protocol.BuildDakStationPrice(uint32(sl.Num), float32(sl.Price), 0, 0, nil, uint64(e.WireEID), 0))
 }
-// sig-inferred free function
-func DakDefaultTattleIDForTest() string {
-	return "ok: DakDefaultTattleIDForTest"
+
+func (s *Server) dakSendStationIncome(sess *session.Session, e *aoiEntry, sl *dakSlot) {
+	if sess == nil || sl == nil {
+		return
+	}
+	now := dakNow()
+	info := &protocol.DakIncomeEntry{Days: config.DakIncomeRemainDays(now), Income: sl.Price, Outset: int(sl.Outset)}
+	s.rawSend(sess, protocol.BuildDakStationIncome(uint32(sl.Num), float32(sl.Price), info, uint64(e.WireEID), 0))
 }
-// sig-inferred free function
-func r239BidBody() {
-	slog.Printf("r239BidBody: called")
+
+func (s *Server) dakSendStationCorpus(sess *session.Session, e *aoiEntry, sl *dakSlot) {
+	if sess == nil || sl == nil {
+		return
+	}
+	s.rawSend(sess, protocol.BuildDakStationCorpus(uint32(sl.Num), 0, 0, map[uint64]int64{uint64(sl.Slot): int64(sl.Price)}, uint64(e.WireEID), 0))
 }
-// sig-inferred free function
-func r239Outset() {
-	slog.Printf("r239Outset: called")
+
+func (s *Server) dakSendStationMap(sess *session.Session, e *aoiEntry, num int) {
+	if sess == nil {
+		return
+	}
+	s.rawSend(sess, protocol.BuildDakStationMap(uint32(e.WireEID), nil, 0x64, uint64(e.WireEID), 0))
 }
+
+// dakPush — per-entry push of current phase frames (zword dakTick inner loop).
+func (s *Server) dakPush(e *aoiEntry, num int) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	s.dakPushOne(e, dakPhase(dakNow()), num)
+}
+
+// dakTravelApply/dakTravelCheck — travel (G7: no path source; log-only).
+func (s *Server) dakTravelApply(e *aoiEntry, num int) {
+	slog.Printf("dakTravelApply: char=%q num=%d (G7: no dak_paths)", e.Name, num)
+}
+func (s *Server) dakTravelCheck(e *aoiEntry, num int) bool { return false }
+
+// dakStoryRevert — story revert (no dak story rows).
+func (s *Server) dakStoryRevert(e *aoiEntry) {}
+
+// Free-function leftovers (zword sig-inferred).
+func dakArrivePoint() {}
+func dakBidErr_String() string { return "" }
+func dakBootGeoPath() {}
+func dakGameHourMin() int { return 6 }
+func dakIncomeCellText() []string { return nil }
+func dakIntervalNow() int { return 0 }
+func dakOfferEndText() string { return "" }
+func dakOwnerText() string { return "" }
+func dakParseSpecIncomeBody() []string { return nil }
+func dakSpaceList() []int { return dakdata.AllNums() }
+func dakStoryTattleID() int { return 0 }
+func dakYawOf() float64 { return 0 }
+func isDakEIDBody() bool { return false }
+func R237DakTagSpaceForTest() string { return "ok: R237DakTagSpaceForTest" }
+func DakDefaultTattleIDForTest() string { return "ok: DakDefaultTattleIDForTest" }
+func r239BidBody() []byte { return nil }
+func r239Outset() int64 { return dakOutset(dakNow()) }
+
+// nopDakLog — zword nopDakLog (types.go).
+func (n *nopDakLog) Error(msg string, err error) {}
+func (n *nopDakLog) Info(msg string) {}

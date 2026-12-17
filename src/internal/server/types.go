@@ -1981,4 +1981,22 @@ type YawB int // placeholder: server.YawB def missing (empty reconstruction)
 type YawDeg int // placeholder: server.YawDeg def missing (empty reconstruction)
 type Z int // placeholder: server.Z def missing (empty reconstruction)
 type Z2 int // placeholder: server.Z2 def missing (empty reconstruction)
-type dakBidBook int // placeholder: server.dakBidBook def missing (empty reconstruction)
+type dakBidBook struct {
+	mu    sync.Mutex
+	slots map[dakBidKey]*dakSlot
+}
+
+// dakSlot is one auctioned listing: station num + slot within the round
+// anchored at Outset (unix seconds of config.DakRoundAnchorOf).
+type dakSlot struct {
+	Num         int
+	Slot        int
+	Outset      int64
+	ItemID      int
+	Price       int
+	SellerName  string
+	Bids        []dakBidSlot
+	Settled     bool
+	WinnerName  string
+	WinnerOffer int
+}

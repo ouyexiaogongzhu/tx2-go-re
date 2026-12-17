@@ -61,6 +61,7 @@ func (s *Server) GMTier1Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/gm/api/gmnotify", s.gmNotifyHandler)
 	mux.HandleFunc("/gm/api/showarea", s.gmShowAreaHandler)
 	mux.HandleFunc("/gm/api/lookup", s.gmLookupHandler)
+	mux.HandleFunc("/gm/api/dak", s.gmDakHandler) // Task 13: six-phase dak auction
 	s.gmTeleportFileWatchStart()
 }
 
@@ -1505,6 +1506,11 @@ func (s *Server) gmTier1Chat(e *aoiEntry, cmd string, args []string) (bool, bool
 		body := append(u32le(0), byte(slot), byte(col))
 		s.onSkillMasterForgetOne(e.Sess, body)
 		return true, true, fmt.Sprintf("forget %d,%d done; skills left=%d", slot, col, len(e.Skills))
+	case "dak":
+		// Task 13: ch16 dak auction commands (list/open/bid/price/income/
+		// settle/forceday/force-phase) → server_dak.go dakChat.
+		ok, msg := s.dakChat(e, args)
+		return true, ok, msg
 	case "botdie":
 		// Task 8 probe aid: kill a bot's world entry so botStep arms and
 		// fires the zword revive path (botArmRevive@0x99d960 -> botRevive@0x99dc20).

@@ -385,6 +385,22 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onQuestNpcTouchIE(sess, ie.Body)
 	case 0x25:
 		s.onAcceptQuestIE(sess, ie.Body)
+	// Task 13: dak auction C2S. IE ids inferred (no golden C2S capture
+	// for dak; s2c station methods 0x62-0x66 are zword-verified).
+	case 0x26:
+		s.onDakUse(sess, ie.Body)
+	case 0x27:
+		s.onDakBidStation(sess, ie.Body)
+	case 0x28:
+		s.onDakPriceStation(sess, ie.Body)
+	case 0x2B:
+		s.onDakDrawIncome(sess, ie.Body)
+	case 0x2C:
+		s.onDakDrawCorpus(sess, ie.Body)
+	case 0x2D:
+		s.onDakAnswer(sess, ie.Body)
+	case 0x2E:
+		s.onDakArrive(sess, ie.Body)
 	case 0x80, 0x81, 0x83, 0x84, 0x85:
 		// G14: SystemTrader stall cell methods (BW-CKS shop-wire-npc-store):
 		// body = [eid u32 LE][args]. 0x82 collides with the attack uplink —
