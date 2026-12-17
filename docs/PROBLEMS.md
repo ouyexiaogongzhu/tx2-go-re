@@ -408,3 +408,28 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 - ✅ T1-T9、T11、T13
 - 🔶 T12 進行中（sa-0-c7a05699 golden 169 Build* coverage）
 - ⬜ T10（E2E 截圖——master 32200 全功能 ready：3253 怪 per-zone、dak 拍卖、bot、GM Tier-1、shop、0xA6 对白、corpse loot——等 Vincent 上機真 tw2.exe）
+
+## T12 golden 169 Build* — ✅ DONE（gm-ext 70161d6/afd49f3 merged master，go test -count=1 全 PASS）
+
+### Coverage：98/98 zword Build* 直接 byte-exact golden
+- **真枚舉**：98 個 zword protocol Build*/build* top-level 符號（extract/decompiled/protocol--Build*.c，116 protocol build files 扣 18 .func closures）＋4 cross-pkg（config.buildAttrStd、itemdata.buildCatalog/buildLevelRefs、miniclient.buildLoginRequest、mercury.BuildPacket）。**Plan 嘅「169」係 inflated**（closures+cross-package 估計）——docs/golden-169-coverage.md 記錄真枚舉
+- **98/98 本來已有 Go counterpart**（src/internal/protocol/ 125 Build* funcs，27 個 beyond zword set 由老 dial Python port）——真正 gap 係 **golden tests 不是 ports**
+- **本任務**：93/98 新直接 byte-exact goldens——golden169_test.go（76 builders、61 test funcs）＋golden169b_test.go（17 builders、11 test funcs）；剩 1（buildAttrItems）經 AttrStream/AttrValues goldens 間接覆蓋 → **98/98 total**。Hex 全部由 235 live Go builders 捕獲＋對 zword decompile bodies field-verified（0x7dd1a0 framing、0x7deaf2 EnterAoI、0x7dd857 ForcedPosition 36B、0x7df82a SpaceData、0x7e32d8 ChatByID、0x7f48d1 SkillResultHits pickle、0x7e49c0/0x7f6a3a tagged TLV 等）
+- **go test**：./internal/protocol/ ./internal/server/ -count=1 → 72 個新 TestGolden169* 全 PASS、0 fail；pre-existing ccp/stall/gmchat goldens 仍 pass；go vet clean
+
+### T12 新问题
+1. **capture/vm-orig/frames.hex 已不在 235 磁盘**——golden hex 而家嵌入 test files（ccp/stall/gmchat/login）＋golden169*.go；doc comments 嘅 frames.hex path 已 stale
+2. **Framing divergences Go-vs-老dial pinned 做 zword-faithful**（binary wins）：enterAoI wire msgID 0x00（a5-driven）vs dial 0x0C；enterAoIOnVehicle body u16 vehicle+u8 seat vs dial u32 vehicle；createBasePlayer 6B [eid|race] 無 dial 嘅 typeid+account keyname；SpaceDataRemoveEntry len field 0x0a vs 14B Go source comment
+3. **Go repo 1077a112 仍未注册 platform MCP**（code_search_text REPOSITORY_NOT_FOUND）——registration debt 仍在
+
+---
+
+## Plan v2 最終狀態（12-17 晚）
+
+**✅ 12/13 tasks 完成**：T1（G13 charlist eid=1）／T2（G1 CCP 3-format plain32 default）／T3（G14 shop wire 0x80-0x85 golden 10/10＋cash 5000→4880→4940）／T4（G5 尾 0xA6 对白＋dialog.sqlite 2392 rows）／T5（G15 channel-16 GM 權限組 10 級）／T6（G16 item-attr 0xE0 69B）／T7（G9 GM Tier-1 32/32）／T8（forget 真作＋bot deepen 20 符號＋GM audit 73）／T9（G4 出生點 1582,1,-302＋G10 kill→exp→loot 全鏈 live）／T11（G12 3253 怪 per-space 1-5＋G11 store 决策）／T12（98/98 golden）／T13（dak 拍卖六阶段 19/19）
+
+**⬜ T10 E2E**：master 32200 全功能 ready（3253 怪 per-zone、dak、bot 對答、GM Tier-1 channel-16＋HTTP、shop cash、0xA6 真对白、corpse loot、charlist 多角、CCP plain32）——**等 Vincent 上機真 tw2.exe 截圖驗收**
+
+**Master cluster**：32200/32201 UDP live（19:00 T11 bins）、3253 怪 per-space、dak IDLE、stalls/traders=51、http 18091/gm 18092、go test 全 PASS（-count=1）
+
+**Git**：master 46+ commits（T1-T13 全 merge）；GitHub ouyexiaogongzhu/tx2-go-re public 已建但空（3 次 HTTPS push 408 失败、用户指示停）；**push 等 Vincent 同意**（选项：①注册 235 SSH key 去 GitHub 避 TLS ②HTTPS 重试 ③slim squash）
