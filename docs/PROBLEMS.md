@@ -263,3 +263,44 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - ⏸️ PARKED：G7（boat/dak json 無源；dak 拍賣 T13  separately 起）
 - ⬜ OPEN：G11（crg vs map-pm store）
 - 🔴 待做（Wave 2+）：T3（shop wire 0x80-0x85）、T4（0xA6 对白文字＋dialog grounding）、T7（GM Tier-1 account/character/teleport/modify/skill）、T8（GM 143 stubs＋forget＋bot 深）、T9（G2 已做、G4/G10 live 驗證）、T10（E2E 截圖＋dual-run wire diff）、T11（G12 zones＋G11 store）、T12（golden 169 Build*）、T13（dak 拍賣）
+
+## Wave 2 结果（12-17，gm-ext 9f7026d＋ccp-wire 3d5825e/6897a1b merged to master 9ad6fd3）
+
+**go test ./... exit 0 全过**（stall golden 10/10＋gmchat＋ccp modes＋charlist）。Master 32200 config 完好（Track B 先 merge master，ports.xml 无覆盖）；TW2_GM_LEVEL=100（QC）。
+
+### G9 GM Tier-1（T7）— ✅ FIXED（probe_gm_tier1.py 32/32 PASS＋G15 regression 8/8）
+- `src/internal/server/server_gm3.go`（新，6 subsystems）：
+  1. **account CRUD＋lock gate**：/gm/api/account?op=create|delete|lock|password|online|list＋ch16 acc create|del|lock|unlock|pw（QC=100）。Lock 经 data/gm_locks.json＋onLoginPacketLocked login gate（同 gm_bans.json pattern）；locked 帳號 login 實測 rejected
+  2. **character ops**：rename/erase/changeaccount（online 踢）/bag/titles/reputation＋ch16 crename|cerase|chacct。titles/reputation empty（無 recovered schema tables，如實回報不造假）
+  3. **teleport named list**：tele add|del|list|name|home|go|summon|appear（offline-capable，「applies next login」）＋**todo-live-teleport 復活**：寫 `/tmp/tx2_teleport`（"角色名 x,y,z"）→ BuildForcedPosition 即時套用（GBK name match 修好）；go creature guid=52→eid=52 pos applied
+  4. **modify**：hp/sp（EntityProperty 0x25/0x26 u32le）/pp（0x27 u16le）/money（BuildCashPropUpdate 0x58）/speed run|swim 0.1-50x（BuildSpeedPropUpdate u16 pct）/faction（→school proxy）/attr str..pow（Wave 1 0xE0 push）。ch16 modify hp 800 sp 400 → echo hp=800 實測
+  5. **skill**：setskill(id/level/max)（SaveCharacterSkills persisted）/cooldown clear/learnall/combatstop/auras（souls/states）。ch16 setskill 101 max → lv4 total 19＋BuildSkillsUpdate push 實測
+  6. **server**：announce（mailNoticeFrame 0x0c）/gmnotify（0x93 to TW2_GM_ACCOUNTS whitelist）/showarea（BuildSpaceData resend）/lookup（teles+zones+chars）
+- ch16 新增 17 命令（modify/setskill/cooldown/combatstop/auras/announce/gmnotify/showarea/lookup/tele/go/summon/appear/acc/crename/cerase/chacct），GM/OM/QC 權限 tiers
+- G15 regression 8/8 PASS（level/item/where/heal/INV＋COMMON deny intact）
+
+### G14 shop/stall wire（T3）— ✅ FIXED（golden 10/10 byte-exact＋live cash round-trip）
+- `src/internal/server/server_stall.go`＋`src/internal/protocol/build_stall.go`＋stall_golden_test.go＋tools/probe_shop.py（新）
+- Opcodes 全 implement：c2s use=0x80/turnPage=0x81/detail=0x82/buy=0x83/sell=0x84/retrieve=0x85；s2c stall_open=0x80（NPC_NO u16+page u8+RATIO f32+ITEM_INFO）/send_keep=0x81/send_semi=0x82（PYTHON marshal v2 [(pos,item_id,cwrap)]）/send_full=0x83/retrieve=0x84；cash Avatar prop 24→0x58 u32；res_insert 0xAE/res_remove 0xAF
+- **Golden 10/10 byte-exact** vs tx2_shop_wire.py（item=4001 红花散 price=120）：open/keep/semi/full/retrieve/cash/0xA6/res_insert/res_remove 逐 byte
+- **Live probe（32800）**：GM mail $5000→touch 桑老头（spawn 122 SystemTrader）→0xA6 greeting＋0x80 stall_open＋0x58 cash=5000→turnPage 0x82 semi rows→detail 0x83 full 红花散 120→buy 1×4001@120→**cash 4880＋0xAE**→sell 1×4001@60（pr/2）→**cash 4940＋0xAF**。5000→4880→4940 精確
+- **附带修复**：itemdata parseItemAttr 原本从不 parse 真 item_attr.json [{key,value,label}] fold shape→catalog  silently 空（0 items）、所有 shop price/name 零；3d5825e 修好（**9379 items** 而家 load 到）
+
+### G5 尾 0xA6 对白（T4）— ✅ FIXED（dialog.sqlite 2392 rows live）
+- `src/internal/protocol/build_npc_dialog2.go`：BuildNpcDialog2Text — varlen frame [0xA6][lenBE16][player_eid u32][OBJECT_ID npc u32][packed GBK question][QLAYER u8][PYTHON marshal v2 options]。BW-CKS dialog-data-pipeline verified（def 9c05fc29 Avatar ClientMethods idx 38→0x80|38=0xA6；client consumer 1fc1d337.py:2095 npcChat.setString）。Golden byte-exact vs tx2_shop_wire.build_npc_dialog
+- `src/internal/dialogdb` 新 package（modernc sqlite）：data/dialog.sqlite 由 tx2/index copy 入 repo＋commit。**npc 1677（任務909/師門306/閒人462）＋dialog 2392 rows（100,853 chars）＋quest_npc 10788** stats_coverage asserted。Join key：npcdata row.PlaceID→'quest:<placeID>'
+- **Live probe（32800）**：touch 老夫子 spawn 47→0xA6 len=32 GBK `cfebc0b4...`=「想来这“百兽宴”一定气派非凡吧！」byte-exact vs dialog.sqlite quest:317 row；marshal options count=8；0x51 options frame present。**泛用「再見」default 已取代**。probe_g5 regression DONE
+
+### Wave 2 新问题（mainline 待處理）
+1. **itemdata 其他 consumers 或同 broken**：parseItemAttr 修好咗 shop catalog，但 gmchat item names／loot 等其他 itemdata consumers 未经审计——可能同样静默零
+2. **guidenpc vs npcdata place-id 空间唔同**：spawn 122＝桑老头/商人（npcdata）但 guidenpc＝传送仙/SpanWare；dialog family 已 preference npcdata row，但其他 guidenpc lookups（ShopOf/ByPlaceID by spawn id）可能仍 mis-route——要 audit
+3. **IE 0x82 collision**：attack uplink（pk-20603134）vs stall detail 以 body length 区分（6B=detail with registered shop eid，否则 attack）；real-client 其他宽度 stall detail frames 会 fall through 做 attack——需 tw2.exe live 确认
+4. **Merchant shelf source 缺（G7 parked 连带）**：shops.json 无→桑老头货物 fallback stallDefaultGoods（4001/4002/5001/1001）、NPC sell price＝pr/2（task golden）而非 BW-shelf sell column
+5. **faction 无 table**：modify faction maps 去 characters.school（closest recovered camp id proxy）
+6. **speed run/swim 无 schema column**：in-memory（gmSpeedMuls）＋wire push only，restart 丢
+7. **account lock 无 DB column**：data/gm_locks.json 实作
+8. **GM mail findEntryByName 匹配第一个同名 world entry**：stale probe 同名角色静默收 grants（probe 已改 time-suffixed names）
+
+### Plan v2 进度（Wave 2 后）
+- ✅ T1（G13 charlist）／T2（G1 CCP 3-format）／T3（G14 shop wire）／T4（G5 尾 0xA6＋dialog.sqlite）／T5（G15 channel-16 GM）／T6（G16 item-attr）／**T7（G9 GM Tier-1）**
+- ⬜ T8（GM 143 stubs＋forget 真作＋bot  deepen）／T9（G4 出生點 live 驗證＋G10 kill→exp→loot 全鏈）／T10（E2E 截圖＋dual-run wire diff）／T11（G12 zones per-zone spawn＋G11 store）／T12（golden 169 Build*）／T13（dak 拍卖六阶段）
