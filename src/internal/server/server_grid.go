@@ -76,15 +76,21 @@ func (g *playerGrid) dispatch() {
 		obs := entries[e.obs]
 		tgt := entries[e.tgt]
 		if e.enter {
-			if obs == nil || tgt == nil || obs.Sess == nil || tgt.Sess == nil {
+			if obs == nil || tgt == nil {
 				continue
 			}
-			s.rawSend(obs.Sess, protocol.BuildCreateEntity(uint32(tgt.WireEID), uint16(tgt.Type),
-				[3]float32{float32(tgt.Pos[0]), float32(tgt.Pos[1]), float32(tgt.Pos[2])},
-				[3]float64{tgt.Yaw, tgt.Pitch, 0}, taggedBodyOf(tgt), 0x06, 0, 0))
-			s.rawSend(tgt.Sess, protocol.BuildCreateEntity(uint32(obs.WireEID), uint16(obs.Type),
-				[3]float32{float32(obs.Pos[0]), float32(obs.Pos[1]), float32(obs.Pos[2])},
-				[3]float64{obs.Yaw, obs.Pitch, 0}, taggedBodyOf(obs), 0x06, 0, 0))
+			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
+			// player only (zword reconcileLocked/observers event-driven, Space.ObserversOf@0x7d9fe0).
+			if obs.Sess != nil {
+				s.rawSend(obs.Sess, protocol.BuildCreateEntity(uint32(tgt.WireEID), uint16(tgt.Type),
+					[3]float32{float32(tgt.Pos[0]), float32(tgt.Pos[1]), float32(tgt.Pos[2])},
+					[3]float64{tgt.Yaw, tgt.Pitch, 0}, taggedBodyOf(tgt), 0x06, 0, 0))
+			}
+			if tgt.Sess != nil {
+				s.rawSend(tgt.Sess, protocol.BuildCreateEntity(uint32(obs.WireEID), uint16(obs.Type),
+					[3]float32{float32(obs.Pos[0]), float32(obs.Pos[1]), float32(obs.Pos[2])},
+					[3]float64{obs.Yaw, obs.Pitch, 0}, taggedBodyOf(obs), 0x06, 0, 0))
+			}
 		} else {
 			if obs == nil || obs.Sess == nil || tgt == nil {
 				continue

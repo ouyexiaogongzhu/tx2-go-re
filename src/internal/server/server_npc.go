@@ -38,6 +38,11 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 			Type:          uint16(npcWireTypeOf(row)),
 		}
 		s.worldSet(e.Key, e)
+		// G2: register the NPC into the aoi.Space interest grid at boot so player
+		// movement fires enter events for it via dispatch() (event-driven AoI).
+		if s.grid != nil {
+			s.grid.noteCreated(e)
+		}
 		n++
 	}
 	slog.Printf("npc spawn: space=%d spawned=%d/%d", space, n, len(ids))

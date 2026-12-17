@@ -951,6 +951,12 @@ func (s *Server) startTicker() {
 				return
 			case now := <-t.C:
 				s.aoiSyncTick()
+				// G2: drain the aoi.Space event grid (OnEnter/OnLeave hooks fired by
+				// noteCreated/gridSyncPos/gridRemove -> evtAppend). Was dead code (zero callers);
+				// 1s dedup via grid.direct prevents double-send with aoiEnter's direct scan.
+				if s.grid != nil {
+					s.grid.dispatch()
+				}
 				s.monsterAITick()
 				s.petTick()
 				s.trapTick()
@@ -1522,6 +1528,12 @@ func (s *Server) loadSpawnedOnce() {
 				Type: uint16(row.MonsterNo), Level: max1(row.Lv, 1),
 			}
 			s.worldSet(e.Key, e)
+			// G2: register the monster into the aoi.Space interest grid at boot so player
+			// movement (gridSyncPos->sp.Move->reconcileLocked->OnEnter) fires enter events
+			// for it via dispatch(), matching zword event-driven AoI (Space.ObserversOf@0x7d9fe0).
+			if s.grid != nil {
+				s.grid.noteCreated(e)
+			}
 			total++
 		}
 	}
