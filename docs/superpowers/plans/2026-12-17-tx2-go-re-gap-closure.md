@@ -304,3 +304,23 @@ Main line merges each track branch after: `go build ./...` clean ＋ track tests
 ## Total ETA
 
 ~14-20 agent-days single-track; with 2 parallel tracks ＋ main line ≈ **7-10 calendar days** to full gap closure ＋ Vincent screenshot acceptance.
+
+
+---
+
+## Decision log（12-17，自主 per Vincent standing rules「以後不要我裁決」）
+
+1. **Execution = subagent-driven**：每 task fresh subagent  implement＋fresh reviewer check，最後 whole-branch review。理由：12 tasks 跨 2 track、interfaces 依賴多、ship 錯代价高。
+2. **CCP default = plain32**：dial2 32B 純欄位（Vincent 11-22 目視 verified 真 client 收貨）。orig155（golden #013 byte-exact）同 zword739（78-row 全属性）保留為 mode 选项，但 default plain32。
+3. **Q1 大件（倉庫/錢莊/裝備製造/宝石鑲嵌/城池攻城/天牢/婚禮/門閥/押鏢，~20-30 人天）= Wave 5+**：gap closure（T1-T12）＋E2E 驗收後接。另開 sub-spec 喺 Wave 5 起。
+4. **Dak 拍賣六階段 = 起**（zword 有 139 符號源、config--Dak* 全在、port ~2-3d）——separate from G7 boat/dak json PARKED（json 無源先挂，dak config 逻辑有源就起）。加做 T13。
+5. **GitHub push = 重試**：ouyexiaogongzhu/tx2-go-re 已開（public）；1.3G .git 之前 HTTP 408 斷→retry with `git config http.postBuffer 524288000` ＋ shallow/shallow-since 或分分支 push。成功先 re-run map platform IndexJob（Go repo 1077a112）同步 code index。
+
+### Task 13（new, Wave 4）: Dak 拍賣六階段 port
+**Files:** Create `src/internal/server/server_dak.go`; Modify `src/internal/config/`（DakBidPhase/DakBidSettled/DakDayStart/DakInWindow/DakIncomeRemainDays/DakPhaseWindowOf/DakRoundAnchorDaysAgo）, `server_core.go`（dakTick ticker exists）
+**Interfaces:** Consumes: zword config--Dak* 139 symbols（auction six stages OFFER/PRICE/RUN/CORPUS/INCOME/OUTDATE）, dakdata; Go dakTick stub. Produces: full dak auction lifecycle（bid phases settlement）.
+- [ ] Step 1: port config--Dak*（phase windows, settlement anchors, income remain days）from zword.
+- [ ] Step 2: port dak auction handlers（OFFER/PRICE/RUN/CORPUS/INCOME/OUTDATE six stages）＋ settlement.
+- [ ] Step 3: wire dakTick to real lifecycle（replace stub）.
+- [ ] Step 4: probe（bid→settle→income）＋ commit.
+**ETA: 2-3d**（Track A or main, Wave 4）
