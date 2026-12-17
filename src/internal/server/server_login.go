@@ -2,6 +2,7 @@ package server
 
 import (
 	"tx2/internal/looks"
+	"math"
 	"os"
 	"strings"
 	"encoding/binary"
@@ -15,6 +16,7 @@ import (
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
+	"tx2/internal/textenc"
 )
 
 // ---------------------------------------------------------------- login channel
@@ -578,7 +580,9 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		if lv > 255 {
 			lv = 255
 		}
-		nb := protocol.NameBytes("", 0, c.Name, len(c.Name))
+		// Name rides the raw GBK wire bytes (NameHex); c.Name is UTF-8 since
+		// the GBK-decode fix.
+		nb := protocol.NameBytes(c.NameHex, len(c.NameHex), c.Name, len(c.Name))
 		detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
 		detail = append(detail, u32le(charlistAccountEID)...)
 		detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
@@ -586,9 +590,20 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		detail = append(detail, byte(lv)) // LEVEL u8
 		detail = append(detail, look[:]...)
 		detail = append(detail, physique[:]...)
-		detail = append(detail, 0x01) // zword final byte (golden #005)
+		// TW2_CHARLIST_FINAL: default 1 = zword-faithful trailing final byte
+		// (golden #005, 31+nameLen body); 0 = dial2 client-verified shape
+		// (gui-charlist-golden-20261122, 30+nameLen, no independent final).
+		if charlistFinalByte() {
+			detail = append(detail, 0x01) // zword final byte (golden #005)
+		}
 		s.rawSend(sess, mercFrame(0x82, detail))
 	}
+}
+
+// charlistFinalByte reports whether the 0082 characterDetail rows carry the
+// trailing zword final byte (TW2_CHARLIST_FINAL env; default on).
+func charlistFinalByte() bool {
+	return os.Getenv("TW2_CHARLIST_FINAL") != "0"
 }
 
 // sendCharCountRow emits the 0081 characterCount frame.
@@ -613,10 +628,12 @@ func (s *Server) sendCharCountRow(sess *session.Session) {
 		number = 255
 	}
 	name := ""
+	nameHex := ""
 	if len(chars) > 0 {
 		name = chars[len(chars)-1].Name // dial2: last row's name
+		nameHex = chars[len(chars)-1].NameHex
 	}
-	nb := protocol.NameBytes("", 0, name, len(name))
+	nb := protocol.NameBytes(nameHex, len(nameHex), name, len(name))
 	countBody := make([]byte, 0, 4+2+1+len(nb))
 	countBody = append(countBody, u32le(charlistAccountEID)...)
 	countBody = append(countBody, byte(number), 3)
@@ -638,11 +655,15 @@ func (s *Server) onCreateCharacter(sess *session.Session, body []byte) {
 	if s.Store == nil {
 		return
 	}
+	// Real APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B (dial2 tx2_appearance.py);
+	// the old code stored the NAME hex as the appearance blob -> garbage face.
+	lookHex, physHex := buildCharCreateBlob(ie.Sex, ie.Face&0xff, float32(ie.Rate), ie.Hair&0xff, ie.HairColor&0xff)
 	c := &store.Character{
 		Account: sess.Account, Name: ie.Name, NameHex: ie.NameHex,
-		Level: 1, Appearance: ie.NameHex, Birthplace: ie.Birthplace,
+		Level: 1, Appearance: lookHex, Physique: physHex,
+		School: 9, Birthplace: ie.Birthplace, BirthBP: ie.Birthplace,
 		CreatedAt: time.Now().Format(time.RFC3339),
-		SpaceID: 1,
+		SpaceID:   1,
 	}
 	// task9: pick the next free slot — Slot defaulted to 0, so a second
 	// create on the same account hit UNIQUE(account, slot).
@@ -1281,43 +1302,57 @@ func (s *Server) onBaseLoginWrapped(sess *session.Session, body []byte) {
 	slog.Printf("base.login wrapped: account=%q md5len=%d bodylen=%d", sess.Account, len(md5), len(body))
 }
 
-// onCreateRoleWrapped: 0xC2 createRole [nameLen][GBK name][rest] -> loginReply(2, created).
+// onCreateRoleWrapped: 0xC2 createRole [nameLen][GBK name][rest 9B] -> loginReply(2, created).
+// rest layout (dial2 tx2_create_wire.py, CreateCharDialog 779e03c4.py:1694):
+//
+//	[0] sex (1男/2女) [1] face [2:6] scale f32 LE [6] hair [7] hairColor [8] birthplace
+//
+// No school picker exists in the create UI => school is always SCHOOL_ROOKIE=9.
 func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
-	nameB, rest := parseNameLen(body)
-	if nameB == "" {
+	nameRaw, rest := parseNameLen(body)
+	if nameRaw == "" {
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
 		return
 	}
+	// Store the name as proper UTF-8 (decoded from the client's GBK bytes);
+	// NameHex keeps the raw wire GBK bytes for the 0082/0081/prop channels.
+	nameU := textenc.DecodeGBK([]byte(nameRaw))
 	chars, _ := s.Store.ListCharacters(sess.Account)
 	slot := len(chars) + 1
-	look := make([]byte, 25)
-	for i := range look {
-		look[i] = byte(0x30 + i%10)
+	sex, face, hair, hairColor, birthplace := 1, 0, 0, 0, 1
+	scale := float32(1.0)
+	if len(rest) >= 9 {
+		if rest[0] == 1 || rest[0] == 2 {
+			sex = int(rest[0])
+		}
+		face = int(rest[1])
+		scale = math.Float32frombits(binary.LittleEndian.Uint32(rest[2:6]))
+		hair = int(rest[6])
+		hairColor = int(rest[7])
+		if b := int(rest[8]); b >= 1 && b <= 3 {
+			birthplace = b
+		}
 	}
-	school, birthplace := 1, 1
-	if len(rest) > 1 && (rest[0] == 0 || rest[0] == 1 || rest[0] == 2) {
-		school = int(rest[0]) + 1
-	}
-	physique := []byte{byte(school & 7), 1, byte(birthplace & 0xff), 0x00, 0x80, 0x3f, 0, 0, 0}
+	lookHex, physHex := buildCharCreateBlob(sex, face, scale, hair, hairColor)
 	c := &store.Character{
 		Account:    sess.Account,
 		Slot:       slot,
-		Name:       nameB,
-		NameHex:    hex.EncodeToString([]byte(nameB)),
+		Name:       nameU,
+		NameHex:    hex.EncodeToString([]byte(nameRaw)),
 		Level:      1,
-		Appearance: hex.EncodeToString(look),
-		Physique:   hex.EncodeToString(physique),
-		School:     school,
+		Appearance: lookHex,
+		Physique:   physHex,
+		School:     9, // SCHOOL_ROOKIE — no school selector in CreateCharDialog
 		Birthplace: birthplace,
 		BirthBP:    birthplace,
 	}
 	if err := s.Store.AddCharacter(c); err != nil {
-		slog.Printf("createRole %q slot=%d: %v", nameB, slot, err)
+		slog.Printf("createRole %q slot=%d: %v", nameU, slot, err)
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
 		return
 	}
-	sess.Selected = nameB
-	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d", sess.Account, nameB, slot, c.ID)
+	sess.Selected = nameU
+	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameU, slot, c.ID, lookHex, physHex)
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
 	// dial2 create_role.py:125 — 成功時再補一份 charlist 刷新（新角色要出現在
 	// 列表）。G13 part 3: the 0xC2 path never re-pushed, so a client that
@@ -1325,13 +1360,40 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	s.sendCharacterListNow(sess)
 }
 
+// buildCharCreateBlob builds the APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B pair
+// for a freshly created char (dial2 tx2_appearance.py aspect_bytes/physique_bytes).
+//
+//	APPEARANCE_INFO = 5×u16 part ids (head, body, feet, handl, handr) + 5×u8 stars.
+//	  Part ids index the client equip_data table (keys start at 2048); seeded with
+//	  the same starter gear selectCharacter hands out (2196 head / 2197 body /
+//	  2198 feet / 1089 right-hand weapon), stars 0.
+//	PHYSIQUE_INFO = school u8 (9 ROOKIE) sex u8 face u8 scale f32 LE hair u8 hairColor u8.
+func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int) (string, string) {
+	parts := [5]uint16{2196, 2197, 2198, 0, 1089}
+	look := make([]byte, 15)
+	for i, p := range parts {
+		look[i*2] = byte(p)
+		look[i*2+1] = byte(p >> 8)
+	}
+	phys := make([]byte, 9)
+	phys[0] = 9 // school ROOKIE
+	phys[1] = byte(sex & 0xff)
+	phys[2] = byte(face & 0xff)
+	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(scale))
+	phys[7] = byte(hair & 0xff)
+	phys[8] = byte(hairColor & 0xff)
+	return hex.EncodeToString(look), hex.EncodeToString(phys)
+}
+
 // onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
 func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	nameB, _ := parseNameLen(body)
+	// Wire name is raw GBK; stored names are UTF-8 since the GBK-decode fix.
+	nameU := textenc.DecodeGBK([]byte(nameB))
 	chars, _ := s.Store.ListCharacters(sess.Account)
 	var found *store.Character
 	for i := range chars {
-		if chars[i].Name == nameB {
+		if chars[i].Name == nameU || chars[i].Name == nameB || chars[i].NameHex == hex.EncodeToString([]byte(nameB)) {
 			found = chars[i]
 			break
 		}

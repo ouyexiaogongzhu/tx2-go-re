@@ -18,6 +18,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"tx2/internal/textenc"
 )
 
 // BuildClientInterface wraps body into a mercury client-interface frame.
@@ -254,11 +256,12 @@ func gbkishBytes(s string) []byte {
 	return encodeGBK(s)
 }
 
-// encodeGBK is a local GBK encoder stand-in: the textenc package is a
-// panicking stub in this tree, so pass ASCII through and map remaining
-// bytes 1:1 (GBK is ASCII-compatible; full CJK table lives in textenc).
+// encodeGBK converts a Go string (UTF-8 since the name-decode fix) to its
+// GBK wire bytes via textenc; ASCII and unmappable bytes pass through.
 func encodeGBK(s string) []byte {
-	// Best-effort: identity for now; textenc.EncodeGBK is the real backend.
+	if b, err := textenc.EncodeGBK(s); err == nil {
+		return b
+	}
 	return []byte(s)
 }
 
