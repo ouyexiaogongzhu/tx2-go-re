@@ -335,3 +335,30 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - 🔶 T9（G4 ✅ 出生點 verified；G10 kill→exp→loot 実作但卡 base IE 0x82 dispatch，sa-1 continue 修紧＋未 commit）
 - 🔶 T13（dak 拍卖六阶段，sa-0 起咗）
 - ⬜ T10（E2E 截圖＋dual-run wire diff——需 Vincent 上機）／T11（G12 zones per-zone spawn＋G11 store）／T12（golden 169 Build*）
+
+## T9 完成（12-17 晚，ccp-wire 4419db0＋3618ac1 merged master）
+
+### G10 kill→exp→loot 全鏈 — ✅ LIVE-PROVEN（we 32800，probe_kill exit 0 ×2 runs）
+- **IE 0x82 dispatch 根因**：`onBaseAppPacketLocked` 嘅 b801 wrapper 分支只 handle inner 0xC0/C2/C3；其他全部连住 `[b8 01][skey u32]` 前綴 fall-through 去 ParseBaseAppPacket → Kind=0xb8/Flags=0x01 行「seq-packet」垃圾路徑 → IE 0x82（attack uplink pk-20603134／corpse getItem）never reaches dispatchIE。修復：fall-through 前 body=inner unwrap＋parse-drop log
+- **loot=0×15 根因**：data/rate_model.json 係 `{"rate_model": {...}}` 包裝格式，loader flat Unmarshal 無聲 produce 全零 RateModel（SoulByStar=nil、所有 bps=0、無 error）→ grantKillDrop 永遠 roll 唔到 drop。修復：flat 为空時 unwrap wrapper
+- **Full chain live evidence**（run g10d1 1 kill＋g10e1 2 kills repro）：
+  - kill：attackResult 0x83 `b80100000000 83 0016 42000000 42000000 02`（player eid=66、result=2、target=424）
+  - onKill：0x6c `b80100000000 6c 000d 42000000 00 a8010000...`
+  - **exp：GM 0→2（+2/kill = rate_mul exp=2；mult=1 會係 +1）**，wire exp prop frame（eid=66、exp=2）msgID 0xE8=BuildAvatarPropUpdate(0x28)；run2 (67,2),(67,4) 累積正確
+  - showItem 0x80：`800020 a8010000 1b 80025d28 634974656d...` = [eid=424][packed-int 27][cPickle p2 Item REDUCE: GLOBAL Item Item ( J 4001 K 1 t R) e.]；run2 loot [(9001,1),(4001,1)] soul+misc 兩件齊
+  - pickup IE 0x82 [424][0][0][0] → res_insert 0xAE `ae0027 42000000 00`（peid=66 kind=0 page=0 pos=1）＋monsterRemoveItem 0x69＋corpse-empty 0x1a flag=1 → msgID 0xDA
+  - GM after pickup：exp=2 persisted
+- **server_corpse.go**（新）：pickleItemInstances＝dial2 [L7] cPickle p2 Item-REDUCE（bwPackedInt <255→1B else 0xFF+3B LE）、pushCorpseLootShow 0x80、pushCorpsePickable（0x1a flag＋BuildMonsterProtectID 0x1b）、onCorpseGetItem（IE 0x82 7B→protect gate→stack-merge/new slot→res_insert 0xAE→pushCombatItemGain→monsterRemoveItem 0x69→corpse-empty→persist）
+- **data/monsters.json expf backfill**：1912 rows from game-day1 sqlite monsters.exp（3001→20.0、3122→12000.0）；KillMonsterExp(2,20) rate_mul exp=2→exp=2 wire-visible
+- **GM-spawn 怪 world entry 修复**：gmSpawnMonster 家創 world entry＋grid.noteCreated（loadSpawnedOnce parity）→ real client 可见
+
+### T9 新問題
+1. **GBK 角色名 server 端 garble**（獵殺測試員→'yԇԱ' in GM online）；probe 用 ASCII 名繞過——onCreateCharacter name decode path 要查（G13-adjacent，Wave 3 已記）
+2. **expf=sqlite monsters.exp 係 documented substitution**（UNVERIFIED vs zword cdata expf float）；rate_mul exp=2 靠 2-vs-1 exp/kill 区分，live 已證
+3. **每-monster drops table**（3001→6001 prob 10000，loot.json source="drops"）載入咗但 grantKillDrop 用唔著——只行 global star-rate 路徑（soul 10%/misc 40%/equip 3%）；decompile-verified 結構係咁，但 cdata drops table 嘅真正用途未明
+4. **we cluster restart 後 wd/mainline dbmgr/chat/team 仍佔 32210-32232**（we chat/team bind 失败，known non-blocking）
+
+### Plan v2 进度（T9 后）
+- ✅ T1-T9、T13 進行中（sa-0 dak 拍卖）
+- 🔶 T11 進行中（sa-0 zones per-zone spawn＋G11 store）
+- ⬜ T10（E2E 截圖——**master 32200 已 ready，等 Vincent 上機真 tw2.exe**：charlist 多角渲染／CCP plain32 進世界／mesh+原版貼圖／商店買嘢 cash 真扣／0xA6 真对白／channel-16 GM／bot 對答）／T12（golden 169 Build*）
