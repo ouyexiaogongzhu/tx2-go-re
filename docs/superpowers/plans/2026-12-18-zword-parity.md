@@ -6,6 +6,8 @@
 
 **Architecture:** ORIG = compiled Windows binaries (no source); zword decompile (2849 symbols, extract/decompiled/) = RE reference; ORIG live server in Win10 VM (183 KVM qemu 198466, guest SSH admin@127.0.0.1:10022/vincent, tw2srv task, UDP 32200/32201) = behavioral ground truth via probe capture. Go port = master /home/vincent/rea-work/tx2-go-re (235), cluster 32200 live, TW2_CCP_MODE=orig155.
 
+**Map platform code graph (183, canonical — closes G11):** docker `map-pm-pg`, DB `map_platform_dev`, project tx2-go-server-re (50a616be). Three repos indexed: **tw2106serverc-v1.1** (3ea7ae67, 16,585 entities = ORIG binary Go symbols), **tx2-go-re** (1077a112, 11,466 entities), **tx2106serverc-zword** (9034c7f4, 3,707 symbols). Edges: **31,999 call** + 72 tests + 2 inheritance. Query: `docker exec map-pm-pg psql -U postgres -d map_platform_dev`. Schema: entities(id,repository_id,kind,name,source_range jsonb), edges(source_entity_id,target_entity_id,kind). Plus **aoci-code MCP** (183:127.0.0.1:3001/mcp, SSE, v0.1.1): aoci_search(keyword|tag_filter, scope=all|project|meta|code|database) / aoci_overview / aoci_get_entries / aoci_report — curated Entry layer over the code. Local crg (.graph-tx2, 235) demoted to scratch; map_platform_dev is canonical.
+
 **Spec:** docs/PROBLEMS.md (debt ledger) + this plan's gap inventory ①-⑦.
 
 ## Global Constraints
@@ -34,19 +36,21 @@
 
 - [ ] Step 1: Probe ORIG live: a1→a4→baseAppLogin→08 d3×3→b801 burst→create→select→world entry; capture every ORIG response frame (probe_realclient.py, run in VM guest python).
 - [ ] Step 2: Same probe vs Go 32200; frame-by-frame diff; enumerate EVERY dropped/divergent path (not just 0x08/0xd3).
+- [ ] Step 2b: Graph-driven branch audit (map_platform_dev): incoming call edges of ORIG onBaseApp/onServerIE/dispatchIE family entities → list EVERY ORIG call site/branch of the dispatch tree; verify Go onBaseAppPacketLocked covers each (structural fix for the 0x08/0xd3 class of silent-drop bugs).
 - [ ] Step 3: Port missing dispatch branches: body[0]&0x80==0→onServerIE(ieId=body[1], len=u16@body[2] byteswap, body@body+4); any others found in Step 2. Route before generic ParseBaseAppPacketWith.
 - [ ] Step 4: go test ./... PASS; restart 32200; re-run probe vs Go = zero divergences on login→world-entry chain.
 - [ ] Step 5: Commit master; append capture+diff to docs/dual-run-wire-diff.md; CF record.
 
-### Task B: Full zword↔Go symbol diff (① inventory)
+### Task B: Map-graph 3-way parity diff (① inventory — SQL over map_platform_dev)
 
 **Files:** Create: tools/parity_diff.py, docs/parity-report.md
-**Consumes:** extract/decompiled/*.c (2849), src/internal/**/*.go
+**Consumes:** map_platform_dev (183 map-pm-pg): ORIG v1.1 (3ea7ae67, 16585) / Go (1077a112, 11466) / zword (9034c7f4, 3707) entities + 31999 call edges; extract/decompiled/*.c; aoci-code MCP (183:3001)
 
-- [ ] Step 1: tools/parity_diff.py — extract zword symbol names (module--Symbol.c → module.Symbol), normalize Go method/func names (server_login.go func (s *Server) onX → server.onX); emit per-module: zword count, Go count, missing list.
-- [ ] Step 2: Run; write docs/parity-report.md: missing symbols grouped by module, each tagged STUBBED (stubs.go)/MISSING/RENAMED.
-- [ ] Step 3: Triage: which missing symbols are on real-client hot paths (login/baseApp/AoI/charlist/combat) vs cold (selfcheck/tooling). Hot list feeds Tasks C/D/E.
-- [ ] Step 4: Commit; CF record.
+- [ ] Step 1: tools/parity_diff.py — SSH 183 `docker exec map-pm-pg psql` (or psql via TCP 127.0.0.1:5434): normalize entity names per repo (Go method receivers, zword module--Symbol, ORIG binary mangled/Go-stdlib noise filtered to tx2/internal/* + tx2106*); 3-way match: zword⊆ORIG? Go⊆zword? Emit per-module matrix: ORIG count / zword count / Go count / missing(Go∖ORIG-reachable).
+- [ ] Step 2: Call-graph hot-path reachability: seed entities = client entry points (onBaseApp, onBaseAppPacketLocked, onLoginPacket, dispatchIE, onServerIE, startBusiness, claimSessionForBaseApp); recursive CTE over call edges in ORIG repo → reachable set. Missing-and-reachable = TRUE hot gaps; missing-and-unreachable = cold (selfcheck/tw2ctl/tooling) → deprioritize.
+- [ ] Step 3: docs/parity-report.md: per-module missing tagged STUBBED/MISSING/RENAMED + reachability (HOT/COLD) + ORIG entity id; top-20 hot list with addresses; parity metric = matched/total zword symbols (baseline number for wave-over-wave progress).
+- [ ] Step 4: Cross-check aoci-code: aoci_search(scope=code, keyword=<top hot symbols>) — if curated Entries exist for them, link into report; aoci_report for follow-ups where evidence insufficient.
+- [ ] Step 5: Commit; PROBLEMS.md G11 → resolved (map_platform_dev canonical); CF record.
 
 ### Task C: tw2native stub fill (① — 183 symbols)
 
@@ -138,6 +142,12 @@
 - [ ] Step 2: AoI hook-driven switch (replace direct-scan aoiEnter with grid events, keep 1s dedup).
 - [ ] Step 3: GM kick/ban ch16 + web console buttons.
 - [ ] Step 4: Commit; CF record.
+
+## Graph-driven review loop (every wave)
+
+1. **Before fix:** query map_platform_dev incoming call edges of the target ORIG/zword entity → full call-site list (= blast radius; nothing silently dropped).
+2. **After fix:** push master → trigger map-pm re-index of tx2-go-re repo (IndexJob) → re-run tools/parity_diff.py → parity metric (matched/total zword symbols) must not regress; record delta in docs/parity-report.md.
+3. **Ledger sync:** docs/PROBLEMS.md G-items each link their parity-report section; gap closure = PROBLEMS.md status flip + parity metric delta + CF record. aoci_report when evidence insufficient for an Entry.
 
 ## Wave plan (max 2 parallel)
 
