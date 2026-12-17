@@ -254,10 +254,25 @@ func R196SmokeForTest() string {
 	}
 	la := len(protocol.BuildCellPlayerAttrStream(cfgA, vals1, vals2))
 	lb := len(protocol.BuildCellPlayerAttrStream(cfgB, vals1, vals2))
-	// R196 frame overhead: [u8 count][3 pad] per run => want = 8 + 4*(n1+n2)
-	want := 8 + 4*(len(vals1)+len(vals2))
-	if la != lb || la != want {
-		return smokeFAIL("R196", fmt.Sprintf("stream len %d/%d want %d", la, lb, want))
+	// R196 frame layout (G1, zword BuildCellPlayerAttrStream @0x7fba20):
+	// stream = attrValues padded to the invariant target, then the runs
+	// appended: r1(4+4n1) r2(4+4n2) es(5) pyEs(5) skillRun(4+ΣDataLen)
+	// soul(4). target = baseLen(4+0x19b with skill rows) + same run sum
+	// - 0x14. So final = target + runSum = 2*runSum + baseLen - 0x14.
+	// The skill-row pickle widths depend on the cfg values (R196's old
+	// "cfg-invariant" premise was false — master failed 635/599 vs 84).
+	runSum := func(cfg []byte) int {
+		skill := 4
+		for _, r := range protocol.SkillMemRowsDebug(cfg) {
+			skill += int(r.DataLen)
+		}
+		return (4 + 4*len(vals1)) + (4 + 4*len(vals2)) + 5 + 5 + skill + 4
+	}
+	baseLen := 4 + 0x19b
+	wantA := 2*runSum(cfgA) + baseLen - 0x14
+	wantB := 2*runSum(cfgB) + baseLen - 0x14
+	if la != wantA || lb != wantB {
+		return smokeFAIL("R196", fmt.Sprintf("stream len %d/%d want %d/%d", la, lb, wantA, wantB))
 	}
 	return smokeOK("R196", "26B=13xu16(6) lvl1; str9/vit9 lvl2; stream len invariant")
 }

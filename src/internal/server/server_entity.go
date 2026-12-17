@@ -25,6 +25,10 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 		HomeX: 0, HomeZ: 0, LeashM: 30,
 	}
 	m.Pos = [3]float64{float64(10 + len(s.world)%50), 0, float64(10)}
+	monApplyMonsterData(m)
+	// G10: HpBase scaled by rate_mul hp tier mul, then Hp/Mhp follow.
+	m.HpBase = monHpBaseTier(m.Lv, m)
+	m.Hp, m.Mhp = m.HpBase, m.HpBase
 	s.registerMonster(m)
 	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("spawned %s eid=%d", m.Name, m.EID),
 		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: 1, Count: 1}
@@ -682,14 +686,12 @@ func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onQuestNpcTouchIE
+// onQuestNpcTouchIE — G5: IE 0x23 npc touch routed to the real dialog
+// handler (server_dialog.go onNpcDialogC2S, ported from zword
+// server--__*Server.onQuestNpcTouchIE.c). Was a sig-inferred stub that only
+// appended to QuestFlags.
 func (s *Server) onQuestNpcTouchIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onQuestNpcTouchIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	s.onNpcDialogC2S(sess, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).petAttack
 func (s *Server) petAttack(m *monsterRec) {

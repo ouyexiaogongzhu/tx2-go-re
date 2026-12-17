@@ -512,6 +512,13 @@ func (s *Server) monsterAttackPlayer(m *monsterRec, e *aoiEntry, now time.Time) 
 	}
 	w.LastAtkAt = now
 	m.LastAtkAt = now
+	// G10: rate_mul <dodge> — player dodge roll vs the monster attack;
+	// on a dodge push the combat-dodged prop and skip damage (zword
+	// pushCombatDodged path).
+	if dm := DodgeMultiplierOf(); dm > 0 && rand.Float64() < dm {
+		s.pushCombatDodged(e)
+		return
+	}
 	dmg := s.monsterAttackDamageOf(m)
 	if e.HP > 0 {
 		e.HP -= dmg
@@ -548,7 +555,8 @@ func (s *Server) monsterAttackDamageOf(m *monsterRec) int {
 	}
 	base := lo + rand.Intn(hi-lo+1)
 	d := float64(base) * (1.0 + 0.15*float64(m.Star))
-	if mul := AtkMultiplierOf(); mul > 0 {
+	// G10: rate_mul atk tier mul (atk/atk_normal/atk_elite/atk_boss by monster tier)
+	if mul := atkMulForMon(m); mul > 0 {
 		d *= mul
 	}
 	if d < 1 {

@@ -46,3 +46,22 @@
 2026-12-16T10:46:17.108 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T10:46:17.108 INFO map-3 store: remotedb 127.0.0.1:32220
 2026-12-16T10:46:17.110 INFO map-3 enrolled in registry 127.0.0.1:32210 as map-3(map)
+2026-12-17T07:40:59.446 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:40:59.446 INFO map-3 map port login=base=127.0.0.1:32303 (space port 32303, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:40:59.449 INFO map-3 store: remotedb 127.0.0.1:32420
+2026-12-17T07:40:59.449 ERROR map-3 UDP BASE bind FAILED addr=127.0.0.1:32303: listen udp 127.0.0.1:32303: bind: address already in use
+2026-12-17T07:41:02.120 ERROR map-3 FATAL map-3: no UDP socket bound (want port 32303) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:41:02.121 INFO map-3 enrolled in registry 127.0.0.1:32410 as map-3(map)
+2026-12-17T07:46:51.065 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:46:51.066 INFO map-3 map port login=base=127.0.0.1:32303 (space port 32303, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:46:51.069 INFO map-3 store: remotedb 127.0.0.1:32420
+2026-12-17T07:46:51.069 ERROR map-3 UDP BASE bind FAILED addr=127.0.0.1:32303: listen udp 127.0.0.1:32303: bind: address already in use
+2026-12-17T07:46:53.491 ERROR map-3 FATAL map-3: no UDP socket bound (want port 32303) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:46:53.492 INFO map-3 enrolled in registry 127.0.0.1:32410 as map-3(map)
+2026-12-17T07:49:52.893 INFO map-3 shutting down
+2026-12-17T07:50:05.872 INFO map-3 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:05.872 INFO map-3 map port login=base=127.0.0.1:32303 (space port 32303, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:50:05.876 INFO map-3 store: remotedb 127.0.0.1:32420
+2026-12-17T07:50:05.876 ERROR map-3 UDP BASE bind FAILED addr=127.0.0.1:32303: listen udp 127.0.0.1:32303: bind: address already in use
+2026-12-17T07:50:07.882 ERROR map-3 FATAL map-3: no UDP socket bound (want port 32303) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:50:07.883 INFO map-3 enrolled in registry 127.0.0.1:32410 as map-3(map)

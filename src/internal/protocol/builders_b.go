@@ -462,6 +462,18 @@ func BuildCellPlayerAttrStream(attrCfg []byte, vals1 []uint32, vals2 []uint32) [
 	} else if len(attrValues) > target {
 		attrValues = attrValues[:target]
 	}
+	// G1: embed the packed runs into the attrValues blob (zword
+	// BuildCellPlayerAttrStream @0x7fba20 builds r1/r2/es/pyEs/skill/soul
+	// runs and the length invariant counts them; the 78-row base from
+	// BuildCellPlayerAttrValues carries no run bytes of its own, so the
+	// runs ride after the row table). Order per the decompile:
+	// vals1run, vals2run, esRun, pyEsRun, skillRun, soulRun.
+	attrValues = append(attrValues, r1...)
+	attrValues = append(attrValues, r2...)
+	attrValues = append(attrValues, esRun...)
+	attrValues = append(attrValues, pyEsRun...)
+	attrValues = append(attrValues, skillRun...)
+	attrValues = append(attrValues, soulRun...)
 	return attrValues
 }
 

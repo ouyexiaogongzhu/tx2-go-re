@@ -31,3 +31,22 @@
 2026-12-16T01:43:21.171 INFO map-6 store: remotedb 127.0.0.1:32220
 2026-12-16T01:43:21.171 INFO map-6 enrolled in registry 127.0.0.1:32210 as map-6(map)
 2026-12-16T01:43:44.928 INFO map-6 shutting down
+2026-12-17T07:41:00.611 INFO map-6 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:41:00.612 INFO map-6 map port login=base=127.0.0.1:32306 (space port 32306, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:41:00.615 INFO map-6 store: remotedb 127.0.0.1:32420
+2026-12-17T07:41:00.616 ERROR map-6 UDP BASE bind FAILED addr=127.0.0.1:32306: listen udp 127.0.0.1:32306: bind: address already in use
+2026-12-17T07:41:04.024 ERROR map-6 FATAL map-6: no UDP socket bound (want port 32306) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:41:04.027 INFO map-6 enrolled in registry 127.0.0.1:32410 as map-6(map)
+2026-12-17T07:46:52.549 INFO map-6 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:46:52.549 INFO map-6 map port login=base=127.0.0.1:32306 (space port 32306, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:46:52.562 INFO map-6 store: remotedb 127.0.0.1:32420
+2026-12-17T07:46:52.562 ERROR map-6 UDP BASE bind FAILED addr=127.0.0.1:32306: listen udp 127.0.0.1:32306: bind: address already in use
+2026-12-17T07:46:54.990 ERROR map-6 FATAL map-6: no UDP socket bound (want port 32306) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:46:54.992 INFO map-6 enrolled in registry 127.0.0.1:32410 as map-6(map)
+2026-12-17T07:49:52.893 INFO map-6 shutting down
+2026-12-17T07:50:07.032 INFO map-6 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:07.032 INFO map-6 map port login=base=127.0.0.1:32306 (space port 32306, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:50:07.036 INFO map-6 store: remotedb 127.0.0.1:32420
+2026-12-17T07:50:07.036 ERROR map-6 UDP BASE bind FAILED addr=127.0.0.1:32306: listen udp 127.0.0.1:32306: bind: address already in use
+2026-12-17T07:50:08.980 ERROR map-6 FATAL map-6: no UDP socket bound (want port 32306) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:50:08.984 INFO map-6 enrolled in registry 127.0.0.1:32410 as map-6(map)

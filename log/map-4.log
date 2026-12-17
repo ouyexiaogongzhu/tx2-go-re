@@ -46,3 +46,22 @@
 2026-12-16T10:46:17.508 INFO map-4 tw2map starting (tx2-go-re 0.1.0 (task8))
 2026-12-16T10:46:17.509 INFO map-4 store: remotedb 127.0.0.1:32220
 2026-12-16T10:46:17.510 INFO map-4 enrolled in registry 127.0.0.1:32210 as map-4(map)
+2026-12-17T07:40:59.797 INFO map-4 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:40:59.797 INFO map-4 map port login=base=127.0.0.1:32304 (space port 32304, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:40:59.800 INFO map-4 store: remotedb 127.0.0.1:32420
+2026-12-17T07:40:59.800 ERROR map-4 UDP BASE bind FAILED addr=127.0.0.1:32304: listen udp 127.0.0.1:32304: bind: address already in use
+2026-12-17T07:41:02.491 ERROR map-4 FATAL map-4: no UDP socket bound (want port 32304) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:41:02.493 INFO map-4 enrolled in registry 127.0.0.1:32410 as map-4(map)
+2026-12-17T07:46:51.556 INFO map-4 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:46:51.561 INFO map-4 map port login=base=127.0.0.1:32304 (space port 32304, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:46:51.564 INFO map-4 store: remotedb 127.0.0.1:32420
+2026-12-17T07:46:51.564 ERROR map-4 UDP BASE bind FAILED addr=127.0.0.1:32304: listen udp 127.0.0.1:32304: bind: address already in use
+2026-12-17T07:46:54.335 ERROR map-4 FATAL map-4: no UDP socket bound (want port 32304) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:46:54.339 INFO map-4 enrolled in registry 127.0.0.1:32410 as map-4(map)
+2026-12-17T07:49:52.893 INFO map-4 shutting down
+2026-12-17T07:50:06.146 INFO map-4 tw2map starting (tx2-go-re 0.1.0 (task8))
+2026-12-17T07:50:06.147 INFO map-4 map port login=base=127.0.0.1:32304 (space port 32304, overrides inherited TW2_BASE_ADDR="0.0.0.0:32401")
+2026-12-17T07:50:06.148 INFO map-4 store: remotedb 127.0.0.1:32420
+2026-12-17T07:50:06.148 ERROR map-4 UDP BASE bind FAILED addr=127.0.0.1:32304: listen udp 127.0.0.1:32304: bind: address already in use
+2026-12-17T07:50:08.040 ERROR map-4 FATAL map-4: no UDP socket bound (want port 32304) — port conflict or bad TW2_BASE_ADDR/TW2_LOGIN_ADDR
+2026-12-17T07:50:08.041 INFO map-4 enrolled in registry 127.0.0.1:32410 as map-4(map)

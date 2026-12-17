@@ -2482,17 +2482,27 @@ func AspectFromEquipHex(s string) string {
 func AspectFromEquipWith() {
 	slog.Printf("AspectFromEquipWith: called")
 }
-// sig-inferred free function
+// G10: rate_mul <atk> (zword server--atkMulSnapshot reads the mutex-guarded
+// atk multiplier global; tier-specific rolls go through atkMulForMon).
 func AtkMultiplierOf() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.atk
 }
-// sig-inferred free function
+// G10: rate_mul <cha_atk> (zword server--chaAtkMulDamage multiplies damage by
+// ChaAtkMultiplier() when > 1, truncates to int, min 1).
 func ChaAtkMultiplier() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.chaAtk
 }
-// sig-inferred free function
+// G10: rate_mul <dodge> — player dodge chance vs monster attacks
+// (zword server--dodgeMulSnapshot reads the dodge multiplier global;
+// monsterAttackPlayer rolls it and pushes pushCombatDodged on a dodge).
 func DodgeMultiplierOf() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.dodge
 }
 // sig-inferred free function
 func DropEquipChance() {
@@ -2514,9 +2524,11 @@ func DropEquipPool(star int) []int {
 	}
 	return out
 }
-// sig-inferred free function
+// G10: rate_mul <drop>.
 func DropMultiplier() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.drop
 }
 // sig-inferred free function
 func EquipGateVerdict() {
@@ -2534,9 +2546,12 @@ func ExchangeInvEqu() {
 func ExchangeInvP() {
 	slog.Printf("ExchangeInvP: called")
 }
-// sig-inferred free function
+// G10: rate_mul <exp> (zword server--ExpMultiplier reads the mutex-guarded
+// float64 global g_19d7708; KillMonsterExp multiplies kill exp by it).
 func ExpMultiplier() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.exp
 }
 // sig-inferred free function
 func ExtractShortcutPayload() {
@@ -2546,9 +2561,12 @@ func ExtractShortcutPayload() {
 func FoodVerdict_String() string {
 	return ""
 }
-// sig-inferred free function
+// G10: rate_mul <hp> (zword server--HpMultiplierOf reads the hp multiplier
+// global; per-monster tier rolls go through hpMulForMon / monHpBaseTier).
 func HpMultiplierOf() float64 {
-	return 1.0
+	gRateMul.mu.RLock()
+	defer gRateMul.mu.RUnlock()
+	return gRateMul.hp
 }
 // sig-inferred free function
 func InvAlloc() []string {
@@ -2569,10 +2587,6 @@ func LoadOf() {
 // sig-inferred free function
 func LoadOfCharacter() {
 	slog.Printf("LoadOfCharacter: called")
-}
-// sig-inferred free function
-func LoadRateMul() float64 {
-	return 1.0
 }
 // sig-inferred free function
 func LoadTier_String() string {
@@ -2840,10 +2854,6 @@ func botSkillsFor() {
 // sig-inferred free function
 func callerSite() []string {
 	return nil
-}
-// sig-inferred free function
-func chaAtkMulDamage() {
-	slog.Printf("chaAtkMulDamage: called")
 }
 // sig-inferred free function
 func clearCombatTarget() {
