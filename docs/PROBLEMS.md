@@ -68,6 +68,37 @@ actCodeGate.c 全 port（db-error→reject/unbound→consumeFor/bound+empty→pa
 Go：/gm UI＋/gm/api/* ~20 route（catalog/online/chars/character/give/skillcatalog/skills/skill/scenes/monsters/spawned/spawn/delete/persist/patrol/actcode-grant/notice/kick）＋gm2 extras（teleport/ban/mail/zones/worldclock/npc-refresh/notice-broadcast/selfcheck）＋/diag＋tw2actcode 獨立後台。原裝 tw2gm.exe 14.6M＝mux.func1-23（23 route，exact paths 喺 rodata 非 pseudocode 抽唔到）＋gather/mergedChars/mergedSpawned proxy。
 **扩展（Vincent 要求）→ G15/G16**。
 
+
+### G9 扩展 — GM 工具菜单（12-17 網上調研：TrinityCore/AzerothCore ＋ BigWorld WebConsole ＋ PW console）
+
+**Tier 1 — 原裝/dial2 已有參考（quick win，每條 0.5-1d）**：
+- **channel 16 文字 GM**（G15 全表）：level/item/where/heal ＋ INV/EQU/BARREL ＋ 權限組 10 級
+- **item-attr**（G16）：attr 微調/打磨/耐久（B4 0xE0 通道 Go 有、payload nil）
+- **account**：create/delete/lock/password/online list（TC `account *`；Go 有 actcode grant、缺 account CRUD）
+- **character**：level（dial2 tx2_level.set_level 有）、rename/erase/changeaccount（轉帳）、check bag（倉庫→G1?）、titles/reputation（TX2＝師門/聲望？）
+- **item**：additem by name/id/count（Go `/gm/api/give` 有）、**additem set＝套裝一鍵**（新）、send items mail（gm2 mail endpoint 接線）
+- **teleport**：**named list**（tele add/del/name/group、offline 都得、$home homebind）、go creature（GUID/name/entry）、go area、summon/appear（offline）、cometome（怪过嚟）——Go gm2 teleport 有；named list＋offline tp＝新（todo-live-teleport parked→可 revival：dial 監看 /tmp/tx2_teleport 寫 forcedPosition）
+- **modify**：hp/sp/pp/money（cash 0x58）/**speed**（run/swim 0.1-50x）/faction（勢力）/**attr**（str/con/dex/iq/vit/pow＝CCP vals2！直接改角色属性）
+- **skill**：setskill（id/level/max）、cooldown clear、learn all（Go `/gm/api/skill*` 有 catalog/skills/skill）
+- **combat**：combatstop、list auras（TX2＝state/buff）
+- **server**：announce 全球 broadcasts（gm2 notice-broadcast 接線）、gmnotify（通知所有 online GM）、showarea（揭圖）、lookup area/tele、online list（Go `/gm/api/online` 有）
+
+**Tier 2 — BigWorld WebConsole 概念（原裝引擎自带工具 bigworld/tools/server/web_console）**：
+- **pyconsole**：server process 上 live Python REPL（`control_cluster.py pyconsole cellapp02`）——Go  equivalent：`/gm/api/eval` live code eval 或 embedded scripting
+- **Watchers**：expose 內部operational parameters、runtime view/modify（WebConsole Commands→My Commands）——Go：rate_mul/tod **live reload** endpoint（而家 boot-only）
+- **Space Viewer**：live space entity map——Go：`/gm/api/space-viewer`（entity/space live map）
+- **Stat Grapher**：Go 有 tickStats.record——expose `/gm/api/stats`
+- **Log Viewer**：stream TW2_LOG_HEX——Go：`/gm/api/logs`
+- **Cluster Control**：control_cluster.py start/stop/layout——Go tw2cluster 有；web control＝新
+
+**Tier 3 — Security levels**：TC 0-4 per command → map 去 TX2 權限組（MANAGER_GROUP_GM=1/OM=10/QC=100/.../COMMON=255），per-command gating（Go 而家 GM **零权限检查**）
+
+**In-client console**（PW 风格 `console:1`＋Shift+~：gm_kickout_role/user、gm_list_user、gm_online_num、gm_restart_sev、gm_shutup、gm_moveto_player、gm_callin_player、gm_broadcast、gm_showid、gm_forbid_role、gm_trigger_chat、gm_generate）：TX2 equivalent＝channel 16 chat（G15）——已覆蓋。
+
+**估算**：Tier 1 ~8-12d（2 agent ~4-6d）、Tier 2 ~5-8d、Tier 3 ~1-2d。
+
+**网上源**：TrinityCore wiki（trinitycore.info/en/how-to/gm-commands）、AzerothCore wiki（azerothcore.org/wiki/gm-commands）、WOW GM Tool OdinSoft（sourceforge.net/projects/wowgmtool，remote mgmt eval=localhost）、BigWorld server_operations_guide ch03（WebConsole/ClusterControl/Watchers/SpaceViewer/StatGrapher/PyConsole）、PW debug console（elitepvpers.com/forum/perfect-world/192406）。
+
 ### G10 — Monster HP/exp/drop ✅
 rate_mul.xml 全 port（server_ratemul.go）：exp/drop/atk/hp/dodge/cha_atk＋tier normal/elite/boss→mutex gRateMul（zword globals g_19d7708/g_19d7ed0/g_19d7ef0 pattern）。接埋：怪攻 tier mul、怪血 HpBase tier mul（loadSpawnedOnce＋gmSpawn）、ExpNOfLv growth from file、玩家 dodge roll（pushCombatDodged）、chaAtkMulDamage min 1。Live boot log 確認。Monster HP=max(100,Lv*100)@0xb2dc60（monsters.json  legitimately 無 hp column）。
 **Remaining**：live kill→exp→loot 未跑；**tiers 係 behavior-inferred**（StrongMark>=2|Star>=6=boss、StrongMark>0|Star>=4=elite——corpus 無 tier 表）。
