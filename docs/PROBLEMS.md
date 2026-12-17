@@ -1,135 +1,141 @@
-# tx2-go-re Hidden Gaps / Problem Tracker
+# PROBLEMS — tx2-go-re hidden gaps tracker
 
-Source: zword decompile of tw2106serverc-v1.1 (2849 symbols, `extract/decompiled/*.c`)
-vs Go reconstruction (`src/`). Each gap = something the Go tree stubs or guesses
-that the original binary actually implements. Status updated as fixed.
+> 2026-12-17 restructure（Vincent 指示：未確定先查→合併更新）。基線：master 57271a8+（zword-port A/B/C 全 merge）。
+> 狀態：✅ FIXED+verified｜🔶 IN-PROGRESS｜⏸️ PARKED（Vincent 12-17）｜⬜ OPEN｜🔴 NEW（呢輪查出）
 
-Legend: OPEN = not started · IN-PROGRESS = agent porting · FIXED = ported+verified · BLOCKED
+## Summary table
 
----
+| Gap | 標題 | 狀態 | 一句 |
+|---|---|---|---|
+| G1 | CCP 0007 attr stream | 🔶 | field2=0 ✓合規；三格式並存（原裝155B/dial2 32B/Go 739B）；真client驗收＝C截圖 |
+| G2 | AoI grid dispatch | 🔶 | aoi.Space 已接；hook-driven 切換未做（aoiEnter 仍 direct-scan） |
+| G3 | Monster AI + navg | ✅ | 372怪巡逻 live（eid 52/53/54 XZ wander）；navgrid LoadedN=9；caveat：巡逻無視地形（只 combat gate 用 Blocked） |
+| G4 | Birthplace 出生點 | 🔶 | 9 rows from binary .data@0x1014c88；live 位置驗證未做 |
+| G5 | NPC dialog + quest | ✅ runtime | IE 0x23 stub→onNpcDialogC2S；probe：老夫子 dialog 0x51＋accept qid11 愛護花林＋level gate；尾：0xA6 文字通道＋dialog.sqlite grounding |
+| G6 | worldclock | ✅ | authoritative rate=1.0 elapsed 递增；Start() 接埋 |
+| G7 | Boats/dak/stalls | ⏸️ PARKED | boat/dak json 原裝無源（dist/VM/tw2.db/indexes/cdata/WDF 全搵過）；stalls/traders=51 活；shop wire→G14 |
+| G8 | actcode gate | ✅ | runtime verified（grant/consume/bind/query/admin）；login hook 接埋；TW2_ACTCODE=0 off by conf |
+| G9 | GM console | 🔶 | HTTP ~20 route＋gm2 extras mounted；扩展→G15/G16 |
+| G10 | Monster HP/exp/drop | ✅ | rate_mul.xml 全接（exp=2 atk/hp/dodge tiers）；live kill→exp→loot 未跑；tiers 係 behavior-inferred |
+| G11 | crg vs map-pm | ⬜ | 两个 store 未統一（Go 圖 5017 nodes vs zword 索引 3707 symbols） |
+| G12 | 16 zones | 🔶 | roster live（server.ini GBK 16區）；per-zone 進程 spawn 未接 |
+| G13 | 0082 charlist name 渲染 | 🔴 NEW | 真 client 渲染**空名**（name="\x00\x00"）；Go 發 golden 格式；根因未明；單角 fallback 係 bandaids |
+| G14 | Shop/stall wire 格式 | 🔴 NEW | Go BuildStallSemiArgs tagged ≠ BW-CKS verified 0x80-0x85 entity msg＋PYTHON marshal＋cash 0x58＋res_insert 0xAE/0xAF |
+| G15 | Channel 16 game 內 GM | 🔴 NEW | Go 零；原裝：10 權限組、level/item/where/heal、INV/EQU/BARREL、adminOnCell 0x88 上行、chat_to_gm 0x93 回顯 |
+| G16 | 装備属性調整 GM | 🔴 NEW | Vincent 要求；B4 0xE0 attr channel Go 有（payload nil）；endpoint＋打磨/耐久/属性值缺 |
 
-## G1 — CCP 617B blob field order (attribute panel)
-**Gap**: `sendAvatarAttributes` builds `BuildCellPlayerAttrStream(attrCfg, vals1, vals2)`
-with vals1={HP,SP,PP} GUESSED. Original 617B attr blob field order unknown.
-Client attribute panel may render garbage (HP/MP/SP serialised wrong).
-**zword**: `protocol--CellPlayerAttrOffsets.c`, `protocol--BuildCellPlayerAttrStream.c`,
-`protocol--BuildCellPlayerAttrValues.c`, `protocol--BuildCellPlayerHeaderV.c`,
-`protocol--AttrStreamBaseLen.c`
-**Fix status**: IN-PROGRESS (golden decoded) — golden CCP FOUND: capture/vm-orig/frames.hex #013 len=621, decoded field-by-field ([u32 spaceID][6xf32 pos][155B attr blob w/ runs][u8 namelen+SeedChar][421B pickle tail]). REAL BUG FIXED: Go BuildCellPlayerAttrStream computed runs but never embedded them (567B all-zero -> 739B w/ r1,r2,es,pyEs,skill,soul per zword @0x7fba20). Go zword 78-row layout vs golden orig-cellapp 155B compact — byte-exact parity needs adopting orig format wholesale; structure verified by ccp_golden_test.go (TestGoldenCCPDecode + runs-embedded).
-**Verify**: probe world entry, decode CCP frame bytes vs CellPlayerAttrOffsets; client attribute panel.
+## Per-gap details
 
-## G2 — AoI radius 150 interpretation + grid dispatch semantics
-**Gap**: `aoiR2 = player^2 = 22500` GUESSED (aoi.xml player=150; radius vs diameter vs squared unknown).
-My `dispatch()`/`aoiBroadcastPos`/`gridNotePair` design GUESSED (internal/aoi is types+stubs, 17 placeholders).
-Neighbour visibility range may be 2-4x wrong.
-**zword**: `server--__*Server.aoiEnter.c` (+func1..func16+), `aoi--__*Space.Add.c`,
-`aoi--__*Space.Move.c`, `aoi--__*Space.Remove.c`, `aoi--__*Space.ObserversOf.c`,
-`server--__*Server.aoiScanTick.c`, `server--__*Server.aoiSyncTick.c`
-**Fix status**: IN-PROGRESS — real aoi.Space interest grid (Add/Move/Remove/reconcile seen+observers+forced) instantiated + mirrored on create/move/leave; radius RESOLVED: aoi.xml player=150 is METERS, XZ-sq-dist vs radius² so r²=22500 correct; inRange ported @0x7d88a0. Remaining: hook-driven dispatch switchover (aoiEnter still direct-scans worldValues).
-**Verify**: two clients at known distance — when does createEntity/LeaveAoI fire; compare to aoi--Space.Add.
+### G1 — CCP 0007 attr stream 🔶
+**Confirmed（12-17 查）**：
+- Go 發 [spaceID u32][**0 u32**][6xf32 pos]... — field2=0 **合規**（golden #013 同 dial2 vehicleID 契約都係 0）
+- Golden 挖到：capture/vm-orig/frames.hex #013 len=621（原裝 tw2server 真 client session）＝155B compact attr blob＋namelen+SeedChar＋421B pickle tail
+- Go 修了真 bug：runs 計算咗但从未 embed（567B 全零→739B w/ r1,r2,es,pyEs,skill,soul per zword @0x7fba20）；ccp_golden_test.go 過
+- **三格式並存**：原裝 155B compact（真 client accept，vm-orig capture）／dial2 32B 純欄位（真 client accept，Vincent 11-22 目視，claim gui-enters-world-20261122）／Go 739B zword 78-row（真 client **未驗收**）
+- dial2 教訓：自造 24B attr block 令 client 食錯寬度→enterWorld/startProgress 靜默不跑；MAPLOADED_TRIGGER=1 重送 CCP/fpos→C0000005 @0x499C66 createEntity_common 斷言
+**Remaining**：(a) C 截圖驗收（litmus：739B 下 client 渲染到世界＋屬性面板？）；(b) 32B plain mode（dial2 layout 喺 dial2 source 非 zword）；(c) byte-parity vs 原裝 155B（結構 equivalent）
+**Zword**：protocol--BuildCellPlayerAttrStream@0x7fba20/AttrValues@0x7eff60/AttrStreamBaseLen@0x7db7a2/CellPlayerAttrOffsets
 
-## G3 — Monster AI + navg pathfinding (372 monsters are statues)
-**Gap**: 372 monsters spawn + createEntity delivered, but COMPLETELY FROZEN: no
-idle/patrol/aggro/chase/attack/death/respawn. navg heightfield loader (26x26 terrain
-chunks) stub — monsters can't walk terrain, Y fixed at spawn. `monsterAITick` body = `_ = e`.
-**zword**: `server--__*Server.monsterAITick.c` (0xa3a080), `server--__*Server.monsterAIStep.c`
-(0xa3a300), `server--__*Server.monsterAIStepPet.c`, `server--__*Server.monsterAggroScan.c`,
-`server--__*Server.monsterCombatIdleTick.c`, `server--__*Server.gmSpawnMonsterAtYaw.c`,
-`navgrid--Load.c` (0x93c320, 307 lines), `navgrid--Nav.Blocked.c`, `navgrid--Nav.Occupied.c`,
-`navgrid--init.c`
-**Fix status**: FIXED — monster patrol movement VERIFIED LIVE (gate process, eid 52/53/54 XZ wander across 10s ticks: 1156.9→1151.3→1156.1 etc, Y terrain-locked, n=372 all processes). Full AI ported @0xa3a080-0xa3e860 (tick/step/aggro/chase/patrol/leash/flee/attack/callHelp) + navgrid .navg loader. Caveat: navg terrain blocking is no-op until data/nav/*.navg exists (dir empty).
-**Verify**: probe — monster Pos changes over ticks (patrol around anchor); client sees movement.
+### G2 — AoI grid dispatch 🔶
+aoi.Space 真 grid（Add/Move/Remove/reconcile seen+observers+forced）已 instantiate＋mirror on create/move/leave；radius .resolve：aoi.xml player=150＝**米**、XZ-sq-dist vs radius²→r²=22500 正確；inRange ported @0x7d88a0。
+**Remaining**：hook-driven dispatch 切換（aoiEnter 仍 direct-scan worldValues；原裝係 reconcileLocked/observers 事件驱动——enter/leave 順序＋burst 行為可能有差）
 
-## G4 — Spawn point / respawn (birthplace)
-**Gap**: player spawn anchor GUESSED = first NPC row pos. Original `BirthplaceByClientSpaceNo`
-(birthplace by client space number) not ported. Respawn/death point unknown.
-**zword**: `looks--BirthplaceByClientSpaceNo.c` (0x7eb4a0), `questdata--FixedSpawns.c`,
-`questdata--SpawnMonsters.c`, `questdata--loadSpawn.c`
-**Fix status**: IN-PROGRESS — selectCharacter now drops new chars at looks.BirthplaceByClientSpaceNo(space); all 9 birthplace rows extracted from original binary .data@0x1014c88 (jn=江南·流云渡 1582,1,-302 / zy=中原·沧漩渡 / bs=巴蜀·盐泉村; last six carry Pos(0,100,0) in original statics). Live spawn-position verification in probe pending.
-**Verify**: fresh char enterWorld Pos == BirthplaceByClientSpaceNo(space) output.
+### G3 — Monster AI + navg ✅
+Full AI ported @0xa3a080-0xa3e860（tick/step/aggro/chase/patrol/leash/flee/attack/callHelp）＋navgrid .navg loader（TW2NAVGRID、100×100 cells、heightfield 26×26）。**Live 驗證**：gate eid 52/53/54 XZ wander across 10s ticks（1156.9→1151.3→1156.1）、Y terrain-locked、n=372 全進程；navgrid LoadedN=9。
+**Caveat**：巡逻（homeStep）**無視地形**——Blocked 只喺 combat gate（atkVertBlocked）用；9 個 .navg 載入咗但 patrol 行直線。
 
-## G5 — NPC dialog + quest chain (415 NPCs unclickable, 5848 quests unreachable)
-**Gap**: NpcDialog handler ZERO. 415 NPCs render (typeNo->model) but clicking/talking does
-nothing: no quest give/turn-in, no skill learning, no trading. 5848 quests (cq 1357 /
-ring 661 / school 3830) all unreachable. guidenpc package = stubs.
-**zword**: `guidenpc--*.c` (33 files: Catalog/ByPlaceID/ApplyOverride/ClearOverride/
-TeleporterOf/...), `questdata--*.c` (25 files: FixedSpawns/SpawnMonsters/loadSpawn/...),
-`server--__*Server.onNpcDialog*.c` / `server--*NpcTalk*.c` / `server--*QuestGive*.c` /
-`server--*QuestTurnIn*.c` (grep server-- for npc/quest/dialog)
-**Fix status**: FIXED (runtime-verified) — REAL BUG: IE 0x23 dispatch called sig-inferred stub (only appended len(body) to QuestFlags); now routes to onNpcDialogC2S (zword onQuestNpcTouchIE). Live probe (tools/probe_g5.py vs cluster-c 32400): NPC touch wire=0x8000002f spawn 47 老夫子 RingQuestNpc -> BuildNpcDialog method 0x51 opts=1; quest accept IE 0x25 [u32 wire][u16 qid=11 爱护花林] -> BuildAcceptQuest 0x52 + quest update 0x59; level gate live (q=1 req=10 rejected lv1). Remaining: dialog.sqlite 2392-row text grounding (currently generic guidenpc defaults), npc_dialog 0xA6 (BW-CKS) vs entClientMethod 0x51 (zword/Go) reconciliation.
-**Verify**: probe C2S npc-dialog packet -> guidenpc Catalog -> quest offer; client dialog UI.
+### G4 — Birthplace 🔶
+selectCharacter 而家用 looks.BirthplaceByClientSpaceNo(space)；9 rows from 原裝 binary .data@0x1014c88（stride 0x48）：jn=江南·流云渡(1582,1,-302)/zy=中原·沧漩渡/bs=巴蜀·盐泉村；尾六個原裝 statics 係 Pos(0,100,0)。spaceSpawnPos（第一 NPC row）做 fallback。
+**Remaining**：live 出生位置驗證（probe 入世界後 Pos 比對）。
 
-## G6 — worldclock day/night (dead)
-**Gap**: `worldclock--Authoritative` decompiled but server zero consumption. TW2_TOD=1 env
-set, no day/night cycle. Client sees fixed time.
-**zword**: `worldclock--Authoritative.c`, `tw2map--askWorldClock.c`,
-`cluster--WorldClockAck.Encode.c`, `cluster--WorldClockReq.Encode.c`,
-`selfcheck--checkWorldclock.c`, `worldclock--*.c` (17 files)
-**Fix status**: FIXED — worldclock LIVE: authoritative clock advancing (rate=1.0, elapsed 0s→5s→10s), BuildServerTime pushed to all players + phase-change log; askWorldClock registry→game WorldClockReq/Ack sync. Wired into Start() via ZwordPortWiring (was lazy).
-**Verify**: server tick advances world clock; client time-of-day changes.
+### G5 — NPC dialog + quest ✅ runtime
+真 bug 修了：IE 0x23 dispatch 係 sig-inferred stub（只 append len(body) to QuestFlags）→ 而家行 onNpcDialogC2S（zword onQuestNpcTouchIE）。Live probe（tools/probe_g5.py vs cluster-c 32400）：NPC touch wire=0x8000002f spawn 47 老夫子 RingQuestNpc→BuildNpcDialog method 0x51 opts=1；quest accept IE 0x25 [u32 wire][u16 qid=11 愛護花林]→BuildAcceptQuest 0x52＋update 0x59；level gate live（q=1 req=10 擋 lv1）。
+**Remaining**：(a) **npc_dialog 0xA6 文字通道 Go 零**（BW-CKS verified：對話文字行 0xA6；zword 有 BuildNpcDialog@0x7ea340＋BuildNpcDialog2——Go 只 port 咗 0x51 options）；(b) dialog.sqlite 2,392 列文字 grounding（而家用通用 guidenpc default「再見」）；(c) typeNo 94/103 vs Go：Go 用原裝 typeNo（技能师傅 145 等，_index grounded）；dial2 94/103 係 dial2 自己映射——無 client 衝突證據，**resolved 不跟進**。
+**Data**：/home/vincent/rea-work/tx2/index/dialog.sqlite（npc 1677/dialog 2392/quest_npc 10788 覆蓋 5187）＋quests.sqlite 5848＋spawns.sqlite（type 94 任務/103 師門）
 
-## G7 — Boats / dak(housing) / stalls / traders (all empty)
-**Gap**: boatdata--* (8 funcs: AllCities/ByCity/FrontOf/Landing/Npcs/NumSpaces/Reachable/Total)
-decompiled; tagged builders (BuildBoatTaggedPropsN/BuildDakTaggedPropsN/BuildStallSemi/
-BuildSpanWare/BuildSystemTraderTaggedProps/BuildQuestNpcTaggedProps/BuildSkillMasterTaggedProps)
-exist in Go; but NO spawn logic -> waterways/housing/market stalls/traders empty.
-**zword**: `boatdata--*.c` (8), `server--__*Server.boat*.c`, `server--__*Server.dak*.c`,
-`server--__*Server.stall*.c`, `server--__*Server.spanWare*.c`, `server--__*Server.trader*.c`
-**Fix status**: BLOCKED-no-source — orig tw2server.exe strings reference boat_spawns.json/merchant_shops.json/dak_spawns.json/dak_paths.json/npc_spawns.json/drops.json but NONE shipped: searched v1.1 dist, VM server dir (ssh vm10022), VM tw2.db (tbl_Boatyard/Shoppe/SystemTrader/Dak/ShoppeMan all 0 rows), tx2 sqlite indexes, cdata 48 cq_* tables, client WDF. Orig server generated or dev-owned these; lost. LIVE: ensureWorldPropsSpawned no crash x10 procs, 'world props: boats=0 dak=0 stalls/traders=51' (51 from npcdata SystemTrader 桑老头 etc). boatdata--load ported (@0x7dbae0 encoding_json_Unmarshal {npcs,routes}, Npc stride 0x80). Shop wire opcodes per BW-CKS shop-wire-npc-store verified claim (cross-check vs Go dialogShop pending).
-**Verify**: probe — boat/dak/stall createEntity frames appear in world.
+### G6 — worldclock ✅
+authoritative clock live（rate=1.0、elapsed 0s→5s→10s 递增）、BuildServerTime push 全玩家＋phase-change log；askWorldClock registry→game WorldClockReq/Ack；Start() 经 ZwordPortWiring 接埋（原本 lazy）。
 
-## G8 — actcode gate (off in Go, on in original)
-**Gap**: original account.xml actcode=1 (gate ON); Go TW2_ACTCODE=0 + no gate on login path.
-tw2actcode process isolated. Registration/login ungate(d) (original gates by activation code).
-**zword**: `actcode--*.c` (19: Manager.tick/Consume/Release/RefreshNow/scheduleNext/writeLogFile/
-Bind/CountFree/New/NewGen/Normalize/...), `tw2actcode--*.c` (40), `tw2actcodeq--*.c` (53)
-**Fix status**: FIXED — actcode gate fully ported (actCodeGate.c: db-error→reject, unbound→consumeFor, bound+empty→pass, bound+input→Normalize compare) + RUNTIME-VERIFIED (refresh/grant/consume/bind/query/admin API/tw2actcodeq client, 16→15 free on grant). Login hook wired (actCodeGateCheck before sendLoginStatus). TW2_ACTCODE=0 in conf-test (off by config, gate live when on).
-**Verify**: login with actcode gate on -> rejects bad code; account.xml actcode=1 honoured.
+### G7 — Boats/dak/stalls ⏸️ PARKED（Vincent 12-17：WDF 冇嘅就掛起）
+boat_spawns.json/merchant_shops.json/dak_spawns.json/dak_paths.json/npc_spawns.json/drops.json——原裝 tw2server.exe strings 有引用但**全無源**：v1.1 dist、VM server dir（ssh vm10022）、VM tw2.db（tbl_Boatyard/Shoppe/SystemTrader/Dak/ShoppeMan 全 0 rows）、tx2 sqlite indexes、cdata 48 cq_* 表、client WDF 全搵過。原開發者自己生成或遺失。
+**Live 嘅**：ensureWorldPropsSpawned 10 進程無崩、'world props: boats=0 dak=0 stalls/traders=51'（51 由 npcdata SystemTrader 桑老头等生成）。boatdata--load ported @0x7dbae0（encoding_json_Unmarshal {npcs,routes}、Npc stride 0x80）——数据一到就識行。
+**Shop wire 另見 G14**。
 
-## G9 — GM console (minimal in Go)
-**Gap**: original GM console http://127.0.0.1:8081/gm (tw2gm.exe 14.6M, 53 decompiled files);
-Go GM=18092 only serves /gm/mapimg/. Full GM backend (ban/teleport/spawn/mail/...) not ported.
-**zword**: `tw2gm--*.c` (53), `console--*.c` (15)
-**Fix status**: IN-PROGRESS — tw2gm real proxy ported (gmServer gather/mergedChars/mergedSpawned dedupe, postOne/pickTarget parity, accessLog, UI on 8081) + server_gm2.go in-process extras (teleport/ban/mail/zones/worldclock/npc-refresh/notice-broadcast/selfcheck) + GMExtraRoutes wired into gmMux. Standalone smoke-tested; in-server extras freshly mounted (needs live check).
-**Verify**: GM HTTP console live (8081/gm or Go equivalent); commands work.
+### G8 — actcode gate ✅
+actCodeGate.c 全 port（db-error→reject/unbound→consumeFor/bound+empty→pass/bound+input→Normalize compare）；runtime verified（refresh/grant/consume/bind/query/admin/tw2actcodeq client、grant 16→15 free）；login hook 接埋（actCodeGateCheck before sendLoginStatus，543e341 前）；TW2_ACTCODE=0 off by conf-test。
 
-## G10 — Monster HP/exp/drop ungrounded
-**Gap**: monsters.json has NO hp column; my 50+10*lv formula from gmSpawnMonster (sig-inferred
-guess). loot.json (1591 monsters/2248 rows) decompiled but drop logic not ported (dropdata stubs).
-exp rate_mul exp=2 set but exp gain path not ported.
-**zword**: `dropdata--*.c` (12), `monsterdata--*.c` (12), `config--Attr*.c` (AttrBaseFinal/
-AttrBaseForLevel/AttrGrowPct/AttrAddCost/AttrPointCost/...), `server--__*Server.monsterDeath*.c`,
-`server--__*Server.expGain*.c` / `server--*GiveExp*.c`, `server--*DropLoot*.c`
-**Fix status**: FIXED — rate_mul.xml fully ported (server_ratemul.go): exp/drop/atk/hp/dodge/cha_atk + tier normal/elite/boss parsed into mutex-guarded gRateMul (zword pattern: g_19d7708/g_19d7ed0/g_19d7ef0 globals). Wired: monster atk tier mul (monsterAttackDamageOf), monster HP HpBase tier mul (loadSpawnedOnce+gmSpawn), ExpMultiplier=exp from file + ExpNOfLv growth reads rateMulExpGrowth (not hardcoded 2.0), player dodge roll (pushCombatDodged), chaAtkMulDamage truncates min 1. Live boot: 'LoadRateMul: loaded data/rate_mul.xml exp=2 drop=1 atk=0.7 hp=0.7 dodge=0.1 cha_atk=10 (tiers atk 0.7/1/1.2 hp 0.7/1/1.2 dodge 0.1/0.2/0.3)'. Remaining: live kill->exp->loot cycle not exercised.
-**Verify**: monster kill -> HP from config--AttrBase*, exp gained (rate_mul exp=2), loot dropped per loot.json.
+### G9 — GM console 🔶
+Go：/gm UI＋/gm/api/* ~20 route（catalog/online/chars/character/give/skillcatalog/skills/skill/scenes/monsters/spawned/spawn/delete/persist/patrol/actcode-grant/notice/kick）＋gm2 extras（teleport/ban/mail/zones/worldclock/npc-refresh/notice-broadcast/selfcheck）＋/diag＋tw2actcode 獨立後台。原裝 tw2gm.exe 14.6M＝mux.func1-23（23 route，exact paths 喺 rodata 非 pseudocode 抽唔到）＋gather/mergedChars/mergedSpawned proxy。
+**扩展（Vincent 要求）→ G15/G16**。
 
-## G11 — crg graph vs map-pm zword split (no unified original impact analysis)
-**Gap**: crg call graph (5017 nodes) is Go-source only; zword 2849 symbols only in map-pm
-symbol index (callers/callees/definition/references). dead-code/impact/flows query the Go
-crg graph only — original symbols have NO call graph. No unified original+reconstruction impact.
-**Fix**: build crg graph from decompiled C (or extend map-pm with flows/impact/dead-code).
-**Fix status**: OPEN — crg call-graph (Go, 5017 nodes) vs map-pm zword symbol index (3707 symbols/20343 CALLS) remain two separate stores; no unified original-binary impact/flows/dead-code analysis yet. zword ingest done (repo tx2106serverc-zword 9034c7f4, IndexJob READY).
-**Verify**: `code-review-graph dead-code/impact/flows` resolves original (zword) symbols.
+### G10 — Monster HP/exp/drop ✅
+rate_mul.xml 全 port（server_ratemul.go）：exp/drop/atk/hp/dodge/cha_atk＋tier normal/elite/boss→mutex gRateMul（zword globals g_19d7708/g_19d7ed0/g_19d7ef0 pattern）。接埋：怪攻 tier mul、怪血 HpBase tier mul（loadSpawnedOnce＋gmSpawn）、ExpNOfLv growth from file、玩家 dodge roll（pushCombatDodged）、chaAtkMulDamage min 1。Live boot log 確認。Monster HP=max(100,Lv*100)@0xb2dc60（monsters.json  legitimately 無 hp column）。
+**Remaining**：live kill→exp→loot 未跑；**tiers 係 behavior-inferred**（StrongMark>=2|Star>=6=boss、StrongMark>0|Star>=4=elite——corpus 無 tier 表）。
 
-## G12 — Single zone vs 16 zones (server.ini)
-**Gap**: server.ini 16 zones (北京/上海/廣東... ports 32200-32800 step 40); Go runs single
-zone (space 1) on 32200/32201. Client server-select UI (北京-满江红 etc.) sees one server.
-zone->space routing not wired.
-**zword**: `cluster--*.c` (111: zone/space routing), `tw2cluster--*.c` (54),
-`config--*.c` (198: server.ini parse)
-**Fix status**: IN-PROGRESS — 16-zone roster LIVE: data/server.ini present, "zones: 16 loaded" at boot; server_zone.go parses [zoneN]/zone=/name/space/port/base/ip + cluster.ini [zone] merge. Zone routing = roster + ports export (TW2_LOGIN_ADDR/TW2_BASE_ADDR) only; per-zone process spawn (cluster supervisor) not wired. Original GBK city names ride server.ini.
-**Verify**: multi-zone cluster up; client server-select shows 16 zones; connect routes to right space.
+### G11 — crg vs map-pm ⬜
+crg（Go call-graph 5017 nodes/17648 edges、.graph-tx2 隔離）vs map-pm（Go 5738＋zword 3707 symbols/20343 CALLS、tx2106serverc-zword repo 9034c7f4）——两个 store 未統一；原裝 binary 無 call graph。
 
----
+### G12 — 16 zones 🔶
+data/server.ini（原裝 copy、GBK 16區：北京1满江红:32200...河南0洛阳春:32800）live 載入（'zones: 16 loaded'）；server_zone.go parse [zoneN]/zone=/name/space/port/base/ip＋cluster.ini [zone] merge。**Remaining**：per-zone 進程 spawn 未接（而家單進程 space 1；zonePortsEnv 給 TW2_LOGIN_ADDR/TW2_BASE_ADDR 但 cluster supervisor 未用）。
 
-## Probe-vs-real-client caveat (cross-cutting)
-Everything above is verified with UDP probe (`/tmp/p2p.py`), NOT real tw2.exe. Real client
-may hit rendering/CCP-parse/navg-terrain/dialog-UI issues the probe doesn't. Vincent to
-live-test on VM Win10 (C:\tx2\game\tw2.exe) against 235 Go cluster (0.0.0.0:32200/32201).
+### G13 — 0082 charlist name 渲染 🔴 NEW（12-17 查出）
+**事實**：C 嘅真 client（12-17）行到 AT_CHARLIST 但 **charlist UI 渲染空名**——client 行 C3 時 name="\x00\x00"（NULL padding）。Go 發嘅係 golden 格式（protocol--BuildCharacterDetail.c decompile＋golden #005：[charID u32][nameLen u8][name GBK][face 0x46][look 15B][extra 9B=00 01 01 00 80 3f 00 00 00][final 01]）。
+**根因未明**：(a) name 編碼（GBK bytes 定係 client 期待其他）；(b) nameLen u8 同 GBK 長度不符；(c) timing（auth burst vs onRequestCharList  separately）；(d) client 解析 nameLen=0。
+**Bandaids live**：單角 fallback（543e341：len(chars)==1 攞嗰個＋傳 found.Name）。**多角帳號落真 client 會見空列表**——修根先係正路。
+**Verify 方法**：C 恢復→真 client 多角帳號→截圖 charlist 渲染。
 
-## 656 skipped zword files
-2849 .c files, 2193 have function.name (ingested); 656 skipped (group/init/closure files
-e.g. actcode--group4.c, .func1 closures) — need zword re-run to name before ingest.
+### G14 — Shop/stall wire 格式 🔴 NEW（12-17 查出）
+Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_boat.go:204 用）——**唔係** BW-CKS verified 格式（claim shop-wire-npc-store #358、實測 pytest 295 passed）：
+- SystemTrader def **0304c62b** type **119** entity message
+- c2s：use=**0x80**/turnPage=**0x81**/detail=**0x82**/buy(page,pos,count)=**0x83**（玩家賣）/sell(page,pos,count,destPage,destPos)=**0x84**（玩家買）/retrieve=**0x85**
+- s2c：stall_open=**0x80**（NPC_NO u16＋page u8＋RATIO f32＋ITEM_INFO）/stall_send_keep=**0x81**/**stall_send_semi=0x82（PYTHON marshal [(pos,item_id,cwrap)]）**/stall_send_full=**0x83**/stall_retrieve=**0x84**
+- 金錢＝Avatar.cash **0x58 u32**；背包＝**res_insert 0xAE/res_remove 0xAF**
+- 参考实现：/home/vincent/rea-work/tx2/server-emu/bin/tx2_shop_wire.py（live-tested：item=4001 price=120、5000→4880→4940）
+**Impact**：stalls/traders=51 活喺世界，但買嘢行 Go 而家嘅 tagged 格式——真 client 食唔食唔知（未測）。按 Vincent 準則：wire 层 BW-CKS verified 赢→改 Go。
 
----
-*Tracker created 2026-12-16. Agents: A (G1,G2,G3,G4,G10) · B (G5,G6,G7,G8,G9,G12). G11 = mainline (crg-from-C).*
+### G15 — Channel 16 game 內 GM 🔴 NEW（12-17 查出；gm-info.md 定訖）
+原裝架構：**客戶端只把文字丟進 channel 16（CHAT_CHANNEL_GM=16、客服 GBK b'\xbf\xcd\xxb7\xfe'），指令解析在伺服端**。
+- **權限組 10 級**（const.o 44470ff7:18-27）：MANAGER_GROUP_GM=1/OM=10/QC=100/ARTIST=110/DESIGNER=120/MARKET=130/DEVELOPER_CLIENT=140/DEVELOPER_SERVER=141/HAZARD=201/COMMON=255
+- **dial2 已实现参考**：server-emu/bin/tx2_gmcmd.py（parse/權限/execute/回顯）——**level**（tx2_level.set_level、roles.json＋0x41）/**item**（白名單/99一次性/500每日/audit）/**where**/**heal** 可用；tp/goto parked（claim park-gm-tools）；kick/ban 未接
+- **客戶端 GM 面板命令**：GMClientItem.o（44546e92:229/237/298）送 **INV \<page\>,\<pos\>:\<name\>**／**EQU \<pos\>:\<name\>**／**BARREL \<page\>,\<pos\>:\<name\>**；GMSkill.o（b0300cb0）戰鬥/生產技能除錯 UI
+- **上行真徑**：客戶端 chatToServer() **無 GM 分支**（539db903.py:368-402）——真 GM 上行＝**cell.adminOnCell（0x88 級）**；dial2 用 /gm 前綴喺 chatTo* 幀攔截（設計決策非客戶端事實）
+- **回顯**：**chat_to_gm 0x93**（只回同一玩家）
+- **GM 專用場景**：SPACE_FOR_GM=(SPACE_NO_HUANGDAO, SPACE_NO_MISHI)
+**Go 現狀**：零——無 channel 16 parser、無權限組、無 0x93、無 adminOnCell。
+
+### G16 — 装備属性調整 GM 🔴 NEW（Vincent 12-17 要求）
+- **B4 屬性通道 Go 有**：BuildAvatarPropUpdate propType 0xE0→wire 0xA0（attr channel）、0xE4（load push LoadCur/LoadMax）、0xE6/0xE7＋BuildEntityProperty 0x25/0x26/0x27（HP/SP/PP）、broadcastToViewersOfPlayer——server_sync.go:432-620
+- property-channel verified claim：lv/aspect/physique 只從 0x40|propertyDataID 下發（onEntityProperty→handleProperty→set_<name>、bot 3/3）
+- **缺**：/gm/api/item-attr endpoint（attr 值/打磨/耐久調整）＋equipment 模型對接（store characters equipment：inventory 4995、parts 2196/2197/2198/1089 dur 326 T1 模板）＋0xE0 push payload（而家 :442 係 nil）＋lv/aspect/physique 專屬 push
+- 原裝只有 INV/EQU 送裝＋GMSkill 除錯——**attr 微調原裝都無現成**，係新造（mechanism verified、endpoint 新寫）
+
+## 12-17 核查輪結果（未確定→已查）
+
+| 項 | 結果 |
+|---|---|
+| CCP field2=vehicleID=0 | ✅ Go 合規（[spaceID u32][0 u32]，golden #013 同契約一致） |
+| 0082 charlist | 🔴 Go 發 golden 格式但真 client 渲染空名→G13 |
+| B4 屬性通道 0x40\|dataID | ✅ Go 有（0xE0/0xE4/0xE6/0xE7＋0x25-0x27）；0xE0 payload nil→G16 |
+| maploaded 重送 | 🔶 fposScanStep 有（decompile verified 0x98954b、FPOSScanIDs gated）；CCP 重送行為未明確 |
+| shop wire | 🔴 Go tagged 格式≠BW-CKS 0x80-0x85→G14 |
+| typeNo 94/103 | ✅ resolved：Go 用原裝 typeNo（145 技能师傅等 _index grounded）；dial2 94/103 係 dial2 映射；無衝突證據 |
+| npc_dialog 0xA6 | 🔴 Go 零 0xA6；zword 有 BuildNpcDialog/2；→G5 尾 |
+| channel 16 GM | 🔴 Go 零；原裝全表喺 gm-info.md→G15 |
+| navg 巡逻 | 🔶 9 檔載入但 homeStep 無視 terrain（只 combat gate） |
+| rate_mul tiers | 🔶 behavior-inferred（無 tier 表） |
+
+## C/E/F 狀態（12-17）
+- **C（VM 真 client）**：暫停。到達 AT_CHARLIST→selectCharacter 成功→world entry triggered（server 側）；欠截圖驗收＋0082 空名根因（G13）。Master 留咗 543e341 fallback fix。
+- **E（GM 擴展）**：暫停（6 分鐘、零 commit）。Worktree tx2-go-re-wd/gm-ext 在。欠：channel 16 parser（G15）＋item-attr endpoint（G16）。
+- **F（CCP 32B+wire）**：暫停（6 分鐘、零 commit）。Worktree tx2-go-re-we/ccp-wire 在。停前 verified 咗 gui-enters-world＋shop-wire 两条 claim、正對比 dial varlen_msg vs Go mercFrame。欠：32B plain mode＋0xA6/0x51＋dialog grounding＋shop wire cross-check（G14）。
+
+## Verify 方法總表
+- G1：C 截圖（739B 下 client 渲染世界＋屬性面板）；ccp_golden_test.go
+- G3：monsterAITick log eid 固定 sample XZ 变化
+- G4：probe 入世界 Pos vs BirthplaceByClientSpaceNo
+- G5：tools/probe_g5.py（dialog 0x51＋accept 0x52/0x59＋level gate）；grounding 後再驗文字
+- G10：live kill→exp→loot（combat run）
+- G13：真 client 多角帳號 charlist 截圖
+- G14：probe stall buy/sell round-trip（0x80-0x85）
+- G15：channel 16 打字→0x93 回顯
+- G16：curl /gm/api/item-attr→0xE0 push 幀
