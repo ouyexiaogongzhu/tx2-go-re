@@ -590,11 +590,21 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		detail = append(detail, byte(lv)) // LEVEL u8
 		detail = append(detail, look[:]...)
 		detail = append(detail, physique[:]...)
-		detail = append(detail, 0x01) // zword final byte (golden #005)
+		// TW2_CHARLIST_FINAL: default 1 = zword-faithful trailing final byte
+		// (golden #005, 31+nameLen body); 0 = dial2 client-verified shape
+		// (gui-charlist-golden-20261122, 30+nameLen, no independent final).
+		if charlistFinalByte() {
+			detail = append(detail, 0x01) // zword final byte (golden #005)
+		}
 		s.rawSend(sess, mercFrame(0x82, detail))
 	}
 }
 
+// charlistFinalByte reports whether the 0082 characterDetail rows carry the
+// trailing zword final byte (TW2_CHARLIST_FINAL env; default on).
+func charlistFinalByte() bool {
+	return os.Getenv("TW2_CHARLIST_FINAL") != "0"
+}
 
 // sendCharCountRow emits the 0081 characterCount frame.
 //
