@@ -618,7 +618,18 @@ func parseDakWindows(s string) []DakWindow {
 }
 
 // DakNow returns the current time (single injection point for tests).
-func DakNow() time.Time { return time.Now() }
+// decompile-verified: config.DakNow @0x523200 — time.Now(), unless the
+// TW2_DAK_NOW env (g_1981018/g_1981010, "HH:MM") is set: parseDakHHMM then
+// time.Date(today, hh, mm, 0) — the GM/test clock override.
+func DakNow() time.Time {
+	now := time.Now()
+	if s := strings.TrimSpace(EnvStr("TW2_DAK_NOW", "")); s != "" {
+		if minute, ok := parseDakHHMM(s); ok {
+			return time.Date(now.Year(), now.Month(), now.Day(), minute/60, minute%60, 0, 0, now.Location())
+		}
+	}
+	return now
+}
 
 // DakDayStart returns the start of the dak day containing t; the dak day
 // rolls over at hour h (default 6) rather than midnight.
@@ -640,38 +651,108 @@ func DakInWindow(t time.Time, w DakWindow) bool {
 	return minute >= w.Start || minute < w.End
 }
 
-// DakPhaseWindowOf returns the bidding window for a phase index.
-func DakPhaseWindowOf(phase int) DakWindow {
-	// phases: 0=preview 1=bid 15=bid close 16=settle
+// Six-phase dak auction (zword config--DakPhaseWindowOf @0x523720 +
+// parseDakWindows @0x522260 + server onDak* handlers): phases
+// 1=OFFER 2=PRICE 3=RUN 4=CORPUS 5=INCOME 6=OUTDATE. Windows come from
+// TW2_DAK_WINDOWS ("sH-eH,sH-eH,sH-eH" — parseDakWindows expects 3 pairs,
+// hour granularity, 0<=start<=24, end>start); phase i maps to window i-1.
+// Defaults below when the env is unset.
+var dakPhaseDefaults = [7]DakWindow{
+	{},
+	{Start: 20 * 60, End: 21 * 60},    // 1 OFFER  20:00-21:00 list/bid open
+	{Start: 21 * 60, End: 21*60 + 30}, // 2 PRICE  21:00-21:30 price setting
+	{Start: 21*60 + 30, End: 22 * 60}, // 3 RUN    21:30-22:00 escort run
+	{Start: 22 * 60, End: 22*60 + 30}, // 4 CORPUS 22:00-22:30 corpus draw
+	{Start: 22*60 + 30, End: 23 * 60}, // 5 INCOME 22:30-23:00 income draw
+	{Start: 23 * 60, End: 24 * 60},    // 6 OUTDATE 23:00-24:00 settle/expire
+}
+
+var dakWindowsEnvOnce sync.Once
+var dakWindowsEnv [7]DakWindow
+
+func dakPhaseWindows() [7]DakWindow {
+	dakWindowsEnvOnce.Do(func() {
+		ws := parseDakWindows(EnvStr("TW2_DAK_WINDOWS", ""))
+		for i, w := range ws {
+			if i >= 6 {
+				break
+			}
+			dakWindowsEnv[i+1] = w
+		}
+	})
+	return dakWindowsEnv
+}
+
+// DakPhaseName names a dak auction phase (zword onDakAnswer dialog options
+// 1..6 map to the six stages).
+func DakPhaseName(phase int) string {
 	switch phase {
-	case 0:
-		return DakWindow{Start: 20 * 60, End: 22 * 60}
 	case 1:
-		return DakWindow{Start: 20 * 60, End: 21 * 60 + 30}
-	case 15:
-		return DakWindow{Start: 21 * 60 + 30, End: 22 * 60}
+		return "OFFER"
+	case 2:
+		return "PRICE"
+	case 3:
+		return "RUN"
+	case 4:
+		return "CORPUS"
+	case 5:
+		return "INCOME"
+	case 6:
+		return "OUTDATE"
 	default:
-		return DakWindow{Start: 22 * 60, End: 23 * 60}
+		return "IDLE"
 	}
 }
 
-// DakBidPhase classifies time t into a bidding phase index.
-func DakBidPhase(t time.Time) int {
+// DakPhaseWindowOf returns the window for a phase index (1..6); decompile:
+// map lookup, phase>6 → zero window. Env TW2_DAK_WINDOWS overrides defaults.
+func DakPhaseWindowOf(phase int) DakWindow {
+	if phase < 1 || phase > 6 {
+		return DakWindow{}
+	}
+	if w := dakPhaseWindows()[phase]; w.Start != 0 || w.End != 0 {
+		return w
+	}
+	return dakPhaseDefaults[phase]
+}
+
+// DakCurrentPhase returns the active phase index (1..6) for t, or 0 when
+// t falls outside every window (idle).
+func DakCurrentPhase(t time.Time) int {
 	minute := t.Hour()*60 + t.Minute()
-	switch {
-	case minute >= 20*60 && minute < 21*60+30:
-		return 1
-	case minute >= 21*60+30 && minute < 22*60:
-		return 15
-	case minute >= 22*60 && minute < 23*60:
-		return 16
-	default:
-		return 0
+	for p := 1; p <= 6; p++ {
+		w := DakPhaseWindowOf(p)
+		if w.Start == 0 && w.End == 0 {
+			continue
+		}
+		if DakInWindow(t, w) || (w.End == 24*60 && minute >= w.Start) {
+			return p
+		}
 	}
+	return 0
 }
 
-// DakBidSettled reports whether bidding for t's round has settled.
-func DakBidSettled(t time.Time) bool { return DakBidPhase(t) >= 16 }
+// DakBidPhase decompile-verified: config.DakBidPhase @0x523340 —
+// classifies now against a [start,end) minute window: 1 = before window
+// (upcoming), 0 = inside (open), -1 = past window (closed).
+func DakBidPhase(startMin, endMin int, now time.Time) int {
+	minute := now.Hour()*60 + now.Minute()
+	if startMin > minute {
+		return 1
+	}
+	if endMin <= minute {
+		return -1
+	}
+	return 0
+}
+
+// DakBidSettled decompile-verified: config.DakBidSettled @0x523b40 — the
+// OFFER round for t has settled once t is past the phase-1 window end
+// (settlement happens in OUTDATE).
+func DakBidSettled(t time.Time) bool {
+	w := DakPhaseWindowOf(1)
+	return DakBidPhase(w.Start, w.End, t) == -1
+}
 
 // DakRunAt returns the next time hh:mm (server-local) occurs at/after t.
 func DakRunAt(t time.Time, hhmm string) time.Time {
@@ -695,9 +776,12 @@ func DakRoundAnchorOf(t time.Time) time.Time {
 	return d.Add(time.Hour * 20)
 }
 
-// DakRoundAnchorDaysAgo returns the round anchor n days before t's anchor.
+// DakRoundAnchorDaysAgo returns the round anchor n days before t's anchor
+// (decompile: config.DakRoundAnchorDaysAgo @0x5236a0 = DakRoundAnchorOf(t)
+// .AddDate(0,0,-days) — daily, not weekly; DakRunAt @0x523d80 scans
+// daysAgo 0..2).
 func DakRoundAnchorDaysAgo(t time.Time, days int) time.Time {
-	return DakRoundAnchorOf(t).AddDate(0, 0, -days*7)
+	return DakRoundAnchorOf(t).AddDate(0, 0, -days)
 }
 
 // DakLastSettledAnchorOf returns the most recent settled round anchor at/before t.
@@ -709,14 +793,26 @@ func DakLastSettledAnchorOf(t time.Time) time.Time {
 	return a
 }
 
-// DakIncomeRemainDays returns whole days remaining until the next income
-// payout from anchor a.
-func DakIncomeRemainDays(a time.Time, now time.Time) int {
-	d := a.AddDate(0, 0, 7)
-	if !now.Before(d) {
+// DakIncomeRemainDays decompile-verified: config.DakIncomeRemainDays
+// @0x523f00 — 0 unless now is inside the INCOME (phase 5) window; then
+// whole days from now until the OUTDATE (phase 6) window end, capped at 7.
+func DakIncomeRemainDays(now time.Time) int {
+	if !DakInWindow(now, DakPhaseWindowOf(5)) {
 		return 0
 	}
-	return int(d.Sub(now).Hours() / 24)
+	w := DakPhaseWindowOf(6)
+	end := time.Date(now.Year(), now.Month(), now.Day(), w.End/60, w.End%60, 0, 0, now.Location())
+	if !end.After(now) {
+		end = end.AddDate(0, 0, 1)
+	}
+	d := int(end.Sub(now).Hours() / 24)
+	if d <= 0 {
+		d = 1
+	}
+	if d > 7 {
+		d = 7
+	}
+	return d
 }
 
 // DakIntervalName names an income interval index.
