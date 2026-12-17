@@ -206,3 +206,60 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - G14：probe stall buy/sell round-trip（0x80-0x85）
 - G15：channel 16 打字→0x93 回顯
 - G16：curl /gm/api/item-attr→0xE0 push 幀
+
+## Wave 1 结果（12-17，gm-ext＋ccp-wire merged to master）
+
+**Merged commits**：gm-ext（a762069 T5 channel-16 GM、4602416 T6 item-attr）＋ ccp-wire（f199201 T2 CCP 3-format、03d9be6 T1 charlist、f97a793 probe evidence）＋ main line G2（e7fedc8）。Master config 還原 32200 mainline（b9e8adc）＋ TW2_GM_ACCOUNTS/LEVEL。go test protocol/server PASS（ccp_modes/gmchat golden）。
+
+### G1 CCP 0007 — ✅ FIXED（3-format）
+- `TW2_CCP_MODE` env ∈ {**plain32**(default, dial2 client-verified 32B [spaceID][vehicleID=0][6×f32]), **orig155**(golden #013 621B byte-parity: 155B compact attr＋name＋421B pickle tail), **zword739**(78-row attr stream＋golden tail)}
+- 4 golden tests PASS（TestCCPPlain32/TestCCPOrig155GoldenParity/TestCCPZword739/TestCCPModeFromEnv）
+- field2(vehicleID)=0 三模式 runtime 全驗證（plain32 36B/orig155 621B/zword739 812B frameLen）
+- `src/internal/protocol/ccp.go`（296 行）＋ ccp_modes_test.go
+- **尾 awaits**：real client 截圖最終驗收（plain32 default）
+
+### G2 AoI event-driven dispatch — ✅ FIXED
+- `playerGrid.dispatch()` 接入 ticker（server_core.go startTicker）——原本 **dead code（zero callers）、g.ev 队列 leak**
+- dispatch() NPC handling：tgt.Sess==nil（怪/NPC）→ createEntity 只送 observer（zword reconcileLocked/ObserversOf@0x7d9fe0 event-driven）
+- boot noteCreated 372 怪（loadSpawnedOnce）＋ 65 NPC（ensureNPCsSpawned）入 aoi.Space grid → 玩家移动（gridSyncPos→sp.Move→reconcileLocked→OnEnter）经 dispatch() fire enter events
+- aoiEnter direct-scan 保留（stamp grid＋1s dedup 防 double-send）
+
+### G13 0082 charlist 空名 — ✅ FIXED（根因搵到）
+**根因（三重疊加）**：
+1. 0082 characterDetail row 首 u32 填 **DB row ID（3,4,5…）而非 Account entityID=1** — client 按 entityID 派发 entity method 0x82，charlist 階段只有 Account entity（eid=1，0006 createBasePlayer 建立）存在 → 所有 row 被 client 丢弃 → 零卡片 → 空名字 → tw2.exe 送 C3 selectCharacter 帶 name="\x00\x00"（543e341 empty-name fallback 就係處理呢个症狀）
+2. 0081 characterCount 舊版 [count u32][sex][race][class][name 無長度前綴] 欄位錯位 → client 讀成 eid=count、number=sex、create=race、nameLen=class+garbage
+3. 0xC2 createRole 成功後完全不補推 charlist → 創角後 client 停在零角色直到重登
+
+**Fix**（server_login.go）：sendCharDetailRows 重寫（const charlistAccountEID=1，所有 row 掛 Account eid=1；[eid u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final 01] per client def characterDetail）；sendCharCountRow 重寫（[eid=1][number u8][create=3 CC_CAN_CREATE][nameLen u8][last GBK]）；onCreateRoleWrapped 0xC2 成功後補 sendCharacterListNow（dial2 create_role.py:125 parity）。543e341 single-char fallback 保留做 defense。
+**Probe**：2-char 帳號（甲乙/丙丁）on 32800 → 0082 rows eid=1、nameLen=4、name GBK match=True、lv=1 兩角色皆通過；select 丙丁 → 41 frames world entry、CCP plain32 36B field2=0。
+**尾 awaits**：(a) real client 截圖確認卡片渲染（學校名/臉/等齊）；(b) **0082 尾端 [final u8=01] 證據冲突**——zword BuildCharacterDetail 有 final byte（31+nameLen）但 dial2 client-verified golden 0x82 frame 結尾係 physique 末 byte 無獨立 final（30+nameLen）。現行帶 final=01（probe body=35 for 4-char name）。若 real client MethodArgs::createFromStream 報 'Data still remains on stream' CHEAT error，砍 final byte 即可（一行）。需 real client 截圖裁決。
+
+### G15 channel-16 GM — ✅ FIXED
+- `src/internal/server/server_gmchat.go`（679 行）＋ protocol/build_gmchat.go（BuildChatToGM 0x93＋BuildAttrBlockPayload）＋ gmchat_golden_test.go（PASS）＋ tools/probe_gmchat.py
+- 權限組：GM=1 OM=10 QC=100 ARTIST=110 DESIGNER=120 MARKET=130 DEV_CLIENT=140 DEV_SERVER=141 HAZARD=201 COMMON=255；per-cmd min（tp/where/heal=GM、goto/item/level/kick=OM、ban=QC；DEV_SERVER=all；COMMON=255 deny-all）。Identity：TW2_GM_ACCOUNTS whitelist → TW2_GM_LEVEL（default OM=10），non-whitelisted=COMMON。
+- Commands：level/item（whitelist {1001,1002,1101,4001,5001,7007}、99/grant、500/operator/day、data/gm_audit.jsonl）/where/heal/kick/ban/tp/goto(parked)/INV <page>,<pos>:<name>/EQU <pos>:<name>/BARREL <page>,<pos>:<name>
+- Echo：chat_to_gm 0x93 BuildChatToGM — MESSAGE only、same player、never broadcast
+- **Probe 10/10 PASS**：ch16 level 70 → 0x93 echo 'level 1 → 70 (exp 146761368)'＋online lv=70；item 4001 x5 → 'daily 5/500'；item 9999 → not_whitelisted；where → 'space=1 x=1582.0'；heal → 'hp 784 sp 2606'；INV 0,9:4001 → echo；COMMON gmplain '/gm level 70' → 'permission denied'＋level not applied
+- **尾 awaits**：real-client GM uplink cell.adminOnCell 0x88（'$' prefix，539db903.py:368-402 客戶端 chatToServer 無 GM 分支）——Go b8 dispatch 缺 IE 0x88；目前 /gm $ . prefix on chat channels 覆蓋；0x88 dispatch wiring left for mainline。
+
+### G16 item-attr GM ＋ B4 0xE0 — ✅ FIXED
+- `/gm/api/item-attr?name=&slot=&item=&polish=&dur=&mdur=&str=&con=&dex=&iq=&vit=&pow=` — online：mutate Equipment（star=打磨、dur/maxDur=耐久）＋AttribAdd＋SaveCharacterEquipment＋push 0xE0 to player＋broadcastToViewersOfPlayer；offline：store-level equipment+attrib update。T1 seed template parts 2196/2197/2198/1089 dur 326 when empty。
+- **0xE0 payload**：[u32 LE lv][aspect 15B][physique 9B][6×u32 LE str con dex iq vit pow] = 52B payload → 69B wire frame（msgID 0xa0 = 0xE0-0x40、len BE16 0x38）。attrs = config.AttrBaseFinal(BaseAttributeBuf(level), AttribAdd, grow{2.0,1.6,1.2,1.4,1.0,1.0}, level)。
+- server_sync.go pushAspectForce:442 payload nil → BuildAttrBlockPayload real attr block
+- **Golden test PASS**（TestGoldenAvatarPropUpdate0E0 byte-exact）＋ curl probe on-wire verified：slot 0 ← item 2196 star 7 dur 300/326；0xE0 pushed 69B；gate.log wire hex lv=0x46=70、eid=0x42=66、attrs 335/333/207/229/181/183 = base(70)+grow(70)+overrides（str150/con120/dex90/iq100/vit80/pow88）
+
+### Wave 1 新问题（mainline 待處理）
+1. **0082 final byte [01] 證據冲突**（見 G13 尾）——需 real client 截圖裁決
+2. **0xC2 創角 aspect blob 係 tx2seed 數字字串**（'012345678901234...' ASCII）而非真 5×u16+5×u8 appearance parts → real client 渲染garbage 臉。非回歸（seed 行為既存），修法＝創角時寫真 appearance blob
+3. **wd/we cluster internal ports 32231/32232/32234 撞 mainline**（cluster-we.ini 無這三埠映射）→ bind 失败但仍 enrolled、不阻 charlist/CCP/world-entry，但 game/chat/team 依赖功能喺 we cluster 不可用。修法＝per-cluster 隔离 internal service ports
+4. **data/ports.xml merge 冲突**：ccp-wire（32901）覆盖 master（32200）→ 已手动還原 32200（ports.xml restore commit）。we-cluster 用 data/ports-we.xml（32901）＋conf-test/cluster-we.ini（32800）
+5. **Go repo 1077a112 未注册 platform PROJECT.yaml** → code_search_text REPOSITORY_NOT_FOUND；source read 用 ssh workaround
+6. **GM HTTP JSON mangles GBK char names**（json.Marshal on raw GBK bytes → U+FFFD）；probe 用 level-presence 而非 name 匹配。Cosmetic、store/wire 不受影响
+7. **real-client GM uplink cell.adminOnCell 0x88**：Go b8 dispatch 缺 IE 0x88（见 G15 尾）
+
+### 状态总结（Wave 1 后）
+- ✅ FIXED+verified：G1（CCP 3-format）、G2（AoI event-driven）、G3（怪 AI）、G5（dialog+quest runtime）、G6（worldclock）、G8（actcode）、G10（rate_mul）、**G13（charlist 根因）、G15（channel-16 GM）、G16（item-attr）**
+- 🔶 IN-PROGRESS：G4（出生點 live 驗證）、G9（GM console——Tier-1 擴展 T7 待做）、G12（16 zones per-zone spawn）
+- ⏸️ PARKED：G7（boat/dak json 無源；dak 拍賣 T13  separately 起）
+- ⬜ OPEN：G11（crg vs map-pm store）
+- 🔴 待做（Wave 2+）：T3（shop wire 0x80-0x85）、T4（0xA6 对白文字＋dialog grounding）、T7（GM Tier-1 account/character/teleport/modify/skill）、T8（GM 143 stubs＋forget＋bot 深）、T9（G2 已做、G4/G10 live 驗證）、T10（E2E 截圖＋dual-run wire diff）、T11（G12 zones＋G11 store）、T12（golden 169 Build*）、T13（dak 拍賣）
