@@ -78,6 +78,33 @@ var gmCmdMinLevel = map[string]int{
 	"inv":    gmGroupGM,
 	"equ":    gmGroupGM,
 	"barrel": gmGroupGM,
+	// Task 7 Tier-1 (server_gm3.go): TrinityCore-parity command set.
+	"modify":     gmGroupOM,
+	"setskill":   gmGroupOM,
+	"cooldown":   gmGroupGM,
+	"combatstop": gmGroupGM,
+	"auras":      gmGroupGM,
+	"announce":   gmGroupOM,
+	"gmnotify":   gmGroupGM,
+	"showarea":   gmGroupGM,
+	"lookup":     gmGroupGM,
+	"tele":       gmGroupGM,
+	"go":         gmGroupGM,
+	"summon":     gmGroupOM,
+	"appear":     gmGroupOM,
+	"acc":        gmGroupQC,
+	"crename":    gmGroupQC,
+	"cerase":     gmGroupQC,
+	"chacct":     gmGroupQC,
+}
+
+// gmTier1Commands: head words accepted by gmParse that route to
+// gmTier1Chat (server_gm3.go). Keys must match gmCmdMinLevel.
+var gmTier1Commands = map[string]bool{
+	"modify": true, "setskill": true, "cooldown": true, "combatstop": true,
+	"auras": true, "announce": true, "gmnotify": true, "showarea": true,
+	"lookup": true, "tele": true, "go": true, "summon": true, "appear": true,
+	"acc": true, "crename": true, "cerase": true, "chacct": true,
 }
 
 // gmCan mirrors tx2_perm.can: COMMON and above deny everything;
@@ -261,6 +288,11 @@ func gmParse(body string) (*gmParsed, string) {
 		}
 		return &gmParsed{head, rest}, ""
 	default:
+		// Task 7 Tier-1 commands (server_gm3.go gmTier1Chat): free-form
+		// args, permission via gmCmdMinLevel, execution in gmTier1Chat.
+		if gmTier1Commands[head] {
+			return &gmParsed{head, rest}, ""
+		}
 		return nil, "unknown command: " + head
 	}
 }
@@ -606,8 +638,13 @@ func (s *Server) gmExecuteChat(sess *session.Session, e *aoiEntry, ident gmIdent
 
 	case "inv", "equ", "barrel":
 		return s.gmPanelSlot(e, cmd, args[0])
+	default:
+		// Task 7 Tier-1 dispatch (server_gm3.go).
+		if handled, ok, msg := s.gmTier1Chat(e, cmd, args); handled {
+			return ok, msg
+		}
+		return false, "unknown command"
 	}
-	return false, "unknown command"
 }
 
 // gmPanelSlot implements the client GM-panel commands: place an item into an

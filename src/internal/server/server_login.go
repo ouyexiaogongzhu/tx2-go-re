@@ -83,6 +83,12 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 		// R193: empty password segment on a passwordless account is a
 		// distinct rejection (ErrNoPasswordSent), not a silent pass.
 	}
+	// Task 7: GM account lock gate (data/gm_locks.json; server_gm3.go).
+	if gmAccountLocked(acct) {
+		sess.Rejected = true
+		s.sendLoginFail(sess, "account locked")
+		return
+	}
 	sess.PwdOK = true
 	sess.Account = acct
 	// Original behaviour: fresh accounts persist on first login (orig defers
