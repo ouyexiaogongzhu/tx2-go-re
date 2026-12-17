@@ -55,6 +55,7 @@ func (s *Server) GMExtraRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/gm/api/npc/refresh", s.gmNpcRefreshHandler)
 	mux.HandleFunc("/gm/api/notice/broadcast", s.gmNoticeBroadcastHandler)
 	mux.HandleFunc("/gm/api/selfcheck", s.gmSelfcheckHandler)
+	mux.HandleFunc("/gm/api/item-attr", s.gmItemAttrHandler) // G16: equipment attr GM
 }
 
 // gmTeleportHandler: ?name=&space=&x=&y=&z= moves an online char (the
