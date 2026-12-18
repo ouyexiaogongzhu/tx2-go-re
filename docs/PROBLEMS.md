@@ -8,7 +8,7 @@
 | Gap | 標題 | 狀態 | 一句 |
 |---|---|---|---|
 | G1 | CCP 0007 attr stream | 🔶 | field2=0 ✓；三格式並存；**Task G：attr level×school 全表落地（ORIG g_c58640 school map＋AttrBaseForLevel 公式）；lv1 s9＋lv70 s0 兩 golden byte-parity PASS**；真client驗收＝C截圖 |
-| G2 | AoI grid dispatch | ✅ | aoi.Space 已接；Task E (f54265b)：world-entry NPC visibility = ORIG 9c01 channel storm（0x33/0xed/0x0c/0x0a，space-wide，seq=u16/u32 channel index），pre-CCP b801/0x06 createEntity burst 已 suppress；9 golden tests byte-exact vs origF |
+| G2 | AoI grid dispatch | ✅ | **Task L (2b9d0c1)：hook-driven 完成**——aoiEnter direct-scan 砍掉，改 aoi.Space grid（noteCreated→sp.Add→reconcileLocked→OnEnter→dispatch）；player movement gridSyncPos 接入；log 證據 `grid dispatch: ev=92 sent=76`；probe_grid_aoi 3/3 PASS |
 | G3 | Monster AI + navg | ✅ | 372怪巡逻 live（eid 52/53/54 XZ wander）；navgrid LoadedN=9；caveat：巡逻無視地形（只 combat gate 用 Blocked） |
 | G4 | Birthplace 出生點 | 🔶 | 9 rows from binary .data@0x1014c88；live 位置驗證未做 |
 | G5 | NPC dialog + quest | ✅ runtime | IE 0x23 stub→onNpcDialogC2S；probe：老夫子 dialog 0x51＋accept qid11 愛護花林＋level gate；尾：0xA6 文字通道＋dialog.sqlite grounding |
@@ -18,10 +18,10 @@
 | G9 | GM console | 🔶 | HTTP ~20 route＋gm2 extras mounted；扩展→G15/G16 |
 | G10 | Monster HP/exp/drop | ✅ | rate_mul.xml 全接（exp=2 atk/hp/dodge tiers）；live kill→exp→loot 未跑；tiers 係 behavior-inferred |
 | G11 | crg vs map-pm | ✅ | 已統一：map_platform_dev（183 map-pm-pg）canonical——ORIG 16585/Go 11466/zword 3707 entities＋31999 call edges；crg .graph-tx2 降級做 scratch；parity 工具 tools/parity_diff.py＋docs/parity-report.md |
-| G12 | 16 zones | 🔶 | roster live（server.ini GBK 16區）；per-zone 進程 spawn 未接 |
+| G12 | 16 zones | ✅ | **Task L (7418f3d)：per-zone spawn 接埋**——tw2cluster honor --ports、svclib parse [zoneN]、supervisor spawn zone-N gate（ORIG port pair 32200 step 40）；live 3 zones（32200/32240/32280），zone-2 replay 2621 幀 space=2 |
 | G13 | 0082 charlist name 渲染 | 🔴 NEW | 真 client 渲染**空名**（name="\x00\x00"）；Go 發 golden 格式；根因未明；單角 fallback 係 bandaids |
 | G14 | Shop/stall wire 格式 | ✅ | BW-CKS 0x80-0x85 全 implement（3d5825e）；ORIG live capture 2026-12-19：c2s framing＝b801+[02 00]+IE（Go dispatchIE 已食）；ORIG trader 無貨（shops.json 失）→無 stall_open/semi/full 可對，Go golden 10/10 vs tx2_shop_wire.py |
-| G15 | Channel 16 game 內 GM | 🔴 NEW | Go 零；原裝：10 權限組、level/item/where/heal、INV/EQU/BARREL、adminOnCell 0x88 上行、chat_to_gm 0x93 回顯 |
+| G15 | Channel 16 game 內 GM | ✅ | **Task L (1cf7992)：kick/ban 補完**——ch16 ban 真 persist gm_bans.json＋login/select 雙 gate enforcement；web console Ban/Ban永久 buttons；probe_gmkickban 9/9 PASS |
 | G16 | 装備属性調整 GM | ✅ | /gm/api/item-attr endpoint（4602416）＋0xE0 真 payload（69B 幀/52B payload live 驗證：attrs=base+AttribAdd+grow×lv 公式精確） |
 
 ## Per-gap details
@@ -60,9 +60,17 @@
 - (f) **create physique 編碼**：Go server_login default physique=0901000000803f0000（scale f32 80 3f @5-6），ORIG lv1 s9=090100000000000080（byte8=80）。Live 0007 tail @17..25 physique 3 bytes 差（tail[22]/[23]/[25]）；attr blob 不受影響。Golden test 用 ORIG physique verbatim 所以 PASS。
 - (g) C 截圖驗收（litmus：orig155 下 client 渲染到世界＋屬性面板）仍待。
 
-### G2 — AoI grid dispatch 🔶
+### G2 — AoI grid dispatch ✅（Task L 完成）
 aoi.Space 真 grid（Add/Move/Remove/reconcile seen+observers+forced）已 instantiate＋mirror on create/move/leave；radius .resolve：aoi.xml player=150＝**米**、XZ-sq-dist vs radius²→r²=22500 正確；inRange ported @0x7d88a0。
-**Remaining**：hook-driven dispatch 切換（aoiEnter 仍 direct-scan worldValues；原裝係 reconcileLocked/observers 事件驱动——enter/leave 順序＋burst 行為可能有差）
+
+**Task L (2026-12-19, 2b9d0c1) — hook-driven 切換完成**：
+- `aoiEnter` 砍掉 direct worldValues() scan → `grid.noteCreated(e)`（sp.Add→reconcileLocked→OnEnter hooks→evtAppend）→ 同步 `dispatch()` drain（world-entry burst 幀序保留）＋ticker dispatch 接后续 events。
+- **player movement 入 grid**（之前只有 bots 有 gridSyncPos）：`onAvatarUpdate`/`onPoseUpdate` → `grid.gridSyncPos(e)` → sp.Move→reconcile→enter/leave events。呢個係之前 UNVERIFIED 嘅關鍵gap——grid 完全見唔到 player 郁動。
+- dispatch PreEntryDone gate：first entry（PreEntryDone false）NPC/monster visibility 行 9c01 storm（ORIG origF fr024+），b801 0x06 createEntity 只喺 re-entry/teleport/movement 行——保留 Task E golden 行為。
+- 1s dedup（grid.direct）保留：gridNotePair stamp 嘅 pair dispatch 唔會重送。
+- **Log 證據**（之前完全沒有）：`grid dispatch: ev=N sent=N dedup=N spaceSkip=N gridN=N` 每 drain 印一次；`aoiEnter grid: eid=N space=N gridN=N`。
+- **probe_grid_aoi.py 3/3 PASS**：world entry → GM tele space=2 (559,0,436) → wire 收 60 個 b801 0x06 createEntity（space-2 怪）＋log `grid dispatch: ev=92 sent=76 dedup=0 spaceSkip=16 gridN=3664` — hook-driven delivery 真觸發实证。
+- Regression：probe_orig_replay 1388/1132 幀（基線 1168–1394，幀數浮動屬 monster/chat burst timing 已知差異）。
 
 ### G3 — Monster AI + navg ✅
 Full AI ported @0xa3a080-0xa3e860（tick/step/aggro/chase/patrol/leash/flee/attack/callHelp）＋navgrid .navg loader（TW2NAVGRID、100×100 cells、heightfield 26×26）。**Live 驗證**：gate eid 52/53/54 XZ wander across 10s ticks（1156.9→1151.3→1156.1）、Y terrain-locked、n=372 全進程；navgrid LoadedN=9。
@@ -132,8 +140,18 @@ rate_mul.xml 全 port（server_ratemul.go）：exp/drop/atk/hp/dodge/cha_atk＋t
 
 Parity baseline（tools/parity_diff.py → docs/parity-report.md）：unique zword 2271（raw 3707 dedup by name+addr）、matched 2260、**parity metric 0.9952**；STUBBED 663、MISSING 11、HOT gaps 168（call-graph reachable stubs，feed Task C/D/E）、COLD 436。aoci-code 對 top hot symbols 0 curated Entries。
 
-### G12 — 16 zones 🔶
-data/server.ini（原裝 copy、GBK 16區：北京1满江红:32200...河南0洛阳春:32800）live 載入（'zones: 16 loaded'）；server_zone.go parse [zoneN]/zone=/name/space/port/base/ip＋cluster.ini [zone] merge。**Remaining**：per-zone 進程 spawn 未接（而家單進程 space 1；zonePortsEnv 給 TW2_LOGIN_ADDR/TW2_BASE_ADDR 但 cluster supervisor 未用）。
+### G12 — 16 zones ✅（Task L 完成）
+data/server.ini（原裝 copy、GBK 16區：北京1满江红:32200...河南0洛阳春:32800）live 載入（'zones: 16 loaded'）；server_zone.go parse [zoneN]/zone=/name/space/port/base/ip＋cluster.ini [zone] merge。
+
+**Task L (2026-12-19, 7418f3d) — per-zone 進程 spawn 接埋**：
+- **--ports honor**：tw2cluster main.go 之前 manually-parse argv 時 `--ports` 跌入 unknown-flags 分支被靜棄（we-cluster 教訓＝cp ports-we.xml 過 data/ports.xml 嘅 workaround 由呢個嚟）。家陣 `--ports <p>`/`--ports=<p>` 正式 parse，override --conf-sibling heuristic，並 export TW2_PORTS_XML 畀 child（tw2map/tw2gate 各自 LoadPorts 攞正嘅 roster）。`list` 指令同一路徑。
+- **svclib [zoneN] parse**：cluster.ini `[zone2]`/`[zone.N]`/`[zone-N]` sections → Conf.Zones（enable/name/space/port/base/exe/args）。ORIG server.ini 語義：16 zones 各帶自己 login port pair（32200 step 40：32200/32240/32280/.../32800）。
+- **supervisor per-zone spawn**：newSup 對每个 enabled [zoneN]（N≥2；zone 1＝现有 [gate]）add `zone-<N>` service（exe bin/tw2gate、args --space N --name zone-N、deps dbmgr、rank 同 gate）；spawn() 注入 TW2_ZONE/TW2_ZONE_SPACE/TW2_LOGIN_ADDR=ip:port/TW2_BASE_ADDR=ip:baseport＋own HTTP/GM（18500+N/18600+N，避開 mainline 18091/18092 同 map 18100+space/18200+space）。
+- **server side**：server.New 讀 TW2_ZONE_SPACE → ownSpaces=[N]（之前硬編 [1]）——zone-2 gate 日志 `own spaces=[2]`、NPC/出生點行自己 zone。
+- **conf-test/cluster.ini**：[zone2] 天净沙 space=2 port=32240 base=32241；[zone3] 忆帝京 space=3 port=32280 base=32281。
+- **Live 驗證**：3 zones up（gate 32200/32201＋zone-2 32240/32241＋zone-3 32280/32281，ss -ulnp 實測 bind）；zone-2 行完整 probe_orig_replay（acct ztwoacct）→ **2621 幀**、selectCharacter→autoEnter **space=2** pos=(891,-17,409)（zone-2 自己嘅出生點，唔係 space 1 江南）；zone-3 ready space=3。
+- **附带修（pre-existing bug）**：cluster.ini `TW2_GM_TOKEN` 之前黏喺 team args 行尾（`args = --name teamTW2_GM_TOKEN = gmtoken123`）→ 从未真正 set → GM HTTP auth 全開。而家入 [env] block，token 正式 enforced（probe_gmchat/probe_gmkickban 已帶 token）。
+- **Remaining（非阻塞）**：ORIG 16 zones 全 spawn＝16 gate 進程（而家 ini 只開 2＋zone3 test）；zone↔space 映射行 defaultZones space=zoneNo（ORIG server.ini 無 explicit space 欄，係 Go-reconstruction 約定）；spaces 6-17 無 spawned_*.json（T11 已記）。
 
 ### G13 — 0082 charlist name 渲染 🔴 NEW（12-17 查出）
 **事實**：C 嘅真 client（12-17）行到 AT_CHARLIST 但 **charlist UI 渲染空名**——client 行 C3 時 name="\x00\x00"（NULL padding）。Go 發嘅係 golden 格式（protocol--BuildCharacterDetail.c decompile＋golden #005：[charID u32][nameLen u8][name GBK][face 0x46][look 15B][extra 9B=00 01 01 00 80 3f 00 00 00][final 01]）。
@@ -308,6 +326,17 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - **Probe 10/10 PASS**：ch16 level 70 → 0x93 echo 'level 1 → 70 (exp 146761368)'＋online lv=70；item 4001 x5 → 'daily 5/500'；item 9999 → not_whitelisted；where → 'space=1 x=1582.0'；heal → 'hp 784 sp 2606'；INV 0,9:4001 → echo；COMMON gmplain '/gm level 70' → 'permission denied'＋level not applied
 - **尾 awaits**：real-client GM uplink cell.adminOnCell 0x88（'$' prefix，539db903.py:368-402 客戶端 chatToServer 無 GM 分支）——Go b8 dispatch 缺 IE 0x88；目前 /gm $ . prefix on chat channels 覆蓋；0x88 dispatch wiring left for mainline。
 
+**Task L (2026-12-19, 1cf7992) — kick/ban ch16 補完**：
+- **ch16 `ban <name> [minutes|permanent]`**：之前只 kick＋個 lie echo（"account ban persists via store"——但 store 無 ban column、乜都無 persist）。家陣真 persist 去 `data/gm_bans.json`（同 HTTP /gm/api/ban 同一 gmBans store）＋kick online session＋echo 帶 until 時間。parse 收 1-2 args。
+- **Ban enforcement 先係真接入**（之前 GMBanned() 存在但**零 callers**＝dead code）：
+  - `onLoginPacketLocked`：account GMBanned → `sendLoginFail "account banned until …"`（喺 lock gate 之後）。
+  - `selectCharacter`：char-name GMBanned → `"char banned until …"`（onSelectCharWrapped C3 漏斗行呢度，所以真 client C3 都-cover）。
+- **case bug 修**：gm_bans keys 之前 HTTP 行 raw-case存、GMBanned lowercase查 → 永远 miss。家陣两边都 `strings.ToLower(name)` 存＋查。
+- **Web console #online Ban buttons**：動作 card 加 `Ban 分鐘 [60] [Ban]` ＋ `[Ban 永久]`（odBan/odBanPerm → /gm/api/ban?name=&minutes=）；tele form selector 由 nth-of-type(2) 修去 (3)（新 form 插咗入嚟）。Live curl 驗證 odBan×4/od-banmin×2/Ban永久×1 喺页面。
+- **probe_gmkickban.py 9/9 PASS**（master 32200/32201 GM 18092）：kick echo `kick VictimChNNNNN`＋server log `kickChars: 1`＋online 消失；re-login 覆活；ban echo `ban VictimChNNNNN until 06:35 (kicked online session)`＋gm_bans.json persist；fresh login select → **no CCP 0007**＋log `char banned`。
+- **probe_gmchat.py 8/8 PASS**（regression，token fix 後）：level/item/where/heal/INV echo＋COMMON denied 全過。
+- **尾 awaits（保留）**：real-client GM uplink cell.adminOnCell 0x88——Go b8 dispatch 缺 IE 0x88；0x88 dispatch wiring left for mainline。
+
 ### G16 item-attr GM ＋ B4 0xE0 — ✅ FIXED
 - `/gm/api/item-attr?name=&slot=&item=&polish=&dur=&mdur=&str=&con=&dex=&iq=&vit=&pow=` — online：mutate Equipment（star=打磨、dur/maxDur=耐久）＋AttribAdd＋SaveCharacterEquipment＋push 0xE0 to player＋broadcastToViewersOfPlayer；offline：store-level equipment+attrib update。T1 seed template parts 2196/2197/2198/1089 dur 326 when empty。
 - **0xE0 payload**：[u32 LE lv][aspect 15B][physique 9B][6×u32 LE str con dex iq vit pow] = 52B payload → 69B wire frame（msgID 0xa0 = 0xE0-0x40、len BE16 0x38）。attrs = config.AttrBaseFinal(BaseAttributeBuf(level), AttribAdd, grow{2.0,1.6,1.2,1.4,1.0,1.0}, level)。
@@ -325,7 +354,7 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 
 ### 状态总结（Wave 1 后）
 - ✅ FIXED+verified：G1（CCP 3-format）、G2（AoI event-driven）、G3（怪 AI）、G5（dialog+quest runtime）、G6（worldclock）、G8（actcode）、G10（rate_mul）、**G13（charlist 根因）、G15（channel-16 GM）、G16（item-attr）**
-- 🔶 IN-PROGRESS：G4（出生點 live 驗證）、G9（GM console——Tier-1 擴展 T7 待做）、G12（16 zones per-zone spawn）
+- 🔶 IN-PROGRESS：G4（出生點 live 驗證）、G9（GM console——Tier-1 擴展 T7 待做）。~~G12~~ ✅ Task L：per-zone spawn 接埋（3 zones live）
 - ⏸️ PARKED：G7（boat/dak json 無源；dak 拍賣 T13  separately 起）
 - ✅ RESOLVED：G11（map_platform_dev canonical；crg .graph-tx2 降級 scratch——Task B parity-report.md）
 - 🔴 待做（Wave 2+）：T3（shop wire 0x80-0x85）、T4（0xA6 对白文字＋dialog grounding）、T7（GM Tier-1 account/character/teleport/modify/skill）、T8（GM 143 stubs＋forget＋bot 深）、T9（G2 已做、G4/G10 live 驗證）、T10（E2E 截圖＋dual-run wire diff）、T11（G12 zones＋G11 store）、T12（golden 169 Build*）、T13（dak 拍賣）
@@ -691,3 +720,37 @@ delivered=false 卡死 probe_dak step 2。修後 probe_dak 19/19 全過。
 - probe_dak **PASS=19 FAIL=0**（主 cluster 32200/32201，GM 18092）。
 - VM ORIG live dak C2S capture 做不到（ORIG GM 無 dak HTTP endpoint，/gm/api/dak 404）—
   權威改用 ORIG binary disasm（objdump＋zword decompile），欄位 offset 逐 bytes 對齊，比 live capture 更精確。
+
+---
+
+## Task L（2026-12-19）— G12 per-zone spawn + G2 hook-driven AoI + G15 kick/ban ch16
+
+**3 commits**：7418f3d (G12) / 2b9d0c1 (G2) / 1cf7992 (G15)。
+
+### G12 — per-zone 進程 spawn ✅
+- tw2cluster **honor --ports**（之前靜棄，we-cluster cp workaround 死）+ export TW2_PORTS_XML 給 child。
+- svclib parse cluster.ini **[zoneN]** sections（enable/name/space/port/base/exe/args）。
+- supervisor spawn **zone-N tw2gate**（N≥2；zone 1＝现有 [gate]）：TW2_ZONE/TW2_ZONE_SPACE/TW2_LOGIN_ADDR/TW2_BASE_ADDR（ORIG server.ini port pair 32200 step 40）+ own HTTP/GM 18500+N/18600+N。
+- server.New 讀 TW2_ZONE_SPACE → ownSpaces=[N]。
+- **Live**：3 zones up（32200/32240/32280）；zone-2 完整 replay **2621 幀**、world entry **space=2** pos=(891,-17,409)；zone-3 ready space=3。
+- 附带修 pre-existing bug：TW2_GM_TOKEN 黏喺 team args 行尾 → 从未 set → GM HTTP auth 全開。家陣入 [env]、token enforced。
+
+### G2 — hook-driven AoI ✅（UNVERIFIED → log 證據）
+- aoiEnter direct-scan → grid noteCreated→sp.Add→reconcileLocked→OnEnter→dispatch（同步 drain 保幀序）。
+- **player movement 入 grid**（onAvatarUpdate/onPoseUpdate → gridSyncPos）—之前 grid 見唔到 player 郁動，而家先真正 event-driven。
+- PreEntryDone gate：first-entry NPC visibility 行 9c01 storm（Task E golden 行為保留）。
+- Log 證據：`grid dispatch: ev=92 sent=76 dedup=0 spaceSkip=16 gridN=3664` + `aoiEnter grid: eid=2 space=1 gridN=3662`。
+- **probe_grid_aoi.py 3/3 PASS**：GM tele space=2 → wire 60 個 b801 0x06 createEntity。
+
+### G15 — kick/ban ch16 ✅
+- ch16 `ban <name> [minutes|permanent]` 真 persist data/gm_bans.json + kick（之前 kick-only + lie echo）。
+- **GMBanned enforcement 接入**（之前 dead code 零 callers）：onLoginPacketLocked account ban + selectCharacter char ban。
+- gm_bans case bug：存/查都 ToLower。
+- Web console #online **Ban / Ban永久** buttons（odBan/odBanPerm）+ tele selector nth-of-type(3) 修。
+- **probe_gmkickban.py 9/9 PASS** + probe_gmchat.py 8/8 PASS。
+
+### Regression
+- probe_orig_replay master 32200：**1388 幀**（第一 run）/ **1132 幀**（第二 run，acct vprobe2）—基線 1168–1394，幀數浮動屬 monster/chat burst timing 已知差異，全鏈 TX/RX 階段齊。
+- zone-2 32240：2621 幀。
+- go test ./... 全綠。
+- parity_diff：0.872（2507/2875，Task H 基準同值—本 task 無新符號 ingest，非退步）。
