@@ -31,7 +31,7 @@ charname = (("Shop测员%s" % _t.strftime("%H%M%S")).encode("gbk"))
 
 GATE = ("127.0.0.1", int(os.environ.get("PROBE_GATE", "32800")))
 BASE = ("127.0.0.1", int(os.environ.get("PROBE_BASE", "32801")))
-GM = "http://127.0.0.1:18093"
+GM = os.environ.get("GM", "http://127.0.0.1:18093")
 
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.settimeout(3)
@@ -100,25 +100,29 @@ s.sendto(b8(bytes([0xC3, len(charname)]) + charname), BASE)
 frames = recvall(4.0)
 print("world entry:", len(frames), "frames")
 
-# GM mail $5000 → cash. The world entry name is the RAW GBK bytes of the
-# char name stored as a Go string, so `to` must be those exact GBK bytes
-# percent-encoded (not the UTF-8 decode).
+# GM mail $5000 → cash. The world-entry name encoding differs per cluster:
+# the we cluster stores the RAW GBK bytes as the Go string, master stores
+# the UTF-8 decode. Try GBK first, then UTF-8; first delivered wins.
 try:
     import urllib.parse
-    # charname is already the GBK wire bytes; percent-encode them raw.
-    to_enc = urllib.parse.quote(charname.hex())  # placeholder, replaced below
-    # build query by hand: to=<gbk bytes as %XX>
-    to_q = "".join("%%%02X" % b for b in charname)
-    u = GM + "/gm/api/mail?to=" + to_q + "&subject=" + urllib.parse.quote("$5000") + "&body=shop+probe+grant"
-    r = json.load(urllib.request.urlopen(u, timeout=5))
-    print("GM mail:", r)
-    if not r.get("delivered"):
+    delivered = False
+    for to_bytes in (charname, charname.decode("gbk").encode("utf-8")):
+        to_q = "".join("%%%02X" % b for b in to_bytes)
+        u = GM + "/gm/api/mail?to=" + to_q + "&subject=" + urllib.parse.quote("$5000") + "&body=shop+probe+grant"
+        try:
+            r = json.load(urllib.request.urlopen(u, timeout=5))
+        except Exception as e:
+            print("GM mail FAIL:", e)
+            continue
+        print("GM mail:", r)
+        if r.get("delivered"):
+            delivered = True
+            break
+    if not delivered:
         print("FATAL: GM mail not delivered — cash grant failed")
         sys.exit(1)
 except SystemExit:
     raise
-except Exception as e:
-    print("GM mail FAIL:", e); sys.exit(1)
 recvall(0.5)
 
 # --- touch 桑老头: SystemTrader, npcdata clientIndex 122 (01-江南.json) ---

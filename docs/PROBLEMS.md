@@ -20,9 +20,9 @@
 | G11 | crg vs map-pm | ✅ | 已統一：map_platform_dev（183 map-pm-pg）canonical——ORIG 16585/Go 11466/zword 3707 entities＋31999 call edges；crg .graph-tx2 降級做 scratch；parity 工具 tools/parity_diff.py＋docs/parity-report.md |
 | G12 | 16 zones | 🔶 | roster live（server.ini GBK 16區）；per-zone 進程 spawn 未接 |
 | G13 | 0082 charlist name 渲染 | 🔴 NEW | 真 client 渲染**空名**（name="\x00\x00"）；Go 發 golden 格式；根因未明；單角 fallback 係 bandaids |
-| G14 | Shop/stall wire 格式 | 🔴 NEW | Go BuildStallSemiArgs tagged ≠ BW-CKS verified 0x80-0x85 entity msg＋PYTHON marshal＋cash 0x58＋res_insert 0xAE/0xAF |
+| G14 | Shop/stall wire 格式 | ✅ | BW-CKS 0x80-0x85 全 implement（3d5825e）；ORIG live capture 2026-12-19：c2s framing＝b801+[02 00]+IE（Go dispatchIE 已食）；ORIG trader 無貨（shops.json 失）→無 stall_open/semi/full 可對，Go golden 10/10 vs tx2_shop_wire.py |
 | G15 | Channel 16 game 內 GM | 🔴 NEW | Go 零；原裝：10 權限組、level/item/where/heal、INV/EQU/BARREL、adminOnCell 0x88 上行、chat_to_gm 0x93 回顯 |
-| G16 | 装備属性調整 GM | 🔴 NEW | Vincent 要求；B4 0xE0 attr channel Go 有（payload nil）；endpoint＋打磨/耐久/属性值缺 |
+| G16 | 装備属性調整 GM | ✅ | /gm/api/item-attr endpoint（4602416）＋0xE0 真 payload（69B 幀/52B payload live 驗證：attrs=base+AttribAdd+grow×lv 公式精確） |
 
 ## Per-gap details
 
@@ -150,6 +150,14 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - 参考实现：/home/vincent/rea-work/tx2/server-emu/bin/tx2_shop_wire.py（live-tested：item=4001 price=120、5000→4880→4940）
 **Impact**：stalls/traders=51 活喺世界，但買嘢行 Go 而家嘅 tagged 格式——真 client 食唔食唔知（未測）。按 Vincent 準則：wire 层 BW-CKS verified 赢→改 Go。
 
+**Task J ORIG live capture（2026-12-19，VM tw2106serverc v1.0.106 gate 32200）**：
+- **c2s framing 定讞**：ORIG 食 **b801 bundle + [02 00] mercury header + IE stream**（IE id 0x80-0x85，body=[eid u32 LE][args]）＝Go dispatchIE 既有路徑（server_login.go case 0x80-0x85→onStallC2S）。Raw varlen on base socket（無 b801 wrap）ORIG 都 ack（9801）但Responses 係 charlist-row 形（9c01 e5/e6/e7）——真 client 行 b801 wrap 嗰條。
+- **ORIG trader 無貨架**：data/npc/ 淨係 _index.json（shops.json 失，G7 parked）。use-0x80→ORIG 回 9c01 b5/e5/e6 rows＋00d7（physique property push eid=trader）；turnPage-0x81→25 幀 property burst（00d6/00d3/00c1/00c3/00c4/00e3-00e6/00cb-00cd＋9c01 rows）——**無 stall_open 0x80/semi 0x82/full 0x83/cash 0x58/0xAE/0xAF**，因為 STALL_INFO 空。
+- **結論**：ORIG live 無法提供 stall s2c byte-golden（無貨）；Go 格式嘅權威係 BW-CKS tx2_shop_wire.py（pytest 295）——Go golden 10/10 byte-exact 已 locked（3d5825e）。ORIG 侧唯一可驗嘅 c2s 側（framing＋eid 語義）已對：b801+[02 00]+IE 0x80-0x85 全 ack。
+- **IE 0x23 差異**：ORIG 對 IE 0x23 [u32 wireNPC] 回 charlist-row re-push（9c01 e5/e6/e7＋0082 row 形），**唔係** quest-npc dialog；Go 當佀 onQuestNpcTouchIE→0xA6。ORIG 真 NPC dialog 觸徑未定（可能係 entity-message use 0x80 直接開 stall，跳過 dialog）——OPEN 小項。
+- **ORIG world-entry 触发**：C2 create（fresh key→新角→入世界 storm 665 幀含 617B 0007 CCP）；C3 select 只回 charlist re-push（3 幀）。角名＝key 4 bytes ASCII 直接當 GBK 名（"ABCD"→名 ABCD）。GM cash：POST /gm/api/character {name,cash}（8081）。
+- captures：capture/orig-live-20261218/orig_shop_{world_entry,use_turnpage,framing_abcd}.log＋go_shop_full.log。
+
 ### G15 — Channel 16 game 內 GM 🔴 NEW（12-17 查出；gm-info.md 定訖）
 原裝架構：**客戶端只把文字丟進 channel 16（CHAT_CHANNEL_GM=16、客服 GBK b'\xbf\xcd\xxb7\xfe'），指令解析在伺服端**。
 - **權限組 10 級**（const.o 44470ff7:18-27）：MANAGER_GROUP_GM=1/OM=10/QC=100/ARTIST=110/DESIGNER=120/MARKET=130/DEVELOPER_CLIENT=140/DEVELOPER_SERVER=141/HAZARD=201/COMMON=255
@@ -165,6 +173,12 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 - property-channel verified claim：lv/aspect/physique 只從 0x40|propertyDataID 下發（onEntityProperty→handleProperty→set_<name>、bot 3/3）
 - **缺**：/gm/api/item-attr endpoint（attr 值/打磨/耐久調整）＋equipment 模型對接（store characters equipment：inventory 4995、parts 2196/2197/2198/1089 dur 326 T1 模板）＋0xE0 push payload（而家 :442 係 nil）＋lv/aspect/physique 專屬 push
 - 原裝只有 INV/EQU 送裝＋GMSkill 除錯——**attr 微調原裝都無現成**，係新造（mechanism verified、endpoint 新寫）
+
+**Task J live 驗證（2026-12-19，master 32200＋GM 18092）**：
+- **endpoint**：/gm/api/item-attr?name=&slot=&item=&polish=&dur=&mdur=&str/con/dex/iq/vit/pow=——online char 改 live entry＋SaveCharacterEquipment＋push 0xE0；offline 行 store 路徑。GM web console #item tab（18092）live。
+- **0xE0 payload**（server_sync.go attrBlockOf→protocol.BuildAttrBlockPayload，取代旧 nil）：frame＝b8 01 [skey u32] A0 [lenBE16=56] [eid u32] [payload 52B] [skey2]＝**69B**；payload＝[u32 LE lv][aspect 15B][physique 9B][6×u32 str con dex iq vit pow]。
+- **probe_itemattr.py PASS**：set str/con/dex/iq/vit/pow=88/77/66/55/44/33 @lv1→push attrs=(96,85,73,62,51,40)＝base(6×6)+add+grow(2.0/1.6/1.2/1.4/1.0/1.0)×lv1 公式精確命中（AttrBaseFinal）；aspect=0（新角無裝）、physique=0901000000803f0000（lv1 default）。polish=7/dur=200/326 寫入 equipment slot 0（T1 模板 2196 seed）。
+- **ORIG 對照**：ORIG 無 item-attr endpoint（原裝只有 INV/EQU＋GMSkill）——呢個係 Vincent 要求嘅新造 GM 面，mechanism（0xE0→0xA0 attr channel）與 ORIG property-push 同形。
 
 
 ## 功能缺口（12-17 四問調研）
