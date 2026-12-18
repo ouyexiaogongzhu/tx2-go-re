@@ -92,6 +92,38 @@ func newSup(c *cfg, tp *topo, ini *svclib.Conf, lg *logg.Logger) *Sup {
 		kind := kindFor(svc.Name)
 		add(svc.Name, kind, svc.Exe, svc.Args, depsFor(svc.Name))
 	}
+	// G12: per-zone gates from cluster.ini [zoneN] sections. Zone 1 is the
+	// plain [gate] service (ports.xml login/baseapp); zones 2..N spawn one
+	// tw2gate process each, binding the zone's own port pair
+	// (ORIG server.ini: 32200 stepping 40 per zone).
+	hasGate := false
+	for _, svc := range ini.Services {
+		if svc.Name == "gate" && svc.Enable {
+			hasGate = true
+		}
+	}
+	for _, z := range ini.Zones {
+		if !z.Enable {
+			continue
+		}
+		if z.No == 1 && hasGate {
+			continue // [gate] already serves zone 1
+		}
+		name := fmt.Sprintf("zone-%d", z.No)
+		space := z.Space
+		if space == 0 {
+			space = uint32(z.No)
+		}
+		exe := z.Exe
+		if exe == "" {
+			exe = "bin/tw2gate"
+		}
+		args := z.Args
+		if len(args) == 0 {
+			args = []string{"--space", fmt.Sprint(space), "--name", name}
+		}
+		add(name, cluster.KindGate, exe, args, []string{"dbmgr"})
+	}
 	// Map spaces from ports.xml without an explicit [map-N] section.
 	mapExe, mapArgs := "bin/tw2map", []string(nil)
 	if svc, ok := findSvc(ini, "map"); ok {
@@ -120,7 +152,7 @@ func newSup(c *cfg, tp *topo, ini *svclib.Conf, lg *logg.Logger) *Sup {
 		switch {
 		case st.Name == "dbmgr":
 			return 0
-		case st.Name == "gate":
+		case st.Name == "gate", strings.HasPrefix(st.Name, "zone-"):
 			return 1
 		case strings.HasPrefix(st.Name, "map-"):
 			return 2
@@ -150,7 +182,7 @@ func kindFor(name string) cluster.Kind {
 	switch base {
 	case "dbmgr":
 		return cluster.KindDBMgr
-	case "gate":
+	case "gate", "zone":
 		return cluster.KindGate
 	case "map":
 		return cluster.KindMap
@@ -256,6 +288,42 @@ func (s *Sup) spawn(st *svcState, now time.Time) bool {
 			env = append(env,
 				fmt.Sprintf("TW2_HTTP_ADDR=127.0.0.1:%d", 18100+space),
 				fmt.Sprintf("TW2_GM_ADDR=127.0.0.1:%d", 18200+space))
+		}
+	}
+	// G12: per-zone gates bind their own login/base port pair (ORIG
+	// server.ini zones: 32200 stepping 40) plus their own HTTP/GM addrs so
+	// the zone processes do not fight the main gate for 18091/18092.
+	if strings.HasPrefix(st.Name, "zone-") {
+		var no int
+		if _, err := fmt.Sscanf(st.Name, "zone-%d", &no); err == nil {
+			port := 32200 + 40*(no-1)
+			base := port + 1
+			space := uint32(no)
+			for _, z := range s.ini.Zones {
+				if z.No == no {
+					if z.Port > 0 {
+						port = z.Port
+					}
+					if z.Base > 0 {
+						base = z.Base
+					}
+					if z.Space > 0 {
+						space = z.Space
+					}
+					break
+				}
+			}
+			ip := s.topo.publicIP
+			if ip == "" {
+				ip = "0.0.0.0"
+			}
+			env = append(env,
+				fmt.Sprintf("TW2_ZONE=%d", no),
+				fmt.Sprintf("TW2_ZONE_SPACE=%d", space),
+				fmt.Sprintf("TW2_LOGIN_ADDR=%s:%d", ip, port),
+				fmt.Sprintf("TW2_BASE_ADDR=%s:%d", ip, base),
+				fmt.Sprintf("TW2_HTTP_ADDR=127.0.0.1:%d", 18500+no),
+				fmt.Sprintf("TW2_GM_ADDR=127.0.0.1:%d", 18600+no))
 		}
 	}
 	proc, err := svclib.Spawn(st.Name, st.Exe, st.Args, env, os.Stdout)

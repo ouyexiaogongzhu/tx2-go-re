@@ -28,6 +28,7 @@ func main() {
 	args := os.Args[1:]
 	cmd := ""
 	conf := ""
+	portsArg := ""
 	asJSON := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -43,6 +44,16 @@ func main() {
 			if i+1 < len(args) {
 				i++
 				conf = args[i]
+			}
+		case len(a) >= 8 && a[:8] == "--ports=":
+			portsArg = a[8:]
+		case len(a) == 7 && a == "--ports":
+			// G12: the we-cluster lesson — --ports used to fall through
+			// the parser and get silently ignored (workaround was copying
+			// ports-we.xml over data/ports.xml). Honor it now.
+			if i+1 < len(args) {
+				i++
+				portsArg = args[i]
 			}
 		case len(a) == 6 && a == "--json":
 			asJSON = true
@@ -65,6 +76,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	// G12: resolve the ports.xml path once — explicit --ports wins over the
+	// --conf-sibling heuristic; children inherit it via TW2_PORTS_XML.
+	portsPath := portsArg
+	if portsPath == "" {
+		portsPath = portsXMLFor(conf)
+	}
+	if portsPath != "" {
+		_ = os.Setenv("TW2_PORTS_XML", portsPath)
+	}
+
 	if cmd == "list" {
 		if asJSON {
 			c := exec.Command(ctl, "list", "--json")
@@ -78,11 +99,15 @@ func main() {
 			}
 			return
 		}
-		cmdList(topoOf(conf), conf)
+		tpl := loadTopo(portsPath)
+		if tpl == nil {
+			tpl = topoOf(conf)
+		}
+		cmdList(tpl, conf)
 		return
 	}
 
-	tp := loadTopo(portsXMLFor(conf))
+	tp := loadTopo(portsPath)
 	if tp == nil {
 		fmt.Fprintf(os.Stderr, "❌ 拓扑失败：%v\n", tpErr)
 		os.Exit(1)

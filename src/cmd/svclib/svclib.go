@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -89,16 +90,40 @@ type Svc struct {
 	Args   []string
 }
 
+// Zone is one [zoneN] section of cluster.ini (G12 per-zone spawn).
+// ORIG server.ini lists 16 zones (北京/上海/廣東/...), each with its own
+// login port pair starting at 32200 stepping 40; the Go cluster runs one
+// gate process per zone, each binding its own port pair (zonePortsEnv).
+type Zone struct {
+	No     int
+	Name   string
+	Space  uint32
+	Port   int // login port (0 → default 32200+40*(No-1))
+	Base   int // baseapp port (0 → Port+1)
+	Enable bool
+	Exe    string
+	Args   []string
+}
+
 // Conf is the parsed cluster.ini.
 type Conf struct {
 	Path       string
 	ShutdownMS int
 	Env        [][2]string
 	Services   []Svc
+	Zones      []Zone
 }
 
 // LoadConf parses cluster.ini (sections, key = value; the [env] block
 // collects TW2_*/TW2 vars). Tolerates CRLF and ;/# comments.
+// [zoneN] sections (G12 per-zone spawn) parse into Conf.Zones:
+//
+//	[zone2]
+//	enable = 1
+//	name = 天净沙
+//	space = 2
+//	port = 32240   (login; default 32200+40*(N-1))
+//	base = 32241   (baseapp; default port+1)
 func LoadConf(path string) (*Conf, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -107,6 +132,7 @@ func LoadConf(path string) (*Conf, error) {
 	defer f.Close()
 	c := &Conf{Path: path, ShutdownMS: 8000}
 	section := ""
+	zoneNo := 0
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
@@ -115,6 +141,11 @@ func LoadConf(path string) (*Conf, error) {
 		}
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
 			section = strings.TrimSpace(line[1 : len(line)-1])
+			zoneNo = 0
+			if z, ok := parseZoneSection(section); ok {
+				zoneNo = z
+				c.ensureZone(zoneNo)
+			}
 			continue
 		}
 		i := strings.Index(line, "=")
@@ -128,6 +159,25 @@ func LoadConf(path string) (*Conf, error) {
 			c.ShutdownMS, _ = strconv.Atoi(v)
 		case section == "env":
 			c.Env = append(c.Env, [2]string{k, v})
+		case zoneNo > 0:
+			z := c.zonePtr(zoneNo)
+			switch strings.ToLower(k) {
+			case "enable":
+				z.Enable = v == "1" || strings.EqualFold(v, "true") || strings.EqualFold(v, "on")
+			case "exe":
+				z.Exe = v
+			case "args":
+				z.Args = strings.Fields(v)
+			case "name":
+				z.Name = v
+			case "space":
+				n, _ := strconv.ParseUint(v, 10, 32)
+				z.Space = uint32(n)
+			case "port", "login":
+				z.Port, _ = strconv.Atoi(v)
+			case "base", "baseport":
+				z.Base, _ = strconv.Atoi(v)
+			}
 		default:
 			switch k {
 			case "enable":
@@ -143,7 +193,41 @@ func LoadConf(path string) (*Conf, error) {
 	if err := sc.Err(); err != nil {
 		return nil, err
 	}
+	sort.SliceStable(c.Zones, func(i, j int) bool { return c.Zones[i].No < c.Zones[j].No })
 	return c, nil
+}
+
+// parseZoneSection recognises [zoneN] / [zone.N] / [zone-N] section names.
+func parseZoneSection(section string) (int, bool) {
+	s := section
+	for _, p := range []string{"zone", "Zone"} {
+		s = strings.TrimPrefix(s, p)
+	}
+	s = strings.TrimLeft(s, ".-_) ")
+	n, err := strconv.Atoi(s)
+	if err != nil || n <= 0 || n > 64 {
+		return 0, false
+	}
+	return n, true
+}
+
+func (c *Conf) ensureZone(no int) *Zone {
+	for i := range c.Zones {
+		if c.Zones[i].No == no {
+			return &c.Zones[i]
+		}
+	}
+	c.Zones = append(c.Zones, Zone{No: no, Exe: "bin/tw2gate"})
+	return &c.Zones[len(c.Zones)-1]
+}
+
+func (c *Conf) zonePtr(no int) *Zone {
+	for i := range c.Zones {
+		if c.Zones[i].No == no {
+			return &c.Zones[i]
+		}
+	}
+	return c.ensureZone(no)
 }
 
 func (c *Conf) ensureSvc(name string) *Svc {

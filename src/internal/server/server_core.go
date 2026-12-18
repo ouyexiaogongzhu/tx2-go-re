@@ -123,6 +123,11 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 	s.portalTrigOn = config.EnvBool("TW2_PORTAL_TRIGGER", false)
 	s.portalGapMS = config.EnvInt("TW2_PORTAL_GAP_MS", 3000)
 	s.portals = map[uint32][]PortalDef{}
+	// G12: per-zone gate processes (cluster supervisor zone-N spawn) own
+	// their zone's space via TW2_ZONE_SPACE instead of the hardcoded [1].
+	if zsp := config.EnvInt("TW2_ZONE_SPACE", 0); zsp > 0 {
+		s.ownSpaces = []uint32{uint32(zsp)}
+	}
 	s.grid.s = s
 	s.grid.byEID = map[uint32]*aoiEntry{}
 	s.grid.spc = map[uint32]uint32{}
