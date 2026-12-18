@@ -277,3 +277,14 @@ Regression：probe_orig_replay **1249 幀**綠（基線 1168–1300，gate ≥11
 - 任務書話「cellmap/stubs.go 93 symbols」——實際係 `src/internal/selfcheck/stubs.go`（cellmap/stubs.go 只有 New/CellOf/Describe 13 行真 code，無 STUBBED）。93 zword symbols／92 STUBBED 全部喺 selfcheck。
 - ORIG binary 係 `D:/tx2-go` build（.rdata 有 `D:/tx2-go/internal/config/a...` build path）——即 ORIG server 同呢個 Go port 同源代码树，ORIG 嘅 TW2_* env 名喺 binary string blob 度（280 個 TW2_* tokens，例如 TW2_SELFCHECK_PROBE_MS 22B exact match checkEnvGuards.func1）。
 - aoci（183:3001）search selfcheck/cellmap＝0 hits（corpus generation=0，migration 未 load）；no prior art。
+
+## Task K parity delta（2026-12-19，commit 4ad72b1/a558eeb）
+
+`tools/parity_diff.py` 重跑（map_platform_dev @183 map-pm-pg）：**parity_metric = 0.9965 flat**
+（Task F 基線 2263/2271 = 0.9965，無退步）。hot_missing=98、cold_missing=262、edges=78494、
+reachable_zw=180、reachable_go=883、artifacts_unmatched=4。
+
+Task K 改動（pbkdf2 100000、IE 0x80-0x89 eid-range routing、dak C2S body layouts、
+findEntryByName GBK）係 wire-handler 級，無新 zword entity 配對變化 — metric 反映嘅係
+zword graph 覆蓋率，函數級改動唔郁佢。新驗證錨點：taskk_golden_test.go 6 tests＋
+taskk_pbkdf2_store_test.go 2 tests（全綠）、probe_orig_replay 1388 幀、probe_dak 19/19。
