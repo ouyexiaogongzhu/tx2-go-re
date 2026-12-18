@@ -14,6 +14,7 @@ import (
 	"tx2/internal/looks"
 
 	"tx2/internal/config"
+	"tx2/internal/itemdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -722,7 +723,9 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 	s.sendCharDetailRows(sess)
 	s.sendCharCountRow(sess)
 	s.rawSend(sess, mercLoginStatus(1, 2))
-	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+	// ORIG live burst (2026-12-18 VM capture): 0082xN -> 0081 -> 0080(flag=2),
+	// NO 0005 — ORIG sends 000500 RESET only on C3 select (cold-select path
+	// below already does). The old trailing 0005 here was a Go invention.
 	sess.SentCharList = true
 	slog.Printf("sendCharacterListNow: %d chars for %q", len(chars), sess.Account)
 }
@@ -763,40 +766,126 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 		return
 	}
 	for _, c := range chars {
-		var look [15]byte
-		if b, err := hexBytes(c.Appearance); err == nil && len(b) >= 15 {
-			copy(look[:], b[:15])
-		}
-		physique := [9]byte{9, 1, 0, 0x00, 0x00, 0x80, 0x3f, 0, 0} // school=ROOKIE sex=male face=0 scale=1.0
-		if b, err := hexBytes(c.Physique); err == nil && len(b) >= 9 {
-			copy(physique[:], b[:9])
-		}
-		lv := c.Level
-		if lv < 1 {
-			lv = 1
-		}
-		if lv > 255 {
-			lv = 255
-		}
-		// Name rides the raw GBK wire bytes (NameHex); c.Name is UTF-8 since
-		// the GBK-decode fix.
-		nb := protocol.NameBytes(c.NameHex, len(c.NameHex), c.Name, len(c.Name))
-		detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
-		detail = append(detail, u32le(charlistAccountEID)...)
-		detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
-		detail = append(detail, nb...)
-		detail = append(detail, byte(lv)) // LEVEL u8
-		detail = append(detail, look[:]...)
-		detail = append(detail, physique[:]...)
-		// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): the trailing
-		// final byte = the char's birthplace byte (C2 tail rest[8]), NOT a
-		// fixed 0x01. ORIG live sent final=0x3f because the probe's tail
-		// byte 8 was 0x3f; a real client bp=1 sends final=0x01.
-		if charlistFinalByte() {
-			detail = append(detail, byte(c.Birthplace&0xff))
-		}
-		s.rawSend(sess, mercFrame(0x82, detail))
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRow(c)))
 	}
+}
+
+// charlistDetailRow builds one 0082 characterDetail row body — byte-exact
+// port of ORIG server.sendCharacterListNow (zword 0x962d20) +
+// protocol.BuildCharacterDetail (zword 0x7dfee0), verified against the ORIG
+// live capture 2026-12-18 (VM, acct v, chars T10/T11/X1):
+//
+//	[entityID u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final u8]
+//
+// aspect = ORIG AspectFromEquipWith (zword 0x946a92): derived from the
+// character's EQUIPMENT (not the stored appearance blob — tbl_Avatar.aspect
+// is zeros ship-side; ORIG live X1 look=2205/2206/2207/0/1092 came from its
+// equip). physique = ORIG PhysiqueWithSchoolHex: stored physique with byte0
+// forced to the character school. final = birthBP (ORIG live: all three acct
+// v chars birthBP=1 -> final=01 while birthplace=3/2/2 — the old
+// Birthplace-as-final was wrong).
+func charlistDetailRow(c *store.Character) []byte {
+	aspect := aspectFromEquipCharlist(c.Equipment)
+	physique := charlistPhysiqueBytes(c)
+	lv := c.Level
+	if lv < 1 {
+		lv = 1
+	}
+	if lv > 255 {
+		lv = 255
+	}
+	// Name rides the raw GBK wire bytes (NameHex); c.Name is UTF-8 since
+	// the GBK-decode fix.
+	nb := protocol.NameBytes(c.NameHex, len(c.NameHex), c.Name, len(c.Name))
+	detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
+	detail = append(detail, u32le(charlistAccountEID)...)
+	detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
+	detail = append(detail, nb...)
+	detail = append(detail, byte(lv)) // LEVEL u8
+	detail = append(detail, aspect[:]...)
+	detail = append(detail, physique[:]...)
+	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): trailing final byte
+	// = birthBP (C2 tail rest[8] on create; characters.birthBP column for
+	// stored chars). ORIG live acct v: birthBP=1 x3 -> final=01 x3.
+	if charlistFinalByte() {
+		detail = append(detail, byte(c.BirthBP&0xff))
+	}
+	return detail
+}
+
+// aspectFromEquipCharlist ports ORIG server.AspectFromEquipWith: 15B
+// APPEARANCE_INFO from equipment. Equip sorted by item ID DESC (stable,
+// zword func1 0x946ac0); itemdata type 1 = weapon -> display list; type 2 =
+// armor: stype 2 -> u16@0, stype 4 -> u16@4, stype 5/6 -> u16@6, everything
+// else -> u16@2. After the loop weapons[0] -> u16@8; a second weapon lands at
+// u16@6 only when that slot is still empty. Bytes 10-14 (stars) stay zero —
+// AspectFromEquipWith never writes them.
+func aspectFromEquipCharlist(equips []store.EquipSlot) [15]byte {
+	var aspect [15]byte
+	slots := append([]store.EquipSlot(nil), equips...)
+	sort.SliceStable(slots, func(i, j int) bool { return slots[i].ID > slots[j].ID })
+	var weapons []int
+	for _, e := range slots {
+		it, ok := itemdata.Get(e.ID)
+		if !ok {
+			continue
+		}
+		id := int64(e.ID)
+		switch it.Type {
+		case 1:
+			weapons = append(weapons, displayWeaponIDCharlist(e.ID))
+		case 2:
+			switch it.Stype {
+			case 2:
+				aspect[0], aspect[1] = byte(id), byte(id>>8)
+			case 4:
+				aspect[4], aspect[5] = byte(id), byte(id>>8)
+			case 5, 6:
+				aspect[6], aspect[7] = byte(id), byte(id>>8)
+			default:
+				aspect[2], aspect[3] = byte(id), byte(id>>8)
+			}
+		}
+	}
+	if len(weapons) > 0 && weapons[0] >= 0 {
+		aspect[8], aspect[9] = byte(weapons[0]), byte(weapons[0]>>8)
+	}
+	if len(weapons) > 1 && aspect[6]|aspect[7] == 0 && weapons[1] >= 0 {
+		aspect[6], aspect[7] = byte(weapons[1]), byte(weapons[1]>>8)
+	}
+	return aspect
+}
+
+// displayWeaponIDCharlist ports ORIG server.displayWeaponID (zword 0x946c20):
+// weapon alias lookup; kind "quiver" swaps when TW2_WEAPON_ALIAS is not off
+// (default on), kind "nosset" (zword byte-exact 6e 6f 73 73 65 74) swaps when
+// TW2_WEAPON_ALIAS_ALL is on. No weapon_alias.json deployed either side ->
+// identity in practice.
+func displayWeaponIDCharlist(id int) int {
+	a, ok := itemdata.WeaponAliasOf(id)
+	if !ok {
+		return id
+	}
+	if a.Kind == "quiver" && config.EnvNotOff("TW2_WEAPON_ALIAS") {
+		return a.To
+	}
+	if a.Kind == "nosset" && config.EnvBool("TW2_WEAPON_ALIAS_ALL", false) {
+		return a.To
+	}
+	return id
+}
+
+// charlistPhysiqueBytes ports ORIG store.PhysiqueWithSchoolHex (zword
+// 0x786e60): stored physique hex with byte0 forced to the character school;
+// empty/invalid storage falls back to the dial2 default (school ROOKIE,
+// male, scale 1.0).
+func charlistPhysiqueBytes(c *store.Character) [9]byte {
+	out := [9]byte{9, 1, 0, 0x00, 0x00, 0x80, 0x3f, 0, 0}
+	if b, err := hexBytes(strings.TrimSpace(c.Physique)); err == nil && len(b) > 0 {
+		copy(out[:min(9, len(b))], b)
+		out[0] = byte(c.School)
+	}
+	return out
 }
 
 // charlistFinalByte reports whether the 0082 characterDetail rows carry the

@@ -27,6 +27,21 @@ var (
 
 func init() { load() }
 
+// Reload forces a full data reload (tests repoint TW2_ROOT after package
+// init already ran with an empty environment).
+func Reload() {
+	mu.Lock()
+	loaded = false
+	items = map[int]*Item{}
+	catalog = nil
+	visuals = map[int]Visual{}
+	aliases = map[int]WeaponAlias{}
+	refs = map[int]LevelRef{}
+	loaded = false
+	mu.Unlock()
+	load()
+}
+
 func dataRoot() string {
 	if r := os.Getenv("TW2_ROOT"); r != "" {
 		return r

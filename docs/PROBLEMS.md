@@ -258,7 +258,33 @@ Go 而家：BuildStallSemiArgs（tagged [u8 kind][u16 LE price][blob]，server_b
 
 **Fix**（server_login.go）：sendCharDetailRows 重寫（const charlistAccountEID=1，所有 row 掛 Account eid=1；[eid u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final 01] per client def characterDetail）；sendCharCountRow 重寫（[eid=1][number u8][create=3 CC_CAN_CREATE][nameLen u8][last GBK]）；onCreateRoleWrapped 0xC2 成功後補 sendCharacterListNow（dial2 create_role.py:125 parity）。543e341 single-char fallback 保留做 defense。
 **Probe**：2-char 帳號（甲乙/丙丁）on 32800 → 0082 rows eid=1、nameLen=4、name GBK match=True、lv=1 兩角色皆通過；select 丙丁 → 41 frames world entry、CCP plain32 36B field2=0。
-**尾 awaits**：(a) real client 截圖確認卡片渲染（學校名/臉/等齊）；(b) **0082 尾端 [final u8=01] 證據冲突**——zword BuildCharacterDetail 有 final byte（31+nameLen）但 dial2 client-verified golden 0x82 frame 結尾係 physique 末 byte 無獨立 final（30+nameLen）。現行帶 final=01（probe body=35 for 4-char name）。若 real client MethodArgs::createFromStream 報 'Data still remains on stream' CHEAT error，砍 final byte 即可（一行）。需 real client 截圖裁決。
+**尾 awaits**：(a) real client 截圖確認卡片渲染（學校名/臉/等齊）；(b) ~~0082 尾端 final byte 證據冲突~~ — **已裁決（Task I，见下）**：ORIG live 有獨立 final byte，值=birthBP。
+
+#### Task I（2026-12-18）：ORIG live byte-diff + 渲染層根因收緊 — ✅ byte-match
+
+**ORIG ground truth**（VM tw2cluster v1.0.106 live capture，acct v 三角色 T10/T11/X1；`capture/orig-live-20261218/orig_fresh_20261218.log` + ORIG `tw2106serverc/data/tw2.db` characters 表）：
+
+| 幀 | ORIG byte | 解碼 |
+|---|---|---|
+| 0082 T10 | `01000000 03 543130 0a` + `00×15` + `0802030000803f0003` + `01` | eid=1 nameLen=3 "T10" lv=10 aspect=0 physique=school8 final=01 |
+| 0082 T11 | `01000000 03 543131 42` + `00×15` + `0502010000803f0100` + `01` | lv=66 school5 final=01 |
+| 0082 X1 | `01000000 02 5831 46` + `9d08 9e08 9f08 0000 4404` + `00×5` + `0602030000803f0201` + `01` | lv=70 aspect=**equip 导出** 2205/2206/2207/0/1092 school6 final=01 |
+| 0081 | `01000000 03 03 02 5831` | eid=1 number=3 create=3(=6−3) nameLen=2 last="X1" |
+| 0080 | `01000000 02 00` | status=1 flag=2 |
+
+**渲染層根因（三重，全部修掉）**：
+1. **aspect 15B 來源錯**：Go 抄 stored `characters.appearance`（全零 blob——tbl_Avatar.aspect ship-side 都係零）；ORIG 係 `AspectFromEquipWith`（zword 0x946a92）**由 Equipment 導出**：equip 按 item ID DESC stable sort → itemdata type2 護甲按 stype 入 slot（stype2→u16@0、stype4→u16@4、stype5/6→u16@6、其餘→u16@2）、type1 武器→displayWeaponID 列表（weapons[0]→u16@8、第二把仅当 @6 空先入）；bytes 10-14（stars）ORIG 永不寫＝零。X1 帶Equip 2205/2206/2207/1092 → 旧 Go 發全零 aspect → client 卡片無臉/無武器模型。
+2. **final byte = birthBP 而非 birthplace**：ORIG live 三角色 birthBP=1 → final=01×3（birthplace=3/2/2）。旧 Go 發 birthplace（T10 發 03）→ client 讀錯出生地 byte。zword BuildCharacterDetail（0x7dfee0）尾 byte 係 struct @0x68=birthBP；TW2_CHARLIST_FINAL toggle 保留（=0 砍尾 byte 應 'Data still remains' CHEAT error 之用）。
+3. **physique byte0 必須 = school**（ORIG PhysiqueWithSchoolHex 0x786e60：stored physique hex decode 後 byte0 强制 overwrite = characters.school）；旧 Go 抄raw 無 overwrite（acct v 碰巧一致，SeedChar school=0 會錯）。
+4. **burst 多咗 0005**：ORIG live charlist burst = 0082×N → 0081 → 0080(flag=2)，**無 0005**；000500 RESET 係 C3 select 先發（cold-select path 已有）。旧 sendCharacterListNow 尾部多發 0005 → client charlist UI 被 reset 一次。ORIG 自身 0080/0081 順序唔保證（async afterFunc，两次 capture 一次 0081 先、一次 0080 先）——Go 固定 0081→0080 喺 ORIG 自身 variation 內。
+
+**Fix**（server_login.go，commit 見 git log）：`charlistDetailRow()` 纯函數重寫（eid=1/nameLen/GBK name/lv/aspect15/physique9/final=birthBP）＋ `aspectFromEquipCharlist()`（AspectFromEquipWith port）＋ `displayWeaponIDCharlist()`（quiver=TW2_WEAPON_ALIAS 預設开、nosset=TW2_WEAPON_ALIAS_ALL；兩邊都無 weapon_alias.json → identity）＋ `charlistPhysiqueBytes()`（school overwrite）；sendCharacterListNow 砍尾 0005。itemdata 加 `Reload()` 畀 golden test 用。
+
+**Golden**：`src/internal/server/charlist_orig_golden_test.go` 3/3 PASS — 0082×3 row body **byte-exact vs ORIG live capture**（T10/T11/X1 全中，包括 X1 equip→aspect 9d089e089f08000044040000000000）、0081/0080 body match。`go test ./...` 全过。
+
+**Live regression**（235:32200 rebuilt+restarted，acct v seed = ORIG tw2.db 原列）：probe_orig_replay 全鏈 **1265 frames**（a1→a4→bal→00ff→9801→9c01+0006→enableEntities→**0082×3+0081+0080 byte-identical to ORIG**→storm 12×9c01→C2→C3→world entry 0006/0008×2/0007/0080(6)→AoI storm 1200+ frames）。ORIG 同日 fresh capture（VM）confirm 0082×3/0081/0080 identical。
+
+**残余项（等 Vincent real-client 截圖）**：(a) 卡片渲染截圖（臉/武器模型而家先有真 aspect——X1 應見 2205 冠/2206 袍/2207 鞋/1092 杖）；(b) C2 trailer-less（17B 無 9B appearance tail）ORIG 報「角色创建失败 name truncated」56B GBK、Go 直接成功發 22B createOK——create path parity 差（非 charlist）；(c) world-entry b801 key=0 channel frames（Go 慣例，ORIG window 太短未觀測）。
 
 ### G15 channel-16 GM — ✅ FIXED
 - `src/internal/server/server_gmchat.go`（679 行）＋ protocol/build_gmchat.go（BuildChatToGM 0x93＋BuildAttrBlockPayload）＋ gmchat_golden_test.go（PASS）＋ tools/probe_gmchat.py
