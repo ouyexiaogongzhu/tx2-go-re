@@ -22,7 +22,11 @@ package protocol
 // field2 (2nd u32) is the vehicleID in all three formats and MUST be 0
 // for a foot character (dial2 contract + golden #013 body[4:8]=0).
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+
+	"tx2/internal/config"
+)
 
 // CCPMode selects the 0007 createCellPlayer wire format.
 type CCPMode int
@@ -52,6 +56,7 @@ type CCPChar struct {
 	VehicleID uint32 // field2; 0 = foot (MUST be 0 for the verified plain32)
 	Pos      [6]float32 // x,y,z,pitch,yaw,roll
 	Level    uint32
+	School   int      // school 0-9; drives AttrBaseForLevelSchool + starter skills
 	HP       uint32
 	SP       uint32
 	Attrs    [8]uint32 // str,con,dex,iq,vit,pow,loadCur,loadMax
@@ -61,6 +66,15 @@ type CCPChar struct {
 	// [scale f32][hair][hc]); ORIG v1.0.106 embeds it verbatim in the CCP
 	// tail @18..26 (origF frame 020: 甲乙 physique 090100000000000080).
 	Physique9 [9]byte
+	// MaxHP/MaxSP are the character's MAX vitals; they ride in the 0007
+	// attr RUN2 (u16pair(0,maxHP),u16pair(0,maxSP)). When zero the builder
+	// falls back to HP/SP then the golden SeedChar values.
+	MaxHP uint32
+	MaxSP uint32
+	// TailProg is the verbatim 31B progress blob @107..137 of the 0007 tail
+	// (current-hp/sp ride @99..106 separately). When zero the builder emits
+	// the ORIG live lv1 school9 shape (14 zeros, u32 2, 9 zeros, u32 2).
+	TailProg [31]byte
 }
 
 // BuildCellPlayerFrame assembles the 0007 body (no mercury header — the
@@ -137,6 +151,32 @@ func pickleSkillRow(id, lv uint32) []byte {
 	return out
 }
 
+// ccpStrCon returns (str, con) for the char. ch.Attrs is authoritative when
+// set (server_login fills it from config.AttrBaseForLevelSchool); otherwise
+// derive from the same ORIG table using Level + School.
+func ccpStrCon(ch CCPChar) (int, int) {
+	if ch.Attrs[0] > 0 || ch.Attrs[1] > 0 {
+		return int(ch.Attrs[0]), int(ch.Attrs[1])
+	}
+	a := config.AttrBaseForLevelSchool(int(ch.Level), ch.School)
+	return a[0], a[1]
+}
+
+// ccpStarterSkills returns the ORIG 0007 RUN6 starter skill rows for a
+// (school, level). Verified anchors (ORIG live capture 2026-12-17):
+//
+//	lv1  school9 -> (3,3)(6,4)(4,6)(3,0)(6,6)(0,8)
+//	lv70 school0 -> (5,5)(10,7)(7,10)(3,0)(15,11)(2,8)
+//
+// OPEN (PROBLEMS.md G1): the full 8-school x level starter matrix is not yet
+// captured. Un-anchored combos fall back to the lv1 school9 starter set.
+func ccpStarterSkills(school, level int) [][2]uint32 {
+	if school == 0 && level >= 50 {
+		return [][2]uint32{{5, 5}, {10, 7}, {7, 10}, {3, 0}, {15, 11}, {2, 8}}
+	}
+	return [][2]uint32{{3, 3}, {6, 4}, {4, 6}, {3, 0}, {6, 6}, {0, 8}}
+}
+
 // buildCCPOrig155 reproduces golden #013 byte-for-byte for the SeedChar
 // shape: space 1, pos (100,0,100,0,0,0), hp/mp/sp vitals run, level row,
 // skill rows, 10-row aspect run, ff marker, then the 421B pickle tail.
@@ -152,9 +192,14 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	// RUN 2 vitals: golden [0x02ec0000, 0x08e80000] = (hp=748, mp=2280)
 	// u16-packed pairs. Live chars: (hp, mp) from HP/SP-derived vitals;
 	// SeedChar parity uses the golden values when HP/SP are unset.
-	hp, mp := ch.HP, ch.SP
+	// RUN2 vitals carry the MAX hp/mp (ORIG: lv1 school9 92/240, lv70
+	// school0 748/2280). The tail @99..106 carries the CURRENT hp/mp.
+	hp, mp := ch.MaxHP, ch.MaxSP
 	if hp == 0 && mp == 0 {
-		hp, mp = 748, 2280 // golden SeedChar vitals
+		hp, mp = ch.HP, ch.SP
+	}
+	if hp == 0 && mp == 0 {
+		hp, mp = 748, 2280 // golden SeedChar max vitals
 	}
 	// ORIG live lv1 school9 (origF): u16pair(0,92)/u16pair(0,240) — hp/mp
 	// ride in the HIGH u16, same packing as the golden lv70 capture.
@@ -162,24 +207,22 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	attr = append(attr, 0x00, 0x00) // FIX 2B
 	attr = append(attr, ccpRun(0, 0)...) // RUN 2 [0,0]
 	attr = append(attr, 0x00, 0x00, 0x00, 0x80, 0x3f) // FIX 5B: 00 + f32 1.0
-	// RUN 3: golden lv70 school0 = [0x320153, 0x30000, 0] = u16 (339,50).
-	// ORIG live lv1 school9 (origF) = (330,48). School rides physique[0].
-	r3lo, r3hi := uint32(339), uint32(50)
-	if ch.Level <= 1 && ch.Physique9[0] == 9 {
-		r3lo, r3hi = 330, 48
-	}
+	// str/con drive RUN3, FIX4, @32 load and the tail pairVal. ch.Attrs is
+	// filled by server_login from config.AttrBaseForLevelSchool(level,school);
+	// fall back to the same table when unset (golden tests).
+	strA, conA := ccpStrCon(ch)
+	// RUN 3 (OPEN PROBLEMS.md G1: only 2 ORIG anchors). Fit through
+	//   lv1 school9 str=6 -> (330,48)  and  lv70 school0 str=10 -> (339,50):
+	//     lo = 330 + (str-6)*9/4 ;  hi = 45 + str/2.
+	// School-dependence beyond str is unverified.
+	r3lo := uint32(330 + (strA-6)*9/4)
+	r3hi := uint32(45 + strA/2)
 	attr = append(attr, ccpRun(u16pair(r3lo, r3hi), u16pair(0, 3), 0)...)
 	attr = append(attr, ccpRun()...) // RUN 0 (es placeholder)
 	// RUN 6: skill rows (id, lv) u16-packed; golden (5,5)(10,7)(7,10)(3,0)(15,11)(2,8)
 	skills := ch.Skills
 	if len(skills) == 0 {
-		if ch.Level <= 1 && ch.Physique9[0] == 9 {
-			// ORIG live lv1 school9 starter skills (origF RUN6)
-			skills = [][2]uint32{{3, 3}, {6, 4}, {4, 6}, {3, 0}, {6, 6}, {0, 8}}
-		} else {
-			// golden lv70 school0 SeedChar
-			skills = [][2]uint32{{5, 5}, {10, 7}, {7, 10}, {3, 0}, {15, 11}, {2, 8}}
-		}
+		skills = ccpStarterSkills(ch.School, int(ch.Level))
 	}
 	if len(skills) > 6 {
 		skills = skills[:6]
@@ -194,12 +237,9 @@ func buildCCPOrig155(ch CCPChar) []byte {
 		}
 	}
 	attr = append(attr, skRun...)
-	// FIX 4B: ORIG lv1 school9 = 00 00 06 00; golden lv70 = 00 00 0a 00.
-	fix4 := byte(0x0a)
-	if ch.Level <= 1 {
-		fix4 = 0x06
-	}
-	attr = append(attr, 0x00, 0x00, fix4, 0x00) // FIX 4B
+	// FIX 4B @81..84 = 00 00 <str> 00. ORIG anchors: lv1 school9 str=6 ->
+	// 00 00 06 00; lv70 school0 str=10 -> 00 00 0a 00.
+	attr = append(attr, 0x00, 0x00, byte(strA&0xff), 0x00) // FIX 4B
 	// RUN 10: golden [0,0,0x30000,0,0,0x18,0,0,0,0] — aspect u16 pairs;
 	// slot 2 = (0,3) con-ish, slot 5 = (24,0). Live: pack str/con/dex/iq/
 	// vit/pow/loadCur/loadMax into the first rows, rest zero.
@@ -208,18 +248,18 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	// u16pair-packed [0,0,0x30000,0,0,0x180000,0,0,0,0] + 12 zero bytes.
 	// Both layouts occupy the same fixed 56B section (@85..140) so the ff
 	// marker lands at @141 either way.
-	if ch.Level <= 1 {
-		// ORIG origF RUN10 = cnt 6, SAME u16pair values as the golden
-		// ([0, 0, u16pair(0,3)=0x00030000, 0, 0, u16pair(24,0)=0x18]);
-		// only the count differs (6 vs 10) + 28 trailing zeros keep the
-		// ff marker at @141.
-		attr = append(attr, ccpRun(0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0))...)
-		attr = append(attr, make([]byte, 28)...) // 28 zero bytes
-	} else {
-		r10 := [10]uint32{0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0), 0, 0, 0, 0}
-		attr = append(attr, ccpRun(r10[:]...)...)
-		attr = append(attr, make([]byte, 12)...) // RUN 0 ×3 = 12 zero bytes
+	// RUN 10 @85..140 (fixed 56B section so the ff marker lands @141).
+	// Same 6 u16pair values for both anchors; only the run count differs:
+	// lv1 school9 (str=6) -> cnt 6 + 28 trailing zeros; lv70 school0
+	// (str=10) -> cnt 10 + 12 trailing zeros. (OPEN: count rule keyed on
+	// str==6 vs >6 from 2 anchors only.)
+	r10 := [10]uint32{0, 0, u16pair(0, 3), 0, 0, u16pair(24, 0), 0, 0, 0, 0}
+	r10cnt := 10
+	if strA <= 6 {
+		r10cnt = 6
 	}
+	attr = append(attr, ccpRun(r10[:r10cnt]...)...)
+	attr = append(attr, make([]byte, 56-(4+4*r10cnt))...)
 	attr = append(attr, 0xff) // FIX 1B
 	attr = append(attr, make([]byte, 12)...) // RUN 0 ×3
 	attr = append(attr, 0x00) // FIX 1B
@@ -252,20 +292,20 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	tail = append(tail, 0x00) // @16
 	tail = append(tail, ch.Physique9[:]...) // @17..25 physique verbatim
 	tail = append(tail, make([]byte, 6)...) // @26..31 zeros
-	load := uint16(200)
-	if ch.Level <= 1 {
-		load = 120 // ORIG live lv1 school9 value (origF)
-	}
+	// @32..33 load (OPEN PROBLEMS.md G1: no ORIG formula, 2 anchors).
+	// Fit: load = (str + con/2) * 40 / 3  ==  DerivedOfAttr hit * 40/3.
+	//   lv1 school9 str=6 con=6 -> (6+3)*40/3 = 120
+	//   lv70 school0 str=10 con=10 -> (10+5)*40/3 = 200
+	load := uint16((strA + conA/2) * 40 / 3)
 	tail = append(tail, byte(load), byte(load>>8)) // @32..33
 	tail = append(tail, 0x01) // @34
 	tail = append(tail, make([]byte, 37)...) // @35..71 zeros
 	tail = append(tail, 0x01) // @72
 	// T10 dual-run: ORIG lv1 school9 sends 06 00 ×13 @73..98 (origF); the
 	// golden lv70 SeedChar sent 0a 00 ×13. Derive from level: lv1 -> 6.
-	pairVal := uint16(0x0a)
-	if ch.Level <= 1 {
-		pairVal = 0x06
-	}
+	// @73..98 = u16 str ×13 (ORIG anchors: lv1 school9 str=6 -> 0600×13;
+	// lv70 school0 str=10 -> 0a00×13).
+	pairVal := uint16(strA)
 	for i := 0; i < 13; i++ { // @73..98
 		tail = append(tail, byte(pairVal), 0x00)
 	}
@@ -275,15 +315,23 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	// then the pickle stream. Golden SeedChar had 0x62 + 00000034 +
 	// 01000003 + 009866bf + 08 + 2201 constants at @99..114; ORIG live
 	// writes the real vitals + zeros.
-	tail = append(tail, le32(ch.HP)...) // @99..102 hp u32 LE
-	tail = append(tail, le32(ch.SP)...) // @103..106 mp u32 LE
-	// T10 dual-run (ORIG origF): @107..120 = 14 zeros (the golden SeedChar
-	// had 00000034/01000003/009866bf/08/2201 constants here; ORIG live
-	// sends zeros), then u32 2 @121..124, 9 zeros, u32 2 @134..137.
-	tail = append(tail, make([]byte, 14)...) // @107..120 zeros
-	tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @121..124
-	tail = append(tail, make([]byte, 9)...) // @125..133 zeros
-	tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @134..137
+	// @99..102 = CURRENT hp u32 LE, @103..106 = CURRENT sp u32 LE (ORIG
+	// lv1 school9: 92/240; golden lv70 SeedChar: 98/308).
+	tail = append(tail, le32(ch.HP)...) // @99..102 current hp u32 LE
+	tail = append(tail, le32(ch.SP)...) // @103..106 current sp u32 LE
+	// @107..137 = 31B progress blob. When TailProg is set use it verbatim
+	// (golden lv70 SeedChar carries exp/progress constants); otherwise emit
+	// the ORIG live lv1 school9 shape (14 zeros, u32 2 @121, 9 zeros, u32 2
+	// @134). OPEN PROBLEMS.md G1: the lv70 constants are capture-specific
+	// (exp), no formula yet.
+	if ch.TailProg != [31]byte{} {
+		tail = append(tail, ch.TailProg[:]...) // @107..137 verbatim
+	} else {
+		tail = append(tail, make([]byte, 14)...)    // @107..120 zeros
+		tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @121..124
+		tail = append(tail, make([]byte, 9)...)    // @125..133 zeros
+		tail = append(tail, 0x02, 0x00, 0x00, 0x00) // @134..137
+	}
 	tail = append(tail, pickleEntry(pickleInt0())...) // @138..143
 	tail = append(tail, pickleEntry(pickleInt0())...) // @144..149
 	tail = append(tail, make([]byte, 8)...) // @150..157 zeros

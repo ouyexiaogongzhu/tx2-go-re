@@ -1166,15 +1166,94 @@ func AttrMemberPktsMode() int {
 // ChatChannelSetChannels parses the chat-channel set id list from a string.
 func ChatChannelSetChannels(s string) []int { return parseDPIDs(s) }
 
-// BaseAttributeBuf returns the base attribute buffer for a level.
-func BaseAttributeBuf(level int) [6]int {
+// schoolAttrBase is the ORIG g_c58640 school base-attribute map, decoded
+// from config--init (tw2106serverc @0x5292e0 region): each map value is
+// {field_0 u64, field_8 u32} = 6 packed u16 (LE). Schools 1-8 only; school
+// 0/9 are ABSENT from the map -> ORIG AttrBaseForLevel uses the packed
+// default 0xa000a000a000a = [10,10,10,10,10,10].
+//
+//	ORIG init hex (field_0 u64 / field_8 u32):
+//	  s1 0xa000a002f003b / 0xa0028   s2 0x1e000a003b002b / 0xa0023
+//	  s3 0xa000a0018002f / 0x23003b   s4 0xa000a000a002b / 0x3b002b
+//	  s5 0x28002b0023001e / 0x230023   s6 0x2b003b000a000a / 0xa002b
+//	  s7 0x2b002b002b000a / 0xa002b   s8 0x18002f0018002f / 0xa002f
+var schoolAttrBase = map[int][6]int{
+	1: {59, 47, 10, 10, 40, 10},
+	2: {43, 59, 10, 30, 35, 10},
+	3: {47, 24, 10, 10, 59, 35},
+	4: {43, 10, 10, 10, 43, 59},
+	5: {30, 35, 43, 40, 35, 35},
+	6: {10, 10, 59, 43, 43, 10},
+	7: {10, 43, 43, 43, 43, 10},
+	8: {47, 24, 47, 24, 47, 10},
+}
+
+// defaultAttrBase is the ORIG map-miss fallback (school 0/9): [10 x6].
+var defaultAttrBase = [6]int{10, 10, 10, 10, 10, 10}
+
+// AttrBaseForLevelSchool reproduces ORIG config.AttrBaseForLevel
+// (tw2106serverc @0x51eb20, extract/decompiled/config--AttrBaseForLevel.c):
+//
+//	L <= 10 (school-independent):
+//	    a = min(3L+3, 10)
+//	    v11 = 6 if L <= 3 else min(3L-3, 10)
+//	    out = [a, a, v11, v11, v11, v11]
+//	L > 10:
+//	    base = schoolAttrBase[school] (default [10 x6] when absent)
+//	    per attribute i, b = base[i]:
+//	      b <= 10            -> 10
+//	      b > 10 and L < 50  -> 10 + ((L-10)(b-10) * 9) / 160
+//	                          (ORIG integer form: x=(L-10)(b-10),
+//	                           v27=(x*0xcccccccccccccccd)>>64 == x*4/5,
+//	                           result = (v27 + x) >> 5 + 10)
+//	      b > 10 and L >= 50 -> b
+func AttrBaseForLevelSchool(level, school int) [6]int {
 	if level < 1 {
 		level = 1
 	}
-	return [6]int{10 + level/2, 10 + level/2, 10 + level/3, 8 + level/3, 8 + level/3, 8 + level/4}
+	var out [6]int
+	if level <= 10 {
+		a := 3*level + 3
+		if a > 10 {
+			a = 10
+		}
+		v11 := 6
+		if level > 3 {
+			v11 = 3*level - 3
+			if v11 > 10 {
+				v11 = 10
+			}
+		}
+		return [6]int{a, a, v11, v11, v11, v11}
+	}
+	base, ok := schoolAttrBase[school]
+	if !ok {
+		base = defaultAttrBase
+	}
+	for i := 0; i < 6; i++ {
+		b := base[i]
+		if b <= 10 {
+			out[i] = 10
+			continue
+		}
+		if level < 50 {
+			x := (level - 10) * (b - 10)
+			v27 := (x * 4) / 5 // (x * 0xcccccccccccccccd) >> 64
+			out[i] = (v27+x)>>5 + 10
+		} else {
+			out[i] = b
+		}
+	}
+	return out
 }
 
-// AttributeBufForLevel returns the full attribute buffer (base+grow) for a level.
+// BaseAttributeBuf returns the base attribute buffer for a level (school 0
+// default path). Use AttrBaseForLevelSchool for school-aware attrs.
+func BaseAttributeBuf(level int) [6]int { return AttrBaseForLevelSchool(level, 0) }
+
+// AttributeBufForLevel returns the full attribute buffer (base+grow) for a
+// level. The grow term is a Go-reconstruction artifact; ORIG AttrBaseFinal
+// has no grow (see AttrBaseFinalSchool).
 func AttributeBufForLevel(level int) [6]int { return buildAttrStd(level) }
 
 func buildAttrStd(level int) [6]int {
@@ -1187,7 +1266,26 @@ func buildAttrStd(level int) [6]int {
 	return out
 }
 
-func AttrBaseForLevel(level int) [6]int { return BaseAttributeBuf(level) }
+func AttrBaseForLevel(level int) [6]int { return AttrBaseForLevelSchool(level, 0) }
+
+// AttrBaseFinalSchool reproduces ORIG config.AttrBaseFinal
+// (@0x51f060): out[i] = clamp(AttrBaseForLevel(level,school)[i] + add[i],
+// 0, 100), stored as u16. No grow term.
+func AttrBaseFinalSchool(level, school int, add [6]int) [6]int {
+	base := AttrBaseForLevelSchool(level, school)
+	var out [6]int
+	for i := range base {
+		v := base[i] + add[i]
+		if v < 0 {
+			v = 0
+		}
+		if v > 100 {
+			v = 100
+		}
+		out[i] = v
+	}
+	return out
+}
 
 func AttrGrowPct(grow [6]float64, level int) [6]float64 {
 	var out [6]float64

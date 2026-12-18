@@ -1108,7 +1108,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// 20261122). plain32: 32B [spaceID][vehicleID=0][6×f32], no attr.
 	// orig155: golden #013 byte-parity (155B compact attr + name + 421B
 	// pickle tail). zword739: 78-row attr stream + golden tail constants.
-	ccpAttrs := config.AttributeBufForLevel(e.Level)
+	// Task G: ORIG attr base is school-aware (config.AttrBaseForLevelSchool
+	// == tw2106serverc config.AttrBaseForLevel @0x51eb20 + g_c58640 school
+	// map). The old AttributeBufForLevel(level) had no school concept.
+	ccpAttrs := config.AttrBaseForLevelSchool(e.Level, e.School)
 	var phys9 [9]byte
 	if b, err := hex.DecodeString(e.PhysiqueHex); err == nil && len(b) >= 9 {
 		copy(phys9[:], b[:9])
@@ -1118,6 +1121,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		VehicleID: 0, // field2 = vehicleID; MUST be 0 for foot chars
 		Pos:       [6]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2]), 0, 0, 0},
 		Level:     uint32(e.Level),
+		School:    e.School,
 		HP:        uint32(e.HP),
 		SP:        uint32(e.SP),
 		Attrs: [8]uint32{uint32(ccpAttrs[0]), uint32(ccpAttrs[1]), uint32(ccpAttrs[2]),

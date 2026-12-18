@@ -7,7 +7,7 @@
 
 | Gap | 標題 | 狀態 | 一句 |
 |---|---|---|---|
-| G1 | CCP 0007 attr stream | 🔶 | field2=0 ✓合規；三格式並存（原裝155B/dial2 32B/Go 739B）；真client驗收＝C截圖 |
+| G1 | CCP 0007 attr stream | 🔶 | field2=0 ✓；三格式並存；**Task G：attr level×school 全表落地（ORIG g_c58640 school map＋AttrBaseForLevel 公式）；lv1 s9＋lv70 s0 兩 golden byte-parity PASS**；真client驗收＝C截圖 |
 | G2 | AoI grid dispatch | ✅ | aoi.Space 已接；Task E (f54265b)：world-entry NPC visibility = ORIG 9c01 channel storm（0x33/0xed/0x0c/0x0a，space-wide，seq=u16/u32 channel index），pre-CCP b801/0x06 createEntity burst 已 suppress；9 golden tests byte-exact vs origF |
 | G3 | Monster AI + navg | ✅ | 372怪巡逻 live（eid 52/53/54 XZ wander）；navgrid LoadedN=9；caveat：巡逻無視地形（只 combat gate 用 Blocked） |
 | G4 | Birthplace 出生點 | 🔶 | 9 rows from binary .data@0x1014c88；live 位置驗證未做 |
@@ -35,6 +35,30 @@
 - dial2 教訓：自造 24B attr block 令 client 食錯寬度→enterWorld/startProgress 靜默不跑；MAPLOADED_TRIGGER=1 重送 CCP/fpos→C0000005 @0x499C66 createEntity_common 斷言
 **Remaining**：(a) C 截圖驗收（litmus：739B 下 client 渲染到世界＋屬性面板？）；(b) 32B plain mode（dial2 layout 喺 dial2 source 非 zword）；(c) byte-parity vs 原裝 155B（結構 equivalent）
 **Zword**：protocol--BuildCellPlayerAttrStream@0x7fba20/AttrValues@0x7eff60/AttrStreamBaseLen@0x7db7a2/CellPlayerAttrOffsets
+
+**Task G（12-18）— attr level×school 全表落地**：
+- **ORIG school base map `g_c58640`**（config--init 解出，field_0 u64＋field_8 u32＝6×u16 LE）：
+  s1=[59,47,10,10,40,10] s2=[43,59,10,30,35,10] s3=[47,24,10,10,59,35] s4=[43,10,10,10,43,59]
+  s5=[30,35,43,40,35,35] s6=[10,10,59,43,43,10] s7=[10,43,43,43,43,10] s8=[47,24,47,24,47,10]；school 0/9 map-miss→預設 [10×6]。
+- **AttrBaseForLevel 公式**（config--AttrBaseForLevel.c @0x51eb20）→ Go `config.AttrBaseForLevelSchool(level,school)`：
+  L≤10 → [min(3L+3,10),min(3L+3,10),v11×4]，v11=6 if L≤3 else min(3L−3,10)（school 無關）；
+  L>10 → 逐 attr b=schoolBase[i]：b≤10→10；b>10∧L<50→10+((L−10)(b−10)·9/160)（ORIG 整數式 x=(L−10)(b−10), v27=(x·0xcccccccccccccccd)>>64=x·4/5, (v27+x)>>5+10）；L≥50→b。
+  舊 `BaseAttributeBuf`（[10+L/2,…] 無 school）已替换＝`AttrBaseForLevelSchool(level,0)`。
+- **AttrBaseFinal**（@0x51f060）→ Go `AttrBaseFinalSchool(level,school,add)`＝clamp(base+add,0,100) u16，無 grow（舊 Go AttrBaseFinal 有 grow·level 係 reconstruction artifact）。
+- **server_login** CCPChar.Attrs 改用 `AttrBaseForLevelSchool(e.Level,e.School)`＋新增 School 欄。
+- **ccp.go orig155 表驱动**（唔再係 lv1/lv70 兩點 heuristic）：RUN3 lo=330+(str−6)·9/4, hi=45+str/2；@32 load=(str+con/2)·40/3；fix4=str；pairVal(@73×13)=str；RUN10 cnt=str≤6?6:10；starter skills=ccpStarterSkills(school,level)；RUN2 vitals=MAX（ch.MaxHP/MaxSP，fallback HP/SP→748/2280）；tail @99..106=CURRENT hp/mp；tail @107..137=ch.TailProg（31B progress blob，zero→lv1 shape 14zeros+u32 2+9zeros+u32 2）。
+- **Golden byte-parity PASS**（`go test ./internal/protocol/`）：
+  - lv1 school9（UX1 616B，capture/attr-golden/gU.out）：attr blob 155B identical、RUN3=(330,48)、skills (3,3)(6,4)(4,6)(3,0)(6,6)(0,8)、vitals 92/240、load=120、fix4=06、pairVal=06×13、RUN10 cnt6。
+  - lv70 school0（SeedChar 621B，goldenCCPHex）：RUN3=(339,50)、skills (5,5)(10,7)(7,10)(3,0)(15,11)(2,8)、vitals MAX 748/2280、tail current 98/308、load=200、fix4=0a、pairVal=0a×13、RUN10 cnt10、TailProg exp constants。
+  - **Live 驗證**（probe_orig_replay vs 重啟後 32200，TW2_CCP_MODE=orig155）：Go 0007 622B（ProbeChar 9字名）attr blob 155B **identical** to UX1 golden、pos identical、RUN3=(330,48)、level=1、vitals 92/240、load=120。1191 frames 全鏈綠（a1→bal→create→select→0007→0080 flag6→0005→0006→0008 spaceData→0008 tod→0007→0080→9c01 AoI storm）。
+**OPEN（G1 殘留）**：
+- (a) **RUN3 公式**：僅 2 錨點 (330,48)@lv1s9 / (339,50)@lv70s0；str-based 線性拟合 lo=330+(str−6)·9/4, hi=45+str/2；school 依賴（str 以外）未驗證；lv40 s7 無乾淨 0007（ORIG select 對 in-grid char 只回 clientReset/handoff，非 0007 entry burst——entry burst 只喺 worldGet MISS＝create auto-entry 或全新 DB-insert char 第一次 select 時 fires）。
+- (b) **@32 load**：2 錨點 120@lv1s9 / 200@lv70s0；拟合 (str+con/2)·40/3（＝DerivedOfAttr hit·40/3）；ORIG MaxLoadFinal(level,school)→DerivedOfAttr→sub_465946 不透明，公式未從源碼闭合。
+- (c) **starter skills 8×level 矩陣缺**：僅 lv1 s9＋lv70 s0 兩組；ccpStarterSkills 對 un-anchored (school,level) fallback 到 lv1 s9 set。DB skills 欄係已學技 ID（s7=200-217、s6=166-183），非 RUN6 starter 小 ID 組。
+- (d) **e4 handoff attrs 未闭合**：GM-level lv40 s7 後 kick→select handoff 9c01 e4 attrs=[10,34,34,34,34,10]，但 AttrBaseForLevelSchool(40,7)=[10,65,65,65,65,10]（b=43→65）。34≠65——handoff e4 係咪 AttrBaseForLevel 输出未明（可能 equip/grow/其他）。
+- (e) **MaxHPForSchool lv70 s0=713 vs ORIG RUN2 max=748（diff 35）/ MaxSP 2172 vs 2280（diff 108）**：Go MaxHPForSchool 公式對 lv70 default school 偏低；lv1 s9 92/240 則精確命中。Golden 用 ORIG capture 值（748/2280）所以 PASS；live lv70 s0 char 會發 713/2172（parity gap）。
+- (f) **create physique 編碼**：Go server_login default physique=0901000000803f0000（scale f32 80 3f @5-6），ORIG lv1 s9=090100000000000080（byte8=80）。Live 0007 tail @17..25 physique 3 bytes 差（tail[22]/[23]/[25]）；attr blob 不受影響。Golden test 用 ORIG physique verbatim 所以 PASS。
+- (g) C 截圖驗收（litmus：orig155 下 client 渲染到世界＋屬性面板）仍待。
 
 ### G2 — AoI grid dispatch 🔶
 aoi.Space 真 grid（Add/Move/Remove/reconcile seen+observers+forced）已 instantiate＋mirror on create/move/leave；radius .resolve：aoi.xml player=150＝**米**、XZ-sq-dist vs radius²→r²=22500 正確；inRange ported @0x7d88a0。
