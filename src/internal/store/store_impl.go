@@ -56,19 +56,32 @@ const (
 	pbkdf2KeyLen = 32
 )
 
-// pbkdf2Iters reads TW2_PBKDF2_ITER (recovered env key); default 4096.
-// Binary verdict (round-6A selfcheck forensics): c=4096 — the embedded
-// digest sample pbkdf2-sha256$4096$c2FsdA$xeR41ZKIyEGqUw22hFxMjZYok6ABzk6...
-// verifies as PBKDF2-HMAC-SHA256("password", "salt", 4096, 32).
+// pbkdf2Iters reads TW2_PBKDF2_ITER; default 100000, floor 1000, ceiling
+// 2000000. ORIG verdict (Task K): store.glob..func1 passwd.go — tw2dbmgr.exe
+// @0x732de0 / tw2server.exe @0x781220 / tw2gate.exe: os.Getenv("TW2_PBKDF2_ITER")
+// + TrimSpace; empty or Atoi error or n<0x3E8(1000) → 0x186A0 (100000);
+// n>0x1E8480 (2000000) → clamp 2000000; else n. The round-6A "c=4096" verdict
+// was the embedded .rdata sample vector (pbkdf2-sha256$4096$c2FsdA$...), which
+// VerifyPassword still accepts via the iters field stored in the digest — it is
+// NOT the runtime default.
 func pbkdf2Iters() int {
+	const (
+		itersDefault = 100000 // 0x186A0
+		itersMin     = 1000   // 0x3E8
+		itersMax     = 2000000 // 0x1E8480
+	)
 	v := strings.TrimSpace(os.Getenv("TW2_PBKDF2_ITER"))
 	if v == "" {
-		return 4096
+		return itersDefault
 	}
-	if n, err := strconv.Atoi(v); err == nil && n > 0 {
-		return n
+	n, err := strconv.Atoi(v)
+	if err != nil || n < itersMin {
+		return itersDefault
 	}
-	return 4096
+	if n > itersMax {
+		return itersMax
+	}
+	return n
 }
 
 // ---------------------------------------------------------------------------

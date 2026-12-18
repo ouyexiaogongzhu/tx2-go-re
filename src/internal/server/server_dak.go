@@ -513,22 +513,45 @@ func (s *Server) dakPushPhase(phase int, now time.Time) {
 
 // ------------------------------------------------------------ wire handlers --
 
-// onDakBidStation — C2S bid placement (zword @0x9cc0a0). Body (inferred,
-// no golden capture for dak C2S): [phase u8][num u32 LE][slot u8][offer u32 LE].
+// onDakBidStation — C2S bid placement (ORIG baseapp.go:725-730 IE 0x83 +
+// dakbid.go:1350-1351 @0x9cc0a0). ORIG body: [eid u32 LE @0][slot u8 @4]
+// [offer u32 LE @5]; station num = (eid & 0xFFFFFF) - 0x300000 (dispatch
+// passes num via register, handler reads slot/offer off the body). Legacy
+// go-re Task-13 body [phase u8][num u32][slot u8][offer u32] (10B, no eid
+// prefix) still accepted for GM/probe compat.
 func (s *Server) onDakBidStation(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakBidStation: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
 	if e == nil {
 		return
 	}
-	if len(body) < 10 {
+	if len(body) < 9 {
 		slog.Printf("dak bid: short body %d", len(body))
 		return
 	}
-	phase := int(body[0])
-	num := int(dakLe32(body[1:5]))
-	slot := int(body[5])
-	offer := int(dakLe32(body[6:10]))
+	phase := 0
+	eid := int32(dakLe32(body[0:4]))
+	if (eid & 0xFFFFFF) >= 0x300000 && (eid & 0xFFFFFF) <= 0x3FFFFF {
+		// ORIG wire: num from eid prefix.
+		num := int((eid & 0xFFFFFF) - 0x300000)
+		slot := int(body[4])
+		offer := int(dakLe32(body[5:9]))
+		s.dakBid(e, num, slot, offer, phase)
+		return
+	}
+	if len(body) >= 10 {
+		// Legacy go-re layout: [phase u8][num u32][slot u8][offer u32].
+		phase = int(body[0])
+		num := int(dakLe32(body[1:5]))
+		slot := int(body[5])
+		offer := int(dakLe32(body[6:10]))
+		s.dakBid(e, num, slot, offer, phase)
+		return
+	}
+	// 9-byte body without eid prefix: treat as [num u32][slot u8][offer u32].
+	num := int(dakLe32(body[0:4]))
+	slot := int(body[4])
+	offer := int(dakLe32(body[5:9]))
 	s.dakBid(e, num, slot, offer, phase)
 }
 
@@ -572,17 +595,31 @@ func (s *Server) dakBid(e *aoiEntry, num, slot, offer, phase int) {
 	}
 }
 
-// onDakPriceStation — C2S price setting (zword @0x9cdd40). Body:
-// [num u32 LE][slot u8][price u32 LE].
+// onDakPriceStation — C2S price setting (ORIG baseapp.go:749-761 IE 0x84 +
+// @0x9cdd40, dakbid.go:1466-1468). ORIG body (12B):
+//
+//	[eid u32 LE @0][slot u8 @4][sub u8 @5][pos u16 LE @6:8][price u32 LE @8:12]
+//
+// num = (eid & 0xFFFFFF) - 0x300000. Legacy 9B [num u32][slot u8][price u32]
+// (small num, no 0x300000 prefix) still accepted.
 func (s *Server) onDakPriceStation(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakPriceStation: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
 	if e == nil || len(body) < 9 {
 		return
 	}
-	num := int(dakLe32(body[0:4]))
+	raw := int32(dakLe32(body[0:4]))
+	num := int(raw)
 	slot := int(body[4])
-	price := int(dakLe32(body[5:9]))
+	var price int
+	if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF && len(body) >= 12 {
+		// ORIG wire: num from eid prefix, price u32 @8 (sub u8 @5 + pos u16 @6 ignored).
+		num = int((raw & 0xFFFFFF) - 0x300000)
+		price = int(dakLe32(body[8:12]))
+	} else {
+		// Legacy layout: price @5.
+		price = int(dakLe32(body[5:9]))
+	}
 	s.dakSetPrice(e, num, slot, price)
 }
 
@@ -601,15 +638,21 @@ func (s *Server) dakSetPrice(e *aoiEntry, num, slot, price int) {
 	}
 }
 
-// onDakDrawIncome — C2S income draw (zword @0x9ce900 → dakBidBook.takeIncome
-// → dakCreditCash + combat notice). Body: [num u32 LE][slot u8].
+// onDakDrawIncome — C2S income draw (ORIG baseapp.go:762-787 IE 0x85 →
+// @0x9ce900 dakBidBook.takeIncome → dakCreditCash + combat notice). ORIG
+// body: [eid u32 LE @0][slot u8 @4]; num = (eid & 0xFFFFFF) - 0x300000.
+// Legacy [num u32][slot u8] still accepted.
 func (s *Server) onDakDrawIncome(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakDrawIncome: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
 	if e == nil || len(body) < 5 {
 		return
 	}
-	num := int(dakLe32(body[0:4]))
+	raw := int32(dakLe32(body[0:4]))
+	num := int(raw)
+	if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF {
+		num = int((raw & 0xFFFFFF) - 0x300000)
+	}
 	slot := int(body[4])
 	s.dakDrawIncome(e, num, slot, 0)
 }
@@ -632,14 +675,19 @@ func (s *Server) dakDrawIncome(e *aoiEntry, num, slot, amount int) {
 		e.Name, num, slot, got, e.Cash, config.DakIncomeRemainDays(now))
 }
 
-// onDakDrawCorpus — C2S corpus draw (zword @0x9cfea0). Body: [num u32 LE][slot u8].
+// onDakDrawCorpus — C2S corpus draw (ORIG IE 0x89 sub 0x87 → @0x9cfea0).
+// ORIG body: [eid u32 LE @0][slot u8 @4]; num = (eid & 0xFFFFFF) - 0x300000.
 func (s *Server) onDakDrawCorpus(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakDrawCorpus: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
 	if e == nil || len(body) < 5 {
 		return
 	}
-	num := int(dakLe32(body[0:4]))
+	raw := int32(dakLe32(body[0:4]))
+	num := int(raw)
+	if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF {
+		num = int((raw & 0xFFFFFF) - 0x300000)
+	}
 	slot := int(body[4])
 	now := dakNow()
 	if dakPhase(now) != 4 {
@@ -654,8 +702,10 @@ func (s *Server) onDakDrawCorpus(sess *session.Session, body []byte) {
 	s.dakCreditCash(e, got, fmt.Sprintf("dak corpus draw num=%d slot=%d", num, slot))
 }
 
-// onDakUse — station use (zword @0x9bee00): dialog + station map push.
-// Body: [num u32 LE].
+// onDakUse — station use (ORIG baseapp.go:427-461 IE 0x80 eid-range routed
+// → @0x9bee00): dialog + station map push. ORIG body: [eid u32 LE] with
+// eid = 0x300000+num; num = (eid & 0xFFFFFF) - 0x300000. Legacy small-num
+// bodies (num < 0x300000) pass through unchanged.
 func (s *Server) onDakUse(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakUse: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
@@ -664,7 +714,12 @@ func (s *Server) onDakUse(sess *session.Session, body []byte) {
 	}
 	num := 0
 	if len(body) >= 4 {
-		num = int(dakLe32(body[0:4]))
+		raw := int32(dakLe32(body[0:4]))
+		if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF {
+			num = int((raw & 0xFFFFFF) - 0x300000)
+		} else {
+			num = int(raw)
+		}
 	}
 	// Station map (0x64) — G7: no path data, empty blob.
 	s.rawSend(e.Sess, protocol.BuildDakStationMap(uint32(e.WireEID), nil, 0x64, uint64(e.WireEID), 0))
@@ -679,16 +734,29 @@ func (s *Server) onDakUse(sess *session.Session, body []byte) {
 	slog.Printf("dak use: char=%q num=%d station map+offer pushed", e.Name, num)
 }
 
-// onDakAnswer — dialog option answer (zword @0x9bfea0; options 1..6 map to
-// the six phases). Body: [option u8][num u32 LE].
+// onDakAnswer — dialog option answer (ORIG baseapp.go:541-559 IE 0x81
+// eid-routed → @0x9bfea0; options 1..6 map to the six phases). ORIG body:
+// [eid u32 LE @0][opt u8 @4][b5 u8 @5]; num = (eid & 0xFFFFFF) - 0x300000.
+// Legacy [option u8][num u32 LE] still accepted (body[0] in 1..6 and body
+// not an eid-prefixed dak frame).
 func (s *Server) onDakAnswer(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDakAnswer: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
 	if e == nil || len(body) < 5 {
 		return
 	}
-	opt := int(body[0])
-	num := int(dakLe32(body[1:5]))
+	raw := int32(dakLe32(body[0:4]))
+	opt := 0
+	num := 0
+	if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF {
+		// ORIG wire: eid prefix; option at body[4].
+		num = int((raw & 0xFFFFFF) - 0x300000)
+		opt = int(body[4])
+	} else {
+		// Legacy layout: [option u8][num u32 LE].
+		opt = int(body[0])
+		num = int(dakLe32(body[1:5]))
+	}
 	if opt < 1 || opt > 6 {
 		slog.Printf("dak answer: option %d out of range", opt)
 		return

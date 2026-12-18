@@ -611,8 +611,63 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onQuestNpcTouchIE(sess, ie.Body)
 	case 0x25:
 		s.onAcceptQuestIE(sess, ie.Body)
-	// Task 13: dak auction C2S. IE ids inferred (no golden C2S capture
-	// for dak; s2c station methods 0x62-0x66 are zword-verified).
+	case 0x80:
+		// ORIG baseapp.go:427-540: station use, eid-range routed.
+		s.onIE80Use(sess, ie.Body)
+	case 0x81:
+		// ORIG baseapp.go:541-600: cancel/turnpage/answer/bind.
+		s.onIE81Cancel(sess, ie.Body)
+	case 0x82:
+		// ORIG baseapp.go:601-701: detail/arrive/getitem/attack.
+		s.onIE82Detail(sess, ie.Body)
+	case 0x83:
+		// ORIG baseapp.go:725-746: dak bid / guide buy. Go G14: registered
+		// stall eids (small) keep the stall buy path.
+		if eidOfBody(ie.Body) >= 0 && stallShopByEid(uint32(eidOfBody(ie.Body))) != nil {
+			s.onStallC2S(sess, 0x83, ie.Body)
+			return
+		}
+		if isDakEIDBodyLen(ie.Body) {
+			s.onDakBidStation(sess, ie.Body)
+			return
+		}
+		if isGuideEIDBodyLen(ie.Body) {
+			s.onGuideBuy(sess, ie.Body)
+			return
+		}
+		s.logUnknownIe(0x83, ie.Len)
+	case 0x84:
+		// ORIG baseapp.go:749-787: dak price / guide sell. Go G14: stall sell.
+		if eidOfBody(ie.Body) >= 0 && stallShopByEid(uint32(eidOfBody(ie.Body))) != nil {
+			s.onStallC2S(sess, 0x84, ie.Body)
+			return
+		}
+		if isDakEIDBodyLen(ie.Body) {
+			s.onDakPriceStation(sess, ie.Body)
+			return
+		}
+		if isGuideEIDBodyLen(ie.Body) {
+			s.onGuideSell(sess, ie.Body)
+			return
+		}
+		s.logUnknownIe(0x84, ie.Len)
+	case 0x85:
+		// ORIG baseapp.go:762-787: dak income draw. Go G14: stall retrieve.
+		if eidOfBody(ie.Body) >= 0 && stallShopByEid(uint32(eidOfBody(ie.Body))) != nil {
+			s.onStallC2S(sess, 0x85, ie.Body)
+			return
+		}
+		if isDakEIDBodyLen(ie.Body) {
+			s.onDakDrawIncome(sess, ie.Body)
+			return
+		}
+		s.logUnknownIe(0x85, ie.Len)
+	case 0x86, 0x87, 0x88, 0x89:
+		// ORIG baseapp.go:828-970: guide repair / dak spec income / corpus
+		// draw / set signal, eid-range routed (same [eid u32][args] body).
+		s.onIE86to89(sess, ie.ID, ie.Body)
+	// Legacy go-re inferred dak ids (Task 13) — ORIG has no 0x26-0x2E;
+	// kept as aliases so existing GM/probe traffic keeps working.
 	case 0x26:
 		s.onDakUse(sess, ie.Body)
 	case 0x27:
@@ -627,18 +682,339 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onDakAnswer(sess, ie.Body)
 	case 0x2E:
 		s.onDakArrive(sess, ie.Body)
-	case 0x80, 0x81, 0x83, 0x84, 0x85:
-		// G14: SystemTrader stall cell methods (BW-CKS shop-wire-npc-store):
-		// body = [eid u32 LE][args]. 0x82 collides with the attack uplink —
-		// disambiguated in onStallOrAttackIE.
-		s.onStallC2S(sess, ie.ID, ie.Body)
-	case 0x82:
-		// attack uplink inside b8 bundle (pk-20603134): u32 cellEID(=0) +
-		// u32 OBJECT_ID — or stall detail(page,pos) when the eid is a shop.
-		s.onStallOrAttackIE(sess, ie.Body)
 	default:
 		s.logUnknownIe(ie.ID, ie.Len)
 	}
+}
+
+// ---------------------------------------------------------------------------
+// ORIG world-IE routing (tw2server.exe onBaseAppPacketLocked baseapp.go:371-970).
+// Station cell methods 0x80-0x89 carry [eid u32 LE][args]; the eid high bits
+// select the subsystem:
+//
+//	stone    0x200000-0x200FFF   (eid&0xFFFFFF)-0x200000 <= 0xFFF
+//	guide    0x210000-0x210FFF   eid-0x210000 <= 0xFFF (shop/stall traders)
+//	dak      0x300000-0x30FFFF   (eid&0xFFFFFF)-0x300000 <= 0xFFFF
+//	boat     0x400000-0x40FFFF
+//	corpse   0x500000-0x50FFFF   monster corpse loot
+//	questnpc 0x100000-0x1FFFFF   (0x82 touch only)
+//	quest    0x700000-0x70FFFF   quest giver npcs
+//
+// dak station num = (eid & 0xFFFFFF) - 0x300000.
+// ---------------------------------------------------------------------------
+
+// eidOfBody reads the leading u32 eid (ORIG stone.go:64-67: len>=4 ? LE32(body) : -1).
+func eidOfBody(body []byte) int32 {
+	if len(body) < 4 {
+		return -1
+	}
+	return int32(binary.LittleEndian.Uint32(body[0:4]))
+}
+
+// isDakEIDBodyLen — ORIG dak.go:198-224 isDakEIDBody: eid>=0 and
+// (eid&0xFFFFFF)-0x300000 <= 0xFFFF (station eid 0x300000-0x3FFFFF).
+func isDakEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x300000
+	return r >= 0 && r <= 0xFFFF
+}
+
+// isGuideEIDBodyLen — ORIG guidenpc.go:81-85: eid-0x210000 <= 0xFFF.
+func isGuideEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := e - 0x210000
+	return r >= 0 && r <= 0xFFF
+}
+
+// isBoatEIDBodyLen — ORIG boat.go:138: (eid&0xFFFFFF)-0x400000 <= 0xFFFF.
+func isBoatEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x400000
+	return r >= 0 && r <= 0xFFFF
+}
+
+// isStoneEIDBodyLen — ORIG stone.go:54-55: (eid&0xFFFFFF)-0x200000 <= 0xFFF.
+func isStoneEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x200000
+	return r >= 0 && r <= 0xFFF
+}
+
+// isCorpseEIDBodyLen — ORIG corpseloot.go:89: (eid&0xFFFFFF)-0x500000 < 0x100000.
+func isCorpseEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x500000
+	return r >= 0 && r < 0x100000
+}
+
+// isQuestEIDBodyLen — ORIG baseapp.go:532: (eid&0xFFFFFF)-0x700000 < 0x10000.
+func isQuestEIDBodyLen(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x700000
+	return r >= 0 && r < 0x10000
+}
+
+// routeIE80 — pure ORIG 0x80 routing decision (baseapp.go:427-540).
+// Returns one of: "stall", "stone", "dak", "boat", "guide", "corpse",
+// "questlog", "quest". stall wins when the eid is a registered go-re shop
+// (G14 extension); otherwise ORIG eid-range order applies.
+func routeIE80(eid int32, stallRegistered bool) string {
+	if eid < 0 {
+		return "quest" // ORIG: JL 0x9517a5-ish fallback -> quest accept
+	}
+	if stallRegistered {
+		return "stall"
+	}
+	r := eid & 0xFFFFFF
+	switch {
+	case r >= 0x200000 && r <= 0x200FFF:
+		return "stone"
+	case r >= 0x300000 && r <= 0x30FFFF: // ORIG dak.go:199: r-0x300000 <= 0xFFFF
+		return "dak"
+	case r >= 0x400000 && r <= 0x40FFFF: // ORIG boat.go:138: r-0x400000 <= 0xFFFF
+		return "boat"
+	case eid >= 0x210000 && eid <= 0x210FFF:
+		return "guide"
+	case r >= 0x500000 && r <= 0x50FFFF: // ORIG corpseloot.go:89: r-0x500000 < 0x100000
+		return "corpse"
+	case r >= 0x700000 && r <= 0x70FFFF: // ORIG baseapp.go:532: r-0x700000 < 0x10000
+		return "questlog"
+	default:
+		return "quest"
+	}
+}
+
+// routeIE81 — pure ORIG 0x81 routing (baseapp.go:541-600).
+func routeIE81(eid int32, stallRegistered bool) string {
+	if eid < 0 {
+		return "quest"
+	}
+	if stallRegistered {
+		return "stall"
+	}
+	r := eid & 0xFFFFFF
+	switch {
+	case r >= 0x200000 && r <= 0x200FFF:
+		return "stone"
+	case r >= 0x300000 && r <= 0x30FFFF:
+		return "dak"
+	case eid >= 0x210000 && eid <= 0x210FFF:
+		return "guide"
+	case r >= 0x500000 && r <= 0x50FFFF:
+		return "corpse"
+	default:
+		return "quest" // ORIG baseapp.go:600 onQuestCompleteIE
+	}
+}
+
+// routeIE82 — pure ORIG 0x82 routing (baseapp.go:601-701) + go-re G10/G14
+// length rules. Returns: "stall", "boat", "guide", "corpse", "questnpc",
+// "dak", "attack".
+func routeIE82(eid int32, bodyLen int, stallRegistered bool) string {
+	if eid < 0 {
+		return "attack" // ORIG: JL 0x951920 -> dak/attack tail
+	}
+	if stallRegistered && bodyLen == 6 {
+		return "stall" // go-re G14: [eid][page][pos]
+	}
+	r := eid & 0xFFFFFF
+	switch {
+	case r >= 0x400000 && r <= 0x40FFFF:
+		return "boat"
+	case eid >= 0x210000 && eid <= 0x210FFF:
+		return "guide"
+	case r >= 0x500000 && r <= 0x50FFFF:
+		return "corpse"
+	case bodyLen == 7:
+		return "corpse" // go-re G10: 7B corpse pickup, small eids
+	case bodyLen == 4:
+		return "questnpc" // ORIG npcface.go:389 (0x10xxxx) + go-re small eids
+	case bodyLen >= 10 && r >= 0x300000 && r <= 0x30FFFF:
+		return "dak"
+	default:
+		return "attack"
+	}
+}
+
+// onIE80Use — ORIG baseapp.go:427-540 (0x80 station use).
+// Go G14 extension: small eids registered in the stall shop table route to
+// onStallC2S (ORIG guide range is 0x210000+; go-re traders use avatarIDAlloc
+// small eids — ORIG live capture 2026-12-19 confirmed both shapes).
+func (s *Server) onIE80Use(sess *session.Session, body []byte) {
+	e := eidOfBody(body)
+	switch routeIE80(e, e >= 0 && stallShopByEid(uint32(e)) != nil) {
+	case "stall":
+		s.onStallC2S(sess, 0x80, body)
+	case "stone":
+		s.onStoneUse(sess, body)
+	case "dak":
+		s.onDakUse(sess, body)
+	case "boat":
+		s.onBoatUse(sess, body)
+	case "guide":
+		s.onGuideUse(sess, body)
+	case "corpse":
+		s.onCorpseUse(sess, body) // ORIG: monsterGet+onCorpseUse unconditionally
+	case "questlog":
+		// ORIG baseapp.go:533: quest-giver use -> log only (dialog via 0x23/0x82).
+		slog.Printf("onIE80Use: quest npc eid=%d use (no action, ORIG logs)", e)
+	default:
+		s.onAcceptQuestIE(sess, body)
+	}
+}
+
+// onIE81Cancel — ORIG baseapp.go:541-600 (0x81 cancel/turnpage/answer/bind).
+func (s *Server) onIE81Cancel(sess *session.Session, body []byte) {
+	e := eidOfBody(body)
+	switch routeIE81(e, e >= 0 && stallShopByEid(uint32(e)) != nil) {
+	case "stall":
+		s.onStallC2S(sess, 0x81, body)
+	case "stone":
+		s.onStoneBind(sess, body)
+	case "dak":
+		s.onDakAnswer(sess, body)
+	case "guide":
+		s.onGuideTurnPage(sess, body)
+	case "corpse":
+		s.onCorpseCancelUse(sess, body)
+	default:
+		s.onQuestCompleteIE(sess, body) // ORIG baseapp.go:600
+	}
+}
+
+// onIE82Detail — ORIG baseapp.go:601-701 (0x82 detail/arrive/getitem/attack).
+// Routing order: boat -> guide -> corpse -> questnpc(0x10xxxx, len==4) -> dak
+// (len>=10, eid>=0) -> attack. Go G14: registered stall eids keep the old
+// length-based stall-detail path (6B [eid][page][pos]).
+func (s *Server) onIE82Detail(sess *session.Session, body []byte) {
+	e := eidOfBody(body)
+	switch routeIE82(e, len(body), e >= 0 && stallShopByEid(uint32(e)) != nil) {
+	case "stall":
+		s.onStallC2S(sess, 0x82, body)
+	case "boat":
+		s.onBoatArrive(sess, body)
+	case "guide":
+		s.onGuideDetail(sess, body)
+	case "corpse":
+		s.onCorpseGetItem(sess, body)
+	case "questnpc":
+		s.onQuestNpcTouchIE(sess, body)
+	case "dak":
+		s.onDakArrive(sess, body)
+	default:
+		s.onAttackIE(sess, body)
+	}
+}
+
+// isQuestNpcEID82 — ORIG npcface.go:389 + baseapp.go:688: eid in
+// 0x100000-0x1FFFFF and body len == 4 -> quest npc touch. go-re assigns
+// small sequential wire eids to quest npcs (no 0x10xxxx tagging), so a
+// 4-byte 0x82 frame with any valid eid counts as a quest npc touch.
+func isQuestNpcEID82(body []byte) bool {
+	e := eidOfBody(body)
+	if e < 0 || len(body) != 4 {
+		return false
+	}
+	if (e & 0xFFFFFF) >= 0x100000 && (e & 0xFFFFFF) <= 0x1FFFFF {
+		return true
+	}
+	return e < 0x100000 // go-re small-eid quest npc
+}
+
+// onIE86to89 — ORIG baseapp.go:828-970: the flat IE-id chain covering
+// 0x86/0x87/0x88/0x89 (and the 0x93-0x95/0xb1-0xbc/0xcc/0xd0/0xd4/0xd7/
+// 0xd8/0xb9 family reached through the same dispatch). For 0x86-0x89 the
+// body layout is identical to 0x80-0x85: [eid u32 LE @0][args]; the eid
+// high bits pick the handler:
+//
+//	0x86: guide eid -> onGuideRepair; dak eid -> onDakDrawSpecIncome;
+//	      else -> onSetSignal (ORIG baseapp.go:840-856)
+//	0x87: guide eid -> onGuideRepair; dak eid -> onDakDrawCorpus;
+//	      else -> onAttribUp (ORIG baseapp.go:955-970)
+//	0x88: guide eid -> onGuideRepair (ORIG baseapp.go:834-836)
+//	0x89: guide eid -> onGuideRepair; else -> onSetSignal
+func (s *Server) onIE86to89(sess *session.Session, id uint8, body []byte) {
+	e := eidOfBody(body)
+	isGuide := e >= 0 && isGuideEIDBodyLen(body)
+	isDak := e >= 0 && isDakEIDBodyLen(body)
+	switch id {
+	case 0x86:
+		if isGuide {
+			s.onGuideRepair(sess, body)
+			return
+		}
+		if isDak {
+			s.onDakDrawSpecIncome(sess, body)
+			return
+		}
+		s.onSetSignal(sess, body)
+	case 0x87:
+		if isGuide {
+			s.onGuideRepair(sess, body)
+			return
+		}
+		if isDak {
+			s.onDakDrawCorpus(sess, body)
+			return
+		}
+		s.onSetSignal(sess, body)
+	case 0x88:
+		if isGuide {
+			s.onGuideRepair(sess, body)
+			return
+		}
+		s.onSetSignal(sess, body)
+	case 0x89:
+		if isGuide {
+			s.onGuideRepair(sess, body)
+			return
+		}
+		s.onSetSignal(sess, body)
+	}
+}
+
+// isDakEIDBodyAt — isDakEIDBodyLen reading the eid at body[off:].
+func isDakEIDBodyAt(body []byte, off int) bool {
+	if off+4 > len(body) {
+		return false
+	}
+	e := int32(binary.LittleEndian.Uint32(body[off : off+4]))
+	if e < 0 {
+		return false
+	}
+	r := (e & 0xFFFFFF) - 0x300000
+	return r >= 0 && r <= 0xFFFF
+}
+
+// isGuideEIDBodyAt — isGuideEIDBodyLen reading the eid at body[off:].
+func isGuideEIDBodyAt(body []byte, off int) bool {
+	if off+4 > len(body) {
+		return false
+	}
+	e := int32(binary.LittleEndian.Uint32(body[off : off+4]))
+	if e < 0 {
+		return false
+	}
+	r := e - 0x210000
+	return r >= 0 && r <= 0xFFF
 }
 
 // onAccountLogin: pk-e60ec2d5 — loginReply needs eid=1 (Account entity) +

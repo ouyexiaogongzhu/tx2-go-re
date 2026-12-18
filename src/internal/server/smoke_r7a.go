@@ -47,7 +47,7 @@ func R50SmokeForTest() string {
 	if h1 == h2 {
 		return smokeFAIL("R50", "salt not random")
 	}
-	if !strings.HasPrefix(h1, "pbkdf2-sha256$4096$") {
+	if !strings.HasPrefix(h1, "pbkdf2-sha256$100000$") {
 		return smokeFAIL("R50", "prefix/iters: "+h1[:min(len(h1), 32)])
 	}
 	ok, err := store.VerifyPassword(h1, "password")
@@ -65,7 +65,7 @@ func R50SmokeForTest() string {
 	if err != nil || !ok {
 		return smokeFAIL("R50", fmt.Sprintf("embedded vector ok=%v err=%v", ok, err))
 	}
-	return smokeOK("R50", "pbkdf2-sha256$4096 random-salt + embedded vector")
+	return smokeOK("R50", "pbkdf2-sha256$100000 random-salt + embedded 4096 legacy vector")
 }
 
 // R51: hp/msp caps lvl1=92/240 lvl2=101/268 (school 0).

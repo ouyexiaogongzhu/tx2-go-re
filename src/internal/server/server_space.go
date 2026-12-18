@@ -7,7 +7,8 @@ import (
 	"tx2/internal/config"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
-)
+
+	"tx2/internal/textenc")
 
 // sig-inferred: tx2/internal/server.(*aoiEntry).nameIfAny
 func (s *aoiEntry) nameIfAny() string {
@@ -205,9 +206,21 @@ func (s *Server) sendForcedPositionSelfID(sess *session.Session, wireEID uint32,
 }
 
 // sig-inferred: tx2/internal/server.(*Server).findEntryByName
+// Task K fix: wire char names are GBK; GM HTTP queries arrive percent-encoded
+// as raw GBK bytes (Go string of those bytes) while aoiEntry.Name is stored
+// UTF-8-decoded. Match both shapes: exact, GBK-decode(query)==Name, and
+// GBK-encode(Name)==query.
 func (s *Server) findEntryByName(name string) *aoiEntry {
 	for _, e := range s.worldValues() {
 		if e.Name == name {
+			return e
+		}
+		// query holds raw GBK bytes; entry name is UTF-8.
+		if dec := textenc.DecodeGBK([]byte(name)); dec == e.Name {
+			return e
+		}
+		// entry name UTF-8; query decoded elsewhere as latin-ish GBK.
+		if enc, err := textenc.EncodeGBK(e.Name); err == nil && string(enc) == name {
 			return e
 		}
 	}
