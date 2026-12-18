@@ -555,3 +555,12 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 4. **remotedb 剩 11 STUBBED**：wire.go 函數已離 stubs.go，但 zword 側仍有 11 個 symbol 歸屬 cluster/stubs.go 跨模（unattributed 44）。
 5. **幀數浮動**：regression 1168 vs baseline 1257 —— monster/chat burst timing 差異，非 regression（全鏈 TX/RX 階段齊）。
 6. **Task G 碰撞規避**：server_sync.go＋config attr 表無碰（G subagent 範圍）；server_login.go 只讀。Task I 若改 0082 row 路徑與 miniclient 0x82 handler 語義一致（n=body[4]、level@n+5、school@n+0x15、sex@n+0x16、birth@n+0x1e）——已寫入 aoci Entry 供交叉驗證。
+
+### Task D — selfcheck stub fill（2026-12-18，commit e058280）
+
+- `src/internal/selfcheck/stubs.go`（429行）拆做 report.go/checks.go/checks_sqlite.go/checks_textlooks.go/helpers.go＋selfcheck_test.go（12 golden tests 全綠）。
+- Boot gate 真 body ported：Run @0xb67740（打印結構＋allOK bool，簽名改 `Run(w io.Writer) bool`，tw2server/smokerun caller 已跟）、BuildReport @0xb67ca0（ORIG 22-check 順序）、mustHex @0xb74da0（hex.Decode＋panic，舊手動 encoder 係錯）、defaultArmR219 @0xc08180（3-env disarm 邏輯，key 名 guess）、maxHorizSpanSelf @0xc06d00（pairwise span）、legacyEnterAoI/Vehicle @0xb67de0/f2（capture-slot callback）、static*PerSpace @0xc074c0/family（npcdata/guidenpc 聚合）、checkFixedLenTable func10/13/16/22/30（env-bool parser＋chatToView len19＋chatDirect len21/[6]=0x8c＋entityClientMethod len10＋worldclock freeze）、checkProtocolVectors func1/func3＋14 builder vectors、checkEnvGuards func1（defer Unsetenv TW2_SELFCHECK_PROBE_MS 22B exact）。
+- **STUBBED delta：selfcheck 92→0；全局 509→416；parity 0.9965 不變。** map_platform_dev Go repo 134 entities source_range SQL 直改指新檔。
+- Regression：probe_orig_replay **1249 幀**綠（基線 1168–1300）。
+- 留 TODO（cosmetic）：checkAoiScale.func1 seeded-RNG AOI smoke @0xbcf1e0、checkFixedLenTable func11/12/14/17/18/19/20/21/23/24/25/25.1/26/28、checkProtocolVectors 其餘 ~26 builders、Run format strings（length-matched guesses）。詳表：docs/parity-report.md「Task D」section。
+- 任務書更正：93 symbols 喺 `selfcheck/`，不在 `cellmap/`（cellmap/stubs.go 只有 13 行真 code）。
