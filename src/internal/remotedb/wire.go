@@ -363,7 +363,7 @@ func (s *Server) Listen(addr string) error {
 		return err
 	}
 	s.ln = ln
-	go s.serve()
+	go s.acceptLoop()
 	go s.flushLoop()
 	return nil
 }

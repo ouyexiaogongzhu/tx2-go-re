@@ -1363,7 +1363,7 @@ func NewRegistry(log Logger, addr string, timeoutMS, failN int) (*Registry, erro
 		boot:      time.Now().UnixMilli(),
 		stopCh:    make(chan struct{}),
 	}
-	go r.serve()
+	go r.acceptLoop()
 	go r.sweepLoop()
 	return r, nil
 }
@@ -1375,7 +1375,7 @@ func (s *Registry) Listen(addr string) error {
 		return err
 	}
 	s.ln = ln
-	go s.serve()
+	go s.acceptLoop()
 	go s.sweepLoop()
 	return nil
 }
@@ -1387,7 +1387,9 @@ func (s *Registry) OnChange(fn func(Service, bool)) {
 	s.mu.Unlock()
 }
 
-func (s *Registry) serve() {
+// acceptLoop = ORIG cluster.(*Registry).acceptLoop 0x50ac20: Accept loop;
+// on accept error check stopCh then return; per connection spawn serve(nc).
+func (s *Registry) acceptLoop() {
 	for {
 		nc, err := s.ln.Accept()
 		if err != nil {
@@ -1398,11 +1400,13 @@ func (s *Registry) serve() {
 				continue
 			}
 		}
-		go s.register(nc)
+		go s.serve(nc)
 	}
 }
 
-func (s *Registry) register(nc net.Conn) {
+// serve = ORIG cluster.(*Registry).serve 0x50af20: per-connection hello
+// register (was register() in the reconstruction).
+func (s *Registry) serve(nc net.Conn) {
 	frame, err := ReadFrame(nc)
 	if err != nil {
 		_ = nc.Close()
