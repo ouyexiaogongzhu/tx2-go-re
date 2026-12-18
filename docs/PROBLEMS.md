@@ -611,3 +611,83 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 - parity_diff：0.9965（2263/2271）flat，無退步。
 - caveat：probe 行 b801 channel create→select Cold path（PreEntryDone=false），select light
   burst（e5 n=3/4/5）喺呢個 probe flow 唔觸發；entID=chanseq 語義由 golden ＋ create burst live 雙重錨定。
+
+## Task K — pbkdf2 100000 ＋ IE 0x80-0x89 eid-range routing ＋ dak C2S 真 wire（2026-12-19，commit 4ad72b1）
+
+### 1. pbkdf2 iterations 定訖：ORIG default = **100000**（非 4096）
+
+證據：`tw2dbmgr.exe store.glob..func1`（passwd.go:61-74）@0x732de0、
+`tw2server.exe` @0x781220、`tw2gate.exe` 同符：
+
+```
+v := strings.TrimSpace(os.Getenv("TW2_PBKDF2_ITER"))
+if v == "" || Atoi err || n < 0x3E8 (1000)   → 0x186A0 = 100000
+if n > 0x1E8480 (2000000)                    → clamp 2000000
+else n
+```
+
+round-6A「c=4096」verdict 係錯：`pbkdf2-sha256$4096$c2FsdA$xeR41ZKIyEGqUw22hFxMjZYok6ABzk4RpJY4c6qYE0o`
+係 tw2server.exe .rdata @0x91e826 embedded sample vector，唔係 runtime default。
+VerifyPassword 仍接受佢（iters 存喺 digest 欄位），smoke R50 保留做 legacy 驗證。
+
+Go fix：`store_impl.go pbkdf2Iters()` default 4096→100000、floor 1000、ceiling 2000000。
+Golden：`store/taskk_pbkdf2_store_test.go`（9 env clamp cases）＋ server TestHashPasswordORIGFormat。
+
+### 2. IE 0x82（連 0x80-0x89）係 eid-range routing，非純 body length
+
+ORIG `baseapp.go:371-970 onBaseAppPacketLocked`（tw2server.exe @0x950240 還原）：
+
+| IE | 路由（eid = LE32(body[0:4])，len<4 → -1） |
+|----|----|
+| 0x80 use | stone 0x200000-0x200FFF→onStoneUse；dak 0x300000-0x30FFFF→onDakUse；boat 0x400000-0x40FFFF→onBoatUse；guide 0x210000-0x210FFF→onGuideUse；corpse 0x500000-0x50FFFF→monsterGet+onCorpseUse；quest 0x700000-0x70FFFF→log only；else/eid<0→onAcceptQuestIE |
+| 0x81 | stone→onStoneBind；dak→onDakAnswer；guide→onGuideTurnPage；npcport proxy（PortProxyEIDBase range）→onNpcPortProxyAnswer；corpse→onCorpseCancelUse；else→onQuestCompleteIE |
+| 0x82 | boat→onBoatArrive；guide→onGuideDetail；corpse→onCorpseGetItem；questnpc 0x100000-0x1FFFFF＋len==4→onQuestNpcTouchIE；dak＋len≥10→onDakArrive；else→onAttackIE |
+| 0x83 | isDakEIDBody→onDakBidStation；isGuideEIDBody→onGuideBuy |
+| 0x84 | dak→onDakPriceStation；guide→onGuideSell |
+| 0x85 | dak→onDakDrawIncome |
+| 0x86/0x87/0x88/0x89 | guide eid→onGuideRepair；0x86 dak→onDakDrawSpecIncome、0x87 dak→onDakDrawCorpus、0x87 else→onAttribUp、0x86 else→onSetSignal |
+
+go-re 保留嘅 length rules（小 eid，ORIG 用 tagged eid 所以唔需要）：
+6B stall detail `[eid][page][pos]`（G14）、7B corpse pickup（G10）、8B attack `[cellEID=0][targetID]`（pk-20603134）。
+Stall shop registry（stallShopByEid）branch 喺 eid-range routing 之前，小 eid 商店幀照行 onStallC2S。
+
+Go fix：`server_login.go` dispatchIE 0x80-0x89 全部改行上面個表；純函數 `routeIE80/81/82`
+＋`onIE80Use/onIE81Cancel/onIE82Detail/onIE86to89`。Golden：`taskk_golden_test.go`
+TestRouteIE80ORIGRanges（19 cases 含所有 band 边界）、TestRouteIE81、TestRouteIE82Disambig678（15 cases）。
+
+### 3. dak C2S 真 wire：IE 0x80-0x89，**唔係 0x26-0x2E**
+
+Task 13 嘅 0x26-0x2E ids 係 go-re 完全推断錯（ORIG tw2game.exe 無呢啪 id 行 dak）。
+真 wire：body = `[eid u32 LE][args]`，**station num = (eid & 0xFFFFFF) − 0x300000**
+（ORIG dak.go:198-224 isDakEIDBody：(eid&0xFFFFFF)−0x300000 ≤ 0xFFFF）。
+
+Body layouts（ORIG disasm 逐 bytes 對齊）：
+
+| IE | body | ORIG 錨點 |
+|----|------|-----------|
+| 0x80 use | `[eid u32]` | dak.go:871 ByNum |
+| 0x81 answer | `[eid u32][opt u8@4][b5 u8@5]` | dak.go:1004 MOVZX 0x4/0x5(DI) |
+| 0x82 arrive | `[eid u32][... len≥10]` | baseapp.go:693-696 |
+| 0x83 bid | `[eid u32][slot u8@4][offer u32@5:9]`（len≥9） | dakbid.go:1345-1351 |
+| 0x84 price | `[eid u32][slot u8@4][sub u8@5][pos u16@6:8][price u32@8:12]`（12B） | dakbid.go:1466-1468 MOVZX 0x4/0x5(DI), MOVZX 0x6(DI), MOVL 0x8(DI) |
+| 0x85 income | `[eid u32][slot u8@4]` | dakbid.go:1512-1531 |
+| 0x86 spec | `[eid u32][args]` | baseapp.go:852-853 |
+| 0x87 corpus | `[eid u32][args]` | baseapp.go:966-967 |
+
+Go fix：七個 handler（onDakUse/Answer/BidStation/PriceStation/DrawIncome/DrawCorpus/DrawSpecIncome）
+全部識 parse eid prefix（num 由 eid 攞）；legacy 小 num body（GM/probe 用）照食。
+0x26-0x2E 保留做 alias。Golden：TestDakC2SBodyLayouts（dispatchIE 端到端）＋TestDakNumFromEID。
+
+### 額外修
+
+`findEntryByName`（server_space.go）GBK/UTF-8 雙向匹配：GM mail `?to=` 帶 GBK raw bytes
+（percent-encoded），aoiEntry.Name 係 UTF-8 decode — 之前 GBK 角色名（Dak测员NNNNNN）
+delivered=false 卡死 probe_dak step 2。修後 probe_dak 19/19 全過。
+
+### 驗證
+
+- `go test ./...` 全綠（含新 golden：store 2 tests＋server 6 tests）。
+- probe_orig_replay **1388 幀**（基線 ≥1100）。
+- probe_dak **PASS=19 FAIL=0**（主 cluster 32200/32201，GM 18092）。
+- VM ORIG live dak C2S capture 做不到（ORIG GM 無 dak HTTP endpoint，/gm/api/dak 404）—
+  權威改用 ORIG binary disasm（objdump＋zword decompile），欄位 offset 逐 bytes 對齊，比 live capture 更精確。
