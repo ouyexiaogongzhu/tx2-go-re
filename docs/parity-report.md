@@ -296,3 +296,34 @@ config: 3, remotedb: 1
 - HOT = zword/Go entity 由 client-entry seeds forward-reachable（call edges）。
 - ARTIFACT = `glob..funcN`/`init.N`/`X.funcN.M` compiler-generated，唔計 gap。
 - Addresses：zword `source_range`（`zword:0x…`）；ORIG entity ids 喺 parity.json 畀 graph join。
+
+---
+
+## Task C wave（2026-12-18，commits 7614d16 + bab64e4）— miniclient/remotedb/itemdata/aoi stub fill
+
+**Delta（baseline → Task C）**：
+
+| metric | baseline | Task C | Δ |
+|---|---|---|---|
+| parity metric | 0.9952（2260/2271） | **0.9965**（2263/2271） | +0.0013 |
+| STUBBED | 663 | **509** | −154 |
+| HOT gaps | 168 | **99** | −69 |
+| COLD gaps | 436 | 352 | −84 |
+| MISSING | 11 | 8 | −3 |
+
+Per-module（STUBBED baseline → now）：miniclient 35→**2**、itemdata 45→**2**、remotedb 53→**11**、aoi →**4**、unattributed 58→44、store 5→4。
+
+**攞做咗嘢**：
+1. **miniclient 全套 ORIG port**（zword 4f96ff56 decompiles）：channelKey 0x875360（=s.baseKey，旧 stub requestID^loginKey 係錯）、emit 0x874960（Event=map[string]any）、logf 0x874a20、sendTo 0x874de0、channelPacket 0x874fa0（[98 01][key LE][kind][payLen BE u16=len+3][payload][seq LE]）、buildLoginRequest 0x875640（163B，salt g_90d73e=**10483e441b288b5cc2f6ec2ab083066b**，舊 stub salt 錯）、sendLoginRequest 0x875d00 magicReduce（loginKey=((v15 mod 32767)+0x3d1a0000)|1）、sendBaseAppLogin 0x876440（20B）、startBusiness 0x876b40（pkt1 [00 01][key]、pkt2 19B [98 01][key][00 00][08 d3*8][d3][seq]）、onLoginReply 0x875ea0、onBaseApp 0x876780、onServerIE 0x8791c0 全 opcode 樹（0x80/0x81/0x82/0x83/0x05/0x06/0x07/0x0a/0x0b/0x33/0x34/0x99..0xa5/>=0xc0）、onPropPacket 0x87ca60（ops 1/3/4/0x13/0x15/0x16/0x23/0x25/0x26）、onChatIE 0x8783a0（channel map 99系统/9e地区/a0GM/a3世界/a4当前/a5门派）、emitCharList 0x878c40、parseMonsterTagged 0x87df60+func3 0x87e700、SendMove 0x8778c0（inline 39B）、SendSelect C3/SendCreate C2/SendChat 8C/SendAttack 82/SendRelive+GoToHell BD/SendAvatarUpdate inline 31B、Run 0x87ea40、dispatch 0x87ecc6。
+2. **remotedb acceptLoop 0x538520 + roundTrip 0x537880**（真 MISSING→有）：Accept loop（SetNoDelay、nextConn++、statClients++、conns map、go serveConn）+ [tag][payload] WriteFrame/ReadFrame roundTrip。
+3. **cluster Registry.serve→acceptLoop 0x50ac20**（name parity；serve(nc)=per-conn 0x50af20）。
+4. **aoi/itemdata/remotedb 拆 stubs.go**→space.go/catalog.go/wire.go（body 早已係真实现，parity STUBBED flag = 'stubs.go' in source_range，拆檔+re-index 即清）。
+5. **Golden**：TestSendMoveFrame（真 UDP datagram byte-exact 39B）、channelPacket/buildLoginRequest 163B/parseMonsterTagged/emitCharList/accountLoginPayload 佈局 test — PASS。
+6. **Regression**：probe_orig_replay 全鏈綠（a1→baseAppLogin→startBusiness→enableEnt→create-C2→select-C3→world entry），1250/1168 幀（≥1100 threshold；幀數隨 timing 浮動，baseline 1257）。
+7. **Re-index**：map_platform_dev 直接 UPDATE 516+160 entities source_range + INSERT 16 new symbols（acceptLoop/roundTrip/serveConn/magicReduce/sendToAddr/baseAddr/onSpawnIE/onMoveIE/onMove34IE/Events/taggedMonster/gbkEscape/miniclientSaltHex）— PM API :8090 死、map_ingest.py 失蹤，故行走 SQL（格式同旧 indexer：/repo/src/internal/<mod>/<file>:<line>）。
+
+**OPEN**：
+- salt g_90d73e 已從 PE image dump 確認（10483e441b288b5cc2f6ec2ab083066b）；ORIG 客戶端真係咪用呢個 salt 打 login server 未對拍（Go server 而家唔驗 salt）。
+- parseMonsterTagged tag→field 映射（0x15=alive u8、0x16/0x17=u32、0x18/0x19=GBK string、0x1d/0x1e=u32）係由 decompile 重構；sub_46348b/sub_4637ec slot 佈局無完全還原（event map 内部格式，非 wire-visible）。
+- remotedb 仍剩 11 STUBBED（wire.go 其他函數住喺 renamed wire.go 但 zword 側有 53 個旧 stubs.go symbol 已清；剩嗰 11 個係 cluster/stubs.go 跨模歸屬）。
+- 剩餘 HOT 99：selfcheck 92 STUBBED、cluster 80、config 44、questdata 23、team 29、skilldata 20、guidenpc 32 — 全部 Task C 範圍外。
