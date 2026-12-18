@@ -154,8 +154,8 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 	// ---- actcodes -----------------------------------------------------------
 	codeCount := 0
 	if numCodes > 0 {
-		gen := actcode.NewGen("tx2seed-" + batch)
-		codes := gen.Next(numCodes)
+		gen := actcode.NewGenSeed("tx2seed-" + batch)
+		codes := gen.Next(numCodes, 16)
 		now := time.Now().Unix()
 		for i, code := range codes {
 			_, err := sqlDB.Exec(`INSERT INTO act_codes (code, batch, createdAt, usedAt, usedBy)

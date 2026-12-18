@@ -15,14 +15,16 @@ func Rate() float64 {
 	return effectiveRate()
 }
 
-// SetRate overrides the clock rate and persists it (worldclock--savePersisted).
+// SetRate overrides the clock rate. Rate is runtime-only in the original
+// (savePersisted writes worldStartMs/startedAtLocal/note, not rate), so this
+// just refreshes the persisted start-epoch file.
 func SetRate(r float64) {
 	if r <= 0 {
 		r = 1.0
 	}
 	mu.Lock()
 	rate = r
-	savePersisted()
+	savePersisted(startMs)
 	mu.Unlock()
 }
 
@@ -60,5 +62,5 @@ func DayPhase() string {
 func NowMS() int64 {
 	mu.Lock()
 	defer mu.Unlock()
-	return startMs + int64(float64(nowMs()-startMs)*effectiveRate())
+	return startMs + int64(float64(nowMs(0)-startMs)*effectiveRate())
 }

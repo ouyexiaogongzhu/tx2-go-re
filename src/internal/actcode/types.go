@@ -12,6 +12,8 @@ type Gen struct {
     mu         sync.Mutex
     block      cipher.Block
     seq        uint32
+    key        [32]byte // AES key material (seeded gens; rand gens keep it too)
+    det        bool      // deterministic sequence (NewGenSeed) vs crypto/rand (NewGen)
 }
 
 type Manager struct {
