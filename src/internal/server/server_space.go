@@ -19,37 +19,26 @@ func (s *aoiEntry) nameIfAny() string {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiEnter
+//
+// G2: hook-driven AoI — the direct worldValues() scan is replaced by the
+// aoi.Space interest grid: noteCreated(e) → sp.Add(e) → reconcileLocked
+// fires OnEnter(e, neighbour) for every grid entity within range (aoi.xml
+// player=150), and dispatch() delivers the createEntity/leaveAoI frames
+// from the queued grid events (zword reconcileLocked/ObserversOf@0x7d9fe0
+// event-driven). The 1s grid.direct dedup keeps pairs already delivered by
+// another path (gridNotePair stamp) from being re-sent.
 func (s *Server) aoiEnter(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
 	}
-	for _, o := range s.worldValues() {
-		if o == e || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > s.aoiR2 {
-			continue
-		}
-		if o.Sess == nil {
-			// NPC (no session): ORIG world entry delivers NPC visibility via
-			// the 9c01 channel storm AFTER CCP (origF fr024+: 0x0c attr +
-			// 0x0a avatarUpdate per NPC), not via b801/0x06 createEntity.
-			// First entry (PreEntryDone false): the storm in
-			// autoEnterAfterCreate covers it — stay silent. Re-entry /
-			// teleport: keep the b801 createEntity path.
-			if !e.Sess.PreEntryDone {
-				continue
-			}
-			s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(o.WireEID), uint16(o.Type),
-				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-				[3]float64{o.Yaw, o.Pitch, 0}, taggedBodyOf(o), 0x06, 0, 0))
-			continue
-		}
-		// tagged avatar body as createEntity payload (was nil): [tag0 level][tag1 look||physique]
-		s.rawSend(e.Sess, protocol.BuildCreateEntity(uint32(o.WireEID), uint16(o.Type),
-			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-			[3]float64{o.Yaw, o.Pitch, 0}, taggedBodyOf(o), 0x06, 0, 0))
-		s.rawSend(o.Sess, protocol.BuildCreateEntity(uint32(e.WireEID), uint16(e.Type),
-			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-			[3]float64{e.Yaw, e.Pitch, 0}, taggedBodyOf(e), 0x06, 0, 0))
-		s.gridNotePair(e, o, true)
+	if s.grid != nil {
+		// Register the player into the interest grid; sp.Add reconciles
+		// the initial neighborhood and queues OnEnter events.
+		s.grid.noteCreated(e)
+		// Synchronous drain so the world-entry burst keeps its frame
+		// order (dispatch also runs from the ticker for later events).
+		s.grid.dispatch()
+		slog.Printf("aoiEnter grid: eid=%d space=%d gridN=%d", e.EID, e.SpaceID, s.grid.spLen())
 	}
 	e.EnteredAt = time.Now()
 }

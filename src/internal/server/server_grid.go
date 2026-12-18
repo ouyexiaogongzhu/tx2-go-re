@@ -68,9 +68,13 @@ func (g *playerGrid) dispatch() {
 	if s == nil {
 		return
 	}
+	sent := 0
+	dedup := 0
+	spaceSkip := 0
 	for _, e := range ev {
 		pk := pairKey(int(e.obs), int(e.tgt))
 		if ts, ok := direct[pk]; ok && now-ts < int64(time.Second) {
+			dedup++
 			continue
 		}
 		obs := entries[e.obs]
@@ -82,6 +86,13 @@ func (g *playerGrid) dispatch() {
 			// G12: single-process multi-space — only deliver within the same space
 			// (zword: one aoi.Space per map process, cross-space pairs impossible).
 			if obs.SpaceID != tgt.SpaceID {
+				spaceSkip++
+				continue
+			}
+			// G2: first world entry (PreEntryDone false) — NPC/monster visibility
+			// rides the 9c01 channel storm in autoEnterAfterCreate (origF fr024+),
+			// not b801/0x06 createEntity; re-entry/teleport/movement keeps this path.
+			if tgt.Sess == nil && obs.Sess != nil && !obs.Sess.PreEntryDone {
 				continue
 			}
 			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
@@ -90,19 +101,41 @@ func (g *playerGrid) dispatch() {
 				s.rawSend(obs.Sess, protocol.BuildCreateEntity(uint32(tgt.WireEID), uint16(tgt.Type),
 					[3]float32{float32(tgt.Pos[0]), float32(tgt.Pos[1]), float32(tgt.Pos[2])},
 					[3]float64{tgt.Yaw, tgt.Pitch, 0}, taggedBodyOf(tgt), 0x06, 0, 0))
+				sent++
 			}
 			if tgt.Sess != nil {
 				s.rawSend(tgt.Sess, protocol.BuildCreateEntity(uint32(obs.WireEID), uint16(obs.Type),
 					[3]float32{float32(obs.Pos[0]), float32(obs.Pos[1]), float32(obs.Pos[2])},
 					[3]float64{obs.Yaw, obs.Pitch, 0}, taggedBodyOf(obs), 0x06, 0, 0))
+				sent++
 			}
 		} else {
 			if obs == nil || obs.Sess == nil || tgt == nil {
 				continue
 			}
 			s.rawSend(obs.Sess, protocol.BuildLeaveAoI(uint32(tgt.WireEID), 0, 0))
+			sent++
 		}
 	}
+	// G2 log evidence: the grid event path (sp.Add/Move reconcile → OnEnter/
+	// OnLeave hooks → evtAppend → this drain) actually fires. Was UNVERIFIED
+	// before Task L (dispatch wired in e7fedc8 but no log proof).
+	if len(ev) > 0 {
+		n := 0
+		if g.sp != nil {
+			n, _ = g.sp.Stats()
+		}
+		slog.Printf("grid dispatch: ev=%d sent=%d dedup=%d spaceSkip=%d gridN=%d", len(ev), sent, dedup, spaceSkip, n)
+	}
+}
+
+// spLen returns the aoi.Space grid occupancy (log helper).
+func (g *playerGrid) spLen() int {
+	if g == nil || g.sp == nil {
+		return 0
+	}
+	n, _ := g.sp.Stats()
+	return n
 }
 
 // gridNotePair stamps a directly-delivered pair (dispatch won't re-deliver it

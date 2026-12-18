@@ -1964,6 +1964,13 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 	// broadcast DetailedPosition to self + watchers in the same space
 	// (was self-only: neighbours never saw the movement).
 	s.aoiBroadcastPos(e)
+	// G2: mirror the move into the aoi.Space interest grid (Space.Move
+	// @0x7d74c0 → reconcileLocked → OnEnter/OnLeave hooks → dispatch()).
+	// Without this the grid never sees player movement and the hook-driven
+	// path only fires on world entry.
+	if s.grid != nil {
+		s.grid.gridSyncPos(e)
+	}
 }
 
 // aoiBroadcastPos sends the mover's DetailedPosition to itself and every
@@ -2038,6 +2045,10 @@ func (s *Server) onPoseUpdate(sess *session.Session, body []byte) {
 	}
 	sess.PlayerPos = e.Pos
 	sess.HasPlayerPos = true
+	// G2: mirror the pose move into the interest grid (hook-driven AoI).
+	if s.grid != nil {
+		s.grid.gridSyncPos(e)
+	}
 	if sess.FirstPoseAt.IsZero() {
 		sess.FirstPoseAt = time.Now()
 	}
