@@ -93,6 +93,14 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 		s.sendLoginFail(sess, "account locked")
 		return
 	}
+	// G15: GM ban gate (data/gm_bans.json; server_gm2.go). ch16 "ban" and
+	// HTTP /gm/api/ban both persist here; banned accounts are rejected at
+	// login until the ban expires.
+	if ban, ok := GMBanned(acct); ok {
+		sess.Rejected = true
+		s.sendLoginFail(sess, "account banned until "+ban.Until.Format("2006-01-02 15:04"))
+		return
+	}
 	sess.PwdOK = true
 	sess.Account = acct
 	// Original behaviour: fresh accounts persist on first login (orig defers
@@ -1393,6 +1401,12 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	c, err := s.Store.FindCharacterByNameGlobal(name)
 	if err != nil || c == nil {
 		s.sendLoginFail(sess, "select: no char "+name)
+		return
+	}
+	// G15: char-name ban gate (ch16 "ban <char>" / HTTP ban by char name).
+	if ban, ok := GMBanned(name); ok {
+		sess.Rejected = true
+		s.sendLoginFail(sess, "char banned until "+ban.Until.Format("2006-01-02 15:04"))
 		return
 	}
 	// names are global but accounts are not: when several chars share the name,

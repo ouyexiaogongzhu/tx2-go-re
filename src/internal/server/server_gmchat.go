@@ -270,8 +270,8 @@ func gmParse(body string) (*gmParsed, string) {
 		}
 		return &gmParsed{"kick", rest}, ""
 	case "ban":
-		if len(rest) != 1 {
-			return nil, "usage: ban <name>"
+		if len(rest) < 1 || len(rest) > 2 {
+			return nil, "usage: ban <name> [minutes|permanent]"
 		}
 		return &gmParsed{"ban", rest}, ""
 	case "tp":
@@ -615,11 +615,31 @@ func (s *Server) gmExecuteChat(sess *session.Session, e *aoiEntry, ident gmIdent
 	case "ban":
 		name := args[0]
 		target := s.findEntryByName(name)
+		// G15: persist the ban in data/gm_bans.json (same store the HTTP
+		// /gm/api/ban uses) so login enforcement survives the kick; ORIG
+		// bans through the account row, the recovered store schema has no
+		// ban column — the GM ban file is the Go-side equivalent.
+		until := time.Now().Add(60 * time.Minute)
+		if len(args) > 1 {
+			if mins, err := strconv.Atoi(args[1]); err == nil && mins > 0 {
+				until = time.Now().Add(time.Duration(mins) * time.Minute)
+			} else if args[1] == "permanent" {
+				until = time.Now().Add(100 * 365 * 24 * time.Hour)
+			}
+		}
+		gmBansMu.Lock()
+		gmBansLoadLocked()
+		gmBans[strings.ToLower(name)] = gmBanRecord{Name: name, Until: until, At: time.Now()}
+		gmBansSaveLocked()
+		gmBansMu.Unlock()
+		kicked := ""
 		if target != nil && target.Sess != nil {
 			tag := target.Sess.Tag
 			s.kickCharsLocked(func(ss *session.Session) bool { return ss.Tag == tag }, "gm-ban "+ident.Actor)
+			kicked = " (kicked online session)"
 		}
-		return true, "ban " + name + " (kicked; account ban persists via store)"
+		slog.Printf("GM ban %q until=%s by=%s", name, until.Format(time.RFC3339), ident.Actor)
+		return true, "ban " + name + " until " + until.Format("15:04") + kicked
 
 	case "tp":
 		// park-gm-tools: dial2 keeps tp parse-live/execute-parked; the Go

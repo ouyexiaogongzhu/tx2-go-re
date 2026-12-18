@@ -121,9 +121,12 @@ func (s *Server) gmBanHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// Persist the ban in the GM ban file (data/gm_bans.json) — the store
 	// accounts table has no ban column in the recovered schema.
+	// G15: key lowercased so GMBanned's lowercase lookup matches (ch16 ban
+	// stores the same way).
 	ban := gmBanRecord{Name: name, Until: until, At: time.Now()}
 	gmBansMu.Lock()
-	gmBans[name] = ban
+	gmBansLoadLocked()
+	gmBans[strings.ToLower(name)] = ban
 	gmBansSaveLocked()
 	gmBansMu.Unlock()
 	// Kick the live session.

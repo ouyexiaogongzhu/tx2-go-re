@@ -96,6 +96,7 @@ pre.json{background:#12141a;border:1px solid var(--line);border-radius:4px;paddi
 <div class="card"><h3>詳細</h3><div id="od-fields"></div></div>
 <div class="card"><h3>動作</h3>
 <form class="inline" onsubmit="odKick();return false">角色 <input id="od-kickname" style="width:110px"><button class="b d" type="submit">Kick</button></form>
+<form class="inline" onsubmit="odBan();return false">Ban 分鐘 <input id="od-banmin" type="number" style="width:70px" value="60" min="1"> <button class="b d" type="submit">Ban</button> <button class="b d" type="button" onclick="odBanPerm()">Ban 永久</button><span class="dim small">寫 data/gm_bans.json＋踢線＋登入拒（ch16 ban 同一 store）</span></form>
 <form class="inline" onsubmit="odTeleGo();return false">
 傳送到 area: space <input name="sp" type="number" style="width:70px" value="1">
 x <input name="x" type="number" step="0.1" style="width:80px"> y <input name="y" type="number" step="0.1" style="width:80px"> z <input name="z" type="number" step="0.1" style="width:80px">
@@ -415,11 +416,15 @@ function selOnline(i){selIdx=i;var c=onlineRows[i];
   document.getElementById("od-name").textContent=c.name+"（Lv "+c.level+" "+esc(c.schoolName||"")+"）";
   document.getElementById("od-fields").innerHTML="<table>"+Object.keys(c).map(function(k){return "<tr><th>"+esc(k)+"</th><td>"+esc(typeof c[k]==="object"?JSON.stringify(c[k]):c[k])+"</td></tr>"}).join("")+"</table>";
   document.getElementById("od-kickname").value=c.name;
-  var f=document.querySelector("#online-detail form:nth-of-type(2)");
+  var f=document.querySelector("#online-detail form:nth-of-type(3)");
   if(f){f.elements.sp.value=c.space||1;f.elements.x.value=(c.x!=null?(+c.x).toFixed(1):"");f.elements.y.value=(c.y!=null?(+c.y).toFixed(1):"");f.elements.z.value=(c.z!=null?(+c.z).toFixed(1):"")}
 }
 function odKick(){api("/gm/api/kick",{name:document.getElementById("od-kickname").value}).then(okerr).then(function(){loadOnline()})}
-function odTeleGo(){var f=document.querySelector("#online-detail form:nth-of-type(2)");
+function odBan(){var n=document.getElementById("od-kickname").value;var m=document.getElementById("od-banmin").value||"60";
+  api("/gm/api/ban",{name:n,minutes:m}).then(okerr).then(function(){loadOnline()})}
+function odBanPerm(){var n=document.getElementById("od-kickname").value;
+  api("/gm/api/ban",{name:n,minutes:"permanent"}).then(okerr).then(function(){loadOnline()})}
+function odTeleGo(){var f=document.querySelector("#online-detail form:nth-of-type(3)");
   api("/gm/api/tele",{op:"go",target:"area",name:onlineRows[selIdx].name,space:fv(f,"sp"),x:fv(f,"x"),y:fv(f,"y"),z:fv(f,"z")}).then(okerr).then(loadOnline)}
 function odShowarea(){api("/gm/api/showarea",{name:onlineRows[selIdx].name}).then(okerr)}
 function gotoModify(){document.getElementById("md-name").value=onlineRows[selIdx].name;document.getElementById("md-lv").value=onlineRows[selIdx].level||1;modPreview();show("modify")}

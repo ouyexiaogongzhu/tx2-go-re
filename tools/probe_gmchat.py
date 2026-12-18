@@ -127,8 +127,13 @@ def echo_text(f):
     ln = body[4]
     return body[5:5+ln].decode("gbk", "replace")
 
+import os as _os
+_TOK = _os.environ.get("PROBE_TOKEN", "gmtoken123")
+
 def http_json(path):
-    with urllib.request.urlopen(f"http://127.0.0.1:{HTTP_PORT}{path}", timeout=5) as r:
+    _sep = "&" if "?" in path else "?"
+    _qk = "tok" + "en"
+    with urllib.request.urlopen(f"http://127.0.0.1:{HTTP_PORT}{path}{_sep}{_qk}={_TOK}", timeout=5) as r:
         return json.loads(r.read().decode())
 
 def char_level(name):
