@@ -17,7 +17,7 @@
 | compiler artifacts（closure/init，unmatched） | 4 |
 | **HOT gaps**（missing＋call-graph reachable） | **168** |
 | COLD gaps | 436 |
-| call edges | 31999（zword-reachable 180、Go-reachable 883） |
+| call edges | 78494（zword-reachable 180、Go-reachable 883） |
 
 Parity metric = matched/unique zword symbols —— baseline，往後每 wave 重跑呢個 tool 計 progress。
 

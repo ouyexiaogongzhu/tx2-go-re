@@ -13,7 +13,7 @@
   "parity_metric": 0.9952,
   "hot_missing": 168,
   "cold_missing": 436,
-  "edges": 31999,
+  "edges": 78494,
   "reachable_zw": 180,
   "reachable_go": 883
  },
