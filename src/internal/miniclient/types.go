@@ -1,57 +1,57 @@
-// Code generated from GoReSym type recovery (tw2106serverc-v1.1).
+// Code generated from GoReSym type recovery (tw2106serverc-v1.1), Event
+// type restored from the ORIG emit decompile (0x874960): events are
+// map[string]any packets, not an int code.
 package miniclient
+
 import (
 	"net"
 	"sync"
 )
+
+// Event is one emitted session packet: {"a": <type>, ...fields}.
+// ORIG: map[string]interface{} emitted non-blockingly on s.events (chan cap
+// 0x200, recovered at New 0x874680 makechan).
+type Event map[string]any
+
 type Session struct {
-    host       string
-    port       int
-    conn       *net.UDPConn
-    remote     *net.UDPAddr
-    mu         sync.Mutex
-    seq        uint32
-    dead       bool
-    loginKey   uint32
-    baseKey    uint32
-    basePort   int
-    baseIP     net.IP
-    account    string
-    stage      string
-    requestID  uint32
-    baseRequestID uint32
-    ownEID     uint32
-    ownName    string
-    inWorld    bool
-    lastPose   [3]float64
-    lastYaw    float64
-    poseTick   uint32
-    refNum     uint8
-    monEIDs    map[uint32]bool
-    tagFail    int
-    pwd        string
-    diagN      int
-    traceN     int
-    chars      []charBrief
-    canCreate  int
-    events     chan(Event)
-    stopOnce   sync.Once
-    stopped    chan(struct {})
+	host          string
+	port          int
+	conn          *net.UDPConn
+	remote        *net.UDPAddr
+	mu            sync.Mutex
+	seq           uint32
+	dead          bool
+	loginKey      uint32 // +0x38: sessionKey echoed by the a4ff login reply
+	baseKey       uint32 // +0x3c: channel key from the 15B 00ff baseapp claim
+	basePort      int    // +0x40: base app UDP port from the a4ff reply
+	baseIP        net.IP // +0x48/0x50/0x58: base app IP from the a4ff reply
+	account       string // +0x60/+0x68
+	stage         string // +0x70/+0x78
+	requestID     uint32 // +0x80: a1 login request id
+	baseRequestID uint32 // +0x84: 20B baseAppLogin request id
+	ownEID        uint32 // +0x88: self entity id (IE 0x06)
+	ownName       string // +0x90/+0x98: self name (prop op 0x13)
+	inWorld       bool   // +0xa0
+	lastPose      [3]float64
+	lastYaw       float64
+	poseTick      uint32 // +0xc8
+	refNum        uint8  // +0xcc
+	monEIDs       map[uint32]bool
+	tagFail       int
+	pwd           string
+	diagN         int
+	traceN        int
+	chars         []charBrief
+	canCreate     int // +0x108: IE 0x81 data[5]
+	events        chan Event
+	stopOnce      sync.Once
+	stopped       chan struct{}
 }
 
 type charBrief struct {
-    Name       string `json:"name"`
-    School     int `json:"school"`
-    Sex        int `json:"sex"`
-    Birth      int `json:"birth"`
-    Level      int `json:"level"`
+	Name   string `json:"name"`
+	School int    `json:"school"`
+	Sex    int    `json:"sex"`
+	Birth  int    `json:"birth"`
+	Level  int    `json:"level"`
 }
-
-// --- placeholders (defs lost in reconstruction) ---
-type Birth int // placeholder: miniclient.Birth def missing (empty reconstruction)
-type Event int // placeholder: miniclient.Event def missing (empty reconstruction)
-type Level int // placeholder: miniclient.Level def missing (empty reconstruction)
-type Name int // placeholder: miniclient.Name def missing (empty reconstruction)
-type School int // placeholder: miniclient.School def missing (empty reconstruction)
-type Sex int // placeholder: miniclient.Sex def missing (empty reconstruction)
-type UDPConn int // placeholder: miniclient.UDPConn def missing (empty reconstruction)
