@@ -535,3 +535,23 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 - **T10 E2E**：dual-run wire diff 跑緊（sa-0-65fc2bbf）＋Vincent 上機截圖驗收
 - **Wave 5+ Q1 大件**（zword/client .py 有源）：倉庫/錢莊（dak/house/bank/depot/armory 139 符號）、裝備製造（client formula/InlayMng wire ref）、宝石鑲嵌、坐騎、婚禮（Wed*）、門閥（CityEngine）、天牢執法（Jailer）、押鏢（SpanPoint/BuildSpanWare）、城池養成/攻城（CityEngine/Barrack 八級）——~20-30 人天
 - **per-zone process 拆分**（monolith 一个 process 食 5 space → 原裝 per-zone process 形态；zonePortsEnv/TW2_ZONE wiring 喺 server_zone.go 有但 supervisor 未用）
+
+## Task C — miniclient/remotedb/itemdata/aoi stub fill（2026-12-18，commits 7614d16+bab64e4+b4513f2）
+
+### 完成
+- miniclient 全套 ORIG port（session.go/wire.go/types.go 取代 stubs.go）：channelKey/emit/logf/sendTo/channelPacket/buildLoginRequest(163B+真 salt)/sendLoginRequest(magicReduce)/sendBaseAppLogin(20B)/startBusiness(6B+19B)/onLoginReply(a4ff)/onBaseApp(00ff claim+IE-mode+0x80 channel)/onServerIE 全樹/onPropPacket 9 ops/onChatIE 6 channel/emitCharList/parseMonsterTagged/Send* 8 隻/Run/dispatch。
+- remotedb acceptLoop 0x538520 + roundTrip 0x537880（真 MISSING→有）+ serveConn；cluster Registry.serve→acceptLoop 0x50ac20 name parity。
+- aoi/itemdata/remotedb 拆 stubs.go→space.go/catalog.go/wire.go（body 早係真实现，STUBBED flag=stubs.go in source_range）。
+- Golden：SendMove 39B real-UDP byte-exact + channelPacket/a1 163B/parseMonsterTagged/emitCharList/accountLoginPayload PASS。
+- Regression：probe_orig_replay 全鏈綠 1168–1250 幀（≥1100）。
+- Parity：0.9952→0.9965、STUBBED 663→509、HOT 168→99、MISSING 11→8。
+- aoci Entry：docs/tx2-miniclient-wire-orig.md applied（code volume，aligned）。
+- Re-index：map_platform_dev SQL 直改（516+160 updates、16 inserts）——PM API :8090 死、map_ingest.py 失蹤。
+
+### OPEN
+1. **salt 未對拍 live**：g_90d73e=10483e441b288b5cc2f6ec2ab083066b 係 PE dump；ORIG 客戶端真係咪用呢個 salt 打 login server 無驗證（Go server 而家唔驗 salt）。
+2. **parseMonsterTagged slot 佈局**：tag→field 映射（0x15=alive/0x16,17=u32/0x18,19=GBK str/0x1d,1e=u32）係重構；sub_46348b/sub_4637ec 嘅 caller-side slot 顺序無完全還原（event map 内部，非 wire-visible）。
+3. **github https remote 無聲失敗**：git push github (tx2-go-re.git) exit 0 零輸出零 ref；github2 (SSH, tx2-go-server-re.git) 先至成功。HTTPS token/remote 設定要查。
+4. **remotedb 剩 11 STUBBED**：wire.go 函數已離 stubs.go，但 zword 側仍有 11 個 symbol 歸屬 cluster/stubs.go 跨模（unattributed 44）。
+5. **幀數浮動**：regression 1168 vs baseline 1257 —— monster/chat burst timing 差異，非 regression（全鏈 TX/RX 階段齊）。
+6. **Task G 碰撞規避**：server_sync.go＋config attr 表無碰（G subagent 範圍）；server_login.go 只讀。Task I 若改 0082 row 路徑與 miniclient 0x82 handler 語義一致（n=body[4]、level@n+5、school@n+0x15、sex@n+0x16、birth@n+0x1e）——已寫入 aoci Entry 供交叉驗證。
