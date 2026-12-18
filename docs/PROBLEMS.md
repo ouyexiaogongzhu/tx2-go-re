@@ -578,3 +578,36 @@ login+char+GM mail $5000 → force-phase OFFER(1) → open num=280 item=4001 pri
 - Regression：probe_orig_replay **1249 幀**綠（基線 1168–1300）。
 - 留 TODO（cosmetic）：checkAoiScale.func1 seeded-RNG AOI smoke @0xbcf1e0、checkFixedLenTable func11/12/14/17/18/19/20/21/23/24/25/25.1/26/28、checkProtocolVectors 其餘 ~26 builders、Run format strings（length-matched guesses）。詳表：docs/parity-report.md「Task D」section。
 - 任務書更正：93 symbols 喺 `selfcheck/`，不在 `cellmap/`（cellmap/stubs.go 只有 13 行真 code）。
+
+### G17 — Global entity counter eid semantics ✅ (Task F, 7705f36)
+
+**ORIG 語義（origF 697 幀 byte-exact decode）**：
+- e5/e6/e7 entID = **該幀自己嘅 0-based channel seq**（唔係 monster eid、唔係 entity registry base）。
+  create burst fr680-685：e7 ent=657、e5 ent=658、e6 ent=659、9801 食 660、e5 ent=661、e6 ent=662；
+  select burst fr689-696：e5 ent=665/668/671（n=3/4/5）、e6 ent=666/669/672（n=6/8/10）。
+  「665+」係 select 時 channel counter 值（storm 食咗 ~660 幀），**唔係** entity counter。
+- Entity eids：account=*** player=2（0006 幀）；monsters wire fam 0x11 local 7252..22245；
+  NPCs fam 0x21 local 1..393 / 0x20 local 1..12 / 0x30 local 4002..4011 / 0x40 local 1。
+
+**Go 舊 bug**：
+- select e5/e6 `base=*** `base=*** AvatarID`=2 → entIDs 2,5,8 / 3,6,9（ORIG 665,666,668,669,671,672）。
+- post-storm entity-create burst（fr679-686）完全無發。
+- bare eid 撞：NPC avatarIDAlloc 由 1 起（1..415）撞 account=*** player=2 同 monsters（geoEntry 52+）；
+  world map key = worldKey(space,eid) 裸 eid → player eid=2 同 NPC eid=2 喺 space 1 互相覆蓋。
+
+**Fix**：
+- select e5/e6 entID = `sess.AoiChanSeq`（chanSeqSend pre-increment，build 時嘅值 = 該幀自身 index）。
+- 新 `chanEntFrame7` builder（e7 24B，u16 n）；autoEnterAfterCreate 尾部發 ORIG create burst
+  （9801 0x90 + e7 + e5 + e6 + 9801 0x94 + e5 + e6 + 9801 0x97，create e5/e6 name field = [00 00 00 01]）。
+- eid bands：`npcEidBase=4096`（NPCs；players 攞 2..4095 via playerEidSeq）、`geoEidBase=8192`
+  （monsters/props/boats/daks/quests via nextGeoEntry；geoEntry.seq init 8191）；avatarIDAlloc 由 4096 起 scan。
+  三 band 唔相交，全部 < 65536 → fam<<16|local wire eid 保留 family byte。
+
+**驗證**：
+- golden：eid_counter_golden_test.go 3 tests — fr680-696 byte-exact（11 frames）＋ select burst
+  entID sequence 665,666,668,669,671,672 ＋ band disjoint assertions。全綠。
+- regression：probe_orig_replay **1297 幀**綠（基線 1168–1394）。Live create burst entIDs
+  1369..1374 = own chanseq（ORIG +1..+8 pattern）。Monster eids live 8243+（geo band 生效）。
+- parity_diff：0.9965（2263/2271）flat，無退步。
+- caveat：probe 行 b801 channel create→select Cold path（PreEntryDone=false），select light
+  burst（e5 n=3/4/5）喺呢個 probe flow 唔觸發；entID=chanseq 語義由 golden ＋ create burst live 雙重錨定。
