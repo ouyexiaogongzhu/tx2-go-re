@@ -24,7 +24,7 @@ func main() {
 	} {
 		fmt.Println(f.name, "->", f.fn())
 	}
-	rep := selfcheck.Run()
+	rep := selfcheck.BuildReport()
 	for _, r := range rep.Results {
 		st := "ok"
 		if !r.OK { st = "FAIL" }

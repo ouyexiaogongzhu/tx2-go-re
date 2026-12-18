@@ -28,7 +28,9 @@ func main() {
 	lg.Infof("tw2server starting (%s)", svclib.Version)
 
 	// Startup validation report (the selfcheck runner lives here).
-	rep := selfcheck.Run()
+	// ORIG selfcheck.Run @0xb67740 prints the operator report to its writer
+	// and returns all-ok (Task D port); keep the per-FAIL lg lines.
+	rep := selfcheck.BuildReport()
 	ok, bad := 0, 0
 	for _, r := range rep.Results {
 		if r.OK {
@@ -39,6 +41,9 @@ func main() {
 		}
 	}
 	lg.Infof("selfcheck: %d ok, %d failed", ok, bad)
+	if !selfcheck.Run(os.Stdout) {
+		lg.Infof("selfcheck: ORIG report printed with failures")
+	}
 
 	var st *store.Store
 	if addr := config.DBAddr(); addr != "" {
