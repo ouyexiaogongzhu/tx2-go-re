@@ -57,6 +57,17 @@ func sessTag(sess *session.Session) string {
 }
 
 // New constructs the game server. sig-inferred: (store, logger).
+// ORIG entity-eid bands (Task F, origF 697-frame decode): account=*** first
+// player=2 (0006 frames); monsters wire fam 0x11 local 7252..22245, NPCs fam
+// 0x21/0x20/0x30/0x40 local 1..4011. The Go world map keys entries by bare
+// (space,eid), so bands keep players (playerEidSeq 2..4095), NPCs
+// (avatarIDAlloc 4096..) and monsters/props/boats (nextGeoEntry 8192..)
+// disjoint — no more player eid=2 vs NPC/monster collisions.
+const (
+	npcEidBase = 4096 // NPC band start; players own 2..4095
+	geoEidBase = 8192 // monsters/world-props/boats/daks/quests band start
+)
+
 func New(st *store.Store, lg *logg.Logger) *Server {
 	if lg == nil {
 		lg = &logg.Logger{}
@@ -102,7 +113,7 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		diagStat:              diagState{prev: map[string]int64{}},
 		quitTimeout:           10 * time.Second,
 		stopCh:                make(chan struct{}),
-		geoEntry:              geoEntryTracker{bySpace: map[int32]uint32{}},
+		geoEntry:              geoEntryTracker{bySpace: map[int32]uint32{}, seq: geoEidBase - 1},
 		leaveWatch:            &leaveWatchState{},
 		leaveScan:             &leaveScanState{},
 		team:                  teamMirror{idx: map[string]int{}},
@@ -1405,13 +1416,13 @@ func (s *Server) allocAvatarID() int {
 }
 
 func (s *Server) avatarIDAlloc() int {
-	for i := 1; i < 1000000; i++ {
+	for i := npcEidBase; i < npcEidBase+65536; i++ {
 		if !s.avatarIDsInUse[i] {
 			s.avatarIDsInUse[i] = true
 			return i
 		}
 	}
-	return 1
+	return npcEidBase
 }
 
 func (s *Server) avatarIDClaim(id int) bool {

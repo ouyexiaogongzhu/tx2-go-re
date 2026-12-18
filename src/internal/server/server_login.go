@@ -316,6 +316,22 @@ func chanEntFrame(key uint32, ieId byte, n, entID uint32, nameGBK []byte) []byte
 	return out
 }
 
+// chanEntFrame7 builds the ORIG e7 entity-count channel frame
+// [9c 01][key LE][e7][00][06][02][00 00 00][u16 n][u32 entID][00 00 00][01][01]
+// (origF frame 680, 24B; n is u16 here unlike e5/e6, entID = the frame own
+// 0-based channel seq — fr680: ent=657=chanseq byte-exact).
+func chanEntFrame7(key uint32, n uint16, entID uint32) []byte {
+	out := make([]byte, 0, 18)
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, 0xe7, 0x00, 0x06, 0x02)
+	out = append(out, 0x00, 0x00, 0x00)
+	out = append(out, u16le(n)...)
+	out = append(out, u32le(entID)...)
+	out = append(out, 0x00, 0x00, 0x00, 0x01, 0x01)
+	return out
+}
+
 func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 	if len(body) < 8 {
 		return
@@ -1365,6 +1381,21 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 
 	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.AoiChanSeq)
 
+	// ORIG origF fr679-686: post-storm entity-create notification burst —
+	// 9801 kind=0x90, e7(n=1), e5(n=1), e6(n=2), 9801 kind=0x94, e5(n=2),
+	// e6(n=4), 9801 kind=0x97. entID = the frame own 0-based channel seq
+	// (fr680-685: ent==chanseq 657..662 byte-exact). The create-burst e5/e6
+	// carry a 4-byte name field [00 00 00 01] (fr681: ...92020000 00000001 01).
+	createName := []byte{0x00, 0x00, 0x00, 0x01}
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x90))
+	s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.AoiChanSeq))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 1, sess.AoiChanSeq, createName))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2, sess.AoiChanSeq, createName))
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x94))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 2, sess.AoiChanSeq, createName))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 4, sess.AoiChanSeq, createName))
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x97))
+
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
 }
@@ -1888,10 +1919,14 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		//     9801: [98 01][key][kind=0x9b+3i][02][00 00]
 		// No 0080 loginReply(6), no 0006/0008/0007 re-entry.
 		s.chanSeqSend(sess, chanSelectAck(chKey, nameGBK))
-		base := uint32(sess.AvatarID)
+		// ORIG origF fr689-696: e5/e6 entID = the frame OWN 0-based channel
+		// seq (ent==chanseq byte-exact: fr689 665, fr696 672). The old
+		// base=AvatarID(=2) produced entIDs 2,5,8/3,6,9 vs ORIG 665,666,
+		// 668,669,671,672. chanSeqSend pre-increments AoiChanSeq, so the
+		// frame about to be sent carries index = AoiChanSeq at build time.
 		for i := 0; i < 3; i++ {
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), base+uint32(3*i), nameGBK))
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), base+uint32(3*i)+1, nameGBK))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), sess.AoiChanSeq, nameGBK))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), sess.AoiChanSeq, nameGBK))
 			s.chanSeqSend(sess, chan98Frame(chKey, byte(0x9b+3*i)))
 		}
 		// swap the live world entry to the newly selected char in place
