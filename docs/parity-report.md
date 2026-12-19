@@ -339,3 +339,17 @@ Golden tests：`worldclock/clock_test.go`（ClockFile env/join、savePersisted �
 （`Kind.String`/`ChatChannel.String`/`Node.Close`/`Registry.Close`/`Manager.Close`/`Logger.Close`/`DropTier.String` 等），
 ＋ Go entities re-sync 到当前 master（舊 postgres 係 12-16 嘅 stale airport snapshot）。
 剩低 56 個 HOT gap 係其他 `stubs.go`（console/guidenpc/npcdata/skilldata/monsterdata/namefilter/team）＋ tw2native main.* UI closure（COLD 為主）。
+
+**Parity delta（in-world wire audit，commit bd65724，2026-12-19）**：
+
+| metric | Task H2 | in-world wire audit post |
+|---|---|---|
+| parity metric | 0.8723 | 0.8723（flat，無退步） |
+| matched | 2508 | 2508 |
+| HOT gaps | 56 | 56 |
+
+本任務係 wire-byte 級修正（chan98Frame sub=02、0xed dynamic seq、0x0a u20 hi16
+fam 0x20/0x40 constant 0x0200、fam 0x40 runs shape B、0x0c/0x0a seq 移除 &0xff mask），
+全部有 origF capture byte-diff 證據（fr020 CCP 613B diff=0、fr022-028 storm、fr679-697
+create-burst）。parity metric 不受影響（符號級比對，非 byte 級）。
+probe_orig_replay **1388 幀 RX（≥1100）綠**。
