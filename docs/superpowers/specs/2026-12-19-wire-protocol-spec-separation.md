@@ -16,17 +16,29 @@ The tx2 Go server reverse-engineers ORIG (tw2106serverc v1.1, binary-only, no so
 
 ## Goal
 
-Separate wire-protocol **DATA** from code **LOGIC**:
+Separate wire-protocol **DATA** from code **LOGIC** across the ENTIRE tx2 wire protocol, phased by frame family:
 
 - **DATA** — a declarative wire spec (JSON) per frame: field layout + ORIG ground-truth values/constraints + named transforms.
 - **LOGIC** — builders (unchanged, imperative) + a validator that checks builder output against the spec.
 
-Outcome: physique-class divergences fail at TEST time (not client-crash time); debugging becomes "which field deviates from spec" (`frmcmp`) instead of "byte-diff two captures and guess".
+Outcome: physique-class divergences fail at TEST time (not client-crash time); debugging becomes "which field deviates from spec" (`frmcmp`) instead of "byte-diff two captures and guess". Coverage is phased (Phase 0-6 in the plan): foundation + world-entry/CCP/physique first (the area of the C0000005 crash), then login/charlist, AoI storm, GM, stall/dak/shop/boat, npc/avatar/monster+pickle.
 
 ## Non-goals (this iteration)
 
 - **Spec-as-source** (builders generate frames FROM the spec). This plan is spec-as-VALIDATION: builders stay imperative but are validated against the spec. Spec-as-source migration is a per-frame-type follow-on.
-- Frame types beyond the world-entry/CCP + physique slice. This plan establishes the pattern on the highest-value, most bug-prone slice; charlist/AoI/login/GM expansion = follow-on plans.
+- **No-fabrication rule:** each phase's exact frame bytes MUST be verified against an ORIG source (live capture, golden test, or decompile) before its tests are written. Phases 2-6 are therefore scoped outlines in the plan, expanded to full TDD sub-plans at execution — their bytes are not yet verified, so pre-writing their test code would be fabrication.
+
+## Phased scope (frame families)
+
+| Phase | Subsystem | Anchor builders |
+|---|---|---|
+| 0 | wireproto foundation (loader/transforms/validator/frmcmp) | — |
+| 1 | world-entry/CCP/physique | BuildCellPlayerFrame, buildCharCreateBlob |
+| 2 | login/charlist | BuildLoginReply, BuildCharacterCount/Detail |
+| 3 | AoI storm/channel | BuildChanAttrRow/AvatarUpdate/DetailedPosition, 9c01/9801/b801 |
+| 4 | GM | BuildChatToGM, itemattr 0xE0 |
+| 5 | stall/dak/shop/boat | BuildStall*, BuildDak/Boat/StoneTaggedPropsN |
+| 6 | npc/quest/avatar/monster + pickle | BuildNpcDialog2Text, BuildCellPlayerAttrStream, ParsePickleIntList |
 
 ## Design
 

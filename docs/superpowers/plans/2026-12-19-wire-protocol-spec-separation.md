@@ -1,296 +1,166 @@
-# Wire Protocol Spec Separation — Implementation Plan
+# Wire Protocol Spec Separation — Full-Coverage Master Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan phase-by-phase. Steps use checkbox (`- [ ]`) syntax. Phases 2-6 are SCOPED outlines — each must be expanded into a full TDD sub-plan (exact verified frame bytes + test code) at execution time, per the no-fabrication rule below.
 
-**Goal:** Catch wire-protocol divergences (physique-class bugs) at test time by extracting the wire format into a declarative JSON spec and validating builder output against it — instead of discovering them via real-client crashes.
+**Goal:** Extract the entire tx2 wire protocol into a declarative JSON spec system (`data/wire/*.json`) with a shared validator, so that ANY frame-family divergence from ORIG (physique-class bugs like C0000005@0x849BB3) fails at test time instead of via real-client crash.
 
-**Architecture:** A new `wireproto` package loads a per-frame JSON spec (`data/wire/*.json`: field layout + ORIG constants + named transforms), and validates generated frame bytes field-by-field. Builders stay imperative (no rewrite); a registry holds ORIG's transforms (scale clamp, hairColor) in one executable place. A regression test pins `buildCharCreateBlob` to ORIG's ground-truth physique.
+**Architecture:** One shared `wireproto` foundation (spec loader + transform registry + validator + frmcmp `validate`), then per-subsystem phases that add frame specs + regression gates. Builders stay imperative (validation-only, no rewrite) this iteration; spec-as-source is a later per-frame follow-on.
 
-**Tech Stack:** Go 1.26 (GOTOOLCHAIN=local), `encoding/json`, Python 3 (frmcmp tooling). Repo: `~/rea-work/tx2-go-re` on 235.
+**Tech Stack:** Go 1.26 (GOTOOLCHAIN=local), `encoding/json`, Python 3 (frmcmp). Repo: `~/rea-work/tx2-go-re` on 235.
 
 **Spec:** `docs/superpowers/specs/2026-12-19-wire-protocol-spec-separation.md`
 
 ## Global Constraints
 
-- Go build: `export PATH=$PATH:/home/vincent/go/bin && GOTOOLCHAIN=local go build/test ./...` (GOPATH==GOROOT warning is benign).
-- ORIG ground truth for physique (verified, do not re-derive): standard create (sex=1, face=0, scale=1.0, hair=0, hairColor=0) → physique9 = `090100000000000080` (school=9, sex=1, face=0, scale f32=0.0, hair=0, hairColor=128).
-- Transforms must fail loud on unknown names — never silent pass.
-- No builder logic changes in this plan (validation only).
+- Go: `export PATH=$PATH:/home/vincent/go/bin && GOTOOLCHAIN=local go test ./...` (GOPATH==GOROOT warning benign).
+- **NO FABRICATION:** each phase's exact frame bytes MUST be verified against an ORIG source (live capture `capture/`, golden `*_golden_test.go`, or `extract/decompiled/*.c`) BEFORE writing its tests. A test pinning unverified bytes is worse than no test.
+- Transforms fail loud on unknown names — never silent pass.
+- No builder logic changes (validation only).
 - Commit per task; do NOT push (wait for Vincent).
+- ORIG physique ground truth (verified): standard create (sex=1,face=0,scale=1.0,hair=0,hairColor=0) → `090100000000000080`.
 
-## Review Focus
+## Frame-family inventory (grounded — real build functions)
 
-1. Real-client standard create (scale=1.0/hairColor=0) → physique `090100000000000080` — Task 4.
-2. Unknown transform name in spec → validator error, not silent pass — Task 3.
-3. CCP vehicleID const=0 (foot chars) — Task 5.
-4. Buggy physique `0901000000803f0000` must be REJECTED by the validator with field-level divergences — Task 3.
-5. Variable-length name node must not mask divergence — already covered by frmcmp `diff` (no new task).
+| Phase | Subsystem | Key files | Key builders/frames |
+|---|---|---|---|
+| 0 | foundation | (new `wireproto`) | spec loader, transforms, validator, frmcmp |
+| 1 | world-entry/CCP/physique | `ccp.go`, `server_login.go` | BuildCellPlayerFrame(0007), BuildCreateBasePlayer(0006), buildCharCreateBlob, physique9 |
+| 2 | login/charlist | `login.go`, `parse.go`, `builders_b.go` | BuildLoginReply, BuildBaseAppLoginReply, BuildLoginStatus(0080), BuildCharacterCount(0081), BuildCharacterDetail(0082), ParseLoginRequest, a1/a4ff |
+| 3 | AoI storm/channel | `aoi_storm.go`, `builders_a.go`, `builders_b.go` | BuildChanAttrRow(0x0c), BuildChanAvatarUpdate(0x0a), BuildChanDetailedPosition(0x33), BuildChanShapeshift(0xed), ChanAvRunA/B/C, BuildEnterAoI/LeaveAoI(Batch), BuildCreateEntity, 9c01/9801/b801 channel |
+| 4 | GM | `build_gmchat.go`, `server_gmchat.go`, `server_gm3.go` | BuildChatToGM, BuildAttrBlockPayload, gmchat, gmkickban, itemattr 0xE0, adminOnCell 0x88 |
+| 5 | stall/dak/shop/boat | `build_stall.go`, `tagged.go` | BuildStallFull/Open/Keep/Retrieve/Semi/ItemInfo, BuildCashProp24, BuildResInsertAE/RemoveAF, ParseStallC2S, BuildDak/Boat/StoneTaggedPropsN |
+| 6 | npc/quest/avatar/monster + pickle | `build_npc_dialog2.go`, `iteminfo.go`, `builders_a.go`, `tagged.go`, `attrstream.go`, `pickle.go` | BuildNpcDialog2Text, BuildQuestsPropUpdate, avatar/monster/skillmaster tagged props, BuildCellPlayerAttrStream/Values, ParsePickleIntList |
 
----
+## Execution order
 
-### Task 1: wireproto spec data model + JSON loader
-
-**Files:**
-- Create: `src/internal/wireproto/spec.go`
-- Test: `src/internal/wireproto/spec_test.go`
-
-**Interfaces:**
-- Produces:
-  - `type FieldSpec struct { Name string; Type string; Enc string; Const *int64; Transform string }`
-  - `type FrameSpec struct { Frame string; Desc string; Fields []FieldSpec; OrigSamples []string }`
-  - `func LoadSpec(path string) (*FrameSpec, error)`
-  - `func (s *FrameSpec) Field(name string) (FieldSpec, bool)`
-
-- [ ] **Step 1: Write the failing test**
-
-```go
-package wireproto
-
-import ("os"; "path/filepath"; "testing")
-
-func TestLoadSpec(t *testing.T) {
-    dir := t.TempDir()
-    p := filepath.Join(dir, "physique9.json")
-    os.WriteFile(p, []byte(`{"frame":"physique9","desc":"d","fields":[
-        {"name":"school","type":"u8","const":9},
-        {"name":"scale","type":"f32","enc":"le","transform":"physique_scale_clamp"}],
-        "orig_samples":["090100000000000080"]}`), 0o644)
-    s, err := LoadSpec(p)
-    if err != nil { t.Fatal(err) }
-    if s.Frame != "physique9" { t.Fatalf("frame=%q", s.Frame) }
-    f, ok := s.Field("scale")
-    if !ok || f.Transform != "physique_scale_clamp" { t.Fatalf("scale field=%+v ok=%v", f, ok) }
-}
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestLoadSpec -v`
-Expected: FAIL — package/function not defined.
-
-- [ ] **Step 3: Implement `spec.go`**
-
-Define `FieldSpec`, `FrameSpec`, `LoadSpec` (json.Unmarshal), `Field(name)`. `Const *int64` so absence is distinguishable from 0.
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestLoadSpec -v`
-Expected: PASS.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add src/internal/wireproto/spec.go src/internal/wireproto/spec_test.go
-git commit -m "feat(wireproto): JSON wire-spec data model + loader"
-```
+Phase 0 → 1 sequential (foundation first). Phases 2-6 are independent subsystems — can parallelize across ≤2 subagents AFTER phase 0 lands, but each phase expands into a full TDD sub-plan with ORIG-verified bytes first.
 
 ---
 
-### Task 2: physique9 spec data + ORIG transform registry
+# PHASE 0: wireproto foundation (DETAILED — executable now)
 
-**Files:**
-- Create: `data/wire/physique9.json`
-- Create: `src/internal/wireproto/transforms.go`
-- Test: `src/internal/wireproto/transforms_test.go`
+### Task 0.1: spec data model + JSON loader
 
-**Interfaces:**
-- Consumes: `FrameSpec`/`FieldSpec` (Task 1).
-- Produces:
-  - `type Transform func(f float32) float32` (scale-shaped) and `type ByteTransform func(b int) int`
-  - `var ScaleTransforms = map[string]func(float32) float32{ "physique_scale_clamp": PhysiqueScaleClamp }`
-  - `var HairColorTransforms = map[string]func(int) int{ "physique_haircolor_orig": PhysiqueHairColorOrig }`
-  - `func PhysiqueScaleClamp(scale float32) float32` — 1.0 → 0.0 (ORIG clamp default); NaN → 0.0; other values pass through (documented: ORIG bounds g_100fba0/g_100f8d8 not yet readable from the packed binary).
-  - `func PhysiqueHairColorOrig(hc int) int` — created-char hairColor → 128.
+**Files:** Create `src/internal/wireproto/spec.go`, Test `src/internal/wireproto/spec_test.go`
 
-- [ ] **Step 1: Write `data/wire/physique9.json`** (exact content from Spec §1, incl. `orig_samples: ["090100000000000080"]`).
+**Produces:** `FieldSpec{Name,Type,Enc string; Const *int64; Transform string}`, `FrameSpec{Frame,Desc string; Fields []FieldSpec; OrigSamples []string}`, `LoadSpec(path) (*FrameSpec,error)`, `(FrameSpec).Field(name) (FieldSpec,bool)`.
 
-- [ ] **Step 2: Write the failing test**
+- [ ] Step 1: failing test — load a sample JSON spec, assert frame name + a field's transform resolves.
+- [ ] Step 2: run → FAIL (undefined).
+- [ ] Step 3: implement (json.Unmarshal; `Const *int64` so absent≠0).
+- [ ] Step 4: run → PASS.
+- [ ] Step 5: commit `feat(wireproto): JSON wire-spec data model + loader`.
 
-```go
-func TestPhysiqueScaleClamp(t *testing.T) {
-    if got := PhysiqueScaleClamp(1.0); got != 0.0 { t.Fatalf("1.0 -> %v want 0.0", got) }
-    if got := PhysiqueScaleClamp(0.5); got != 0.5 { t.Fatalf("0.5 -> %v want 0.5 (passthrough)", got) }
-}
-func TestPhysiqueHairColorOrig(t *testing.T) {
-    if got := PhysiqueHairColorOrig(0); got != 128 { t.Fatalf("0 -> %d want 128", got) }
-}
-```
+### Task 0.2: transform registry
 
-- [ ] **Step 3: Run test to verify it fails**
+**Files:** Create `src/internal/wireproto/transforms.go`, Test `transforms_test.go`
 
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestPhysique -v`
-Expected: FAIL — undefined.
+**Produces:** `PhysiqueScaleClamp(float32) float32` (1.0→0.0, NaN→0.0, else passthrough — ORIG bounds g_100fba0/g_100f8d8 not yet readable from packed binary, documented), `PhysiqueHairColorOrig(int) int` (→128), registries `ScaleTransforms`/`HairColorTransforms` keyed by name.
 
-- [ ] **Step 4: Implement `transforms.go`** with the two funcs + registries. Comment each with the ORIG source (PhysiqueFromCreate@0x7eb3a0; verified OGT3/甲乙).
+- [ ] Step 1: failing test — `PhysiqueScaleClamp(1.0)==0.0`, `(0.5)==0.5`; `PhysiqueHairColorOrig(0)==128`.
+- [ ] Step 2: run → FAIL.
+- [ ] Step 3: implement + comment each with ORIG source (PhysiqueFromCreate@0x7eb3a0; verified OGT3/甲乙).
+- [ ] Step 4: run → PASS.
+- [ ] Step 5: commit `feat(wireproto): ORIG PhysiqueFromCreate transforms`.
 
-- [ ] **Step 5: Run test to verify it passes**
+### Task 0.3: generic frame validator
 
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestPhysique -v`
-Expected: PASS.
+**Files:** Create `src/internal/wireproto/validate.go`, Test `validate_test.go`
 
-- [ ] **Step 6: Commit**
+**Produces:** `Divergence{Field,Expected,Got string}`, `ValidateFrame(frame []byte, spec *FrameSpec) []Divergence` — decode per field type/enc, apply named transforms to EXPECTED side, check `const`; unknown transform → Divergence (fail loud). Plus `ValidatePhysique(phys [9]byte, spec) []Divergence` convenience wrapper.
 
-```bash
-git add data/wire/physique9.json src/internal/wireproto/transforms.go src/internal/wireproto/transforms_test.go
-git commit -m "feat(wireproto): physique9 spec + ORIG PhysiqueFromCreate transforms"
-```
+- [ ] Step 1: failing tests — good physique `090100000000000080` accepted; buggy `0901000000803f0000` rejected with field divergences; unknown transform name rejected.
+- [ ] Step 2: run → FAIL.
+- [ ] Step 3: implement.
+- [ ] Step 4: run → PASS.
+- [ ] Step 5: commit `feat(wireproto): field-level frame validator (fail-loud)`.
 
----
+### Task 0.4: frmcmp `validate` mode
 
-### Task 3: physique validator (field-level, fail-loud)
+**Files:** Modify `tools/frmcmp.py`
 
-**Files:**
-- Create: `src/internal/wireproto/validate.go`
-- Test: `src/internal/wireproto/validate_test.go`
+**Produces:** `frmcmp.py validate <hex> <spec.json>` — parse per spec, print `field=... OK/DIVERGE(expected,got)`.
 
-**Interfaces:**
-- Consumes: `FrameSpec` (Task 1), transform registries (Task 2).
-- Produces:
-  - `type Divergence struct { Field string; Expected string; Got string }`
-  - `func ValidatePhysique(phys [9]byte, spec *FrameSpec) []Divergence`
-  - Decodes phys per spec fields (u8/u32/f32 le), applies named transforms to the EXPECTED side, checks `const`; returns one `Divergence` per mismatched field. Unknown transform name → a `Divergence{Field:<name>, Expected:"<transform registered?>", Got:"UNREGISTERED"}` (fail loud).
+- [ ] Step 1: add `validate` branch (minimal JSON reader, no deps).
+- [ ] Step 2: test — `validate 090100000000000080 data/wire/physique9.json` → all OK; `validate 0901000000803f0000 ...` → DIVERGE scale+hairColor.
+- [ ] Step 3: commit `tools(frmcmp): validate mode`.
 
-- [ ] **Step 1: Write the failing test**
-
-```go
-func TestValidatePhysiqueGood(t *testing.T) {
-    s, _ := LoadSpec("../../data/wire/physique9.json")
-    var good [9]byte; // 09 01 00 00 00 00 00 00 80
-    copy(good[:], []byte{9,1,0,0,0,0,0,0,0x80})
-    if d := ValidatePhysique(good, s); len(d) != 0 { t.Fatalf("good rejected: %+v", d) }
-}
-func TestValidatePhysiqueBuggy(t *testing.T) {
-    s, _ := LoadSpec("../../data/wire/physique9.json")
-    var bad [9]byte; copy(bad[:], []byte{9,1,0,0,0,0x80,0x3f,0,0}) // scale=1.0, hairColor=0
-    d := ValidatePhysique(bad, s)
-    if len(d) == 0 { t.Fatal("buggy physique ACCEPTED — validator broken") }
-}
-func TestValidateUnknownTransformFails(t *testing.T) {
-    s, _ := LoadSpec("../../data/wire/physique9.json")
-    s.Fields[3].Transform = "no_such_transform"
-    var good [9]byte; copy(good[:], []byte{9,1,0,0,0,0,0,0,0x80})
-    if d := ValidatePhysique(good, s); len(d) == 0 { t.Fatal("unknown transform passed silently") }
-}
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestValidate -v`
-Expected: FAIL — undefined.
-
-- [ ] **Step 3: Implement `validate.go`**
-
-- [ ] **Step 4: Run tests to verify they pass**
-
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestValidate -v`
-Expected: PASS (good accepted, buggy rejected, unknown transform rejected).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add src/internal/wireproto/validate.go src/internal/wireproto/validate_test.go
-git commit -m "feat(wireproto): field-level physique validator (fail-loud)"
-```
+**Phase 0 gate:** foundation loads specs, validates physique good/bad correctly, frmcmp validate works. `go test ./internal/wireproto/` green.
 
 ---
 
-### Task 4: buildCharCreateBlob regression test (THE missing gate)
+# PHASE 1: world-entry / CCP / physique regression gate (DETAILED — executable now)
 
-**Files:**
-- Create: `src/internal/server/charcreate_physique_golden_test.go`
+### Task 1.1: physique9 + CCP frame spec data
 
-**Interfaces:**
-- Consumes: `buildCharCreateBlob` (existing, server_login.go), `ValidatePhysique` + physique9 spec (Task 3).
-- Produces: `TestBuildCharCreateBlobPhysiqueMatchesOrig`, `TestBuildCharCreateBlobValidates`.
+**Files:** Create `data/wire/physique9.json`, `data/wire/ccp_world_entry.json`
 
-- [ ] **Step 1: Write the failing-then-passing test**
+physique9.json: fields school(const 9)/sex/face/scale(transform physique_scale_clamp)/hair/hairColor(transform physique_haircolor_orig); `orig_samples:["090100000000000080"]`.
+ccp_world_entry.json: 0007 body — spaceID u32, vehicleID u32 **const=0** (foot chars), 6×f32 pos, physique ref; `orig_samples` = ORIG OGT3 617B body hex (name node `4f475433`).
 
-```go
-func TestBuildCharCreateBlobPhysiqueMatchesOrig(t *testing.T) {
-    _, physHex := buildCharCreateBlob(1, 0, 1.0, 0, 0) // real-client standard create
-    if physHex != "090100000000000080" {
-        t.Fatalf("physique=%s want 090100000000000080 (ORIG ground truth)", physHex)
-    }
-}
-func TestBuildCharCreateBlobValidates(t *testing.T) {
-    _, physHex := buildCharCreateBlob(1, 0, 1.0, 0, 0)
-    b, _ := hex.DecodeString(physHex)
-    s, err := wireproto.LoadSpec("../../data/wire/physique9.json")
-    if err != nil { t.Fatal(err) }
-    var p [9]byte; copy(p[:], b)
-    if d := wireproto.ValidatePhysique(p, s); len(d) != 0 { t.Fatalf("divergences: %+v", d) }
-}
-```
+- [ ] Step 1: write both spec files.
+- [ ] Step 2: test — load both; assert vehicleID Const==0; physique transforms resolve.
+- [ ] Step 3: commit `feat(wire): physique9 + CCP world-entry specs`.
 
-- [ ] **Step 2: Run the test**
+### Task 1.2: buildCharCreateBlob regression gate (THE missing gate)
 
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/server/ -run TestBuildCharCreateBlob -v`
-Expected: PASS on post-fa00a4a code. **Verify the gate works:** temporarily revert buildCharCreateBlob to verbatim (`phys[3:7]=Float32bits(scale)`, `phys[8]=byte(hairColor)`), re-run → must FAIL with `physique=0901000000803f0000`. Restore the fix, re-run → PASS.
+**Files:** Create `src/internal/server/charcreate_physique_golden_test.go`
 
-- [ ] **Step 3: Commit**
+**Produces:** `TestBuildCharCreateBlobPhysiqueMatchesOrig` — `buildCharCreateBlob(1,0,1.0,0,0)` physique == `090100000000000080`. `TestBuildCharCreateBlobValidates` — output passes `ValidatePhysique`.
 
-```bash
-git add src/internal/server/charcreate_physique_golden_test.go
-git commit -m "test(server): regression gate for buildCharCreateBlob physique (catches C0000005@0x849BB3 class)"
-```
+- [ ] Step 1: write tests (exact code in Phase-1 spec §4).
+- [ ] Step 2: run → PASS on post-fa00a4a. **Verify gate:** temporarily revert buildCharCreateBlob to verbatim → must FAIL `0901000000803f0000`; restore → PASS.
+- [ ] Step 3: commit `test(server): buildCharCreateBlob physique regression gate (catches C0000005@0x849BB3 class)`.
+
+**Phase 1 gate:** `TestBuildCharCreateBlobPhysiqueMatchesOrig` green; CCP spec validates ORIG OGT3 capture; vehicleID const=0 enforced.
 
 ---
 
-### Task 5: CCP world-entry frame spec (const + physique ref)
+# PHASE 2: login / charlist (SCOPED — expand to TDD sub-plan at execution)
 
-**Files:**
-- Create: `data/wire/ccp_world_entry.json`
-- Test: `src/internal/wireproto/ccp_spec_test.go`
+**Scope:** a1, a4ff, baseAppLogin reply, 0080 loginStatus, 0081 charCount, 0082 charDetail, charlist physique (byte0=school rule).
+**Files:** `login.go` (BuildLoginReply/BuildBaseAppLoginReply/BuildLoginStatus/ParseLoginRequest), `builders_b.go` (BuildCharacterCount/BuildCharacterDetail), `server_login.go` (charlistPhysiqueBytes), existing `charlist_orig_golden_test.go`.
+**Approach:** extract specs for 0080/0081/0082; pin charDetail rows + charlist physique against ORIG captures (charlist_orig_golden_test.go is the existing anchor). Verify exact bytes vs `capture/` + golden before writing tests.
+**Key tests:** `TestCharacterDetailMatchesOrig`, `TestCharlistPhysiqueByte0IsSchool`, `TestLoginReplyFrameShape`.
+**Gate:** charlist/login frames spec-validated; charlistPhysiqueBytes byte0=school rule pinned by test.
 
-**Interfaces:**
-- Consumes: `LoadSpec` (Task 1).
-- Produces: `ccp_world_entry.json` declaring the 0007 body fields: `spaceID u32`, `vehicleID u32 const=0`, `6×f32 pos`, then a `physique` reference to the physique9 transform, `orig_samples` = the verified ORIG OGT3 CCP body hex.
+# PHASE 3: AoI storm / channel (SCOPED)
 
-- [ ] **Step 1: Write the spec file** with fields above; `vehicleID` carries `"const":0`; include `orig_samples` from `/tmp/orig_ccp.txt` (ORIG OGT3 617B body, name node `4f475433`).
+**Scope:** 0x0c attrRow, 0x0a avatarUpdate (ChanAvRunA/B/C), 0x33 detailedPosition, 0xe5/e6/e7 entity, 0xed shapeshift, 9c01/9801/b801 channel structure, enterAoI/leaveAoI(Batch), createEntity.
+**Files:** `aoi_storm.go`, `builders_a.go` (BuildEnterAoI/LeaveAoI/LeaveAoIBatch/DetailedPosition/ForcedPosition), `builders_b.go` (BuildCreateEntity).
+**Approach:** channel-frame specs (9c01/9801/b801 layout), entity-frame specs (e5/e6/e7), attrRow/avatarUpdate run specs. **Encode the b801 S>C prohibition as a test rule** (origF proves ORIG sends ZERO b801 server→client). Verify bytes vs origF + `aoi_storm_golden_test.go`.
+**Key tests:** `TestChanFrameStructure`, `TestNoB801ServerToClient`, `TestAoiStormEntityFrames`, `TestAvatarUpdateRuns`.
+**Gate:** AoI frames validated; b801 S>C divergence caught by test (the portalTeleport latent bug class).
 
-- [ ] **Step 2: Write the test** — load the spec, assert `vehicleID` field has `Const==0` and the physique field's transform resolves in the registry.
+# PHASE 4: GM (SCOPED)
 
-- [ ] **Step 3: Run test**
+**Scope:** gmchat, gmkickban, itemattr 0xE0, chatToGM, adminOnCell 0x88 uplink.
+**Files:** `build_gmchat.go` (BuildChatToGM/BuildAttrBlockPayload), `server_gmchat.go`, `server_gm3.go`.
+**Approach:** GM uplink IE dispatch spec + itemattr 0xE0 spec; GM command wire parity vs ORIG. Verify vs `extract/decompiled/` + GM probe outputs.
+**Key tests:** `TestItemAttr0xE0`, `TestGMChatUplink`, `TestGMKickBanWire`.
+**Gate:** GM frames spec-validated.
 
-Run: `cd src && GOTOOLCHAIN=local go test ./internal/wireproto/ -run TestCCPSpec -v`
-Expected: PASS.
+# PHASE 5: stall / dak / shop / boat (SCOPED)
 
-- [ ] **Step 4: Commit**
+**Scope:** stall full/open/keep/retrieve/semi/itemInfo, cashProp24, resInsertAE/resRemoveAF, dak/boat/stone tagged props, ParseStallC2S.
+**Files:** `build_stall.go`, `tagged.go` (BuildDak/Boat/StoneTaggedPropsN, BuildStallSemiArgs).
+**Approach:** stall C2S parse + S>C build specs; tagged-props specs. **Respect PARKED:** boat/dak_paths/shops.json are PARKED per Vincent — spec them but don't block on missing WDF data.
+**Key tests:** `TestStallRoundTrip`, `TestDakTaggedProps`, `TestCashProp24`.
+**Gate:** stall/dak frames validated (PARKED items stubbed honestly).
 
-```bash
-git add data/wire/ccp_world_entry.json src/internal/wireproto/ccp_spec_test.go
-git commit -m "feat(wireproto): CCP world-entry frame spec (vehicleID const=0, physique ref)"
-```
+# PHASE 6: npc/quest/avatar/monster props + pickle/tagged foundation (SCOPED)
 
----
-
-### Task 6: frmcmp `validate` mode (tooling)
-
-**Files:**
-- Modify: `tools/frmcmp.py`
-
-**Interfaces:**
-- Consumes: `data/wire/*.json` specs.
-- Produces: `frmcmp.py validate <hex-or-frame> <spec.json>` — parses the frame per spec, prints field-level PASS/DIVERGE lines.
-
-- [ ] **Step 1: Add a `validate` branch to `main()`** — minimal JSON-spec reader (no deps), decode fields per `type`/`enc`, check `const`, print `field=... OK/DIVERGE(expected=...,got=...)`.
-
-- [ ] **Step 2: Test on known-good + known-bad**
-
-Run: `python3 tools/frmcmp.py validate 090100000000000080 data/wire/physique9.json` → all OK.
-Run: `python3 tools/frmcmp.py validate 0901000000803f0000 data/wire/physique9.json` → DIVERGE on scale + hairColor.
-
-- [ ] **Step 3: Commit**
-
-```bash
-git add tools/frmcmp.py
-git commit -m "tools(frmcmp): validate mode — field-level check against data/wire specs"
-```
+**Scope:** npcDialog/npcDialog2, questsPropUpdate, avatar/monster/skillmaster tagged props, attrstream 78-row, pickle int list.
+**Files:** `build_npc_dialog2.go`, `iteminfo.go`, `builders_a.go` (avatar/monster prop builders), `tagged.go`, `attrstream.go` (BuildCellPlayerAttrStream/Values, ORIG @0x7cf780), `pickle.go` (ParsePickleIntList).
+**Approach:** attrstream 78-row spec vs ORIG @0x7cf780 decompile; pickle int-list spec; tagged-props parity specs.
+**Key tests:** `TestAttrStreamWidths`, `TestPickleIntListRoundTrip`, `TestTaggedPropsParity`.
+**Gate:** attrstream/pickle/tagged validated vs ORIG decompile.
 
 ---
 
 ## Self-review notes
 
-- Spec coverage: §1 spec format→Task 1; §2 transforms→Task 2; §3 validator→Task 3; §4 regression test→Task 4; CCP const→Task 5; §5 tooling→Task 6. All spec sections have a task.
-- Type consistency: `FrameSpec`/`FieldSpec`/`LoadSpec`/`ValidatePhysique`/`Divergence` names consistent across Tasks 1→3→5.
-- The regression gate (Task 4) is the load-bearing deliverable — it is the test whose absence let the crash ship.
+- Spec coverage: foundation→Phase 0; the C0000005 bug→Phase 1; every frame family in the inventory→Phases 2-6.
+- Phase 0-1 carry exact test code (executable now, grounded in the verified bug). Phases 2-6 are scoped outlines by design — exact frame bytes for those are NOT yet ORIG-verified, so writing their test code now would violate the no-fabrication rule; each expands to a full TDD sub-plan at execution.
+- Type consistency: `FrameSpec`/`FieldSpec`/`LoadSpec`/`ValidateFrame`/`Divergence` consistent across Phase 0→1.
+- Phase 3's `TestNoB801ServerToClient` encodes the origF-proven rule (ORIG zero b801 S>C) — catches the portalTeleport latent divergence class.
