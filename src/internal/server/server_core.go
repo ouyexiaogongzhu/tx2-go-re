@@ -1151,21 +1151,21 @@ func (s *Server) startReadProbe() {
 func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond }
 
 func (s *Server) readProbeTick() {
-	// baseapp channel keepalive: ORIG 15B 9c01 ack-only frame
-	// (sub-bwattach-ackloop-ka). The old raw 2B 00 00 carried marker 0x00
-	// (not 9c/98/b8) -> the real tw2.exe client's baseApp parser read past
-	// the 2B datagram -> C0000005@0x460CB3 ~24s after enableEntities.
-	for _, ss := range s.sessionsSnapshot() {
-		if ss.BasePeer == nil {
-			continue
-		}
-		if time.Since(ss.LastSeen) > 30*time.Second {
-			if ss.ChannelKey == 0 {
-				continue // b801 channel not established yet
-			}
-			s.rawSendQuiet(ss, b8AckFrame(ss.ChannelKey, byte(ss.B801ChanCtr), uint32(ss.LastAckedClientSeq)))
-		}
-	}
+	// ORIG-faithful: the real tw2106serverc sends NO unsolicited baseApp
+	// keepalive. Verified from the decompile: ORIG has no readProbeTick
+	// (readProbeEvery is only consumed by dumpReadStall, a read-stall
+	// diagnostic that writes a stack dump to disk); no timer iterates
+	// sessions and sends an ack/keepalive; and the CLIENT sends its own 6B
+	// 040100000001 keepalive which draws no server response. The client's
+	// own outbound keepalives refresh the NAT mapping, so a server-side
+	// keepalive is redundant.
+	//
+	// The old Go port fabricated a "2B empty bundle (pk-fdd15921)" keepalive
+	// here -- pk-fdd15921 does not exist (BW-CKS claim_not_found). The raw
+	// 2B 00 00 carried marker 0x00 on the b801 socket; the real client's
+	// baseApp parser expects a 9c/98/b8 marker, read past the 2-byte
+	// datagram, and crashed C0000005@0x460CB3 ~24s after enableEntities.
+	// FIX: send nothing on idle, exactly like ORIG.
 }
 
 func (s *Server) startSwing() {
@@ -1379,13 +1379,9 @@ func (s *Server) nextGeoEntry() uint32 {
 	return v
 }
 
-// keepalive sends the ORIG 15B 9c01 ack-only frame on the baseapp channel.
-func (s *Server) keepalive(sess *session.Session) {
-	if sess == nil || sess.ChannelKey == 0 {
-		return
-	}
-	s.rawSendQuiet(sess, b8AckFrame(sess.ChannelKey, byte(sess.B801ChanCtr), uint32(sess.LastAckedClientSeq)))
-}
+// keepalive is a no-op: ORIG sends no unsolicited baseApp keepalive.
+// (The client's own 6B 040100000001 keepalive refreshes the NAT mapping.)
+func (s *Server) keepalive(sess *session.Session) {}
 
 func (s *Server) worldAllocAlias() int {
 	s.fixMu.Lock()
