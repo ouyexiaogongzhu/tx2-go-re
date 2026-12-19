@@ -1151,13 +1151,19 @@ func (s *Server) startReadProbe() {
 func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond }
 
 func (s *Server) readProbeTick() {
-	// baseapp channel keepalive: 2B empty bundle (pk-fdd15921: 30s inactivity)
+	// baseapp channel keepalive: ORIG 15B 9c01 ack-only frame
+	// (sub-bwattach-ackloop-ka). The old raw 2B 00 00 carried marker 0x00
+	// (not 9c/98/b8) -> the real tw2.exe client's baseApp parser read past
+	// the 2B datagram -> C0000005@0x460CB3 ~24s after enableEntities.
 	for _, ss := range s.sessionsSnapshot() {
 		if ss.BasePeer == nil {
 			continue
 		}
-		if time.Since(ss.LastSeen) > 20*time.Second {
-			s.rawSendQuiet(ss, []byte{0, 0})
+		if time.Since(ss.LastSeen) > 30*time.Second {
+			if ss.ChannelKey == 0 {
+				continue // b801 channel not established yet
+			}
+			s.rawSendQuiet(ss, b8AckFrame(ss.ChannelKey, byte(ss.B801ChanCtr), uint32(ss.LastAckedClientSeq)))
 		}
 	}
 }
@@ -1373,11 +1379,12 @@ func (s *Server) nextGeoEntry() uint32 {
 	return v
 }
 
-// keepalive sends the 2B empty bundle (pk-fdd15921).
+// keepalive sends the ORIG 15B 9c01 ack-only frame on the baseapp channel.
 func (s *Server) keepalive(sess *session.Session) {
-	if sess != nil {
-		s.rawSendQuiet(sess, []byte{0, 0})
+	if sess == nil || sess.ChannelKey == 0 {
+		return
 	}
+	s.rawSendQuiet(sess, b8AckFrame(sess.ChannelKey, byte(sess.B801ChanCtr), uint32(sess.LastAckedClientSeq)))
 }
 
 func (s *Server) worldAllocAlias() int {
