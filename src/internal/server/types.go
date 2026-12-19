@@ -217,6 +217,12 @@ type Server struct {
     npcRepushTotal int
     npcRepushExhausted int
     npcStatAt  time.Time
+    // chanHBAt: last 9801 b801-channel heartbeat tick (ORIG live
+    // orig_replay.log 2026-12-18: a 9801 [98 01][key][ctr][00 00] push on
+    // every established b801 channel every readProbeEvery (~5s), ctr drawn
+    // from the shared B801ChanCtr). readProbeTick runs off the 200ms main
+    // loop, so it is throttled to readProbeEvery here.
+    chanHBAt   time.Time
     npcUseTotal int
     npcUseSeenMiss int
     npcUseEIDStale int

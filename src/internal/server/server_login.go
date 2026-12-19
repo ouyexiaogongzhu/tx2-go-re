@@ -1097,7 +1097,18 @@ func (s *Server) sendLoginStatus(sess *session.Session, status uint32) {
 
 func (s *Server) sendLoginFail(sess *session.Session, reason string) {
 	sess.Rejected = true
-	s.rawSend(sess, protocol.BuildLoginStatus(1, 0, s.advertiseIP(), 0, 0))
+	// ORIG sendLoginFail (zword 0xa2da40): EncodeGBK(reason) -> BuildLoginReply
+	// -> a4ff frame written to the LOGIN socket (sess+0x1b8). The client's
+	// onLoginReply (miniclient 0x875ea0) only accepts a4ff ([0]==0xa4 &&
+	// [1]==0xff && len>=0x17); nameLen!=1 selects the name branch
+	// ([lenByte][GBK reason]) and the client surfaces it as a login failure.
+	// go-re sent BuildLoginStatus (mercury [00][80]) instead -- the client's
+	// login-socket parser rejected it outright (not a4ff). Note ORIG
+	// sendLoginStatus (0x963d60) is the DIFFERENT function that calls
+	// BuildLoginStatus (mercury 0080) for the charlist flag=2/6 status;
+	// that one Go matches via mercLoginStatus.
+	name := reason
+	s.rawSend(sess, protocol.BuildLoginReply(sess.RequestID, 1, s.advertiseIP(), 0, sess.LoginSessionKey, len(name), name))
 	// task5c: 原版拒絕日誌 — reason + session key 方便 gate↔map 對帳。
 	s.Log.Errorf("login rejected tag=%s loginKey=%d reason=%s", sess.Tag, sess.LoginSessionKey, reason)
 	slog.Printf("sendLoginFail %q: %s", sess.Tag, reason)

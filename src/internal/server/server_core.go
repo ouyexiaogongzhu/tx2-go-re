@@ -1151,21 +1151,37 @@ func (s *Server) startReadProbe() {
 func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond }
 
 func (s *Server) readProbeTick() {
-	// ORIG-faithful: the real tw2106serverc sends NO unsolicited baseApp
-	// keepalive. Verified from the decompile: ORIG has no readProbeTick
-	// (readProbeEvery is only consumed by dumpReadStall, a read-stall
-	// diagnostic that writes a stack dump to disk); no timer iterates
-	// sessions and sends an ack/keepalive; and the CLIENT sends its own 6B
-	// 040100000001 keepalive which draws no server response. The client's
-	// own outbound keepalives refresh the NAT mapping, so a server-side
-	// keepalive is redundant.
+	// ORIG live (capture/orig-live-20261218/orig_replay.log): every
+	// readProbeEvery (TW2_READ_PROBE_MS, default 5000ms) the map pushes ONE
+	// 98-channel heartbeat [98 01][key LE][ctr][00 00] on each established
+	// b801 channel. The ctr byte is the SHARED per-session channel counter
+	// (B801ChanCtr): the capture shows one contiguous sequence 0x00
+	// (post-claim push) .. 0x0f (ctr12 ack) .. 0x10/0x13/0x14 (heartbeats)
+	// interleaved with the 9c01 acks -- the heartbeat consumes the counter
+	// exactly like every other channel frame. The 18.042 -> 23.047 pair is
+	// 5.005s apart with ZERO client TX in between: server-initiated.
 	//
-	// The old Go port fabricated a "2B empty bundle (pk-fdd15921)" keepalive
-	// here -- pk-fdd15921 does not exist (BW-CKS claim_not_found). The raw
-	// 2B 00 00 carried marker 0x00 on the b801 socket; the real client's
-	// baseApp parser expects a 9c/98/b8 marker, read past the 2-byte
-	// datagram, and crashed C0000005@0x460CB3 ~24s after enableEntities.
-	// FIX: send nothing on idle, exactly like ORIG.
+	// go-re's readProbeTick used to be a no-op claiming "ORIG sends NO
+	// unsolicited baseApp keepalive" -- fabricated. The 2B 00 00 empty
+	// bundle that crashed the client (C0000005@0x460CB3, marker 0x00 on the
+	// b801 socket) was the WRONG frame, not no frame: the real keepalive is
+	// a 10B 9801 channel push. The client's own 6B 040100000001 keepalive
+	// still draws no server response (ORIG capture: RX after-0401 = none).
+	//
+	// readProbeTick runs off the 200ms main tick loop (startTicker), so the
+	// push is throttled to readProbeEvery via s.chanHBAt.
+	now := time.Now()
+	if now.Sub(s.chanHBAt) < readProbeEvery() {
+		return
+	}
+	s.chanHBAt = now
+	for _, sess := range s.sessionsSnapshot() {
+		if sess.ChannelKey == 0 || sess.Rejected {
+			continue
+		}
+		sess.B801ChanCtr++
+		s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, byte(sess.B801ChanCtr), 0x00))
+	}
 }
 
 func (s *Server) startSwing() {
