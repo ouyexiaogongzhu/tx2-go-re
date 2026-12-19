@@ -1,7 +1,7 @@
 # Wire Protocol Spec Separation — v2.2: BW-CKS-Seeded + Client-RE-Aware
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`).
-> **v2.2 revision (2026-12-19):** BW-CKS client-RE deep-dive (132 tables, 953K asset_manifest, 238K wdf_entries, 375K symbols, 2504 client_methods) → Layer V now verification-status-aware + client-side; encryption scope confirmed; this-session RE evidence flagged for BW-CKS backfill. Supersedes v2.1 (`2970ec0`).
+> **v2.2 revision (2026-12-19); encryption section CORRECTED 2026-12-19 (re-examination: tx2 plaintext-by-design, zero cipher ops in ORIG decompile):** BW-CKS client-RE deep-dive (132 tables, 953K asset_manifest, 238K wdf_entries, 375K symbols, 2504 client_methods) → Layer V now verification-status-aware + client-side; encryption scope confirmed; this-session RE evidence flagged for BW-CKS backfill. Supersedes v2.1 (`2970ec0`).
 
 **Goal:** Stop the Go port diverging from ORIG by seeding wire specs from BW-CKS's verified (定讞/re_static) protocol knowledge, byte-verifying each against ORIG live capture AND client-parse expectations, with verification status tracked per frame. Root cause of "Go 一直有問題" = **fabrication + no verification gate**, NOT missing knowledge.
 
@@ -28,8 +28,12 @@ BW-CKS (MCP 8791 + MySQL 3309 live) inventory — **132 tables**: asset_manifest
 ### Encryption — scope boundary (confirmed)
 - BW 1.9 client docs (`cpp_client.md`): `Mercury::EncryptionFilter` = non-modal **Blowfish** (OpenSSL); `Mercury::PublicKeyCipher`; `LogOnParams::encryptionKey`.
 - `refs/cimmeria/protocol/login-handshake.md`: baseAppLogin (0x00) = first+only unencrypted packet; then **AES-256-CBC, zero IV, PKCS#7**, session key = 64-hex (256-bit).
-- **BUT the tx2 working path is PLAINTEXT**: origF capture frames are readable (frame 001 `a1` plaintext w/ label "t10origF"); Go server has sessionKey u32 (0x51e55101) but **NO AES/Blowfish filter**, and the real client tw2.exe parses its plaintext frames (crashed at CCP-physique parse, not at decrypt). → encryption is an **inactive documented capability**, not on the target path.
-- **Plan consequence:** specs target plaintext frames. Add a verification check: confirm encryption inactive on the specified path; if a future deployment activates it, specs need an encryption layer (out of current scope).
+- **CORRECTION (re-examination 2026-12-19): tx2 is PLAINTEXT BY DESIGN, not "disabled encryption".** Full re-scan of zword decompile (2850 files) + Go port:
+  - **ZERO real cipher ops** in all 2850 decompiled files (searched crypto/aes, crypto/cipher, blowfish, AESDecrypt/Encrypter, cipher.New, rc4, ChaCha → 0 hits). The ORIG server binary contains NO encryption code — not "disabled", never present.
+  - `channelKey` (decompiled `miniclient--Session.channelKey.c`) = a **u32 session token** (lazy-init at Session+0x28, mutex), NOT a cipher key. Go port faithfully has it (`miniclient loginKey u32`, `tw2e2e channelKey u32`=0x51e55101). It appears ONLY in miniclient/test-client + login, never in server cipher path.
+  - **Wire evidence (independent of zword):** origF capture frames are plaintext (frame 001 `a1` readable w/ "t10origF" label; CCP physique `090100000000000080` readable); probe has NO decrypt logic yet reads plaintext frames; real client tw2.exe crashed parsing PLAINTEXT CCP (0x849BB3), not at decrypt.
+  - → **cimmeria login-handshake.md (AES-256-CBC) contradicts ORIG ground truth → it is a DIFFERENT-project / idealized-spec reference, NOT tx2-ORIG behavior. ORIG decompile + plaintext wire = ground truth: tx2 is plaintext.**
+- **Plan consequence:** specs target plaintext frames (this is now grounded: tx2 has no encryption by design). channelKey/sessionKey u32 is a ported session token (Phase 2 login), keep as-is. Verification check becomes: confirm the Go port does NOT add encryption ORIG lacks (fidelity = plaintext like ORIG).
 
 ### Client builds (pin per spec)
 - `tw2.exe` md5 `4e1c8ea5…` size 6823936 (ACTIVE, VM C:\game; differs from tw2p33 by 5 bytes @VA 0x481c8b). `tw2_b8.exe` same md5 (inactive). `c81f260b…` (login-script-chain target). → crash addresses (e.g. 0x849BB3) are **build-specific**; specs must record the build md5.
@@ -89,7 +93,7 @@ Each phase seeds its spec from BW-CKS, but **only `re_static`/`定讞`/ORIG-veri
 
 ## Scope boundary (what this plan does NOT cover)
 - **WDF/asset decryption** (238K wdf_entries, 953K asset_manifest, custom decoders, chunk-naming, CPython-2.5 sampling, texture/asset extraction) = **separate workstream** (game-client-porting / client asset RE). BW-CKS is its knowledge base, but the wire-protocol-spec plan covers protocol frames only.
-- **Encryption layer** (Mercury Blowfish / AES-256-CBC) = inactive on target path; out of scope unless a deployment activates it.
+- **Encryption layer** — tx2 has NONE by design (zero cipher ops in ORIG decompile; channelKey = u32 session token, not crypto). BigWorld Blowfish/AES is an engine feature tx2 does not use; cimmeria AES doc = different-project reference. Out of scope.
 
 ## Execution order & compression (v2.2)
 
