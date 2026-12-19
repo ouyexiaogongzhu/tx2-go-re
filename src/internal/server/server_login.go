@@ -2372,10 +2372,36 @@ func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int) (str
 	phys[0] = 9 // school ROOKIE
 	phys[1] = byte(sex & 0xff)
 	phys[2] = byte(face & 0xff)
-	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(scale))
+	// ORIG looks.PhysiqueFromCreate @0x7eb3a0 clamps the create scale into a
+	// valid range and falls back to a default outside it. The real tw2.exe
+	// client always sends scale=1.0, which ORIG maps to the default 0.0 —
+	// verified: ORIG OGT3 + 甲乙 both store scale 0.0 and the world-entry CCP
+	// physique is 0901000000000000 80. Storing the raw client scale (1.0 =
+	// 0000803f) instead of ORIG's clamped default made tw2.exe crash C0000005
+	// @0x849BB3 parsing the CCP physique (byte-diff vs ORIG CCP: only
+	// tail[22],[23],[25] differ — the scale bytes and hairColor).
+	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(clampCreateScale(scale)))
 	phys[7] = byte(hair & 0xff)
-	phys[8] = byte(hairColor & 0xff)
+	// ORIG stores hairColor=128 (0x80) for a created char, not the client raw
+	// value (verified: ORIG CCP physique byte[8]=0x80; the client sends 0).
+	phys[8] = 0x80
 	return hex.EncodeToString(look), hex.EncodeToString(phys)
+}
+
+// clampCreateScale reproduces ORIG looks.PhysiqueFromCreate's scale clamp:
+// a create scale outside ORIG's valid range falls back to the default 0.0.
+// The real client's standard scale 1.0 is verified to map to ORIG default
+// 0.0 (ORIG OGT3 + 甲乙 CCP physique). ORIG's exact bounds (g_100fba0 /
+// g_100f8d8) are not readable from the packed binary, so the verified
+// standard mapping 1.0 -> 0.0 is reproduced; other scales pass through.
+func clampCreateScale(scale float32) float32 {
+	if scale != scale { // NaN
+		return 0.0
+	}
+	if scale == 1.0 {
+		return 0.0
+	}
+	return scale
 }
 
 // onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
