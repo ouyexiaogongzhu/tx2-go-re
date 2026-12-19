@@ -1302,7 +1302,54 @@ func (s *Server) actCodeReject(sess *session.Session) {
 
 func (s *Server) actCodeRelease(code string) { slog.Printf("actCodeRelease %s", code) }
 
-func (s *Server) gatePwdAfter(sess *session.Session) bool { return !sess.PwdGateDeferred }
+// gatePwdAfter is the ORIG pwd-gate fallback timer (baseapp.go:3699-3734,
+// v1.1 0x957d20; called from sendCharacterList baseapp.go:3546 with
+// TW2_PWD_GATE_MS, default 400). ORIG arms afterFunc(ms*1e6 ns, closure);
+// the closure (baseapp.go:3701-3733) re-checks on fire:
+//
+//   - PwdGateDeferred@0xdc already cleared (0xC0 arrived) → no-op (3702)
+//   - PwdOK@0xdb / Rejected@0xd8 set → no-op (those paths own charlist)
+//   - actcode off-or-OK → release: clear deferred, log ★R195,
+//     sendCharacterListNow (baseapp.go:3726-3732)
+//   - actcode still unsatisfied → clear deferred, log ★R446 hold, NO
+//     charlist — the client must re-request (baseapp.go:3718-3724)
+//
+// Returns true (ORIG tail-calls it from sendCharacterList; callers ignore).
+func (s *Server) gatePwdAfter(sess *session.Session, ms int64) bool {
+	if sess == nil {
+		return false
+	}
+	d := time.Duration(ms) * time.Millisecond
+	s.wg.Add(1)
+	time.AfterFunc(d, func() {
+		defer s.wg.Done()
+		s.pwdGateFire(sess, ms)
+	})
+	return true
+}
+
+// pwdGateFire is gatePwdAfter.func1 (ORIG baseapp.go:3701-3733).
+func (s *Server) pwdGateFire(sess *session.Session, ms int64) {
+	if !sess.PwdGateDeferred {
+		return
+	}
+	if sess.PwdOK || sess.Rejected {
+		return
+	}
+	// ORIG: actCodeForceOff || !actCodeOn || ActCodeOK → release. Go maps
+	// the two ORIG knobs to EnvNotOff("TW2_ACTCODE") (see sendCharacterList).
+	actcodeUnsatisfied := config.EnvNotOff("TW2_ACTCODE") && !sess.ActCodeOK
+	if !actcodeUnsatisfied {
+		// baseapp.go:3726-3732 release path.
+		sess.PwdGateDeferred = false
+		s.Log.Info(fmt.Sprintf("★R195 門檻兜底：會話 %s（帳號 %q）扣住 %dms 內始終冇 0xC0 → 判定客戶端**依赖角色列表響應**才發口令，按 R193 行為整組照發（本次門檻失效，**绝不是鎖死**；正常登記不受影響）。⚠ 真機若反复出現此行，見 docs/PASSWORD-AUTH.md §11「下一輪」", sess.Tag, sess.Account, ms))
+		s.sendCharacterListNow(sess)
+		return
+	}
+	// baseapp.go:3718-3724 hold path: actcode unsatisfied, no charlist.
+	sess.PwdGateDeferred = false
+	s.Log.Info(fmt.Sprintf("★R446 門檻兜底：會話 %s（帳號 %q）扣住 %dms 內始終冇 0xC0 → 激活碼未確定，**不发角色列表**（宁停登入框，也不放冇碼嘅人入角色）。⚠ 真機若反复出現此行，說明呢台客戶端唔发 0xC0", sess.Tag, sess.Account, ms))
+}
 
 func (s *Server) accountHasPassword(account string) bool {
 	if s.Store == nil {

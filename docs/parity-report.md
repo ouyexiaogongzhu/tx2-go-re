@@ -369,3 +369,29 @@ diverged after the AoI storm (storm only bumped AoiChanSeq, not B801ChanCtr).
 
 Probe: 1389 frames RX (>=1100 green). Counter 0->1376 contiguous.
 All 9c01 ACK ieId / 0x33 storm seq / e5-e7 entID / 9801 kind = counter mod 256.
+
+
+## charlist pwd-gate wire (2026-12-19, sa-1 C-divergence fix)
+
+| metric | baseline | current |
+|---|---|---|
+| parity metric | 0.8723 | 0.8723（flat，無退步） |
+| matched | 2508 | 2508 |
+| HOT gaps | 56 | 56 |
+
+Fix: ORIG sendCharacterList pwd-gate（zword-v1.0 0x962a00 / v1.1 baseapp.go:3507-3550）
+接埋 Go live path。Go 原本：enableEnt→sendCharacterListNow 無 gate；
+sendCharacterList/gatePwdAfter/PwdGateDeferred 零調用者死代碼。而家：
+有密碼帳號（credential 非空 + PwdOK=0 + TW2_PWD_GATE_MS>0，default 400ms）→
+PwdGateDeferred=1 + PwdGateAtMs=UnixMilli + gatePwdAfter 計時器延遲 charlist；
+無密碼→即時 sendCharacterListNow。onAccountLogin（0xC0）尾 Follow ORIG
+baseapp.go:3460-3479：PwdOK/ActCodeOK=1、清 pending gate + elapsed log、
+!SentCharList→sendCharacterList。onRequestCharList Follow baseapp.go:2928-2952
+（CharListDedup + gated sendCharacterList）。a1 唔再 set PwdOK（ORIG a1 無此寫；
+PwdOK 係 0xC0 先 set，u16 0x0101 @ sess+0xda）。
+
+Probe（probe_orig_replay，acct v，single-session LAN-IP）：
+- 無密碼（credential=''）：enableEnt +6ms 即收 0082/0081/0080(2)，1394 幀綠。
+- 有密碼（credential 還原）：enableEnt +0ms 無 charlist，server log
+  ★R195 口令門檻…**整組扣住**…兜底 400ms → +400ms ★R195 門檻兜底整組照發 →
+  +405ms 收 0082x2/0081/0080(2)。ORIG field_dc pending 行為對拍成立。

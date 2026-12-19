@@ -101,7 +101,11 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 		s.sendLoginFail(sess, "account banned until "+ban.Until.Format("2006-01-02 15:04"))
 		return
 	}
-	sess.PwdOK = true
+	// ORIG: the a1 handler (onLoginPacketLocked, login.go:34+) never touches
+	// PwdOK/ActCodeOK — ORIG sets both (u16 0x0101 @ sess+0xda) only in
+	// onAccountLogin (0xC0, baseapp.go:3460). Setting PwdOK here would
+	// neuter the sendCharacterList pwd-gate (baseapp.go:3530 reads it), so
+	// the flag moves to onAccountLogin below.
 	sess.Account = acct
 	// Original behaviour: fresh accounts persist on first login (orig defers
 	// account creation to BaseApp 0xC0; credential column, PBKDF2 over md5hex).
@@ -554,7 +558,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
 		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr), 0x00))
 		if !sess.SentCharList {
-			s.sendCharacterListNow(sess)
+			// ORIG live path: the GATED sendCharacterList (baseapp.go:3507,
+			// v1.1 0x956d60 / zword-v1.0 0x962a00) — password accounts get
+			// the PwdGateMS deferred charlist; passwordless go straight
+			// through sendCharacterListNow.
+			s.sendCharacterList(sess)
 		}
 		if first {
 			s.sendAccountEntityProvision(sess)
@@ -1052,6 +1060,21 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 	s.sendCharDetailRows(sess)
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	s.sendCharCountRow(sess)
+	// ORIG baseapp.go:3460 (v1.1): the 0xC0 success path stores u16 0x0101
+	// at sess+0xda = ActCodeOK=1 + PwdOK=1 (the a1 handler never touches
+	// them). baseapp.go:3468-3472: a pending pwd-gate is cleared here with
+	// an elapsed log. baseapp.go:3478-3479: the charlist goes out through
+	// the GATED sendCharacterList unless it already went out (0x101).
+	sess.ActCodeOK = true
+	sess.PwdOK = true
+	if sess.PwdGateDeferred {
+		elapsed := time.Since(time.UnixMilli(sess.PwdGateAtMs))
+		sess.PwdGateDeferred = false
+		s.Log.Info(fmt.Sprintf("★R195 門檻解除：會話 %s（帳號 %q）扣住 %dms 後 0xC0 到達 → 立即經 sendCharacterList 發角色列表", sess.Tag, sess.Account, elapsed.Milliseconds()))
+	}
+	if !sess.SentCharList {
+		s.sendCharacterList(sess)
+	}
 	slog.Printf("onAccountLogin: account entity sent for %q", sess.Account)
 }
 
@@ -1112,12 +1135,57 @@ func (s *Server) sendLoginFail(sess *session.Session, reason string) {
 
 // ---------------------------------------------------------------- charlist
 
+// onRequestCharList ports ORIG baseapp.go:2927-2952 (v1.1 0x953de0): the
+// CharListDedup guard drops a repeat id=8 request while the charlist is
+// already out (0x101) or the pwd-gate is pending (0xdc), then the GATED
+// sendCharacterList decides (baseapp.go:2952).
 func (s *Server) onRequestCharList(sess *session.Session, body []byte) {
-	s.sendCharacterListNow(sess)
+	if sess.SentCharList || sess.PwdGateDeferred {
+		s.Log.Info(fmt.Sprintf("★R345 角色列表去重：會話 %s（帳號 %q）id=8 **重覆到達** → 整組（0x82/0x81/status=2）不再重发（客戶端 addNew 是追加語義，重发 = 列表裡多一條重複角色）", sess.Tag, sess.Account))
+		return
+	}
+	s.sendCharacterList(sess)
 }
 
+// sendCharacterList is the ORIG password-gate (baseapp.go:3507-3550,
+// v1.1 0x956d60; zword-v1.0 0x962a00). Two conditions defer the charlist:
+//
+//   - actcodePending: actcode on AND this session never satisfied it
+//     (ORIG: !actCodeForceOff && actCodeOn(g_19d6bff, account.xml attr)
+//     && !sess.ActCodeOK@0xda; Go collapses the two ORIG knobs to
+//     EnvNotOff("TW2_ACTCODE"), the mapping actCodeGateCheck/InitActCodeGate
+//     already use).
+//   - hasPwd: the account carries a credential AND PwdOK@0xdb is still 0
+//     AND TW2_PWD_GATE_MS > 0 (default 400). ORIG reads PwdOK here; ORIG
+//     only sets it in onAccountLogin (0xC0), which is why a password
+//     account's pre-0xC0 charlist trigger defers. Go moved the a1-time
+//     PwdOK=true to onAccountLogin to keep this read meaningful.
+//
+// Deferred path: PwdGateDeferred=1 (0xdc) + PwdGateAtMs=UnixMilli (0xe0),
+// log, then gatePwdAfter(PwdGateMS) arms the fallback timer. Passwordless
+// accounts go straight to sendCharacterListNow (baseapp.go:3549).
 func (s *Server) sendCharacterList(sess *session.Session) {
-	s.sendCharacterListNow(sess)
+	actcodePending := config.EnvNotOff("TW2_ACTCODE") && !sess.ActCodeOK
+	hasPwd := false
+	if !actcodePending && !sess.PwdOK && config.PwdGateMS() > 0 {
+		hasPwd = s.accountHasPassword(sess.Account)
+	}
+	if !actcodePending && !hasPwd {
+		s.sendCharacterListNow(sess)
+		return
+	}
+	sess.PwdGateDeferred = true
+	sess.PwdGateAtMs = time.Now().UnixMilli()
+	marker := "R195 口令門檻"
+	if actcodePending {
+		if hasPwd {
+			marker = "R446 激活碼門檻 + R195 口令門檻"
+		} else {
+			marker = "R446 激活碼門檻"
+		}
+	}
+	s.Log.Info(fmt.Sprintf("★%s：會話 %s（帳號 %q）**整組扣住**（0x82 角色詳情 + 0x81 角色數 + status=2）—— 等 0xC0 定局；兜底 %dms", marker, sess.Tag, sess.Account, config.PwdGateMS()))
+	s.gatePwdAfter(sess, int64(config.PwdGateMS()))
 }
 
 func (s *Server) sendCharacterListNow(sess *session.Session) {
