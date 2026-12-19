@@ -294,3 +294,48 @@ unattributed module 由 291→717（656 新符號大部分無 pkg prefix → una
 
 **新 COLD 大头**：334 unattributed MISSING（tw2native main.* UI functions — app.blit/canvas.disc/createEdits 等 71 個、
 tw2actcodeq 19、tw2cluster 18、server actCode* 13、tw2ctl 8）— tw2native 係 client-side UI binary，server E2E 行唔佢，COLD 合理。
+
+---
+
+## Task H2 delta — 11 個 HOT 工單填實（commit 1d61b6f + 5f56a8d）
+
+Task H 曝露嘅 11 個 HOT gap 全部由 zword decompile port 真 body、搬離 `stubs.go`：
+
+| 符號 | ORIG addr | Go 新位置 | body 來源 |
+|---|---|---|---|
+| `worldclock.ClockFile` | 0x820b40 | `internal/worldclock/clock.go:74` | env `TW2_WORLD_CLOCK_FILE`(TrimSpace) else `Join(root,"worldclock.json")`；root 係 pkg global（二進位 g_197f5e0/e8），init 由 `TW2_ROOT` seed |
+| `worldclock.nowMs` | 0x8217a0 | `internal/worldclock/clock.go:60` | `force>0`→force；else env `TW2_WORLD_NOW_MS`(TrimSpace,ParseInt 10/64,>0)；else wall ms |
+| `worldclock.savePersisted` | 0x820f80 | `internal/worldclock/clock.go:108` | `MarshalIndent(""," ")` JSON `{worldStartMs int64, startedAtLocal 本地"2006-01-02 15:04:05", note ""}`；rate 唔持久化（同二進位） |
+| `worldclock.Reset` | 0x821540 | `internal/worldclock/clock.go:150` | `mu.Lock; defer unlock(Reset.func1 @0x821600); startMs = 0` |
+| `worldclock.Reset.func1` | 0x821600 | `internal/worldclock/clock.go:150` | unlock thunk（Go `defer func(){mu.Unlock()}()`） |
+| `actcode.NewGen` | 0x7d34a0 | `internal/actcode/gen.go:38` | `crypto/rand` 32B key → AES-256（rand，同二進位不可重現）；`NewGenSeed`=sha256(seed) 決定性（tx2seed） |
+| `actcode.(*Gen).Next` | 0x7d3600 | `internal/actcode/gen.go:65` | n>0 + length clamp [8,32]，map-dedup batch |
+| `actcode.(*Gen).one` | 0x7d3980 | `internal/actcode/gen.go:94` | seq++；16B block `{nanotime_lo32,0,seq,rand4}`(rand)/`sha256(key‖seq)`(seeded)；AES-ECB；`alphabet[b>>3]` |
+| `actcode.New` | 0x7d41a0 | `internal/actcode/manager.go:20` | nil db/log 拒；default daily<=0→30, hour>23→4, length∉[8,32]→16 |
+| `main.(*wsConn).Close` | 0x881e80 | `cmd/tw2mini/wsconn.go:27` | mutex-guarded once-close；underlying `conn.Close()` 喺 lock 外 |
+| `main.(*phase).String` | 0x52b880 | `cmd/tw2cluster/phase.go:23` | 0=down 1=starting 2=up 3=unhealthy 4=FATAL default `?` |
+
+附帶：`cluster/proxy/dropdata/logg` 嘅 `stubs.go`→`impl.go`（commit 5f56a8d，係真 impl 唔係 stub），
+令 `String`/`Close` parity key 唔再被 stub-flag（清走 `main.(*phase).String`／`main.(*wsConn).Close`
+同 `cluster.Kind.String`／`proxy.Manager.Close` 嘅 key collision）。
+
+Golden tests：`worldclock/clock_test.go`（ClockFile env/join、savePersisted 格式、loadPersisted roundtrip、Reset 清零、nowMs 優先序）、
+`actcode/gen_test.go`（shape+uniqueness、seeded 決定性序列、length clamp、seq 遞增、helpers）、
+`cmd/tw2cluster/phase_test.go`、`cmd/tw2mini/wsconn_test.go`（once-close + 并发）。
+`go test ./...` 全綠；regression `probe_orig_replay` **1333 幀 RX（≥1100）綠**，完整 login→world-entry flow，無 panic。
+
+**Parity delta（Go entities 由 crg graph.db 全量 re-sync 到当前 235 master + 呢啲改動）**：
+
+| metric | Task H baseline | Task H2 post |
+|---|---|---|
+| parity metric | 0.872 | 0.8723（flat） |
+| matched | 2507 | 2508 |
+| HOT gaps | **109** | **56（−53）** |
+| COLD gaps | 634 | 486 |
+| STUBBED | 470 | 262 |
+
+11 個工單符號全部 MATCHED＋非 stub（triage `-`，唔再係 gap）。HOT −53 入面：11 係本任務直接填實，
+其餘係 `stubs.go`→`impl.go` 改名清走 cluster/proxy/dropdata/logg 嘅 HOT String/Close 符號
+（`Kind.String`/`ChatChannel.String`/`Node.Close`/`Registry.Close`/`Manager.Close`/`Logger.Close`/`DropTier.String` 等），
+＋ Go entities re-sync 到当前 master（舊 postgres 係 12-16 嘅 stale airport snapshot）。
+剩低 56 個 HOT gap 係其他 `stubs.go`（console/guidenpc/npcdata/skilldata/monsterdata/namefilter/team）＋ tw2native main.* UI closure（COLD 為主）。
