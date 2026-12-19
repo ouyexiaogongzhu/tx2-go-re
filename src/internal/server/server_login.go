@@ -156,7 +156,7 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	// ORIG live (2026-12-18 VM capture): right after the 00ff claim the map
 	// pushes ONE 98-channel downlink frame [98 01][key LE][00][00 00 00].
 	// go-re used to push kind=00 + kind=01; ORIG only sends kind=00.
-	s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, 0x00, 0x00))
+	s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, byte(sess.B801ChanCtr), 0x00))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -486,13 +486,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// [nameLen][name][rest] handlers parse the frame verbatim.
 	switch inner[0] {
 	case 0xC0:
-		sess.B801ChanCtr++
 		s.chanSeqSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
 		s.onBaseLoginWrapped(sess, inner[1:])
 		return
 	case 0xC2, 0xC3:
 		reconstructed := append([]byte{inner[1]}, inner[2:]...)
-		sess.B801ChanCtr++
 		nameEnd := 2 + int(inner[1])
 		if nameEnd > len(inner) {
 			nameEnd = len(inner)
@@ -551,11 +549,9 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	sess.BundleSeen++
 	sess.LastAckedClientSeq = int64(seq)
 	// frame ack (ORIG acks EVERY b801 frame; ieId = channel counter).
-	sess.B801ChanCtr++
 	ackId := byte(sess.B801ChanCtr)
 	if enableEnt {
 		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
-		sess.B801ChanCtr++
 		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr), 0x00))
 		if !sess.SentCharList {
 			s.sendCharacterListNow(sess)
@@ -1668,8 +1664,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		chKey = sess.BaseSessionKey
 	}
 	nextSeq := func() uint32 {
-		v := sess.AoiChanSeq
-		sess.AoiChanSeq++
+		v := sess.B801ChanCtr
+		sess.B801ChanCtr++
 		return v
 	}
 	// Player self frames (origF fr022-023).
@@ -1798,7 +1794,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			[3]float32{0, 0, float32(o.Yaw)}))
 	}
 
-	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.AoiChanSeq)
+	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
 
 	// ORIG origF fr679-686: post-storm entity-create notification burst —
 	// 9801 kind=0x90, e7(n=1), e5(n=1), e6(n=2), 9801 kind=0x94, e5(n=2),
@@ -1806,25 +1802,29 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// (fr680-685: ent==chanseq 657..662 byte-exact). The create-burst e5/e6
 	// carry a 4-byte name field [00 00 00 01] (fr681: ...92020000 00000001 01).
 	createName := []byte{0x00, 0x00, 0x00, 0x01}
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x90, 0x02))
-	s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.AoiChanSeq))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 1, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x94, 0x02))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 2, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 4, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x97, 0x02))
+	// ORIG origF fr679-686: 9801 kind = counter mod 256 (fr679 ctr=656
+	// kind=0x90=656%256; fr683 ctr=660 kind=0x94=660%256; fr686 ctr=663
+	// kind=0x97=663%256). e5/e6/e7 entID = full u32 counter.
+	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, createName))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, createName))
+	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, createName))
+	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, createName))
+	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
 }
 
-// chanSeqSend sends a 9c01/9801 channel frame and advances the session
-// channel counter (ORIG origF: the world-entry storm seq is the 0-based
-// index of the frame in the session channel stream — 3x 9801 auth + 1x
-// 9c01 create-ack precede it, so the first storm frame carries seq=4).
+// chanSeqSend sends a 9c01/9801 channel frame and advances the single
+// per-session channel counter B801ChanCtr (ORIG onBaseApp 0x876780: one
+// contiguous counter, origF ctr 0x00->673 no gap). The frame is built with
+// the CURRENT counter value (pre-increment); chanSeqSend increments after
+// sending so the next frame gets the next value.
 func (s *Server) chanSeqSend(sess *session.Session, frame []byte) {
-	sess.AoiChanSeq++
+	sess.B801ChanCtr++
 	s.rawSend(sess, frame)
 }
 
@@ -2350,15 +2350,15 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		//     9801: [98 01][key][kind=0x9b+3i][02][00 00]
 		// No 0080 loginReply(6), no 0006/0008/0007 re-entry.
 		s.chanSeqSend(sess, chanSelectAck(chKey, nameGBK))
-		// ORIG origF fr689-696: e5/e6 entID = the frame OWN 0-based channel
-		// seq (ent==chanseq byte-exact: fr689 665, fr696 672). The old
-		// base=AvatarID(=2) produced entIDs 2,5,8/3,6,9 vs ORIG 665,666,
-		// 668,669,671,672. chanSeqSend pre-increments AoiChanSeq, so the
-		// frame about to be sent carries index = AoiChanSeq at build time.
+		// ORIG origF fr689-697: e5/e6 entID = the frame OWN 0-based channel
+		// counter (ent==chanseq byte-exact: fr689 665, fr696 672). 9801 kind
+		// = counter mod 256 (fr691 ctr=667 kind=0x9b, fr694 ctr=670 kind=0x9e,
+		// fr697 ctr=673 kind=0xa1). chanSeqSend increments B801ChanCtr after
+		// each frame, so the frame about to be sent carries the current counter.
 		for i := 0; i < 3; i++ {
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), sess.AoiChanSeq, nameGBK))
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), sess.AoiChanSeq, nameGBK))
-			s.chanSeqSend(sess, chan98Frame(chKey, byte(0x9b+3*i), 0x02))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), sess.B801ChanCtr, nameGBK))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), sess.B801ChanCtr, nameGBK))
+			s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 		}
 		// swap the live world entry to the newly selected char in place
 		// (ORIG keeps the same world entity; the client re-reads look from

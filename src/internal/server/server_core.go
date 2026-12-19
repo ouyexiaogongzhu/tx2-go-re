@@ -1179,7 +1179,6 @@ func (s *Server) readProbeTick() {
 		if sess.ChannelKey == 0 || sess.Rejected {
 			continue
 		}
-		sess.B801ChanCtr++
 		s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, byte(sess.B801ChanCtr), 0x00))
 	}
 }

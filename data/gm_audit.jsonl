@@ -1,0 +1,31 @@
+{"ts":1797627427,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase=OUTDATE(6) now=04:57\n  1 OFFER    20:00-21:00\n  2 PRICE    21:00-21:30\n  3 RUN      21:30-22:00\n  4 CORPUS   22:00-22:30\n  5 INCOME   22:30-23:00\n  6 OUTDATE  23:00-24:00\n  num=319 slot=0 item=4001 price=120 seller=Dak\ufffd\ufffdԱ045643 bids=1 settled=true winner=Dak测员045643\n  incomeRemainDays=0\n","via":"chat","note":"dak list"}
+{"ts":1797627430,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase forced -\u003e 6 (OUTDATE)","via":"chat","note":"dak force-phase 6"}
+{"ts":1797633035,"event":"cmd","operator":"gmprobe","level":100,"cmd":"kick","ok":true,"result":"kick VictimCh33011","via":"chat","note":"kick VictimCh33011"}
+{"ts":1797633051,"event":"cmd","operator":"gmprobe","level":100,"cmd":"ban","ok":true,"result":"ban VictimCh33011 until 06:35 (kicked online session)","via":"chat","note":"ban VictimCh33011 5"}
+{"ts":1797633083,"event":"cmd","operator":"gmprobe","level":100,"cmd":"level","ok":true,"result":"level 1 → 70 (exp 146761368)","via":"chat","note":"level 70"}
+{"ts":1797633087,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":true,"result":"item 4001 x5 → inventory (daily 5/500)","via":"chat","note":"item 4001 5"}
+{"ts":1797633090,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":false,"result":"item 9999 denied (not_whitelisted)","via":"chat","note":"item 9999 1"}
+{"ts":1797633093,"event":"cmd","operator":"gmprobe","level":100,"cmd":"where","ok":true,"result":"where space=1 x=1582.0 y=1.0 z=-302.0 eid=8","via":"chat","note":"where"}
+{"ts":1797633096,"event":"cmd","operator":"gmprobe","level":100,"cmd":"heal","ok":true,"result":"heal → hp 713 sp 2172","via":"chat","note":"heal"}
+{"ts":1797633100,"event":"cmd","operator":"gmprobe","level":100,"cmd":"inv","ok":true,"result":"INV 0,9 ← item 4001","via":"chat","note":"inv 0,9:4001"}
+{"ts":1797633116,"event":"deny","operator":"gmplain","level":255,"ok":false,"result":"not_gm","via":"chat","note":"level 70"}
+{"ts":1797633181,"event":"cmd","operator":"gmprobe","level":100,"cmd":"level","ok":true,"result":"level 1 → 70 (exp 146761368)","via":"chat","note":"level 70"}
+{"ts":1797633185,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":true,"result":"item 4001 x5 → inventory (daily 10/500)","via":"chat","note":"item 4001 5"}
+{"ts":1797633188,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":false,"result":"item 9999 denied (not_whitelisted)","via":"chat","note":"item 9999 1"}
+{"ts":1797633191,"event":"cmd","operator":"gmprobe","level":100,"cmd":"where","ok":true,"result":"where space=1 x=1582.0 y=1.0 z=-302.0 eid=10","via":"chat","note":"where"}
+{"ts":1797633194,"event":"cmd","operator":"gmprobe","level":100,"cmd":"heal","ok":true,"result":"heal → hp 713 sp 2172","via":"chat","note":"heal"}
+{"ts":1797633197,"event":"cmd","operator":"gmprobe","level":100,"cmd":"inv","ok":true,"result":"INV 0,9 ← item 4001","via":"chat","note":"inv 0,9:4001"}
+{"ts":1797633213,"event":"deny","operator":"gmplain","level":255,"ok":false,"result":"not_gm","via":"chat","note":"level 70"}
+{"ts":1797633290,"event":"cmd","operator":"gmprobe","level":100,"cmd":"level","ok":true,"result":"level 1 → 70 (exp 146761368)","via":"chat","note":"level 70"}
+{"ts":1797633295,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":true,"result":"item 4001 x5 → inventory (daily 15/500)","via":"chat","note":"item 4001 5"}
+{"ts":1797633298,"event":"cmd","operator":"gmprobe","level":100,"cmd":"item","ok":false,"result":"item 9999 denied (not_whitelisted)","via":"chat","note":"item 9999 1"}
+{"ts":1797633301,"event":"cmd","operator":"gmprobe","level":100,"cmd":"where","ok":true,"result":"where space=1 x=1582.0 y=1.0 z=-302.0 eid=12","via":"chat","note":"where"}
+{"ts":1797633304,"event":"cmd","operator":"gmprobe","level":100,"cmd":"heal","ok":true,"result":"heal → hp 713 sp 2172","via":"chat","note":"heal"}
+{"ts":1797633307,"event":"cmd","operator":"gmprobe","level":100,"cmd":"inv","ok":true,"result":"INV 0,9 ← item 4001","via":"chat","note":"inv 0,9:4001"}
+{"ts":1797633323,"event":"deny","operator":"gmplain","level":255,"ok":false,"result":"not_gm","via":"chat","note":"level 70"}
+{"ts":1797645810,"event":"cmd","operator":"gmprobe","level":100,"cmd":"kick","ok":true,"result":"kick VictimCh45784","via":"chat","note":"kick VictimCh45784"}
+{"ts":1797645827,"event":"cmd","operator":"gmprobe","level":100,"cmd":"ban","ok":true,"result":"ban VictimCh45784 until 10:08 (kicked online session)","via":"chat","note":"ban VictimCh45784 5"}
+{"ts":1797646058,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase=OUTDATE(6) now=10:07\n  1 OFFER    20:00-21:00\n  2 PRICE    21:00-21:30\n  3 RUN      21:30-22:00\n  4 CORPUS   22:00-22:30\n  5 INCOME   22:30-23:00\n  6 OUTDATE  23:00-24:00\n  num=319 slot=0 item=0 price=120 seller= bids=1 settled=true winner=Dak测员045643\n  num=550 slot=0 item=4001 price=120 seller=Dak\ufffd\ufffdԱ100715 bids=1 settled=true winner=Dak测员100715\n  incomeRemainDays=0\n","via":"chat","note":"dak list"}
+{"ts":1797646061,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase forced -\u003e 6 (OUTDATE)","via":"chat","note":"dak force-phase 6"}
+{"ts":1797667680,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase=OUTDATE(6) now=16:08\n  1 OFFER    20:00-21:00\n  2 PRICE    21:00-21:30\n  3 RUN      21:30-22:00\n  4 CORPUS   22:00-22:30\n  5 INCOME   22:30-23:00\n  6 OUTDATE  23:00-24:00\n  num=573 slot=0 item=4001 price=120 seller=Dak\ufffd\ufffdԱ160737 bids=1 settled=true winner=Dak测员160737\n  incomeRemainDays=0\n","via":"chat","note":"dak list"}
+{"ts":1797667683,"event":"cmd","operator":"gmprobe","level":100,"cmd":"dak","ok":true,"result":"dak phase forced -\u003e 6 (OUTDATE)","via":"chat","note":"dak force-phase 6"}

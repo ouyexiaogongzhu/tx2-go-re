@@ -56,7 +56,7 @@ func TestChanEntFrameGoldenOrigF(t *testing.T) {
 // 9801 kinds 0x9b/0x9e/0xa1 at M+3/M+6/M+9.
 func TestSelectBurstEntIDSequence(t *testing.T) {
 	M := uint32(664) // ORIG ack index (fr688)
-	seq := M + 1     // AoiChanSeq after chanSeqSend(ack)
+	seq := M + 1     // B801ChanCtr after chanSeqSend(ack)
 	var e5e6 []uint32
 	for i := 0; i < 3; i++ {
 		e5e6 = append(e5e6, seq) // e5 ent

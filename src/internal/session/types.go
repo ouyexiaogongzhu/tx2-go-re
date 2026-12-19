@@ -37,17 +37,20 @@ type Session struct {
     InWorldAt  time.Time
     SentAccountEntity bool
     SentCharList bool
-    // ORIG b801/bc01 reliable-channel accounting (live VM capture
-    // 2026-12-18): every b801 frame draws a 9c01 ack whose ieId is a
-    // per-session server channel counter (observed 01,02,04..0f,11,12);
-    // the first frame also provisions the 0006 account entity.
+    // ORIG b801/bc01 reliable-channel accounting: ONE contiguous u32 counter
+    // (ORIG onBaseApp 0x876780 + origF 697-frame capture: counter 0x00->0x14
+    // no gap in orig_replay; 0x00->673 in origF). Every 9c01/9801 S>C channel
+    // frame consumes one slot. The counter appears as:
+    //   - 9c01 ACK ieId byte = counter mod 256
+    //   - 9801 AUTH/heartbeat/create-burst kind byte = counter mod 256
+    //   - 0x33/0xed storm seq field = full u32 counter
+    //   - 0xe5/e6/e7 entID = full u32 counter
+    //   - 0x0c/0x0a seq = u16 counter (truncated)
+    // chanSeqSend increments this after each frame; nextSeq() (storm) also
+    // uses it. Previously Go had TWO counters (B801ChanCtr + AoiChanSeq) that
+    // diverged because the AoI storm only bumped AoiChanSeq.
     B801ChanCtr uint32
     B801First   bool
-    // AoiChanSeq: 0-based index of the next 9c01/9801 channel frame in the
-    // session channel stream (ORIG origF: 3x 9801 auth + 1x 9c01 create-ack
-    // precede the world-entry storm, so the first storm frame carries seq=4;
-    // 0x0c/0x0a carry it as u16, 0x33 as u32).
-    AoiChanSeq uint32
     SentLoginStatus2 bool
     SentAvatar bool
     SentAttrs  bool
