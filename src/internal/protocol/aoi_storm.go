@@ -67,13 +67,23 @@ var chanShapeshiftBody = []byte{
 }
 
 // BuildChanShapeshift builds the ORIG 9c01/0xed shapeshift frame (30B),
-// sent once for the entering player right after its 0x33.
-func BuildChanShapeshift(key uint32) []byte {
+// sent once for the entering player right after its 0x33. The seq u32 at
+// body[14:18] is the frame's own 0-based session-channel index (chanWrap
+// seq): origF fr023 carries seq=5 because 5 channel frames (3x 9801 auth +
+// 1x 9c01 create-ack + the player 0x33) precede it. Go used to bake the
+// constant 05 00 00 00 — wrong whenever the session channel base != 0.
+func BuildChanShapeshift(key uint32, seq uint32) []byte {
+	body := make([]byte, len(chanShapeshiftBody))
+	copy(body, chanShapeshiftBody)
+	body[14] = byte(seq)
+	body[15] = byte(seq >> 8)
+	body[16] = byte(seq >> 16)
+	body[17] = byte(seq >> 24)
 	out := make([]byte, 0, 30)
 	out = append(out, 0x9c, 0x01)
 	out = append(out, le32(key)...)
 	out = append(out, 0xed)
-	out = append(out, chanShapeshiftBody...)
+	out = append(out, body...)
 	return out
 }
 

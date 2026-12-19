@@ -48,6 +48,14 @@ type Session struct {
 	stopped       chan struct{}
 }
 
+// --- placeholders (defs lost in reconstruction; kept for graph parity) ---
+type Birth int
+type Level int
+type Name string
+type School int
+type Sex int
+type UDPConn int
+
 type charBrief struct {
 	Name   string `json:"name"`
 	School int    `json:"school"`

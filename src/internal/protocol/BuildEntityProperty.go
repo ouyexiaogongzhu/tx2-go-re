@@ -1,7 +1,7 @@
 package protocol
 
 // BuildEntityProperty builds an entity property packet.
-// Recovered from zword pseudocode at 0x7e02c1:
+// Recovered from zword pseudocode at 0x801480:
 //   body = [u32 LE entityID][data...]
 //   msgID = (propType & 0x3f) | 0xc0   (base methods)
 // propType must be <= 0x3f (binary panics otherwise).

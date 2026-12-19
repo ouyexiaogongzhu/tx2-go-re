@@ -1,8 +1,8 @@
 package protocol
 
 // attrstream.go — cell-player attribute stream machinery. Recovered at
-// 0x7cf780 (buildAttrItems), 0x7dc063 (attrStreamWidths), 0x7dc46b
-// (checkAttrWidths), 0x7db7a2 (AttrStreamBaseLen).
+// 0x7cf780 (buildAttrItems), 0x7fc5a0 (attrStreamWidths), 0x7dc080
+// (checkAttrWidths), 0x7fc040 (AttrStreamBaseLen).
 //
 // buildAttrItems produces exactly 0x4e (78) attribute rows; each row is
 // {Name string, Width int, Data []byte} laid out 0x18 bytes in the binary.
@@ -101,7 +101,7 @@ func buildAttrItems(cfg []byte) ([]AttrItem, error) {
 }
 
 // attrStreamWidths returns the per-attribute widths plus the effect-state
-// run length. Recovered at 0x7dc063: widths array + effectStatesBytes
+// run length. Recovered at 0x7fc5a0: widths array + effectStatesBytes
 // accounting; the g_17255fb flag selects an alternate width set
 // (0x14/0xa/0x1c/0xa/8/0x10 overrides).
 func attrStreamWidths(cfg []byte) ([]int, int) {
@@ -118,7 +118,7 @@ func attrStreamWidths(cfg []byte) ([]int, int) {
 }
 
 // checkAttrWidths validates the width table against the built items.
-// Recovered at 0x7dc46b: builds items (must be 0x4e), then compares each
+// Recovered at 0x7dc080: builds items (must be 0x4e), then compares each
 // row width against the expected widths array, erroring on mismatch.
 func checkAttrWidths(cfg []byte) error {
 	items, err := buildAttrItems(cfg)
@@ -138,7 +138,7 @@ func checkAttrWidths(cfg []byte) error {
 
 // AttrStreamBaseLen returns the fixed base length of the attribute
 // stream: 4 + 0x186 (390) or 4 + 0x19b (411) depending on the variant
-// flag, plus the summed skill-memory row widths. Recovered at 0x7db7a2.
+// flag, plus the summed skill-memory row widths. Recovered at 0x7fc040.
 func AttrStreamBaseLen(cfg []byte) int {
 	base := 4 + 0x186
 	if attrVariantAlt != 0 {

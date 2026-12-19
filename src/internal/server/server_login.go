@@ -156,7 +156,7 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	// ORIG live (2026-12-18 VM capture): right after the 00ff claim the map
 	// pushes ONE 98-channel downlink frame [98 01][key LE][00][00 00 00].
 	// go-re used to push kind=00 + kind=01; ORIG only sends kind=00.
-	s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, 0x00))
+	s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, 0x00, 0x00))
 	// task5c: baseapp 通道綁定日誌（gate↔map requestId 關聯：loginKey/baseKey
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
@@ -274,12 +274,17 @@ func mercLoginStatus(status uint32, flag byte) []byte {
 // kind is acked with [9c 01][key LE][ieId=kind][seq+1 LE][1 LE] (golden
 // #002/#004/#006).
 // chan98Frame builds the ORIG 98-channel downlink frame
-// [98 01][key u32 LE][kind u8][00 00 00] (origF frames 005/006/008/691).
-func chan98Frame(key uint32, kind byte) []byte {
+// [98 01][key u32 LE][kind u8][sub u8][00 00].
+// origF: auth-phase pushes (kind 00/01/02, fr005/006/008) carry sub=00;
+// entity-create burst + re-entry pushes (kind 0x90/0x94/0x97/0x9b/0x9e/0xa1,
+// fr679/683/686/691/694/697 = 9801...9002 0000 / ...9402 0000 / ...9702 0000)
+// carry sub=02. Go used to send sub=00 for every kind — the create-burst
+// 9801 frames were 1 byte off ORIG on the wire.
+func chan98Frame(key uint32, kind, sub byte) []byte {
 	out := make([]byte, 0, 10)
 	out = append(out, 0x98, 0x01)
 	out = append(out, u32le(key)...)
-	out = append(out, kind, 0x00, 0x00, 0x00)
+	out = append(out, kind, sub, 0x00, 0x00)
 	return out
 }
 
@@ -551,7 +556,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if enableEnt {
 		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
 		sess.B801ChanCtr++
-		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr)))
+		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr), 0x00))
 		if !sess.SentCharList {
 			s.sendCharacterListNow(sess)
 		}
@@ -1657,8 +1662,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
 		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
 		[3]float32{0, 0, 0}))
-	s.rawSend(sess, protocol.BuildChanShapeshift(chKey))
-	sess.AoiChanSeq++ // 0xed consumes a channel slot too
+	s.rawSend(sess, protocol.BuildChanShapeshift(chKey, nextSeq())) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
@@ -1725,12 +1729,19 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				aByte = byte(0x0a + specialCtr)
 				specialCtr++
 			}
-			s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()&0xff), 0, 0))
+			s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
 		}
 		for _, np := range batch {
 			o := np.o
 			weid := uint32(o.WireEID) | np.fam<<16
 			variant := uint32(0x0200+(o.WireEID%0x1c0)) << 16
+			if np.fam == 0x20 || np.fam == 0x40 {
+				// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant regardless of
+				// weid (origF fr28 fam0x40 weid1, fr31/40/45/51/57 fam0x20
+				// weid1-5 all hi16=0x0200). The weid%0x1c0 formula was a Go
+				// invention that gave 0x0201 for weid=1.
+				variant = 0x0200 << 16
+			}
 			var runs []byte
 			switch np.fam {
 			case 0x11:
@@ -1742,8 +1753,12 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				runs = protocol.ChanAvRunA(rid, stormBlob(o, 4))
 			case 0x20:
 				runs = protocol.ChanAvRunB(stormBlob(o, 6))
-			case 0x30, 0x40:
+			case 0x30:
 				runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(o, 4))
+			case 0x40:
+				// ORIG fr28 fam 0x40 = shape B [06][blob6][01][00] (aoi_storm.go
+				// header: shape B is for families 0x20/0x40). Go used shape A here.
+				runs = protocol.ChanAvRunB(stormBlob(o, 6))
 			default: // 0x21 NPC: shape C [N1=6][look6][01][N2=8][phys8][02][X][00]
 				look := stormBlob(o, 6)
 				phys := stormBlob(o, 8)
@@ -1751,7 +1766,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			}
 			s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-				variant, runs, uint16(nextSeq()&0xff)))
+				variant, runs, uint16(nextSeq())))
 		}
 	}
 
@@ -1777,14 +1792,14 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// (fr680-685: ent==chanseq 657..662 byte-exact). The create-burst e5/e6
 	// carry a 4-byte name field [00 00 00 01] (fr681: ...92020000 00000001 01).
 	createName := []byte{0x00, 0x00, 0x00, 0x01}
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x90))
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x90, 0x02))
 	s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.AoiChanSeq))
 	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 1, sess.AoiChanSeq, createName))
 	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x94))
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x94, 0x02))
 	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 2, sess.AoiChanSeq, createName))
 	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 4, sess.AoiChanSeq, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, 0x97))
+	s.chanSeqSend(sess, chan98Frame(chKey, 0x97, 0x02))
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
@@ -2328,7 +2343,7 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		for i := 0; i < 3; i++ {
 			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(3+i), sess.AoiChanSeq, nameGBK))
 			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(6+2*i), sess.AoiChanSeq, nameGBK))
-			s.chanSeqSend(sess, chan98Frame(chKey, byte(0x9b+3*i)))
+			s.chanSeqSend(sess, chan98Frame(chKey, byte(0x9b+3*i), 0x02))
 		}
 		// swap the live world entry to the newly selected char in place
 		// (ORIG keeps the same world entity; the client re-reads look from

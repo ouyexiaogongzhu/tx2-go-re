@@ -44,8 +44,10 @@ func TestChanDetailedPositionGolden(t *testing.T) {
 }
 
 func TestChanShapeshiftGolden(t *testing.T) {
-	// origF fr023: player 0xed shapeshift (30B frame, static ORIG body).
-	got := BuildChanShapeshift(0x95790965)
+	// origF fr023: player 0xed shapeshift (30B frame). The seq u32 at
+	// body[14:18] is the frame's own channel index; fr023 carries seq=5
+	// (5 channel frames precede it: 3x 9801 auth + 1x 9c01 create-ack + player 0x33).
+	got := BuildChanShapeshift(0x95790965, 5)
 	want := stormHex(t, "9c0165097995ed000c020000000200000000000000050000000000000101")
 	assertStormFrame(t, got, want)
 }
