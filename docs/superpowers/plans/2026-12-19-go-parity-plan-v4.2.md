@@ -30,3 +30,12 @@
 ## Vincent 唯一 gate
 
 終審：望證據包（截圖語義正確——人物 mesh/貼圖/姿態＋GameState＋實體數＋全幀 log），話「玩到/玩唔到」。中途零參與。
+
+## 2026-12-20 執行更新（主線實物驗證＋下一步）
+
+**兩 track 完成，主線實物驗證通過（唔信自報、親手驗）：**
+- Track A（sa-0-f3d81b0a）：commit `1249ec0`＋`2afd0be` 在；`data/wire/` 3 specs（physique9／char_create_c2／charlist_wireids）＋`wire_spec_test.go` 587 行；**`go test -count=1` 強制重跑＝ok 0.055s 真綠**（106 tests、非 cache）。統計 verified=30／lead=13／unknown=3(+1)；quarantine 機器強制（TestWireSpecDirQuarantine）。新發現：origF frame 020＝UX1 golden＋name node＋header len 兩側 byte-exact；0x3f final-byte＝C2 tail byte 8 raw echo。CF: pk-77c5a684。
+- Track B（sa-1-e1280559）：spike 報告 9942B 在（183 `~/rea-work/spike-report-2026-12-19.md`），6/6 PASS 證據齊（幀 BMP/PNG 副本喺 `spike-tmp/uploads/`）；**結論＝OpenPlaytest 混合方案可行**（C:\tx2\game 係正主 client、server.lst＋conf.xml 已指 235:32200；Python 3.11.9；PrintWindow 真幀 806x629／51570 色；PostMessage Enter 幀差 490-498/768；doctor+demo 13/13）。缺口＝crash-loop、登入流像素狀態機、PIL/mss。CF: pk-5978cbd1。
+- aoci 謎底：127.0.0.1:3001 要 `Accept: application/json, text/event-stream` header 先至有回應（兩個 agent 報「無回應」係 header 問題；容器 Up 10 日本身活）。
+
+**已派**：harness 組裝（sa-0-da20453e，deleg_a388ab66）——v4.2 第 2 步（Track B PASS→組裝）：清理殘留進程（qga/SYSTEM task）、crash detect＋重啟循環、ctypes PrintWindow capture、登入流像素狀態機（PostMessage 鍵）、M0 scenario runner＋證據包。
