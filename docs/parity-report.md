@@ -353,3 +353,19 @@ fam 0x20/0x40 constant 0x0200、fam 0x40 runs shape B、0x0c/0x0a seq 移除 &0x
 全部有 origF capture byte-diff 證據（fr020 CCP 613B diff=0、fr022-028 storm、fr679-697
 create-burst）。parity metric 不受影響（符號級比對，非 byte 級）。
 probe_orig_replay **1388 幀 RX（≥1100）綠**。
+
+## b801 dual-counter merge (61986f0, 2026-12-19)
+
+| metric | baseline | current |
+|---|---|---|
+| parity metric | 0.8723 | 0.8723（flat，無退步） |
+| matched | 2508 | 2508 |
+| HOT gaps | 56 | 56 |
+
+Fix: merged B801ChanCtr + AoiChanSeq into single contiguous u32 counter
+matching ORIG onBaseApp(0x876780). origF 697-frame capture: ctr 0->673 no gap.
+orig_replay: ctr 0x00->0x14 no gap. Go previously had two counters that
+diverged after the AoI storm (storm only bumped AoiChanSeq, not B801ChanCtr).
+
+Probe: 1389 frames RX (>=1100 green). Counter 0->1376 contiguous.
+All 9c01 ACK ieId / 0x33 storm seq / e5-e7 entID / 9801 kind = counter mod 256.
