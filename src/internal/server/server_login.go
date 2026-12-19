@@ -169,7 +169,7 @@ func (s *Server) onBaseAppPacket(sess *session.Session, body []byte) {
 }
 
 func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
-	// task5-D: ORIGINAL miniclient channel packets (channelPacket 0x8751eb):
+	// task5-D: ORIGINAL miniclient channel packets (channelPacket 0x874fa0):
 	//   [98 01][channelKey u32 LE][kind u8][payLen u16 BE][payload][seq u32 LE]
 	// The map answers every channel packet with a [9c 01][key][ieId] ack
 	// (golden frames.hex #002/#004/#006: ieId echoes the client kind).
@@ -791,7 +791,7 @@ func isQuestEIDBodyLen(body []byte) bool {
 // (G14 extension); otherwise ORIG eid-range order applies.
 func routeIE80(eid int32, stallRegistered bool) string {
 	if eid < 0 {
-		return "quest" // ORIG: JL 0x9517a5-ish fallback -> quest accept
+		return "quest" // ORIG eid-range dispatch (aoiProbeOn0x07Locked 0x945d60): eid<0 fallback -> quest accept (JL offset is go-re reconstruction; dispatchIE has no named ORIG body)
 	}
 	if stallRegistered {
 		return "stall"
@@ -843,7 +843,7 @@ func routeIE81(eid int32, stallRegistered bool) string {
 // "dak", "attack".
 func routeIE82(eid int32, bodyLen int, stallRegistered bool) string {
 	if eid < 0 {
-		return "attack" // ORIG: JL 0x951920 -> dak/attack tail
+		return "attack" // ORIG eid-range dispatch (aoiProbeOn0x07Locked 0x945d60, dak 0x300000 range): eid<0 -> dak/attack tail (JL offset is go-re reconstruction)
 	}
 	if stallRegistered && bodyLen == 6 {
 		return "stall" // go-re G14: [eid][page][pos]
@@ -1166,7 +1166,7 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 // gui-charlist-golden-20261122): every row carries eid=1 and all cards
 // render.
 //
-// Wire per row (zword BuildCharacterDetail @0x7e0174 + dial2 byte shape):
+// Wire per row (zword BuildCharacterDetail @0x7dfee0 + dial2 byte shape):
 //
 //	[entityID u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final u8=01]
 //
@@ -1193,7 +1193,9 @@ func (s *Server) sendCharDetailRows(sess *session.Session) {
 //
 //	[entityID u32=1][nameLen u8][name GBK][lv u8][aspect 15B][physique 9B][final u8]
 //
-// aspect = ORIG AspectFromEquipWith (zword 0x946a92): derived from the
+// aspect = ORIG AspectFromEquipWith (real symbol, called from sendCharacterListNow
+// 0x962d20; no standalone decompiled body — the old 0x946a92 cite landed inside
+// aoiProbeOn0x07Locked which never calls it): derived from the
 // character's EQUIPMENT (not the stored appearance blob — tbl_Avatar.aspect
 // is zeros ship-side; ORIG live X1 look=2205/2206/2207/0/1092 came from its
 // equip). physique = ORIG PhysiqueWithSchoolHex: stored physique with byte0
@@ -1230,8 +1232,9 @@ func charlistDetailRow(c *store.Character) []byte {
 }
 
 // aspectFromEquipCharlist ports ORIG server.AspectFromEquipWith: 15B
-// APPEARANCE_INFO from equipment. Equip sorted by item ID DESC (stable,
-// zword func1 0x946ac0); itemdata type 1 = weapon -> display list; type 2 =
+// APPEARANCE_INFO from equipment. Equip sorted by item ID DESC (stable sort;
+// AspectFromEquipWith has no standalone decompiled body — it is called from
+// sendCharacterListNow 0x962d20); itemdata type 1 = weapon -> display list; type 2 =
 // armor: stype 2 -> u16@0, stype 4 -> u16@4, stype 5/6 -> u16@6, everything
 // else -> u16@2. After the loop weapons[0] -> u16@8; a second weapon lands at
 // u16@6 only when that slot is still empty. Bytes 10-14 (stars) stay zero —
@@ -1272,7 +1275,7 @@ func aspectFromEquipCharlist(equips []store.EquipSlot) [15]byte {
 	return aspect
 }
 
-// displayWeaponIDCharlist ports ORIG server.displayWeaponID (zword 0x946c20):
+// displayWeaponIDCharlist ports ORIG server.displayWeaponID (zword 0x946b20):
 // weapon alias lookup; kind "quiver" swaps when TW2_WEAPON_ALIAS is not off
 // (default on), kind "nosset" (zword byte-exact 6e 6f 73 73 65 74) swaps when
 // TW2_WEAPON_ALIAS_ALL is on. No weapon_alias.json deployed either side ->
@@ -1906,7 +1909,8 @@ func viewportPkt13(e *aoiEntry) []byte {
 }
 
 // sendWorldTimeForSpace mirrors binary sendWorldTimeForSpace (tw2server
-// 0x965fc0): BuildSpaceDataTod(space,0,0,0,0,0) = 22B frame via CI(8),
+// 0x965880; the old 0x965fc0 cite was an interior offset): BuildSpaceDataTod
+// (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
 // raw-sent to the selecting session right after spaceData.
 func (s *Server) sendWorldTimeForSpace(sess *session.Session, space uint32) {
 	if sess == nil {
