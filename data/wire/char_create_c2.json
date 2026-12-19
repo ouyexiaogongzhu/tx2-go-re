@@ -1,0 +1,171 @@
+{
+  "spec_version": 1,
+  "frame": "char_create_c2",
+  "desc": "C2 createCharacter wire format (client->server) + the create->store PHYSIQUE_INFO mapping. Two client wire forms coexist (pk-ae5230e0): full 7-param and name-only.",
+  "provenance_policy": "v2.4 provenance quarantine. Range claims sourced from client UI code (unpacked/entities-src/779e03c4.py via pk-b0629fbb) are LEAD — navigation only; the wire does NOT enforce them (probe sent birthplace=0x3f, Go echoes raw: server_login.go:2295 'No 1..3 clamp — wire parity first').",
+  "envelope": {
+    "form": "[b8 01][key u32 LE][c2][varlen?][nameLen u8][name GBK][tail 9B?]",
+    "varlen_note": "origF probe form carries [len BE16] before nameLen (parseNameLen server_login.go:2226-2241 strips it when b[0]==0x00 and BE16 in range); live-capture real-client form has NO varlen prefix and NO tail",
+    "provenance": "tx2-runtime",
+    "sources": [
+      "capture/t10/t10_origF.txt frame 009 C>S create1 len=29: b801 65097995 c2 0014 04 bcd7d2d2 01 00000000 00 80 3f 00000000 0001 (probe: varlen 0x0014=20 covers nameLen+name+15B)",
+      "capture/orig-live-20261218/go_replay2.log TX create-C2 len=17: b801 84b106b1 c2 09 50726f626543686172 (ProbeChar, name-only, no tail)",
+      "ContextForge pk-ae5230e0 (two wire forms coexist: full 7-param 23B bc01-form and 0-param)",
+      "ContextForge pk-b0629fbb (createCharacter(name, sex+1, face, rate, hair, hc, bp) = KEY_NAME SEX u8 FLOAT u8 u8 u8; 779e03c4.py:1694 + 3f2feccf.bwpack.xml:83-92)"
+    ]
+  },
+  "fields": [
+    {
+      "name": "nameLen",
+      "type": "u8",
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 (04) + live create-C2 (09); parseNameLen"
+    },
+    {
+      "name": "name",
+      "type": "gbk[nameLen]",
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 bcd7d2d2 (甲乙 GBK); live ProbeChar 50726f626543686172"
+    },
+    {
+      "name": "sex",
+      "type": "u8",
+      "tail_offset": 0,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 tail rest[0]=01; Go parser server_login.go:2288 (accepts 1|2 only)",
+      "range_ui": "1..2",
+      "range_provenance": "lead",
+      "range_source": "pk-b0629fbb (779e03c4.py:1585-1605 CreateCharDialog options; sex = self.sex+1)"
+    },
+    {
+      "name": "face",
+      "type": "u8",
+      "tail_offset": 1,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 rest[1]=00",
+      "range_ui": "0..3",
+      "range_provenance": "lead",
+      "range_source": "pk-b0629fbb (optFace options; wire unenforced)"
+    },
+    {
+      "name": "rate",
+      "type": "f32",
+      "enc": "le",
+      "tail_offset": 2,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 rest[2:6] (probe sent 0.0); Go parser server_login.go:2292",
+      "note": "pk-b0629fbb claims real client always sends 1.0 at create — LEAD (client-source claim; the captured live C2 carries NO tail at all, so no tx2-runtime anchor for 1.0-on-wire exists in this repo)"
+    },
+    {
+      "name": "hair",
+      "type": "u8",
+      "tail_offset": 6,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 rest[6]=00",
+      "range_ui": "0..3",
+      "range_provenance": "lead",
+      "range_source": "pk-b0629fbb (optHair; wire unenforced)"
+    },
+    {
+      "name": "hairColor",
+      "type": "u8",
+      "tail_offset": 7,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 rest[7]=0x80 (probe sent the ORIG-typical value)",
+      "range_ui": "0..3",
+      "range_provenance": "lead",
+      "range_source": "pk-b0629fbb (optHC; wire unenforced)"
+    },
+    {
+      "name": "birthplace",
+      "type": "u8",
+      "tail_offset": 8,
+      "provenance": "tx2-runtime",
+      "source": "origF frame 009 rest[8]=0x3f (probe test byte; echoed verbatim as 0082 final byte per T10 dual-run)",
+      "range_ui": "1..3",
+      "range_provenance": "lead",
+      "range_source": "pk-b0629fbb (optBP; wire unenforced — probe 0x3f proves it)"
+    },
+    {
+      "name": "tail_extra",
+      "type": "bytes[6]",
+      "provenance": "unknown",
+      "source": "origF frame 009 BE16 len=20 leaves rest[9..14] = 00 00 00 00 00 01 unconsumed by the Go parser",
+      "note": "UNKNOWN — no source for meaning; documentation-only, no wire offset assigned (Go parser consumes only tail[0..8]); forbidden for pinning"
+    }
+  ],
+  "stored_physique_mapping": {
+    "desc": "create params -> stored PHYSIQUE_INFO 9B (buildCharCreateBlob server_login.go:2361 / ORIG looks.PhysiqueFromCreate@0x7eb3a0)",
+    "rules": [
+      {
+        "field": "school",
+        "value": 9,
+        "provenance": "tx2-runtime",
+        "source": "SCHOOL_ROOKIE constant; no school selector in CreateCharDialog (pk-b0629fbb); 甲乙/ProbeChar stored physique byte0=09"
+      },
+      {
+        "field": "scale",
+        "transform": "clamp: verified mapping 1.0 -> 0.0; other scales pass through (clampCreateScale server_login.go:2391)",
+        "provenance": "tx2-runtime",
+        "source": "commit fa00a4a + pk-6b2b9363: ORIG OGT3 (rate=1.0) and origF 甲乙 both store scale 0.0; ORIG exact bounds unknown (packed binary) — bounds themselves = unknown"
+      },
+      {
+        "field": "hairColor",
+        "value": 128,
+        "provenance": "tx2-runtime",
+        "source": "fa00a4a: ORIG stores hc=0x80 for created chars, not client raw 0; verified ORIG CCP physique byte[8]=0x80"
+      }
+    ],
+    "no_tail_default": {
+      "desc": "name-only C2 (live capture form) -> Go defaults sex=1 face=0 hair=0 hc=0 bp=1 scale=1.0 BEFORE buildCharCreateBlob clamp (server_login.go:2285-2286) -> stored 09 01 00 00000000 00 80",
+      "provenance": "tx2-runtime",
+      "source": "live capture 20261218 ProbeChar stored physique 0901000000803f0000 is ORIG-side; Go default path verified by fa00a4a fix + probe MATCH"
+    }
+  },
+  "orig_samples": [
+    {
+      "hex": "04bcd7d2d201000000000000803f",
+      "desc": "origF frame 009 varlen-stripped name node + 9B consumed tail (nameLen=04 name=甲乙 sex=01 face=00 rate=0.0 hair=00 hairColor=0x80 birthplace=0x3f); the 6B tail_extra (000000000001) follows and is marked unknown",
+      "decoded": {
+        "nameLen": 4,
+        "name_gbk": "bcd7d2d2",
+        "sex": 1,
+        "face": 0,
+        "rate": 0.0,
+        "hair": 0,
+        "hairColor": 128,
+        "birthplace": 63
+      },
+      "provenance": "tx2-runtime",
+      "sources": [
+        "capture/t10/t10_origF.txt frame 009",
+        "Go parser server_login.go:2274-2298 (T10 dual-run: 'origF sent final=0x3f from a probe tail byte 0x3f')"
+      ],
+      "note": "PROBE frame — rates/hc/bp are probe test values, NOT standard-client values. Standard-client anchor: OGT3 rate=1.0 -> stored scale 0.0 (fa00a4a/pk-6b2b9363)."
+    },
+    {
+      "hex": "0950726f626543686172",
+      "desc": "live capture 20261218 ProbeChar C2 name node (name-only form, no tail)",
+      "decoded": {
+        "nameLen": 9,
+        "name_gbk": "50726f626543686172"
+      },
+      "provenance": "tx2-runtime",
+      "sources": [
+        "capture/orig-live-20261218/go_replay2.log TX create-C2 len=17"
+      ]
+    }
+  ],
+  "divergences": [
+    {
+      "id": "c2-rate-1.0-on-wire",
+      "status": "lead",
+      "detail": "pk-b0629fbb '建角恆 1.0' (real client always sends rate=1.0) has no tx2-runtime anchor in this repo: the captured live C2 carries no tail; origF probe sent rate=0.0. The 1.0->0.0 STORED clamp is verified (OGT3), but whether the wire ever carries 1.0 is lead-only. Do not pin wire bytes from it."
+    },
+    {
+      "id": "c2-ui-ranges",
+      "status": "lead",
+      "detail": "face/hair/hairColor 0..3, birthplace 1..3, sex 1/2 are CreateCharDialog option counts (client source), NOT wire constraints. origF probe sent birthplace=0x3f and Go echoes raw. Ranges must never feed golden fixtures."
+    }
+  ]
+}

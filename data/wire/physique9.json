@@ -1,0 +1,70 @@
+{
+  "spec_version": 1,
+  "frame": "physique9",
+  "desc": "PHYSIQUE_INFO 9B — tx2 character physique blob. Layout verified against ORIG captures: world-entry CCP 0007 tail and 0082 charDetail both carry it verbatim.",
+  "provenance_policy": "v2.4 provenance quarantine (docs/superpowers/plans/2026-12-19-wire-protocol-spec-separation-v2.4.md): bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset; lead = navigation only, NEVER supplies bytes; unknown = forbidden for pinning.",
+  "fields": [
+    {"name": "school",    "type": "u8", "offset": 0, "provenance": "tx2-runtime", "source": "capture/t10/t10_origF.txt frame 020 (ORIG CCP 617B, char 甲乙) tail[17]=09; capture/attr-golden/gU.out UX1 lv1 school9; commit fa00a4a", "note": "created chars = 9 (SCHOOL_ROOKIE); charlist 0082 row forces byte0 to the char school (store.PhysiqueWithSchoolHex zword 0x786e60)"},
+    {"name": "sex",       "type": "u8", "offset": 1, "provenance": "tx2-runtime", "source": "origF frame 020 tail[18]=01; live capture 20261218 rows (T10 sex=2, T11/X1 sex=1)"},
+    {"name": "face",      "type": "u8", "offset": 2, "provenance": "tx2-runtime", "source": "origF frame 020 tail[19]=00; live rows face=3/1/3"},
+    {"name": "scale",     "type": "f32", "enc": "le", "offset": 3, "provenance": "tx2-runtime", "source": "ORIG looks.PhysiqueFromCreate@0x7eb3a0 clamp: create scale 1.0 -> stored default 0.0 (commit fa00a4a; pk-6b2b9363; ORIG OGT3 + origF 甲乙 both store 00000000)", "transform": "physique_scale_clamp_create", "note": "ORIG exact clamp bounds g_100fba0/g_100f8d8 unreadable from packed binary = unknown; only the verified 1.0->0.0 mapping is pinned. 0082 charlist rows may carry UNCLAMPED stored values (live T10/T11/X1/ProbeChar rows all show scale=1.0=0000803f) — the clamp applies to the create->store path, NOT to charlist display."},
+    {"name": "hair",      "type": "u8", "offset": 7, "provenance": "tx2-runtime", "source": "origF frame 020 tail[24]=00"},
+    {"name": "hairColor", "type": "u8", "offset": 8, "provenance": "tx2-runtime", "source": "ORIG stores hairColor=128 (0x80) for created chars, not the client raw 0 (commit fa00a4a; pk-6b2b9363; ORIG CCP physique byte[8]=0x80)", "transform": "physique_haircolor_orig_create", "note": "live charlist rows carry stored hc raw (T10 hc=3) — charlist does NOT re-clamp"}
+  ],
+  "orig_samples": [
+    {
+      "hex": "090100000000000080",
+      "decoded": {"school": 9, "sex": 1, "face": 0, "scale": 0.0, "hair": 0, "hairColor": 128},
+      "provenance": "tx2-runtime",
+      "sources": [
+        "capture/t10/t10_origF.txt frame 020 S>C len=617 (ORIG CCP 0007, char 甲乙): physique at abs offset 213 = tail-relative 17 (tail starts after namelen u8 + 4B GBK name @192)",
+        "capture/attr-golden/gU.out UX1 lv1 school9 -> src/internal/protocol/ccp_modes_test.go lv1School9GoldenHex (616B frame): physique at abs offset 212 = tail-relative 17",
+        "capture/t10/t10_origF.txt frame 013 S>C len=39 (ORIG 0082 charDetail, 甲乙): physique at abs offset 29 (body after [0082][len BE16][eid u32][namelen][name][lv][aspect 15B])",
+        "commit fa00a4a (fix(create): physique matches ORIG PhysiqueFromCreate; repaired 57 stored rows 0901000000803f0000 -> 090100000000000080)",
+        "ContextForge pk-6b2b9363 (probe world-entry CCP physique9 = 090100000000000080 = ORIG, MATCH True; probe 1389 frames green)"
+      ]
+    }
+  ],
+  "embeddings": [
+    {
+      "frame": "ccp_0007_createCellPlayer",
+      "builder": "BuildCellPlayerFrame(CCPOrig155, ch) with ch.Physique9",
+      "location": "pickle tail (body offset 32 hdr + 155 attr + 1 namelen + len(name GBK))",
+      "tail_offset": 17,
+      "verified_abs_offsets": [
+        {"capture": "origF frame 020 (617B, name 甲乙 4B GBK)", "abs": 213},
+        {"capture": "UX1 lv1School9GoldenHex (616B, name UX1 3B)", "abs": 212}
+      ],
+      "provenance": "tx2-runtime"
+    },
+    {
+      "frame": "charlist_0082_characterDetail",
+      "builder": "server.charlistDetailRow (zword BuildCharacterDetail 0x7dfee0 / sendCharacterListNow 0x962d20)",
+      "location": "body after [eid u32 LE=***][namelen u8][name GBK][lv u8][aspect 15B]",
+      "body_offset_formula": "4 + 1 + len(name) + 1 + 15",
+      "verified_abs_offsets": [
+        {"capture": "origF frame 013 (39B, 甲乙)", "abs": 29},
+        {"capture": "live 20261218 ProbeChar row (44B)", "abs": 34}
+      ],
+      "provenance": "tx2-runtime",
+      "note": "0082 carries the STORED physique (school forced to char school); stored values may be unclamped (scale 1.0) — see fields.scale.note"
+    }
+  ],
+  "divergences": [
+    {
+      "id": "seedchar-tail-physique-region",
+      "status": "unknown",
+      "detail": "golden SeedChar lv70 school0 (ccp_golden_test.go goldenCCPHex, 621B): under the verified layout tail[17..25] = 00 01 01 00 80 3f 00 00 00 decodes as school=0 sex=1 face=1 scale=LE(00 80 3f 00)=0x003f8000 (non-standard) hair=0 hc=0, and tail[32..33] load reads 0x0100, not the builder-documented 0x00c8. Alternative alignment (physique @16..24 = 00 00 01 01 00 80 3f 00 00 + load u16 LE @31..32 = 0x00c8 + @33=01) fits load/final but gives sex=0 and scale=0x3f800001. Neither decode is clean; SeedChar is a lv70 capture possibly from a different ORIG tail layout. NOT used for any fixture assertion. Resolve via a fresh ORIG capture of a lv70 char before pinning."
+    },
+    {
+      "id": "ccp-0007-32B-vs-617B-identity",
+      "status": "unknown",
+      "detail": "0x07 plain32 (32B, dial2) vs CCP 617B (orig155/zword) frame identity NOT reconciled (task context contradiction note; v2.4 says they may be different frames — 0x07 spaceEntry handoff vs CCP world-entry). This spec pins ONLY the orig155/embedded-9B knowledge; the 32B plain form carries NO physique and MUST NOT be mixed with this spec."
+    },
+    {
+      "id": "0082-final-byte",
+      "status": "lead",
+      "detail": "0082 row trailing byte: origF 甲乙 = 0x3f (probe C2 tail byte 8 echoed verbatim — Go T10 comment server_login.go:2295); live acct v chars = 0x01 (birthBP=1). Go emits stored BirthBP (raw tail byte 8, NO 1..3 clamp — wire parity). Semantics beyond 'echo of C2 tail byte 8' unresolved; not asserted in fixtures."
+    }
+  ]
+}
