@@ -108,7 +108,7 @@ try:
     delivered = False
     for to_bytes in (charname, charname.decode("gbk").encode("utf-8")):
         to_q = "".join("%%%02X" % b for b in to_bytes)
-        u = GM + "/gm/api/mail?to=" + to_q + "&subject=" + urllib.parse.quote("$5000") + "&body=shop+probe+grant"
+        u = GM + "/gm/api/mail?to=" + to_q + "&subject=" + urllib.parse.quote("$5000") + "&body=shop+probe+grant&token=" + __import__("os").environ.get("PROBE_TOKEN","gmtoken123")
         try:
             r = json.load(urllib.request.urlopen(u, timeout=5))
         except Exception as e:

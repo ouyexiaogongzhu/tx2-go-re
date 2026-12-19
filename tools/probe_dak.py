@@ -46,7 +46,7 @@ def recvall(t=2.0):
     return out
 
 def gm(path):
-    u = GM + path
+    u = GM + path + ("&" if "?" in path else "?") + "token=" + __import__("os").environ.get("PROBE_TOKEN","gmtoken123")
     return json.load(urllib.request.urlopen(u, timeout=5))
 
 digest = hashlib.md5(pw).hexdigest().encode()

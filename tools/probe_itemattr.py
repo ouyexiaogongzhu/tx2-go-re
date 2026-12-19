@@ -94,7 +94,7 @@ print("player eid guess:", peid)
 q = urllib.parse.urlencode({"name": charname, "slot": 0, "polish": 7, "dur": 200,
                             "mdur": 326, "str": 88, "con": 77, "dex": 66,
                             "iq": 55, "vit": 44, "pow": 33})
-r = json.load(urllib.request.urlopen(GM + "/gm/api/item-attr?" + q, timeout=5))
+r = json.load(urllib.request.urlopen(GM + "/gm/api/item-attr?" + q + "&token=" + __import__("os").environ.get("PROBE_TOKEN","gmtoken123"), timeout=5))
 print("GM item-attr:", json.dumps(r, ensure_ascii=False))
 assert r.get("ok"), "GM failed"
 pushed = r.get("pushed0xE0", 0)
