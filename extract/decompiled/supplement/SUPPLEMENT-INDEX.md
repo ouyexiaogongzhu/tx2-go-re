@@ -107,3 +107,32 @@ ORIG gate relay login→charlist 真 handler 仍未定位（表 A「必須補」
 AspectFromEquipWith＋create-role 簇（onCreateCharacter／PhysiqueFromCreate／namefilter.Check）對照閉合，
 均 unverified（無新實捕），等 Wave 4 對拍。
 
+
+## G. G1 ORIG login/charlist 區定點補編（2026-12-20）
+
+Gate: `CF gate: orig-login-charlist-ghidra count=23 opposing=true`（override：純取證、零代碼改動；
+opposing 屬 dial2 合成軌）。二進制：ORIG `~/code/tx2djserver/tw2106serverc-v1.1/bin/tw2server.exe`
+sha256 `be8c745082d1…`（每檔 JSON 自帶 binary_id/address/provenance）。方法是 zword sweep-page
+定位地址＋`zword decompile <addr>`（validAccount／packetHasAccountLogin／fallbackAccountFor／
+charListSettled／isPrintableAccount／Db.GetAccount／BuildAccountDisconnect／CreateCharacterIE／
+SelectCharacterIE／sendCharacterList.func1 無獨立候選＝已 inline 進呼叫者，見下）。
+
+| fn | file (supplement/) | addr | 結論一行 |
+|---|---|---|---|
+| Server.onCreateCharacter | server--__*Server.onCreateCharacter.c | 0x963fc0 | 0xC2 create 入口：FindCharacterByNameGlobal 全域重名檢查；成功走 func2，任何失敗（nil request／重名）走 func1 |
+| onCreateCharacter.func1 | server--__*Server.onCreateCharacter.func1.c | 0x965200 | create 失敗回法：EncodeGBK(18字訊息)→BuildLoginStatus(1, code, msg)→rawSend（a4ff loginStatus fail，非 loginFail 幀） |
+| onCreateCharacter.func2 | server--__*Server.onCreateCharacter.func2.c | 0x964b40 | create 成功回包順序：0082 BuildCharacterDetail(新角)→rawSend、0081 BuildCharacterCount→rawSend、a4ff BuildLoginStatus(1,2,"")→rawSend，全部即時同幀序發送 |
+| Server.onSelectCharacter | server--__*Server.onSelectCharacter.c | 0x966180 | 0xC3 select 入口＝薄殼，直接 selectCharacter(slot=-1)（按名找角） |
+| Server.selectCharacter | server--__*Server.selectCharacter.c | 0x9661e0 | 1985 行主體：FindCharacter 按名；未知／空名→rawSendQuiet 靜默錯誤幀（13B GBK 訊息），不進世界、無 loginFail 風暴 |
+| Server.gatePwdAfter | server--__*Server.gatePwdAfter.c | 0x9639c0 | 密碼/act-code 閘未過時 charlist 延後：afterFunc(func1) 掛帳號欄位 |
+| gatePwdAfter.func1 | server--__*Server.gatePwdAfter.func1.c | 0x963ae0 | 閘解除後補發 sendCharacterListNow |
+| Server.actCodeGate | server--__*Server.actCodeGate.c | 0x93e6e0 | act-code 閘判定（120 行），不擋零角色帳號本身 |
+| Server.sendAccountDisconnectLocked | server--__*Server.sendAccountDisconnectLocked.c | 0xa2xxxx | BuildAccountDisconnect 已 inline 於此（protocol--BuildAccountDisconnect.c 無獨立候選） |
+
+inline 註記（無獨立函數，邏輯在呼叫者內、已在語料）：
+`charListSettled`＝sendCharacterListNow 開頭 `sess+0x101=1`；`validAccount`／`isPrintableAccount`／
+`normalizeAccountName`＝onAccountLogin 的 printable 檢查迴圈（0x20..0x7e、括號引號禁字）＋
+store.ResolveAccountKey；`packetHasAccountLogin`＝onLoginPacketLocked 內；`fallbackAccountFor`＝
+onAccountLogin；`sendCharacterList.func1`／`onLoginPacket` 本體＝薄殼被 inline。
+
+詳版對照筆記：docs/superpowers/reports/2026-12-20-login-charlist-orig-truth.md
