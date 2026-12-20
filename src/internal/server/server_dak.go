@@ -62,7 +62,10 @@ import (
 // ---------------------------------------------------------------- state ----
 
 var (
-	dakBook   = &dakBidBook{slots: map[dakBidKey]*dakSlot{}}
+	dakBook = &dakBidBook{
+		slots:   map[dakBidKey]*dakSlot{},
+		escrows: map[string][]store.DakEscrowRec{},
+	}
 	dakMu     sync.Mutex
 	dakPhaseO    int       // GM-forced phase (0 = auto from clock)
 	dakLastDay   time.Time // last processed dak day (DakDayStart daily reset)
@@ -121,6 +124,18 @@ func (s *Server) dakLoadOnce() {
 		}
 	}
 	slog.Printf("dak loaded %d bid rows from store", len(recs))
+
+	// attach: hydrate the escrow claim ledger (dak_escrow) so GM op=claim can
+	// deliver offline-winner items after a restart (zword dakBidBook.attach).
+	erecs, err := s.Store.LoadDakEscrows()
+	if err != nil {
+		slog.Printf("dak load escrows: %v", err)
+		return
+	}
+	for _, er := range erecs {
+		dakBook.attach(er)
+	}
+	slog.Printf("dak loaded %d escrow rows from store", len(erecs))
 }
 
 // persist writes one slot's current bid row to the store.
@@ -228,33 +243,105 @@ func (b *dakBidBook) slotsSnapshot() []*dakSlot {
 	return out
 }
 
-// pruneLocked drops slots whose outset is older than before (daily reset).
-func (b *dakBidBook) pruneLocked(before int64) int {
+// pruneLocked drops slots whose outset is older than before (daily reset)
+// and returns the dropped keys so the caller can dropBidLocked them from the
+// store (zword pruneLocked + dropBidLocked).
+func (b *dakBidBook) pruneLocked(before int64) []dakBidKey {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	n := 0
+	var dropped []dakBidKey
 	for k, sl := range b.slots {
 		if sl.Outset < before {
 			delete(b.slots, k)
-			n++
+			dropped = append(dropped, k)
 		}
 	}
-	return n
+	return dropped
 }
 
-// takeIncome marks the income cell paid and returns the amount (zword
-// dakBidBook.takeIncomeLocked).
-func (b *dakBidBook) takeIncome(num, slot int, outset int64, amount int) int {
+// pruneEscrowsLocked drops escrow rows older than before and returns them so
+// the caller can DeleteDakEscrow each (zword dropEscrowLocked ledger sweep).
+func (b *dakBidBook) pruneEscrowsLocked(before int64) []store.DakEscrowRec {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	var dropped []store.DakEscrowRec
+	for name, recs := range b.escrows {
+		keep := recs[:0]
+		for _, er := range recs {
+			if er.Outset < before {
+				dropped = append(dropped, er)
+			} else {
+				keep = append(keep, er)
+			}
+		}
+		if len(keep) == 0 {
+			delete(b.escrows, name)
+		} else {
+			b.escrows[name] = keep
+		}
+	}
+	return dropped
+}
+
+// attach registers an escrow claim row (zword dakBidBook.attach): one entry
+// of the offline-winner claim ledger, keyed by role name.
+func (b *dakBidBook) attach(rec store.DakEscrowRec) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, er := range b.escrows[rec.RoleName] {
+		if er.Num == rec.Num && er.Slot == rec.Slot && er.Outset == rec.Outset {
+			return // already attached
+		}
+	}
+	b.escrows[rec.RoleName] = append(b.escrows[rec.RoleName], rec)
+}
+
+// escrowsFor lists the claim rows of one role (snapshot).
+func (b *dakBidBook) escrowsFor(name string) []store.DakEscrowRec {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := make([]store.DakEscrowRec, len(b.escrows[name]))
+	copy(out, b.escrows[name])
+	return out
+}
+
+// dropEscrow removes one claim row from the ledger (zword dropEscrowLocked
+// single-row form). Returns true when the row existed.
+func (b *dakBidBook) dropEscrow(name string, num, slot int, outset int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	recs := b.escrows[name]
+	for i, er := range recs {
+		if er.Num == num && er.Slot == slot && er.Outset == outset {
+			recs = append(recs[:i], recs[i+1:]...)
+			if len(recs) == 0 {
+				delete(b.escrows, name)
+			} else {
+				b.escrows[name] = recs
+			}
+			return true
+		}
+	}
+	return false
+}
+
+// takeIncome marks the income cell paid and returns the amount plus the slot
+// so the caller can persistBidLocked the incomePaid flag (zword
+// dakBidBook.takeIncomeLocked). Semantics: single income cell, whole payout
+// at first draw. UNVERIFIED — no live income-draw sample (dak 無成交實捕樣本,
+// pk-9fa1f5cb); zword incomeCellsForIntervalLocked suggests per-interval
+// cells. TODO(vm10022 next HEX session): confirm interval split rule.
+func (b *dakBidBook) takeIncome(num, slot int, outset int64, amount int) (int, *dakSlot) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	k := b.key(num, slot, outset)
 	sl := b.slots[k]
 	if sl == nil || len(sl.Bids) == 0 {
-		return 0
+		return 0, nil
 	}
 	bi := &sl.Bids[len(sl.Bids)-1]
 	if bi.IncomePaid {
-		return 0
+		return 0, nil
 	}
 	got := amount
 	if got <= 0 {
@@ -265,28 +352,52 @@ func (b *dakBidBook) takeIncome(num, slot int, outset int64, amount int) int {
 	}
 	bi.Income = got
 	bi.IncomePaid = true
-	return got
+	return got, sl
 }
 
-// takeCorpus draws corpus money (zword dakBidBook.takeCorpusLocked).
-func (b *dakBidBook) takeCorpus(num, slot int, outset int64, amount int) int {
+// takeSpecIncome draws a special-income cell (zword
+// dakBidBook.takeSpecIncomeLocked). The Go model has one income cell per
+// slot, so spec income shares the takeIncome ledger row. UNVERIFIED — no
+// live spec-income sample. TODO: split cells per incomeCellsForIntervalLocked
+// once a real capture lands.
+func (b *dakBidBook) takeSpecIncome(num, slot int, outset int64, amount int) (int, *dakSlot) {
+	return b.takeIncome(num, slot, outset, amount)
+}
+
+// takeCorpus refunds the bidder's own outstanding offer (CORPUS phase 4:
+// losing bidders draw their escrowed 本金 back; the winner's cash went to the
+// seller at settlement and stays drawn). bidder picks the row; empty bidder
+// falls back to the newest bid (probe compat). Returns the refunded amount
+// plus the slot for persistBidLocked. UNVERIFIED — no live corpus-draw
+// sample; zword takeCorpusLocked decompile low-confidence (pk-80aeb77e).
+// TODO(vm10022 next HEX session): confirm refund rule vs ORIG 0x9cfea0.
+func (b *dakBidBook) takeCorpus(num, slot int, outset int64, bidder string) (int, *dakSlot) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	k := b.key(num, slot, outset)
 	sl := b.slots[k]
 	if sl == nil || len(sl.Bids) == 0 {
-		return 0
+		return 0, nil
 	}
 	bi := &sl.Bids[len(sl.Bids)-1]
-	got := amount
-	if got <= 0 {
-		got = bi.Offer / 2
+	if bidder != "" {
+		found := -1
+		for i := range sl.Bids {
+			if sl.Bids[i].BidderName == bidder {
+				found = i
+			}
+		}
+		if found < 0 {
+			return 0, nil // no own bid — nothing to refund
+		}
+		bi = &sl.Bids[found]
 	}
+	got := bi.Offer
 	if got <= 0 {
-		return 0
+		return 0, nil // already corpus-drawn
 	}
-	bi.Offer -= got
-	return got
+	bi.Offer = 0
+	return got, sl
 }
 
 // hasIncome / hasCorpus / holdsStation (zword counterparts).
@@ -357,9 +468,24 @@ func (s *Server) dakTick() {
 func (s *Server) dakDayReset(now, dayStart time.Time) {
 	slog.Printf("dakDayStart: %s (daily reset)", dayStart.Format("2006-01-02"))
 	s.dakSettleAll(now, "daystart")
-	if n := dakBook.pruneLocked(config.DakRoundAnchorOf(now).AddDate(0, 0, -7).Unix()); n > 0 {
-		slog.Printf("dak prune: dropped %d slots older than 7d", n)
+	before := config.DakRoundAnchorOf(now).AddDate(0, 0, -7).Unix()
+	// drop: prune memory AND the store rows (zword dropBidLocked /
+	// dropEscrowLocked sweep on the 7d window).
+	for _, k := range dakBook.pruneLocked(before) {
+		if s.Store != nil {
+			if err := s.Store.DeleteDakBid(k.Num, k.Slot, k.Outset); err != nil {
+				slog.Printf("dak dropBid num=%d slot=%d outset=%d: %v", k.Num, k.Slot, k.Outset, err)
+			}
+		}
 	}
+	for _, er := range dakBook.pruneEscrowsLocked(before) {
+		if s.Store != nil {
+			if err := s.Store.DeleteDakEscrow(er.RoleName, er.Num, er.Slot, er.Outset); err != nil {
+				slog.Printf("dak dropEscrow %q num=%d slot=%d outset=%d: %v", er.RoleName, er.Num, er.Slot, er.Outset, err)
+			}
+		}
+	}
+	slog.Printf("dak prune: dropped slots+escrows older than 7d (before=%d)", before)
 }
 
 // dakSettleAll settles every unsettled slot (OUTDATE / daystart / GM).
@@ -441,7 +567,8 @@ func (s *Server) persistInv(e *aoiEntry) {
 	}
 }
 
-// dakEscrow writes a dak_escrow row for an offline/unpaid winner.
+// dakEscrow writes a dak_escrow row for an offline/unpaid winner
+// (persistEscrowLocked) and attaches it to the in-memory claim ledger.
 func (s *Server) dakEscrow(name, tag string, sl *dakSlot, amount int) {
 	if s.Store == nil || amount <= 0 {
 		return
@@ -450,10 +577,41 @@ func (s *Server) dakEscrow(name, tag string, sl *dakSlot, amount int) {
 	if c, err := s.Store.FindCharacterByNameGlobal(name); err == nil && c != nil {
 		dbid = c.ID
 	}
-	if err := s.Store.SaveDakEscrow(store.DakEscrowRec{RoleName: name, RoleDBID: dbid, Num: sl.Num, Slot: sl.Slot, Outset: sl.Outset, Amount: amount}); err != nil {
+	rec := store.DakEscrowRec{RoleName: name, RoleDBID: dbid, Num: sl.Num, Slot: sl.Slot, Outset: sl.Outset, Amount: amount}
+	if err := s.Store.SaveDakEscrow(rec); err != nil {
 		slog.Printf("dak escrow %q: %v", name, err)
+		return
 	}
+	dakBook.attach(rec)
 	_ = tag
+}
+
+// dakClaimEscrow delivers one escrow claim row to an online winner: item into
+// inventory + 0xAE push, then drop (memory ledger + DeleteDakEscrow) so the
+// row cannot be claimed twice. Returns true when delivered.
+func (s *Server) dakClaimEscrow(e *aoiEntry, er store.DakEscrowRec) bool {
+	if e == nil {
+		return false
+	}
+	item := 4001 // escrow rows carry no item id — catalog fallback (G7)
+	is := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: item, Count: 1}
+	e.Inventory = append(e.Inventory, is)
+	if e.Sess != nil {
+		s.sendInvMoveAck(e.Sess, is)
+		ii := stallItemInfo(item, 1, 0)
+		s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
+	}
+	s.persistRoleData(e)
+	s.persistInv(e)
+	dakBook.dropEscrow(er.RoleName, er.Num, er.Slot, er.Outset)
+	if s.Store != nil {
+		if err := s.Store.DeleteDakEscrow(er.RoleName, er.Num, er.Slot, er.Outset); err != nil {
+			slog.Printf("dak claim dropEscrow %q num=%d slot=%d outset=%d: %v", er.RoleName, er.Num, er.Slot, er.Outset, err)
+		}
+	}
+	slog.Printf("dak claim: %q got item %d via escrow (num=%d slot=%d outset=%d amount=%d)",
+		er.RoleName, item, er.Num, er.Slot, er.Outset, er.Amount)
+	return true
 }
 
 // dakCreditCash — cash credit + 0x58 push + persist (zword
@@ -665,14 +823,34 @@ func (s *Server) dakDrawIncome(e *aoiEntry, num, slot, amount int) {
 		return
 	}
 	outset := dakOutset(now)
-	got := dakBook.takeIncome(num, slot, outset, amount)
-	if got <= 0 {
+	got, sl := dakBook.takeIncome(num, slot, outset, amount)
+	if got <= 0 || sl == nil {
 		slog.Printf("dak income DENY char=%q num=%d slot=%d: nothing to draw", e.Name, num, slot)
 		return
 	}
+	s.persistSlot(sl) // persistBidLocked: income/incomePaid flags
 	s.dakCreditCash(e, got, fmt.Sprintf("dak income draw num=%d slot=%d", num, slot))
 	slog.Printf("dak income OK: char=%q num=%d slot=%d +%d cash=%d remainDays=%d",
 		e.Name, num, slot, got, e.Cash, config.DakIncomeRemainDays(now))
+}
+
+// dakDrawSpecIncome — special income draw (zword onDakDrawSpecIncome →
+// takeSpecIncome). Shares the income ledger cell; allowed from the INCOME
+// phase on. UNVERIFIED (no live spec-income sample).
+func (s *Server) dakDrawSpecIncome(e *aoiEntry, num, slot, amount int) {
+	now := dakNow()
+	cur := dakPhase(now)
+	if cur < 5 {
+		slog.Printf("dak specIncome DENY char=%q num=%d: phase=%s (need INCOME+)", e.Name, num, config.DakPhaseName(cur))
+		return
+	}
+	got, sl := dakBook.takeSpecIncome(num, slot, dakOutset(now), amount)
+	if got <= 0 || sl == nil {
+		slog.Printf("dak specIncome DENY char=%q num=%d slot=%d: nothing to draw", e.Name, num, slot)
+		return
+	}
+	s.persistSlot(sl)
+	s.dakCreditCash(e, got, fmt.Sprintf("dak spec income draw num=%d slot=%d", num, slot))
 }
 
 // onDakDrawCorpus — C2S corpus draw (ORIG IE 0x89 sub 0x87 → @0x9cfea0).
@@ -694,11 +872,12 @@ func (s *Server) onDakDrawCorpus(sess *session.Session, body []byte) {
 		slog.Printf("dak corpus DENY char=%q num=%d: phase=%s (need CORPUS)", e.Name, num, config.DakPhaseName(dakPhase(now)))
 		return
 	}
-	got := dakBook.takeCorpus(num, slot, dakOutset(now), 0)
-	if got <= 0 {
+	got, sl := dakBook.takeCorpus(num, slot, dakOutset(now), e.Name)
+	if got <= 0 || sl == nil {
 		slog.Printf("dak corpus DENY char=%q num=%d slot=%d: empty", e.Name, num, slot)
 		return
 	}
+	s.persistSlot(sl) // persistBidLocked: refunded offer
 	s.dakCreditCash(e, got, fmt.Sprintf("dak corpus draw num=%d slot=%d", num, slot))
 }
 
@@ -799,7 +978,17 @@ func (s *Server) onDakArrive(sess *session.Session, body []byte) {
 
 // onDakDrawSpecIncome — special income draw (zword onDakDrawSpecIncome).
 func (s *Server) onDakDrawSpecIncome(sess *session.Session, body []byte) {
-	s.onDakDrawIncome(sess, body)
+	e := s.entryOfSession(sess)
+	slog.Printf("onDakDrawSpecIncome: tag=%q len=%d body=%x", sessTag(sess), len(body), body)
+	if e == nil || len(body) < 5 {
+		return
+	}
+	raw := int32(dakLe32(body[0:4]))
+	num := int(raw)
+	if (raw & 0xFFFFFF) >= 0x300000 && (raw & 0xFFFFFF) <= 0x3FFFFF {
+		num = int((raw & 0xFFFFFF) - 0x300000)
+	}
+	s.dakDrawSpecIncome(e, num, int(body[4]), 0)
 }
 
 // ------------------------------------------------------------ GM surface ----
@@ -928,8 +1117,9 @@ func (s *Server) gmDakHandler(w http.ResponseWriter, r *http.Request) {
 		slot, _ := strconv.Atoi(q.Get("slot"))
 		if e := s.findEntryByName(name); e != nil {
 			now2 := dakNow()
-			got := dakBook.takeCorpus(num, slot, dakOutset(now2), 0)
-			if got > 0 {
+			got, sl := dakBook.takeCorpus(num, slot, dakOutset(now2), e.Name)
+			if got > 0 && sl != nil {
+				s.persistSlot(sl)
 				s.dakCreditCash(e, got, fmt.Sprintf("dak corpus draw num=%d", num))
 			}
 			res["corpus"] = map[string]any{"char": e.Name, "num": num, "slot": slot, "got": got, "cash": e.Cash}
@@ -978,8 +1168,29 @@ func (s *Server) gmDakHandler(w http.ResponseWriter, r *http.Request) {
 				}
 				s.persistRoleData(e)
 				s.persistInv(e)
+				// drop the matching escrow row so the ledger sweep below
+				// cannot double-deliver the same settle.
+				dakBook.dropEscrow(name, sl.Num, sl.Slot, sl.Outset)
+				if s.Store != nil {
+					if err := s.Store.DeleteDakEscrow(name, sl.Num, sl.Slot, sl.Outset); err != nil {
+						slog.Printf("dak claim dropEscrow %q num=%d slot=%d: %v", name, sl.Num, sl.Slot, err)
+					}
+				}
 				delivered++
 				slog.Printf("dak claim: %q got item %d (num=%d slot=%d)", name, item, sl.Num, sl.Slot)
+			}
+		}
+		// escrow ledger sweep: delivers rows hydrated by dakLoadOnce (attach)
+		// for settles that happened before the last restart, then drops them.
+		for _, er := range dakBook.escrowsFor(name) {
+			if num > 0 && er.Num != num {
+				continue
+			}
+			if slot >= 0 && er.Slot != slot {
+				continue
+			}
+			if s.dakClaimEscrow(e, er) {
+				delivered++
 			}
 		}
 		res["claimed"] = delivered
@@ -1103,8 +1314,26 @@ func (s *Server) dakChat(e *aoiEntry, args []string) (bool, string) {
 				}
 				s.persistRoleData(e)
 				s.persistInv(e)
+				dakBook.dropEscrow(e.Name, sl.Num, sl.Slot, sl.Outset)
+				if s.Store != nil {
+					if err := s.Store.DeleteDakEscrow(e.Name, sl.Num, sl.Slot, sl.Outset); err != nil {
+						slog.Printf("dak claim dropEscrow %q num=%d slot=%d: %v", e.Name, sl.Num, sl.Slot, err)
+					}
+				}
 				delivered++
 				slog.Printf("dak claim: %q got item %d (num=%d slot=%d)", e.Name, item, sl.Num, sl.Slot)
+			}
+		}
+		// escrow ledger sweep (post-restart claims hydrated by dakLoadOnce).
+		for _, er := range dakBook.escrowsFor(e.Name) {
+			if num > 0 && er.Num != num {
+				continue
+			}
+			if slot >= 0 && er.Slot != slot {
+				continue
+			}
+			if s.dakClaimEscrow(e, er) {
+				delivered++
 			}
 		}
 		return true, fmt.Sprintf("dak claim: %d items delivered", delivered)

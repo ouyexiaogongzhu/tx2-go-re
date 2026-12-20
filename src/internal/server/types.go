@@ -2008,8 +2008,9 @@ type YawDeg int // placeholder: server.YawDeg def missing (empty reconstruction)
 type Z int // placeholder: server.Z def missing (empty reconstruction)
 type Z2 int // placeholder: server.Z2 def missing (empty reconstruction)
 type dakBidBook struct {
-	mu    sync.Mutex
-	slots map[dakBidKey]*dakSlot
+	mu      sync.Mutex
+	slots   map[dakBidKey]*dakSlot
+	escrows map[string][]store.DakEscrowRec // roleName -> escrow claim rows (dak_escrow mirror)
 }
 
 // dakSlot is one auctioned listing: station num + slot within the round
