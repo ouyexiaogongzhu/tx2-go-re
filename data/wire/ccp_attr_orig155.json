@@ -1,0 +1,77 @@
+{
+  "spec_version": 1,
+  "frame": "ccp_attr_orig155",
+  "canonical": true,
+  "status": "canonical",
+  "canonical_reason": "ORIG byte-exact: 155B attr blob + full frame identical to the tw2106serverc v1.0.106 live capture outside the name node (frmcmp evidence/attrstream-s1/frmcmp-diff-tables.md, 0 byte diffs); the only two ORIG-emitted 0007 shapes in every capture (617B/616B/621B) are all this format. Plan v5.0 rule: ORIG byte-exact wins; tie-break via zword corpus not triggered.",
+  "desc": "CCP 0007 createCellPlayer ORIG attr-stream format: [32B header][155B compact attr blob][namelen u8][name GBK][421B pickle tail]. Canonical per plan v5.0 Track S1 (ORIG 實捕 byte-exact 者勝).",
+  "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources; lead = navigation only, NEVER supplies bytes; unknown = forbidden for pinning.",
+  "body_layout": "0007 frame = [00 07][len BE16][body]; body = 32B header + 155B attr blob + 1B namelen + name + 421B tail",
+  "fields": [
+    {"name": "level", "type": "u16be", "offset": 0, "provenance": "tx2-runtime", "source": "ORIG frame 020 blob[0:2]=0001 (lv1); golden #013 blob[0:2]=0046 (lv70); live origF 0007 lv1 sent 00 01", "note": "character LEVEL, big-endian — NOT a constant 0x46"},
+    {"name": "run2_max_vitals", "type": "run", "offset": 2, "provenance": "tx2-runtime", "source": "frame 020 blob[2:14]=02 000000 00005c00 0000f000 = u16pair(0,92),u16pair(0,240); golden #013 = u16pair(0,748),u16pair(0,2280)", "note": "run=[u8 cnt][00 00 00][u32 LE x cnt]; carries MAX hp/mp (u16 pairs, high u16)"},
+    {"name": "fix2", "type": "raw2", "offset": 14, "provenance": "tx2-runtime", "source": "frame 020 blob[14:16]=0000"},
+    {"name": "run_zeropair", "type": "run", "offset": 16, "provenance": "tx2-runtime", "source": "frame 020 blob[16:28]=02 000000 00000000 00000000 (cnt2, two zero u32)"},
+    {"name": "fix5_f32_1", "type": "raw5", "offset": 28, "provenance": "tx2-runtime", "source": "frame 020 blob[28:33]=00 0000803f (00 + f32 1.0)"},
+    {"name": "run3_derived", "type": "run", "offset": 33, "provenance": "tx2-runtime", "source": "frame 020 blob[33:49]=03 000000 4a013000 00000003 00000000 = u16pair(330,48),u16pair(0,3),0 (lv1 school9); golden #013 lv70 school0 = u16pair(339,50),u16pair(0,3),0", "note": "2 ORIG anchors only; lo/hi formula fit (330+(str-6)*9/4, 45+str/2) is OPEN — see divergences"},
+    {"name": "run_es_placeholder", "type": "run", "offset": 49, "provenance": "tx2-runtime", "source": "frame 020 blob[49:53]=00000000 (cnt 0)"},
+    {"name": "run6_skills", "type": "run", "offset": 53, "provenance": "tx2-runtime", "source": "frame 020 blob[53:81]=06 000000 + 6 u32 (u16pair starter skills (3,3)(6,4)(4,6)(3,0)(6,6)(0,8)); golden lv70 school0 = (5,5)(10,7)(7,10)(3,0)(15,11)(2,8)", "note": "padded to fixed 28B (cnt + 6 slots)"},
+    {"name": "fix4_str", "type": "raw4", "offset": 81, "provenance": "tx2-runtime", "source": "frame 020 blob[81:85]=00 00 06 00 (str=6); golden lv70 str=10 -> 00 00 0a 00"},
+    {"name": "run10_aspect", "type": "run", "offset": 85, "provenance": "tx2-runtime", "source": "frame 020 blob[85:141]: cnt6 + vals [0,0,3,0,0,24] raw + 28 zero pad; golden lv70 = cnt10 u16pair-packed [0,0,0x30000,0,0,0x180000,0,0,0,0] + 12 zero pad — same fixed 56B section", "note": "count rule keyed on str==6 vs >6 from 2 anchors — OPEN"},
+    {"name": "ff_marker", "type": "u8", "offset": 141, "provenance": "tx2-runtime", "source": "frame 020 blob[141]=ff"},
+    {"name": "run0_x3", "type": "raw12", "offset": 142, "provenance": "tx2-runtime", "source": "frame 020 blob[142:154]=12 zero bytes (3 empty runs)"},
+    {"name": "fix_last", "type": "u8", "offset": 154, "provenance": "tx2-runtime", "source": "frame 020 blob[154]=00"}
+  ],
+  "orig_samples": [
+    {
+      "hex": "00010200000000005c000000f0000000020000000000000000000000000000803f030000004a01300000000300000000000000000006000000030003000600040004000600030000000600060000000800000006000600000000000000000000000000030000000000000000001800000000000000000000000000000000000000000000000000000000000000ff00000000000000000000000000",
+      "desc": "ORIG tw2106serverc v1.0.106 live 0007 attr blob, char 甲乙 lv1 school9 — the canonical 155B attr stream",
+      "decoded": {"level": 1, "maxHP": 92, "maxSP": 240, "run3": "u16pair(330,48),u16pair(0,3),0", "skills": "(3,3)(6,4)(4,6)(3,0)(6,6)(0,8)", "str": 6, "run10cnt": 6},
+      "provenance": "tx2-runtime",
+      "sources": [
+        "capture/t10/t10_origF.txt FRAME origF 020 S>C len=617, blob at frame abs 36..190 (after [00 07][len BE16] + 32B header)",
+        "src/internal/protocol/ccp_modes_test.go lv1School9GoldenHex (UX1 616B ORIG capture) — blob byte-identical",
+        "evidence/attrstream-s1/frmcmp-diff-tables.md — ORIG frame 020 vs Go live cluster emission: attr blob 0 byte diffs, BYTE-EXACT outside name node",
+        "commit fa00a4a / pk-6b2b9363 provenance chain"
+      ]
+    }
+  ],
+  "embeddings": [
+    {
+      "frame": "ccp_0007_createCellPlayer",
+      "builder": "BuildCellPlayerFrame(CCPOrig155, ch) — attr blob at body offset 32..186",
+      "location": "body after 32B [spaceID u32][vehicleID u32][6xf32] header, before [namelen u8][name GBK][421B pickle tail]",
+      "tail_offset": 32,
+      "verified_abs_offsets": [
+        {"capture": "origF frame 020 (617B, 甲乙)", "abs": 36},
+        {"capture": "UX1 lv1School9GoldenHex (616B)", "abs": 35},
+        {"capture": "golden #013 SeedChar (621B, lv70 school0)", "abs": 36},
+        {"capture": "Go live cluster S1a155c (620B, evidence/attrstream-s1/ccp-0007-go-orig155-620B.hex)", "abs": 36}
+      ],
+      "provenance": "tx2-runtime",
+      "note": "golden #013 lv70 blob differs in level/vitals/skills values (capture-anchored, same region layout) — value layout identical, region offsets identical"
+    }
+  ],
+  "divergences": [
+    {
+      "id": "orig155-run3-formula-open",
+      "status": "lead",
+      "detail": "RUN3 derived-attr formula fitted through 2 ORIG anchors only (lv1 school9 (330,48); lv70 school0 (339,50)); school-dependence beyond str unverified. Values pinned by captures; the generating formula is not."
+    },
+    {
+      "id": "orig155-r10-count-rule-open",
+      "status": "lead",
+      "detail": "RUN10 count rule (cnt6 vs cnt10, str<=6 vs >6) from 2 anchors only; fixed 56B section makes both byte-compatible in length."
+    },
+    {
+      "id": "orig155-load-formula-open",
+      "status": "lead",
+      "detail": "tail @32..33 load = (str+con/2)*40/3 fitted through 2 anchors (120/200); sits in the 421B tail, not the 155B blob — recorded here for the 0007 spec family."
+    },
+    {
+      "id": "seedchar-tail-physique-region",
+      "status": "unknown",
+      "detail": "golden SeedChar lv70 tail constants (@99..114 region) carry capture-specific exp/progress values with no formula; NOT used for fixture assertions (mirrors physique9.json divergence)."
+    }
+  ]
+}

@@ -28,6 +28,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"tx2/internal/ccpattr"
 )
 
 // ---------------------------------------------------------------- types
@@ -583,5 +585,204 @@ func TestCharlistWireIDsTable(t *testing.T) {
 		if len(out) < 7 || out[6]&0x3f != byte(e.ID) {
 			t.Fatalf("%s: BuildEntityProperty msgID prop %x, want %d", name, out[6]&0x3f, e.ID)
 		}
+	}
+}
+
+// =============================================================== attr specs
+//
+// S1 attrstream lock-in (plan v5.0 Track S1, 2026-12-20). The three CCP 0007
+// attr-stream formats each carry a data/wire/ccp_attr_*.json spec; exactly
+// one is canonical (the ORIG byte-exact one, ccp_attr_orig155) and the
+// others are deprecated. ValidateAttrStream (tx2/internal/ccpattr) locks the
+// byte-level shape of each format; these tests bind the specs to it.
+
+// attrSpecs — the three CCP attr-stream format specs, canonical last.
+var attrSpecs = []string{"ccp_attr_plain32.json", "ccp_attr_zword739.json", "ccp_attr_orig155.json"}
+
+const attrSpecCanonical = "ccp_attr_orig155.json"
+
+// specTopBool/String read extra top-level keys (canonical/status) the shared
+// wireSpec struct does not model.
+func specTopBool(t *testing.T, name, key string) bool {
+	t.Helper()
+	var top map[string]json.RawMessage
+	raw, err := os.ReadFile(filepath.Join(wireSpecDir(t), name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &top); err != nil {
+		t.Fatal(err)
+	}
+	v, ok := top[key]
+	if !ok {
+		t.Fatalf("%s: missing top-level key %q", name, key)
+	}
+	var b bool
+	if err := json.Unmarshal(v, &b); err != nil {
+		t.Fatalf("%s: key %q not bool: %v", name, key, err)
+	}
+	return b
+}
+
+func specTopString(t *testing.T, name, key string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(wireSpecDir(t), name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &top); err != nil {
+		t.Fatal(err)
+	}
+	v, ok := top[key]
+	if !ok {
+		t.Fatalf("%s: missing top-level key %q", name, key)
+	}
+	var s string
+	if err := json.Unmarshal(v, &s); err != nil {
+		t.Fatalf("%s: key %q not string: %v", name, key, err)
+	}
+	return s
+}
+
+// TestAttrStreamSpecCanonicalSet: across the three CCP attr-stream specs
+// exactly one is canonical and it is the ORIG byte-exact orig155 spec; the
+// others are marked deprecated with a reason.
+func TestAttrStreamSpecCanonicalSet(t *testing.T) {
+	var canonical []string
+	for _, name := range attrSpecs {
+		isCanon := specTopBool(t, name, "canonical")
+		status := specTopString(t, name, "status")
+		switch {
+		case isCanon:
+			canonical = append(canonical, name)
+			if status != "canonical" {
+				t.Errorf("%s: canonical=true but status=%q", name, status)
+			}
+		default:
+			if status != "deprecated" {
+				t.Errorf("%s: canonical=false but status=%q, want deprecated", name, status)
+			}
+			if specTopString(t, name, "deprecated_reason") == "" {
+				t.Errorf("%s: deprecated without deprecated_reason", name)
+			}
+		}
+	}
+	if len(canonical) != 1 || canonical[0] != attrSpecCanonical {
+		t.Fatalf("canonical set = %v, want exactly [%s]", canonical, attrSpecCanonical)
+	}
+	// canonical spec must carry tx2-runtime fixture bytes
+	s := loadWireSpec(t, attrSpecCanonical)
+	if len(s.OrigSamples) == 0 {
+		t.Fatalf("%s: canonical spec has no orig_samples", attrSpecCanonical)
+	}
+	if !trustedProvenance[s.OrigSamples[0].Provenance] {
+		t.Fatalf("%s: canonical sample provenance %q not tx2-*", attrSpecCanonical, s.OrigSamples[0].Provenance)
+	}
+}
+
+// TestAttrStreamCanonicalBlobVsORIGCaptures: the canonical 155B blob equals
+// the blob region of BOTH lv1 ORIG captures byte-exact (origF frame 020 甲乙
+// 617B and UX1 616B), and the lv70 golden #013 carries the same region
+// layout (level/vitals/skill values differ by capture).
+func TestAttrStreamCanonicalBlobVsORIGCaptures(t *testing.T) {
+	s := loadWireSpec(t, attrSpecCanonical)
+	if len(s.OrigSamples) == 0 {
+		t.Fatal("canonical spec has no samples")
+	}
+	blob, err := hex.DecodeString(s.OrigSamples[0].Hex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(blob) != 155 {
+		t.Fatalf("canonical blob len %d, want 155", len(blob))
+	}
+	f020, err := hex.DecodeString(origF020GoldenHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ux, err := hex.DecodeString(lv1School9GoldenHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// blob offset in a 0007 frame = [00 07][len BE16] + 32B header = 36
+	assertBytesAt(t, f020, blob, 36, "origF frame 020 attr blob @36")
+	assertBytesAt(t, ux, blob, 36, "UX1 616B attr blob @36")
+	if blob[141] != 0xff {
+		t.Fatalf("canonical blob[141]=%02x, want ff marker", blob[141])
+	}
+}
+
+// TestValidateAttrStreamSpecLocked: every spec sample validates through
+// ccpattr.ValidateAttrStream, and the live builders of all three modes
+// validate too. Negative cases report the offending byte offset.
+func TestValidateAttrStreamSpecLocked(t *testing.T) {
+	// (a) plain32: spec sample IS the 32B body
+	ps := loadWireSpec(t, "ccp_attr_plain32.json")
+	pb, err := hex.DecodeString(ps.OrigSamples[0].Hex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ccpattr.ValidateAttrStream(pb); err != nil {
+		t.Fatalf("plain32 spec sample: %v", err)
+	}
+	// builder must agree
+	if err := ccpattr.ValidateAttrStream(BuildCellPlayerFrame(CCPPlain32, lv1School9CCP())); err != nil {
+		t.Fatalf("plain32 builder: %v", err)
+	}
+	// negative: truncated body
+	if err := ccpattr.ValidateAttrStream(pb[:31]); err == nil {
+		t.Fatal("plain32 truncated body: want error, got nil")
+	}
+	// negative: non-zero vehicleID
+	bad := append([]byte{}, pb...)
+	bad[4] = 0x01
+	if err := ccpattr.ValidateAttrStream(bad); err == nil {
+		t.Fatal("plain32 vehicleID!=0: want error, got nil")
+	}
+
+	// (b) orig155: rebuild a full body around the canonical blob
+	os_ := loadWireSpec(t, attrSpecCanonical)
+	blob, err := hex.DecodeString(os_.OrigSamples[0].Hex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch := lv1School9CCP()
+	ch.Physique9 = [9]byte{0x09, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80}
+	ob := BuildCellPlayerFrame(CCPOrig155, ch)
+	// builder blob must equal the canonical sample blob
+	assertBytesAt(t, ob, blob, 32, "orig155 builder blob == canonical sample")
+	if err := ccpattr.ValidateAttrStream(ob); err != nil {
+		t.Fatalf("orig155 builder body: %v", err)
+	}
+	// negative: corrupt the ff marker at blob offset 141 (body offset 32+141=173)
+	bad2 := append([]byte{}, ob...)
+	bad2[173] = 0x00
+	if err := ccpattr.ValidateAttrStream(bad2); err == nil {
+		t.Fatal("orig155 blob[141] ff marker cleared: want error, got nil")
+	}
+
+	// (c) zword739: spec sample IS the full body (live capture)
+	zs := loadWireSpec(t, "ccp_attr_zword739.json")
+	zb, err := hex.DecodeString(zs.OrigSamples[0].Hex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ccpattr.ValidateAttrStream(zb); err != nil {
+		t.Fatalf("zword739 spec sample: %v", err)
+	}
+	if err := ccpattr.ValidateAttrStream(BuildCellPlayerFrame(CCPZword739, lv1School9CCP())); err != nil {
+		t.Fatalf("zword739 builder: %v", err)
+	}
+	// negative: corrupt the 28B golden tail constants (last byte)
+	bad3 := append([]byte{}, zb...)
+	bad3[len(bad3)-1] ^= 0xff
+	if err := ccpattr.ValidateAttrStream(bad3); err == nil {
+		t.Fatal("zword739 tail constant corrupted: want error, got nil")
+	}
+
+	// (d) unknown shape rejected
+	if err := ccpattr.ValidateAttrStream(make([]byte, 100)); err == nil {
+		t.Fatal("unknown 100B shape: want error, got nil")
 	}
 }

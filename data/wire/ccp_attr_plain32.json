@@ -1,0 +1,42 @@
+{
+  "spec_version": 1,
+  "frame": "ccp_attr_plain32",
+  "canonical": false,
+  "status": "deprecated",
+  "deprecated_reason": "No ORIG emitter: the ORIG binary never sends the 32B plain shape (its world-entry 0007 is always the 617B orig155 shape). No ORIG byte-exact evidence exists; per plan v5.0 the ORIG capture wins and this format is deprecated at the spec layer. Keep for the dial2 interop path (claim gui-enters-world-20261122); switch reference: divergence ticket 2026-12-20-s1-attrstream-divergence-ticket.md.",
+  "desc": "CCP 0007 plain32 format (dial2 世界入口形): exactly 32B body [spaceID u32][vehicleID u32][6xf32 pos] — no attr block, no name, no tail. The attr-stream content of this format is EMPTY; spec kept so ValidateAttrStream can classify and lock it.",
+  "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources; lead = navigation only, NEVER supplies bytes; unknown = forbidden for pinning.",
+  "body_layout": "0007 frame = [00 07][len BE16 0x0020][32B body]",
+  "fields": [
+    {"name": "spaceID", "type": "u32le", "offset": 0, "provenance": "tx2-runtime", "source": "S3 rebuilt cluster live capture evidence/attrstream-s1/probe-plain32.log (TW2_CCP_MODE=plain32, gate log run/s1-root/logs/cluster-plain32.log line 'hex=0007...'): spaceID=1"},
+    {"name": "vehicleID", "type": "u32le", "offset": 4, "provenance": "tx2-runtime", "source": "same capture: field2=0 (foot); probe_g5 assert field2==0 passed in all 3 modes", "note": "MUST be 0 for foot chars (dial2 contract + golden #013 body[4:8]=0)"},
+    {"name": "pos", "type": "f32x6le", "offset": 8, "provenance": "tx2-runtime", "source": "same capture: 1582.0,1.0,-302.0,0,0,0 (c0c544 0000803f 000097c3 + 3 zeros)"}
+  ],
+  "orig_samples": [
+    {
+      "hex": "010000000000000000c0c5440000803f000097c3000000000000000000000000",
+      "desc": "Go cluster live plain32 0007 body (32B) — S3 rebuilt cluster, TW2_CCP_MODE=plain32, fresh char S1p32c create path",
+      "decoded": {"spaceID": 1, "vehicleID": 0, "pos": [1582.0, 1.0, -302.0, 0.0, 0.0, 0.0]},
+      "provenance": "tx2-runtime",
+      "sources": [
+        "evidence/attrstream-s1/probe-plain32.log (probe_g5 live capture 2026-12-20)",
+        "run/s1-root/logs/cluster-plain32.log gate send line: 36 bytes hex=0007002001000000... (create-role autoEnter 0007)",
+        "claim gui-enters-world-20261122 (dial2 shape client-eyeball, context only — NOT an ORIG capture)"
+      ],
+      "note": "This sample pins the GO emission of the plain32 shape; there is NO ORIG emission of this format anywhere in the capture corpus — that absence is exactly why the format is deprecated."
+    }
+  ],
+  "embeddings": [],
+  "divergences": [
+    {
+      "id": "plain32-no-orig-emitter",
+      "status": "unknown",
+      "detail": "0x07 plain32 (32B, dial2) vs CCP 617B (orig155) frame identity NOT reconciled (physique9.json divergence cc-0007-32B-vs-617B): the real client accepted plain32 on the dial2/BW path, while ORIG v1.0.106 always emits orig155 on its own 0007. Whether the tw2 client reads the 32B form from a non-ORIG server is unproven; requires a real-client test against the Go cluster emitting orig155 before the dial2 path can be retired."
+    },
+    {
+      "id": "plain32-ccp-go-default-open",
+      "status": "lead",
+      "detail": "ccp.go CCPModeFromEnv still defaults to plain32 (client-verified default per claim gui-enters-world-20261122). Changing the builder default is a src-code change -> divergence ticket 2026-12-20-s1-attrstream-divergence-ticket.md (spec layer declares orig155 canonical; the code default flip is mainline's call)."
+    }
+  ]
+}

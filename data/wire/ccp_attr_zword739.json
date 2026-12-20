@@ -1,0 +1,73 @@
+{
+  "spec_version": 1,
+  "frame": "ccp_attr_zword739",
+  "canonical": false,
+  "status": "deprecated",
+  "deprecated_reason": "No ORIG byte-exact evidence: no capture in the corpus shows the ORIG binary emitting the 78-row attr-stream 0007 (PROBLEMS.md G1: server-side proven, real-client unaccepted). Per plan v5.0 the ORIG capture wins; zword corpus is tie-breaker only and no tie occurred (orig155 won outright).",
+  "desc": "CCP 0007 zword739 format: tw2106serverc zword layout — [32B header][78-row attrValues stream + packed runs r1(3)/r2(8)/es/pyEs/skillMem/soul (BuildCellPlayerAttrStream @0x7fba20 invariant)][namelen u8][name GBK][28B golden tail constants].",
+  "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources; lead = navigation only, NEVER supplies bytes; unknown = forbidden for pinning.",
+  "body_layout": "0007 frame = [00 07][len BE16][body]; live lv1 emission: 807B body = 32B header + attr stream + 1+7 name + 28B tail constants",
+  "fields": [
+    {
+      "name": "header",
+      "type": "raw32",
+      "offset": 0,
+      "provenance": "tx2-runtime",
+      "source": "S3 rebuilt cluster live capture evidence/attrstream-s1/ccp-0007-go-zword739.hex: [spaceID u32=1][vehicleID u32=0][6xf32 1582/1/-302/0/0/0]"
+    },
+    {
+      "name": "attrstream78",
+      "type": "attrvalues",
+      "offset": 32,
+      "provenance": "tx2-decompile",
+      "source": "zword protocol--BuildCellPlayerAttrStream @0x7fba20 + attrStreamWidths @0x7fca03 decompile invariant: len(attrValues) == AttrStreamBaseLen + sum(run lens) - 0x14; run=[u8 cnt][00 00 00][u32 LE x cnt]",
+      "note": "widths: hp/mp/sp/hpMax/mpMax/spMax/level/exp/coins/gems/weightCur/weightMax=4B, most others 2B/1B — R.2 table (data/wire/supplement/attrstream_table.json, 66/78 rows sourced) is the identity/width corpus; offset tables remain Inferred"
+    },
+    {
+      "name": "namelen_name",
+      "type": "name",
+      "offset": null,
+      "provenance": "tx2-runtime",
+      "source": "live capture: [u8 07][S1z739c ASCII]"
+    },
+    {
+      "name": "tail_constants",
+      "type": "raw28",
+      "offset": 779,
+      "provenance": "tx2-runtime",
+      "source": "live capture body tail == 00000046020000000000ec020000e808000002000000000000000000 (golden #012/#013 constants, pre-G1 server_login.go:800-806)"
+    }
+  ],
+  "orig_samples": [
+    {
+      "hex": "010000000000000000c0c5440000803f000097c300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000010000005c000000f000000008000000060000000600000006000000060000000600000006000000470000004700000080025d712e80025d712e060000001080025d71284b004b00284b004b00742e1080025d71284b004b00284b004b00742e1080025d71284b004b00284b004b00742e1080025d71284b004b00284b004b00742e1080025d71284b004b00284b004b00742e1080025d71284b004b00284b004b00742e000000000753317a3733396300000046020000000000ec020000e808000002000000000000000000",
+      "desc": "Go cluster live zword739 0007 body (807B) — S3 rebuilt cluster, TW2_CCP_MODE=zword739, fresh char S1z739c create path. NOT an ORIG capture; kept as the mode-emission fixture for ValidateAttrStream classification.",
+      "decoded": {
+        "spaceID": 1,
+        "vehicleID": 0,
+        "body_len": 807,
+        "tail28": "golden constants MATCH"
+      },
+      "provenance": "tx2-runtime",
+      "sources": [
+        "evidence/attrstream-s1/probe-zword739.log + evidence/attrstream-s1/ccp-0007-go-zword739.hex (probe_g5 live capture 2026-12-20)",
+        "run/s1-root/logs/cluster-zword739.log gate send line hex=0007...",
+        "zword decompile invariant BuildCellPlayerAttrStream @0x7fba20 (layout basis, tx2-decompile)"
+      ],
+      "note": "Server-side proven only. Deprecated for canonical purposes; kept locked so any drift in this builder path fails ValidateAttrStream."
+    }
+  ],
+  "embeddings": [],
+  "divergences": [
+    {
+      "id": "zword739-no-orig-emitter",
+      "status": "unknown",
+      "detail": "No ORIG capture ever shows this 78-row shape on the wire (G1). Real-client acceptance unproven. The 78==max Avatar dataID mapping is coincidence-level (attrstream_SUPPLEMENT.md); R.2 table rows 17/22/29/32/34/36/42/44/73/74/76/78 have no width source."
+    },
+    {
+      "id": "attrstream-offset-tables-inferred",
+      "status": "lead",
+      "detail": "attrstream.go attrValueOffsets/CellPlayerAttrOffsets are computed (Inferred, no decompile of the offset tables); its attrRowNames/attrWidthFor are earlier guesses contradicting their own comment (hp/mp/sp comment says 2B, code gives 4B). Source is READ-ONLY this track — divergence ticket filed; do not pin offsets until S4 decompile lands."
+    }
+  ]
+}
