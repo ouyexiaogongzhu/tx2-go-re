@@ -2035,10 +2035,14 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// position per mover and then only keep-alives — no live stream during
 	// loading. Tick player + movers at 10Hz until the session leaves the
 	// world or 60s pass (the loader window).
-	movers := make([]uint32, 0, len(npcs)+1)
+	type d9mover struct {
+		weid uint32
+		pos  [3]float64
+	}
+	movers := make([]d9mover, 0, len(npcs)+1)
 	for _, np := range npcs {
 		if np.fam == 0x11 || np.fam == 0x21 {
-			movers = append(movers, uint32(np.o.WireEID)|np.fam<<16)
+			movers = append(movers, d9mover{uint32(np.o.WireEID) | np.fam<<16, np.o.Pos})
 		}
 	}
 	playerWeid := uint32(e.WireEID)
@@ -2059,9 +2063,26 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, playerWeid, nextSeq(),
 				[3]float32{float32(ee.Pos[0]), float32(ee.Pos[1]), float32(ee.Pos[2])},
 				[3]float32{0, 0, 0}))
-			for _, weid := range movers {
-				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
-					[3]float32{0, 0, 0}, [3]float32{0, 0, 0}))
+			// ORIG shop world-entry ticks stream MOVING entities (monster
+			// fam 0x11 eids 0x3d11/0x3711/0x3511 + one 0x21 NPC): monsters
+			// inside 400m ride the same tick stream so the world reads as
+			// live. Real positions (D9r1 ticked 0,0,0 — junk).
+			for _, o := range s.worldValues() {
+				if o.Sess != nil || o.SpaceID != space || s.monsterGet(int32(o.EID)) == nil {
+					continue
+				}
+				if dist2(o.Pos, ee.Pos) > 160000.0 {
+					continue
+				}
+				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey,
+					uint32(o.WireEID)|0x11<<16, nextSeq(),
+					[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+					[3]float32{0, 0, float32(o.Yaw)}))
+			}
+			for _, mv := range movers {
+				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, mv.weid, nextSeq(),
+					[3]float32{float32(mv.pos[0]), float32(mv.pos[1]), float32(mv.pos[2])},
+					[3]float32{0, 0, 0}))
 			}
 		}
 	}(e.SpaceID)
@@ -2814,6 +2835,16 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		slog.Printf("createRole: account=%q EMPTY name dropped (no reply, ORIG-parity)", sess.Account)
 		return
 	}
+	// D9r2: post-entry createRole polls draw SILENCE. The real client
+	// repeats the create frame every ~60ms while loading; every 0080 reply
+	// re-arms its auto-create FSM (D3/m0v12 evidence: "REPLY re-arms the
+	// loop") and the 60ms fail + light-switch burst kept the loader at
+	// "正在进入游戏服务器" forever (m0v33 hold). ORIG t10 has no such
+	// exchange after fr010.
+	if sess.PreEntryDone && sess.AvatarID != 0 {
+		slog.Printf("createRole: account=%q post-entry create-poll dropped (silence, D9r2)", sess.Account)
+		return
+	}
 	// Store the name as proper UTF-8 (decoded from the client's GBK bytes);
 	// NameHex keeps the raw wire GBK bytes for the 0082/0081/prop channels.
 	nameU := textenc.DecodeGBK([]byte(nameRaw))
@@ -3037,6 +3068,14 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	}
 	nameGBK := []byte(nameB)
 	if sess.PreEntryDone && sess.AvatarID != 0 {
+		// D9r2: blank-name selects and repeats of the ALREADY-SELECTED char
+		// are the client's 60ms keep-alive; ORIG draws silence (D3 zero-char
+		// parity — replies re-arm the client FSM). The light switch fires
+		// once per real UI action (origF fr688); replaying 9c01/98 +
+		// 3×(e5,e6,9801) every 60ms held the loader (m0v33).
+		if isBlankWireName([]byte(nameB)) || found.Name == sess.Selected {
+			return
+		}
 		// T10 dual-run (ORIG origF frames 688-697): select while ALREADY
 		// in-world (created chars auto-enter) is a light character switch:
 		//   9c01/98 ack [02][0000][name][01]
