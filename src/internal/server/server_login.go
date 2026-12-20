@@ -1851,10 +1851,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
 			continue
 		}
-		// ORIG streams the WHOLE space at world entry (origF 0x33 entities
-		// span 0-4043u from the birthplace, median 1650u) — no AoI radius
-		// filter here; the 150u aoiR2 governs later move/enter events only.
-		_ = dist2(o.Pos, e.Pos)
+		// ORIG orv4 ground truth: the entry client knows 42 entities
+		// (manifest bursts 17/16/9 records) — the loader assembles that
+		// many models and enters within ~1s. Streaming the whole space
+		// (488 rows -> client manifests 12×160 records, m0v24/v25 loader
+		// frozen near-full) is NOT ORIG parity; keep the entry storm to
+		// the 150u aoiR2 interest set, farther entities arrive via the
+		// move/enter path like ORIG's later 0x33 run.
+		if dx := dist2(o.Pos, e.Pos); dx > s.aoiR2 {
+			continue
+		}
 		fam, u6 := uint32(0x21), uint16(0x7a)
 		if s.monsterGet(int32(o.EID)) != nil {
 			fam, u6 = 0x11, 0x61
