@@ -434,15 +434,26 @@ func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 // relogin loop (old-dial tx2_translate.py B8RR notes, 2026-11-21).
 
 // b8AckFrame builds the ORIG 9c01 reliable-channel ack
-// [9c 01][key LE][ieId][00 00 00][seq u32 LE][01] (15B, live capture).
-func b8AckFrame(key uint32, ieId byte, seq uint32) []byte {
+// [9c 01][key LE][ctr u32 LE][seq u32 LE][01] (15B). D6 byte-exact vs
+// orig-burst orv4 @12:07:10.836: "9c01 key 4c030000 1201000001" — the
+// first u32 is the server's channel counter (0x34c=844, low byte 0x4c is
+// where the old "0x4C ack" name comes from), the second is the client's
+// reliable send seq (274). The old [ieId u8][00 00 00] form zeroed the
+// counter's upper 3 bytes and diverged from ORIG from ctr=256 up.
+func b8AckFrame(key uint32, ctr uint32, seq uint32) []byte {
 	out := make([]byte, 0, 15)
 	out = append(out, 0x9c, 0x01)
 	out = append(out, u32le(key)...)
-	out = append(out, ieId, 0x00, 0x00, 0x00)
+	out = append(out, u32le(ctr)...)
 	out = append(out, u32le(seq)...)
 	out = append(out, 0x01)
 	return out
+}
+
+// manifestAck4C sends the manifest-burst channel ack with the full
+// per-session counter (D6: byte-exact ORIG 0x4C ack form above).
+func (s *Server) manifestAck4C(sess *session.Session, key uint32, seq uint32) {
+	s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 }
 
 // b8NameAckFrame builds the ORIG C2/C3 ack [9c 01][key][ieId][00 00 00]
@@ -490,7 +501,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// [nameLen][name][rest] handlers parse the frame verbatim.
 	switch inner[0] {
 	case 0xC0:
-		s.chanSeqSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 		s.onBaseLoginWrapped(sess, inner[1:])
 		return
 	case 0xC2, 0xC3:
@@ -527,7 +538,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 			p += 7
 			n++
 		}
-		s.chanSeqSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
+		s.manifestAck4C(sess, key, seq) // D6: ORIG 0x4C ack, full-ctr form
 		slog.Printf("entityReportBurst: records=%d bytes=%d", n, len(region))
 		return
 	}
@@ -577,7 +588,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	sess.BundleSeen++
 	sess.LastAckedClientSeq = int64(seq)
 	// frame ack (ORIG acks EVERY b801 frame; ieId = channel counter).
-	ackId := byte(sess.B801ChanCtr)
+	ackId := sess.B801ChanCtr
 	if enableEnt {
 		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
 		s.chanSeqSend(sess, chan98Frame(key, byte(sess.B801ChanCtr), 0x00))
@@ -1972,16 +1983,18 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
 
-	// R210/R246 multi-point re-push (ORIG map-1.log 2026-12-20 orv4 burst
-	// @12:07:10.417Z, eid=orvc4): the client model-assembly window drops
-	// attrs sent inside the entry burst, so ORIG re-pushes own attrs (R210)
-	// and server_time 0x8C (R246) at t=[1000,4000,10000,20000]ms after
-	// entry — 4 points each. Go never called sendAvatarAttributes
-	// (sendDelayedOwnProps was dead code) and only pushed server_time on
-	// the 30s worldclock tick, leaving the client without its own model
-	// data after entry (frozen loading -> C0000005@00460CB3). Fire the
-	// same [1,4,10,20]s schedule here; all sends stop when the session
-	// leaves the world or the server shuts down.
+	// R210/R246 multi-point re-push, D6 ORIG-parity form (orig-burst orv4
+	// burst @12:07:10.417Z, eid=orvc4): after the manifest the client's
+	// loading gate waits for the ORIG post-manifest push — exactly one 0x4C
+	// 15B ack (done in onB8Channel), then at t+1s 0x8C server_time + own
+	// attr block c3/c4/e5/e6/e4/cb/cc/da/e9/c7, at t+4s the R642 load pair
+	// d9/da + c9 speed tier + attr block + 0x8C, and t+10s/t+20s 0x8C + attr
+	// block again. The old sendAvatarAttributes (158/160|0x40 stream +
+	// shapeshift/name/exp/cash/speed/lv) shared no kind with that set and
+	// left the client stalled near-full loading (m0v20-23); the D5-era
+	// 39×2 補現 flood that replaced it killed the client network thread.
+	// All sends stop when the session leaves the world or the server shuts
+	// down.
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
@@ -2002,9 +2015,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			if e == nil || e.Sess == nil || e.SpaceID != space {
 				return
 			}
-			s.sendAvatarAttributes(e)
-			s.pushServerTime(e)
-			slog.Printf("entryRepush: eid=%d t=%v", e.EID, delay)
+			s.sendOrigWorldAttrPush(e, delay)
+			slog.Printf("entryRepush: eid=%d t=%v origAttrBlock", e.EID, delay)
 		}
 	}(e.SpaceID)
 }
@@ -2081,6 +2093,124 @@ func (s *Server) sendAvatarAttributes(e *aoiEntry) {
 	sess.SentAvatar = true
 }
 
+// chanMethodFrame builds one ORIG reliable-channel entity-method frame
+// (orig-burst orv4 @12:07:11.438, mhp frame): [9c01][key u32LE][msgID u8]
+// [len u16BE][body][ctr u32LE][clientSeq u32LE][01]. body already carries
+// the [eid u32LE] head; len covers body. ctr = current channel counter
+// (chanSeqSend increments after the send); clientSeq echoes the client's
+// last reliable send seq (ORIG echoed 282, its send-ring counter).
+func (s *Server) chanMethodFrame(sess *session.Session, msgID byte, body []byte) []byte {
+	key := sess.ChannelKey
+	if key == 0 {
+		key = sess.BaseSessionKey
+	}
+	seq := uint32(0)
+	if sess.LastAckedClientSeq > 0 {
+		seq = uint32(sess.LastAckedClientSeq)
+	}
+	out := make([]byte, 0, 15+len(body))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, msgID, byte(len(body)>>8), byte(len(body)))
+	out = append(out, body...)
+	out = append(out, u32le(sess.B801ChanCtr)...)
+	out = append(out, u32le(seq)...)
+	out = append(out, 0x01)
+	return out
+}
+
+// sendOrigWorldAttrPush is the D6 post-manifest own-attr timeline, kinds and
+// order byte-matched to orig-burst orv4 (map-1.log 12:07:11.429-14.434):
+//   t=1s:   0x8C server_time, then c3 mhp / c4 msp / e5 hp / e6 sp (u32),
+//           e4 attrib (13×u16), cb phy_magic ([n u32][n×u16]), cc
+//           hit_avoid_cri ([n u32][n×u16]), da maxLoad (u32), e9
+//           attrib_point (u16), c7 atk_range (f32);
+//   t=4s:   R642 load pair d9 currLoad / da maxLoad (u16) + c9 speed tier
+//           ([3 u32][330,48,0 u16]) then the same attr block, 0x8C last;
+//   t=10/20s: 0x8C first, attr block.
+// Values come from Go config/store exactly as ORIG derives them from its
+// own (lv1 probe: mhp=92 msp=240 base attrs [6×6] match ORIG byte-for-byte).
+func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sess := e.Sess
+	eid := u32le(uint32(e.WireEID))
+	lv := e.Level
+	if lv < 1 {
+		lv = 1
+	}
+	mk := func(msgID byte, payload []byte) {
+		body := append(append([]byte{}, eid...), payload...)
+		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
+	}
+	serverTime := func() {
+		mk(0x8c, append(u32le(uint32(s.bootUnix())), u32le(uint32(time.Now().Unix()))...))
+	}
+	attrBlock := func() {
+		mk(0xc3, u32le(uint32(config.MaxHPForSchool(e.School, lv))))
+		mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
+		mk(0xe5, u32le(uint32(e.HP)))
+		mk(0xe6, u32le(uint32(e.SP)))
+		// e4 attrib: 13×u16 — slots 0-5 base attrs (+ unspent 加点), slots
+		// 6-12 mirror the base vector (ORIG lv1 no-alloc sends [6×13];
+		// shortcut: derived-slot semantics unverified, upgrade on a diff).
+		base := config.BaseAttributeBuf(lv)
+		attrib := make([]byte, 0, 26)
+		for i := 0; i < 13; i++ {
+			v := base[i%6]
+			if i < 6 {
+				v += e.AttribAdd[i]
+			}
+			attrib = append(attrib, u16le(uint16(v))...)
+		}
+		mk(0xe4, attrib)
+		d := config.DerivedStatsForAttr(base)
+		pmk := u32le(uint32(len(d.PhyMagic)))
+		for _, v := range d.PhyMagic {
+			pmk = append(pmk, u16le(uint16(v))...)
+		}
+		mk(0xcb, pmk)
+		hac := u32le(uint32(len(d.HitAvoidCri)))
+		for _, v := range d.HitAvoidCri {
+			hac = append(hac, u16le(uint16(v))...)
+		}
+		mk(0xcc, hac)
+		maxLoad := e.LoadMax
+		if maxLoad <= 0 {
+			maxLoad = config.MaxLoadFinal(10, lv)
+		}
+		mk(0xda, u32le(uint32(maxLoad)))
+		mk(0xe9, u16le(uint16(e.AttribPoint)))
+		// c7 atk_range: weapon slot empty ⇒ 0.0 (ORIG orv4 12:07:11.440)
+		mk(0xc7, f32le(0))
+	}
+	switch delay {
+	case 1000 * time.Millisecond:
+		serverTime()
+		attrBlock()
+	case 4000 * time.Millisecond:
+		// ORIG 12:07:14.183 R642 进世界补发 (u16 forms) + speed tier
+		maxLoad2 := e.LoadMax
+		if maxLoad2 <= 0 {
+			maxLoad2 = config.MaxLoadFinal(10, lv)
+		}
+		mk(0xd9, u16le(uint16(e.LoadCur)))
+		mk(0xda, u16le(uint16(maxLoad2)))
+		speed := append(u32le(3), u16le(330)...)
+		speed = append(speed, u16le(48)...)
+		speed = append(speed, u16le(0)...)
+		mk(0xc9, speed)
+		attrBlock()
+		serverTime()
+	default:
+		serverTime()
+		attrBlock()
+	}
+	sess.SentAttrs = true
+	sess.SentAvatar = true
+}
+
 // onEntityReportIE: ORIG id=0x07 entity-table report (对账). Body is
 // [eid u16 LE][fam u16 LE] (map-1.log orv4: "0700 04 a4 00 21 00", IE 19
 // 条 per burst). ORIG ACKs the frame, compares against its entity ledger
@@ -2119,16 +2249,10 @@ func (s *Server) reconcileEntityReport(sess *session.Session) {
 	if len(seen) == 0 {
 		return
 	}
-	chKey := sess.ChannelKey
-	if chKey == 0 {
-		chKey = sess.BaseSessionKey
-	}
-	nextSeq := func() uint32 {
-		v := sess.B801ChanCtr
-		sess.B801ChanCtr++
-		return v
-	}
-	specialCtr := 0
+	// D6: 補現退 log-only. The 39×2 intro re-push flood (one 0x0C+0x0A pair
+	// per un-reported entity per 300ms debounce) killed the client's network
+	// thread mid-loading (D5); ORIG orv4 answers the manifest with the single
+	// 0x4C ack + the own-attr block only, so Go now just counts and logs.
 	missing := 0
 	for _, o := range s.worldValues() {
 		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
@@ -2137,11 +2261,10 @@ func (s *Server) reconcileEntityReport(sess *session.Session) {
 		if seen[uint32(o.WireEID)] {
 			continue
 		}
-		s.sendEntityChannelIntro(sess, o, chKey, nextSeq, &specialCtr)
 		missing++
 	}
 	sess.EntityReportSeen = map[uint32]bool{}
-	slog.Printf("entityReport: 对账 reported=%d 补现=%d 剔除=0", len(seen), missing)
+	slog.Printf("entityReport: 对账 reported=%d 补现=%d(log-only, D6) 剔除=0", len(seen), missing)
 }
 
 // sendEntityChannelIntro sends one entity's 0x0C attr row + 0x0A avatar
