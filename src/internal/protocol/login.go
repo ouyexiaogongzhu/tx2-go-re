@@ -5,7 +5,9 @@ package protocol
 // tx2/refs/cimmeria/protocol/login-handshake.md wire format.
 
 import (
+	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"strings"
 
 	_ "unsafe" // offsets recovered from runtime layout; no cgo
@@ -19,22 +21,68 @@ type tailHeader struct {
 	F20 uint64
 	F28 uint32
 	F2C uint8
+
+	// Acks is the Go-side decode result of the tail ack IE; the u64
+	// fields above mirror the binary struct (s_7ee320) whose acks slice
+	// header lives at F10/F18/F20 — pure Go cannot reproduce the data
+	// pointer, so F10 stays 0 and the values ride here.
+	Acks []uint32
 }
 
-// StripTail splits a mercury packet body into payload and tail descriptor.
-// Recovered as tx2/internal/mercury.StripTail call in ParseLoginRequest.
+// StripTail splits a mercury packet into its tail descriptor (struct
+// s_7ee320) and body. Recovered from mercury--StripTail.c (tw2gate.exe
+// decompile): every tail IE is read from the END of the packet, gated by
+// the FIRST byte (the mercury flags):
+//
+//	flags&0x02 → reserved bit, error ("flags 0x%02x unsupported")
+//	flags&0x40 → fragFirst/fragLast u32 LE pair (8B; not consumed by
+//	             ParseLoginRequest, but must be skipped)
+//	flags&0x04 → acks IE: n × u32 LE, then trailing count u8 (last byte)
+//	flags&0x80 → seq IE: u32 LE (4B), sets F2C=1
 func StripTail(data []byte) (*tailHeader, error) {
-	// TODO(body): recover mercury.StripTail decompile; layout above is proven,
-	// split point inferred: tail begins at data[10] length prefix.
-	if len(data) < 11 {
+	if len(data) < 2 {
 		return nil, errShortPacket
 	}
-	n := int(data[10])
-	h := &tailHeader{}
-	if n > 0 && len(data) >= n+11 {
-		h.F2C = data[11]
-		// remaining fields parsed from tail IE — TODO exact offsets
+	flags := data[0]
+	if flags&0x02 != 0 {
+		return nil, &pktError{fmt.Sprintf("flags 0x%02x unsupported", flags)}
 	}
+	h := &tailHeader{}
+	end := len(data)
+	if flags&0x40 != 0 {
+		if end < 8 {
+			return nil, errShortPacket
+		}
+		end -= 8 // fragFirst@+0x30 / fragLast@+0x34 of the descriptor
+	}
+	if flags&0x04 != 0 {
+		if end < 1 {
+			return nil, errShortPacket
+		}
+		n := int(data[end-1])
+		if end < n*4+1 {
+			return nil, errShortPacket
+		}
+		h.F8 = uint64(n) // ackCount @+0x08 of the descriptor
+		base := end - 1 - n*4
+		acks := make([]uint32, n)
+		for i := 0; i < n; i++ {
+			acks[i] = binary.LittleEndian.Uint32(data[base+i*4:])
+		}
+		h.Acks = acks
+		h.F18 = uint64(len(acks)) // acks slice header @+0x10/18/20
+		h.F20 = uint64(cap(acks))
+		end = base
+	}
+	if flags&0x80 != 0 {
+		if end < 4 {
+			return nil, errShortPacket
+		}
+		h.F28 = binary.LittleEndian.Uint32(data[end-4:]) // seq u32 @+0x28
+		h.F2C = 1                                        // hasSeq u8 @+0x2c
+		end -= 4
+	}
+	_ = end
 	return h, nil
 }
 
@@ -45,7 +93,9 @@ type pktError struct{ msg string }
 func (e *pktError) Error() string { return e.msg }
 
 // ParseLoginRequest parses the raw login packet. Offsets and control flow are
-// from the 222-line zword pseudocode; tail IE parse beyond F40 is TODO.
+// from the 222-line zword pseudocode (protocol--ParseLoginRequest.c); the
+// tail IE parse is the mercury--StripTail.c descriptor, wired into
+// HasSeq/Seq/AckCount/Acks.
 func ParseLoginRequest(data []byte) *LoginRequest {
 	lr := &LoginRequest{}
 	tail, err := StripTail(data)
@@ -59,32 +109,37 @@ func ParseLoginRequest(data []byte) *LoginRequest {
 		lr.Error = "login packet too short"
 		return lr
 	}
-	// offsets from newobject layout: +0x00 MsgID(Kind), +0x01 Flags,
-	// +0x08 be16 WordLen(=AccountWidth), +0x10 le32 (Declared),
-	// +0x14 HasSeq=true, +0x18 le16 Seq
-	lr.MsgID = data[0]
-	lr.Flags = data[1]
-	lr.AccountWidth = int(be16(data[2], data[3]))
-	lr.Declared = int(uint32(data[4]) | uint32(data[5])<<8 | uint32(data[6])<<16 | uint32(data[7])<<24)
-	lr.HasSeq = true
-	lr.Seq = uint32(data[8]) | uint32(data[9])<<8
+	// IE fields in decompile store order (protocol--ParseLoginRequest.c;
+	// struct layout confirmed by GoReSym types-tw2gate.json LoginRequest):
+	// header IE [Flags u8][MsgID u8][Declared=be16@2:4][RequestID=le32@4:8]
+	// [HasRequestID=1][NextOffset=le16@8:10], then the StripTail tail IE
+	// ([HasSeq=F2C][Seq=F28][AckCount=F8][Acks]), then the account block.
+	lr.Flags = data[0]
+	lr.MsgID = data[1]
+	lr.Declared = int(be16(data[2], data[3]))
+	lr.RequestID = binary.LittleEndian.Uint32(data[4:8])
+	lr.HasRequestID = true
+	lr.NextOffset = int(binary.LittleEndian.Uint16(data[8:10]))
+	lr.HasSeq = tail.F2C != 0
+	lr.Seq = tail.F28
+	lr.AckCount = int(tail.F8)
+	lr.Acks = tail.Acks
 	if n := int(data[10]); n != 0 && len(data) >= n+11 {
-		lr.Tail = data[11 : 11+n]
-	}
-	// task9: the tail carries the account (and optionally the client password
-	// digest): [account bytes][0x00][32-char md5 hex]. AccountWidth (be16 at
-	// [2:4]) bounds the account when set. Without this the server never learns
-	// the account and onLoginPacketLocked rejects with "missing account".
-	{
-		acc := lr.Tail
-		if lr.AccountWidth > 0 && lr.AccountWidth <= len(acc) {
-			acc = acc[:lr.AccountWidth]
+		lr.AccountWidth = n // u8 @10 = account-block length (decompile +0x48)
+		blk := data[11 : 11+n]
+		end := n
+		for i := 0; i < n; i++ {
+			if blk[i] == 0 {
+				end = i
+				break
+			}
 		}
-		if i := strings.IndexByte(string(acc), 0); i >= 0 {
-			acc = acc[:i]
-		}
-		lr.Account = strings.TrimRight(string(acc), "\x00")
-		lr.AccountHex = hex.EncodeToString([]byte(lr.Account))
+		lr.Account = string(blk[:end])                // GBK; ASCII passes through
+		lr.AccountHex = hex.EncodeToString(blk[:end]) // decompile hex-encodes the same slice
+		lr.Tail = data[11+n:]                         // remainder after the account block
+		// task9: the remainder may carry the client password digest
+		// ([0x00][32-char md5 hex]); heuristic kept from task9 — the
+		// decompile itself stops at the account hex.
 		if lr.Account != "" {
 			if rest := lr.Tail[len(lr.Account):]; len(rest) > 0 {
 				if rest[0] == 0 {
@@ -96,11 +151,6 @@ func ParseLoginRequest(data []byte) *LoginRequest {
 			}
 		}
 	}
-	lr.RequestID = uint32(lr.Declared)
-	lr.HasRequestID = lr.Declared != 0
-	// tail descriptor fields (StripTail): F2C->TailFlag etc. — recovered struct
-	// keeps them in tailHeader; wire them into IE fields when IE parse lands.
-	_ = tail
 	return lr
 }
 
