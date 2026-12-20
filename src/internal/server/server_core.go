@@ -330,7 +330,14 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 	sess.LastSeen = time.Now()
 	s.noteRecv(key)
 	if s.Log.HexEnabled() {
-		s.Log.Infof("recv %s %s %d bytes hex=%x", which, peer, len(pkt), pkt)
+		// D15: go.exe-style semantic receive log (title + 收包原文 hex block).
+		whichCN := which
+		if whichCN == "base" {
+			whichCN = "BaseApp"
+		} else if whichCN == "login" {
+			whichCN = "Login"
+		}
+		logRxFrame(s.Log, whichCN, peer.String(), pkt)
 	}
 	if which == "base" && sess.BasePeer == nil {
 		// task9: first baseapp packet from a peer binds the reply address so
@@ -411,7 +418,9 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 		return
 	}
 	if s.Log.HexEnabled() {
-		s.Log.Infof("send %s -> %s %d bytes hex=%x", sessTag(sess), dst, len(pkt), pkt)
+		// D15: go.exe-style semantic send log (title + (NB) + hex block).
+		// Pure logging — the wire bytes were already written above.
+		logTxFrame(s.Log, dst, pkt)
 	}
 }
 

@@ -1475,7 +1475,9 @@ func displayWeaponIDCharlist(id int) int {
 // empty/invalid storage falls back to the dial2 default (school ROOKIE,
 // male, scale 1.0).
 func charlistPhysiqueBytes(c *store.Character) [9]byte {
-	out := [9]byte{9, 1, 0, 0x00, 0x00, 0x80, 0x3f, 0, 0}
+	// D15: fallback = go.exe fresh-char physique (d11x): school 9, scale 1.0
+	// verbatim @5:9, hair/hairColor 0.
+	out := [9]byte{9, 1, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f}
 	if b, err := hexBytes(strings.TrimSpace(c.Physique)); err == nil && len(b) > 0 {
 		copy(out[:min(9, len(b))], b)
 		out[0] = byte(c.School)
@@ -1551,7 +1553,7 @@ func (s *Server) onCreateCharacter(sess *session.Session, body []byte) {
 	}
 	// Real APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B (dial2 tx2_appearance.py);
 	// the old code stored the NAME hex as the appearance blob -> garbage face.
-	lookHex, physHex := buildCharCreateBlob(ie.Sex, ie.Face&0xff, float32(ie.Rate), ie.Hair&0xff, ie.HairColor&0xff)
+	lookHex, physHex := buildCharCreateBlob(ie.Sex, ie.Face&0xff, float32(ie.Rate), ie.Hair&0xff, ie.HairColor&0xff, 9)
 	c := &store.Character{
 		Account: sess.Account, Name: ie.Name, NameHex: ie.NameHex,
 		Level: 1, Appearance: lookHex, Physique: physHex,
@@ -1814,6 +1816,9 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// (account entity #003 used type=2). D11 pace: ORIG +1.38s.
 	baseBody := append(u32le(uint32(e.WireEID)), u16le(4)...)
 	emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
+	emitFn(1170, func() {
+		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
+	})
 	emit(1380, mercFrame(0x06, baseBody))
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
@@ -2996,20 +3001,37 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	slot := len(chars) + 1
 	sex, face, hair, hairColor, birthplace := 1, 0, 0, 0, 1
 	scale := float32(1.0)
+	// D15 (go.exe ground truth 2026-12-20, /tmp/goexe-map1.log d11x): the real
+	// client's C2 tail after the name is [sex][face][hair][hairColor][scale
+	// f32 LE]... and go.exe stores PHYSIQUE = [school] + tail[0:8] VERBATIM:
+	// d11x C2 tail 01 00 00 00 00 00 80 3f ... -> tw2.db characters.physique
+	// = 09010000000000803f -> world-entry 0007 体格 verbatim (client PLAYS on
+	// those bytes). No clamp, no reorder.
+	physRaw := []byte(nil)
 	if len(rest) >= 9 {
 		if rest[0] == 1 || rest[0] == 2 {
 			sex = int(rest[0])
 		}
 		face = int(rest[1])
-		scale = math.Float32frombits(binary.LittleEndian.Uint32(rest[2:6]))
-		hair = int(rest[6])
-		hairColor = int(rest[7])
+		scale = math.Float32frombits(binary.LittleEndian.Uint32(rest[4:8]))
+		hair = int(rest[2])
+		hairColor = int(rest[3])
 		// T10 dual-run: ORIG v1.0.106 stores the raw tail byte 8 and echoes
 		// it verbatim as the 0082 final byte (origF sent final=0x3f from a
 		// probe tail byte 0x3f). No 1..3 clamp — wire parity first.
 		birthplace = int(rest[8])
+		physRaw = make([]byte, 9)
+		physRaw[0] = 9 // SCHOOL_ROOKIE, same as go.exe (体格原始[0]=9)
+		copy(physRaw[1:], rest[:8])
 	}
-	lookHex, physHex := buildCharCreateBlob(sex, face, scale, hair, hairColor)
+	lookHex, physHex := "", ""
+	if physRaw != nil {
+		// Appearance stays the all-zero 15B fresh-char blob (unchanged).
+		lookHex = hex.EncodeToString(make([]byte, 15))
+		physHex = hex.EncodeToString(physRaw)
+	} else {
+		lookHex, physHex = buildCharCreateBlob(sex, face, scale, hair, hairColor, 9)
+	}
 	c := &store.Character{
 		Account:    sess.Account,
 		Slot:       slot,
@@ -3098,58 +3120,44 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 }
 
 // buildCharCreateBlob builds the APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B pair
-// for a freshly created char (dial2 tx2_appearance.py aspect_bytes/physique_bytes).
+// for a synthesized char (protocol.ParseCreateCharacter path — the real-client
+// 0xC2 wrapped path stores go.exe-verbatim bytes, see onCreateRoleWrapped).
 //
 //	APPEARANCE_INFO = 5×u16 part ids (head, body, feet, handl, handr) + 5×u8 stars.
 //	  Part ids index the client equip_data table (keys start at 2048); seeded with
 //	  the same starter gear selectCharacter hands out (2196 head / 2197 body /
 //	  2198 feet / 1089 right-hand weapon), stars 0.
-//	PHYSIQUE_INFO = school u8 (9 ROOKIE) sex u8 face u8 scale f32 LE hair u8 hairColor u8.
-func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int) (string, string) {
+//	PHYSIQUE_INFO 9B — go.exe byte order (d11x tw2.db 09010000000000803f):
+//	  [school][sex][face][hair][hairColor][scale f32 LE @5:9]. scale stored
+//	  VERBATIM (1.0 = 0000803f) — the old 1.0→0.0 clamp is OVERTURNED by
+//	  go.exe ground truth: the real client plays a full world entry (d11x,
+//	  18:27:50-18:28:00) with scale bytes 00 00 80 3f in the stored physique
+//	  AND the world-entry 0007 体格. The C0000005 @0x849BB3 crash blamed on
+//	  0000803f was from an ORIG-era frame set, not from these bytes.
+func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int, school int) (string, string) {
 	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): a freshly created
 	// char carries an ALL-ZERO 15B APPEARANCE_INFO — no starter-gear part
 	// ids. The 2196/2197/2198/1089 seeding was a go-re invention; the
 	// original only hands out gear through the world-entry path.
 	look := make([]byte, 15)
-	// PHYSIQUE_INFO 9B, ORIG byte order (tw2.db characters.physique for
-	// 甲乙 = '090100000000000080'): [school][sex][face][scale f32 LE]
-	// [hair][hairColor] — school-first, same as the old Go blob. ORIG's
-	// 0082 extra9 IS the stored physique verbatim.
+	// PHYSIQUE_INFO 9B, go.exe byte order (d11x tw2.db characters.physique
+	// = '09010000000000803f'): [school][sex][face][hair][hairColor][scale
+	// f32 LE @5:9]. go.exe stores the client create tail VERBATIM and the
+	// world-entry 0007 CCP carries it verbatim — byte-parity is the goal.
 	phys := make([]byte, 9)
-	phys[0] = 9 // school ROOKIE
+	phys[0] = byte(school & 0xff)
 	phys[1] = byte(sex & 0xff)
 	phys[2] = byte(face & 0xff)
-	// ORIG looks.PhysiqueFromCreate @0x7eb3a0 clamps the create scale into a
-	// valid range and falls back to a default outside it. The real tw2.exe
-	// client always sends scale=1.0, which ORIG maps to the default 0.0 —
-	// verified: ORIG OGT3 + 甲乙 both store scale 0.0 and the world-entry CCP
-	// physique is 0901000000000000 80. Storing the raw client scale (1.0 =
-	// 0000803f) instead of ORIG's clamped default made tw2.exe crash C0000005
-	// @0x849BB3 parsing the CCP physique (byte-diff vs ORIG CCP: only
-	// tail[22],[23],[25] differ — the scale bytes and hairColor).
-	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(clampCreateScale(scale)))
-	phys[7] = byte(hair & 0xff)
-	// ORIG stores hairColor=128 (0x80) for a created char, not the client raw
-	// value (verified: ORIG CCP physique byte[8]=0x80; the client sends 0).
-	phys[8] = 0x80
+	phys[3] = byte(hair & 0xff)
+	phys[4] = byte(hairColor & 0xff)
+	binary.LittleEndian.PutUint32(phys[5:9], math.Float32bits(scale))
 	return hex.EncodeToString(look), hex.EncodeToString(phys)
 }
 
-// clampCreateScale reproduces ORIG looks.PhysiqueFromCreate's scale clamp:
-// a create scale outside ORIG's valid range falls back to the default 0.0.
-// The real client's standard scale 1.0 is verified to map to ORIG default
-// 0.0 (ORIG OGT3 + 甲乙 CCP physique). ORIG's exact bounds (g_100fba0 /
-// g_100f8d8) are not readable from the packed binary, so the verified
-// standard mapping 1.0 -> 0.0 is reproduced; other scales pass through.
-func clampCreateScale(scale float32) float32 {
-	if scale != scale { // NaN
-		return 0.0
-	}
-	if scale == 1.0 {
-		return 0.0
-	}
-	return scale
-}
+// clampCreateScale REMOVED (D15): go.exe ground truth (d11x full world entry)
+// stores the client scale verbatim — 1.0 stays 0000803f. The old 1.0→0.0
+// mapping produced physique 090100000000000080, whose world-entry 0007 tail
+// is the only 2-byte delta vs go.exe (D15 clean diff, tail[24]/[25]).
 
 // isBlankWireName: zero-length or all-0x00 wire name — the poisoned
 // client's selectCharacter("\x00") shape (M0 pk-0f5d8b3f).
