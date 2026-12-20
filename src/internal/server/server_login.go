@@ -1478,7 +1478,10 @@ func (s *Server) onSelectCharacter(sess *session.Session, body []byte) {
 
 func (s *Server) selectCharacter(sess *session.Session, name string) {
 	if s.Store == nil || name == "" {
-		s.sendLoginFail(sess, "select: bad name")
+		// D3 (ORIG live 2026-12-20): ORIG draws no error frame for a blank
+		// select — the 0080 loginFail re-armed the client's empty-name loop
+		// (M0 pk-0f5d8b3f). Log only, no reply.
+		slog.Printf("selectCharacter: blank name from %q dropped (no reply, ORIG-parity)", sess.Account)
 		return
 	}
 	c, err := s.Store.FindCharacterByNameGlobal(name)
@@ -2273,8 +2276,22 @@ func (s *Server) onBaseLoginWrapped(sess *session.Session, body []byte) {
 // No school picker exists in the create UI => school is always SCHOOL_ROOKIE=9.
 func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	nameRaw, rest := parseNameLen(body)
-	if nameRaw == "" {
-		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
+	// m0v12 real client (tcpdump 2026-12-20 18:04:10): create-confirm sends
+	// [c2][00][00 00 00] — nameLen=0 plus 3 NUL pad bytes. parseNameLen's
+	// tail fallback turned those NULs into a 3-byte "\x00\x00\x00" name,
+	// which slipped past the =="" guard, CREATED an empty-name char and
+	// drew 0080(2)+0082 rows — the poison loop's fuel (m0v12: 134 slots in
+	// 15s, then blank C3 matched an empty char and crash-followed). ORIG
+	// truth (capture/orig-zerochar-d3z1): a blank-name C2 draws ONLY the
+	// 9c01 ack — no 0080, no char, no charlist re-push.
+	if nameRaw == "" || isBlankWireName([]byte(nameRaw)) {
+		// D3 zero-char (ORIG live 2026-12-20, capture/orig-zerochar-d3z1):
+		// an empty-name createRole draws ONLY the 9c01 ack — ORIG sends no
+		// 0080 loginReply, creates nothing, and does not re-push the
+		// charlist. loginReply(3) drives the client's REPLY_KEY_ERROR branch
+		// (clears _proxyKey, pk-b0629fbb) and re-arms its auto-create loop
+		// (M0 pk-0f5d8b3f: 982 empty C2 -> C0000005). ORIG-parity: silence.
+		slog.Printf("createRole: account=%q EMPTY name dropped (no reply, ORIG-parity)", sess.Account)
 		return
 	}
 	// Store the name as proper UTF-8 (decoded from the client's GBK bytes);
@@ -2411,6 +2428,17 @@ func clampCreateScale(scale float32) float32 {
 	return scale
 }
 
+// isBlankWireName: zero-length or all-0x00 wire name — the poisoned
+// client's selectCharacter("\x00") shape (M0 pk-0f5d8b3f).
+func isBlankWireName(nameB []byte) bool {
+	for _, b := range nameB {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // onSelectCharWrapped: 0xC3 selectCharacter [nameLen][GBK name] -> loginReply(6) -> realEnter().
 func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	nameB, _ := parseNameLen(body)
@@ -2431,6 +2459,15 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		slog.Printf("selectCharacter: account=%q empty-name fallback -> %q", sess.Account, found.Name)
 	}
 	if found == nil {
+		if isBlankWireName([]byte(nameB)) {
+			// D3 zero-char (ORIG live 2026-12-20, capture/orig-zerochar-d3z1):
+			// selectCharacter("\x00") draws only the 9c01 ack, NO 0080
+			// loginReply (reply(3) = REPLY_KEY_ERROR branch, poisons the
+			// client and re-arms the empty-name loop — pk-b0629fbb /
+			// pk-0f5d8b3f). ORIG-parity: silence.
+			slog.Printf("selectCharacter: account=%q BLANK name dropped (no reply, ORIG-parity)", sess.Account)
+			return
+		}
 		s.rawSend(sess, loginReplyFrame(1, 3, gbkNoChar))
 		slog.Printf("selectCharacter: account=%q name=%q NOT FOUND (%d chars)", sess.Account, nameB, len(chars))
 		return
