@@ -1,0 +1,183 @@
+{
+ "spec_version": 1,
+ "frame": "aoi_9c01_chanack",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "ORIG byte-exact: ack/e5/e6/e7 shapes are the only ones in t10_origF (create-resp window fr010, select fr688, create-burst fr680-685, late burst fr689/690). Plan v5.0: ORIG byte-exact wins.",
+ "desc": "9c01 session-channel ack / entity-notification frames: [9c 01][key u32 LE][ieId u8][ieId-specific payload]. Shapes: (a) ack [ieId][sub][00 00 00][00 00][01][01] 15B; (b) select ack [98][02][00 00][name GBK][01]; (c) e7 count [e7][00][06][02][00 00 00][n u16][entID u32][00 00 00][01][01] 24B; (d) e5/e6 notify [e5|e6][00][08][02][00 00 00][n u32][entID u32][name 4B][01] 26B. entID = the frame's own 0-based session-channel index (fr680-685: 657..662).",
+ "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources.",
+ "body_layout": "envelope [9c 01][key u32 LE][ieId u8] + variable ieId payload (no universal tail)",
+ "fields": [
+  {
+   "name": "tag",
+   "type": "u16le_const",
+   "offset": 0,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "constant 0x019c (bytes 9c 01)"
+  },
+  {
+   "name": "key",
+   "type": "u32le",
+   "offset": 2,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x95790965 session channel (wire LE 65097995)"
+  },
+  {
+   "name": "ieId",
+   "type": "u8",
+   "offset": 6,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x03 create ack / 0x98 select ack / 0xe5 0xe6 notify / 0xe7 count"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "9c0165097995030000000000000101",
+   "desc": "fr010 create1 ack ieId=03 sub=00 (15B)",
+   "decoded": {
+    "ieId": 3,
+    "sub": 0
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr010"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c016509799598020000b1fbb6a101",
+   "desc": "fr688 select ack ieId=98 sub=02 nameGBK=b1fbb6a1 (15B)",
+   "decoded": {
+    "ieId": 152,
+    "sub": 2,
+    "name_gbk": "b1fbb6a1"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr688"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e70006020000000100910200000000000101",
+   "desc": "fr680 e7 entity-count n=1 entID=657=chanseq (24B)",
+   "decoded": {
+    "ieId": 231,
+    "n": 1,
+    "ent_id": 657
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr680"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e500080200000001000000920200000000000101",
+   "desc": "fr681 e5 n=1 entID=658 name=[00 00 00 01] (26B)",
+   "decoded": {
+    "ieId": 229,
+    "n": 1,
+    "ent_id": 658,
+    "name_gbk": "00000001"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr681"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e600080200000002000000930200000000000101",
+   "desc": "fr682 e6 n=2 entID=659 (26B)",
+   "decoded": {
+    "ieId": 230,
+    "n": 2,
+    "ent_id": 659
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr682"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e500080200000002000000950200000000000101",
+   "desc": "fr684 e5 n=2 entID=661 (26B)",
+   "decoded": {
+    "ieId": 229,
+    "n": 2,
+    "ent_id": 661
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr684"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e600080200000004000000960200000000000101",
+   "desc": "fr685 e6 n=4 entID=662 (26B)",
+   "decoded": {
+    "ieId": 230,
+    "n": 4,
+    "ent_id": 662
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr685"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e50008020000000300000099020000b1fbb6a101",
+   "desc": "fr689 e5 n=3 entID=665 nameGBK=b1fbb6a1 (26B)",
+   "decoded": {
+    "ieId": 229,
+    "n": 3,
+    "ent_id": 665,
+    "name_gbk": "b1fbb6a1"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr689"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995e6000802000000060000009a020000b1fbb6a101",
+   "desc": "fr690 e6 n=6 entID=666 nameGBK=b1fbb6a1 (26B)",
+   "decoded": {
+    "ieId": 230,
+    "n": 6,
+    "ent_id": 666,
+    "name_gbk": "b1fbb6a1"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr690"
+   ],
+   "note": null
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "aoi_9c01_chanack",
+   "builder": "chan9cAck/chanSelectAck/chanEntFrame/chanEntFrame7",
+   "location": "src/internal/server/server_login.go",
+   "tail_offset": 0,
+   "provenance": "tx2-decompile",
+   "note": "one builder per shape; miniclient Session.onBaseApp 0x876780 / ParseBaseAppPacketWith 0x7e19a0 recovery notes live in server_login.go"
+  }
+ ],
+ "divergences": [
+  {
+   "id": "aoi-ack-mandatory",
+   "status": "verified",
+   "detail": "ORIG acks EVERY b801 frame with a 9c01 channel ack; without them the client GBN send ring never drains (unacked seq 0 retransmits 53x then Nub::send fails at seq 256 -> disconnect relogin loop). Locked by TestChan9cAckSpecLocked."
+  }
+ ]
+}

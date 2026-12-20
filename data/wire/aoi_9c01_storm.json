@@ -1,0 +1,368 @@
+{
+ "spec_version": 1,
+ "frame": "aoi_9c01_storm",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "ORIG byte-exact: all nine samples are byte-exact ORIG capture frames reproduced by the live builders (aoi_storm_golden_test.go). ORIG first-entry visibility is ONLY this 9c01 storm — never a b801 0x06 (pk-cca99fa1, S2 locus).",
+ "desc": "9c01 AoI storm channel frames (session-channel envelope [9c 01][key u32 LE][ieId u8][payload]): 0x33 detailedPosition (44B), 0xed shapeshift (30B, player world-entry), 0x0c attr row (21B), 0x0a avatarUpdate (variable; body = 24 fixed + runs + seq + tail8). Channel seq = 0-based index of the frame in the session channel stream: 0x0c/0x0a carry u8 (wraps mod 256), 0x33 and 0xed carry u32.",
+ "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources.",
+ "body_layout": "envelope [9c 01][key u32 LE][ieId u8] + ieId-specific payload; per-ie layouts in fields (prefix dp_/ed_/ar_/av_)",
+ "fields": [
+  {
+   "name": "tag",
+   "type": "u16le_const",
+   "offset": 0,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "constant 0x019c"
+  },
+  {
+   "name": "key",
+   "type": "u32le",
+   "offset": 2,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x95790965 session channel (wire LE 65097995)"
+  },
+  {
+   "name": "ieId",
+   "type": "u8",
+   "offset": 6,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 detailedPosition / 0xed shapeshift / 0x0c attr row / 0x0a avatarUpdate"
+  },
+  {
+   "name": "dp_eid",
+   "type": "u32le",
+   "offset": 7,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 only: wire entity id"
+  },
+  {
+   "name": "dp_pos",
+   "type": "f32le_x3",
+   "offset": 11,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 only: x/y/z"
+  },
+  {
+   "name": "dp_heading",
+   "type": "f32le_x3",
+   "offset": 23,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 only: hx/hy/hz"
+  },
+  {
+   "name": "dp_seq",
+   "type": "u32le",
+   "offset": 35,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 only: session channel seq"
+  },
+  {
+   "name": "dp_tail",
+   "type": "raw5",
+   "offset": 39,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x33 only: 000000 01 01"
+  },
+  {
+   "name": "ed_seq",
+   "type": "u32le_at_body14",
+   "offset": null,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0xed only: seq u32 at body[14:18] = frame[21:25]; frame is static otherwise (form 0x0002 stance 0x0005)"
+  },
+  {
+   "name": "ar_tag",
+   "type": "u32le",
+   "offset": 7,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0c only: wire eid tag"
+  },
+  {
+   "name": "ar_a",
+   "type": "u8",
+   "offset": 11,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0c only: 0x0a+i appearance NPC rows (fam 0x20/0x30/0x40), 0x00 monster rows (0x11/0x21)"
+  },
+  {
+   "name": "ar_seq",
+   "type": "u16le",
+   "offset": 12,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0c only: channel counter (wraps mod 256; fr588 carries 565)"
+  },
+  {
+   "name": "ar_xy",
+   "type": "u16le_x2",
+   "offset": 14,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0c only: 0 on entry (old 'x generation' reading was the seq high byte)"
+  },
+  {
+   "name": "ar_tail",
+   "type": "raw3",
+   "offset": 18,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0c only: 00 01 01"
+  },
+  {
+   "name": "av_marker",
+   "type": "raw2",
+   "offset": 7,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: 00 + b1 = bodylen-11"
+  },
+  {
+   "name": "av_eid",
+   "type": "u32le",
+   "offset": 9,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only"
+  },
+  {
+   "name": "av_u6",
+   "type": "u16le",
+   "offset": 13,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: avatar class byte (0x61 monster 0x11xx, 0x77 NPC 0x20xx, 0x13 NPC 0x30xx, 0x2a 0x40xx, 0x7a NPC 0x21xx)"
+  },
+  {
+   "name": "av_pos",
+   "type": "f32le_x3",
+   "offset": 15,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only"
+  },
+  {
+   "name": "av_u20",
+   "type": "u32le",
+   "offset": 27,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: hi16 = per-entity variant id, lo16 = 0"
+  },
+  {
+   "name": "av_runs",
+   "type": "run_region",
+   "offset": null,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: frame[32:len-9]; shape A [u16 rid][01][N][blob N][02][00] (fam 0x11/0x21/0x30), shape B [N][blob N][01][00] (fam 0x20/0x40), shape C [N1][blob N1][01][N2][blob N2][02][X][00] (fam 0x20/0x21)"
+  },
+  {
+   "name": "av_seq",
+   "type": "u16le_tail",
+   "offset": null,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: frame[len-9:len-7]"
+  },
+  {
+   "name": "av_tail",
+   "type": "raw7",
+   "offset": null,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x0a only: frame[len-7:] = 00 00 00 00 00 01 01"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "9c0165097995330200000000c0c5440000803f000097c3000000000000000000000000040000000000000101",
+   "desc": "fr022 player 0x33 detailedPosition (44B)",
+   "decoded": {
+    "ieId": 51,
+    "eid": 2,
+    "seq": 4
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr022"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c0165097995ed000c020000000200000000000000050000000000000101",
+   "desc": "fr023 player 0xed shapeshift (30B), seq=5 at body[14:18]",
+   "decoded": {
+    "ieId": 237,
+    "seq": 5
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr023"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950c010020000a060000000000000101",
+   "desc": "fr24 NPC 0x0c attr row tag=0x00200001 a=0x0a seq=6 (21B)",
+   "decoded": {
+    "ieId": 12,
+    "tag": 2097153,
+    "a": 10,
+    "seq": 6
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr024"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950c513d110000090000000000000101",
+   "desc": "fr27 monster 0x0c attr row tag=0x00113d51 a=0x00 seq=9 (21B)",
+   "decoded": {
+    "ieId": 12,
+    "tag": 1129809,
+    "a": 0,
+    "seq": 9
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr027"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950c0100210000350200000000000101",
+   "desc": "fr588 late 0x0c attr row tag=0x00210001 a=0x00 seq=565 (21B)",
+   "decoded": {
+    "ieId": 12,
+    "tag": 2162689,
+    "a": 0,
+    "seq": 565
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr588"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950a0021513d110061007b14c544a470bdbe140e8fc30000f6030059020104ccc0b9f302000c0000000000000101",
+   "desc": "fr30 monster 0x11 0x0a avatarUpdate shape-A run (51B)",
+   "decoded": {
+    "ieId": 10,
+    "eid": 1129809,
+    "u6": 97,
+    "shape": "A"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr030"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950a0021a20f30001300cd4ca8c39a999d419aa102450000400300a20f0104d4c6d0f902000b0000000000000101",
+   "desc": "fr29 player 0x30 0x0a avatarUpdate shape-A run (51B)",
+   "decoded": {
+    "ieId": 10,
+    "eid": 3149730,
+    "u6": 19,
+    "shape": "A"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr029"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950a002001002000770000c07c446666aa41004047c4000000020006d3c0c4fed5f201000d0000000000000101",
+   "desc": "fr31 NPC 0x20 0x0a avatarUpdate shape-B run (50B)",
+   "decoded": {
+    "ieId": 10,
+    "eid": 2097153,
+    "u6": 119,
+    "shape": "B"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr031"
+   ],
+   "note": null
+  },
+  {
+   "hex": "9c01650979950a002b890021007a005c37c144a4707dbff6289ec3000018030006d7afc7efc4ef0108d0acc3b1c9ccc8cb020300840100000000000101",
+   "desc": "fr406 NPC 0x21 0x0a avatarUpdate shape-C run (61B)",
+   "decoded": {
+    "ieId": 10,
+    "eid": 2162825,
+    "u6": 122,
+    "shape": "C"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr406"
+   ],
+   "note": null
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "aoi_9c01_storm",
+   "builder": "BuildChanDetailedPosition",
+   "location": "src/internal/protocol/aoi_storm.go",
+   "tail_offset": 0,
+   "provenance": "tx2-decompile",
+   "note": "0x33; ORIG 9c01 storm builder set (Task E 2026-12-17)"
+  },
+  {
+   "frame": "aoi_9c01_storm",
+   "builder": "BuildChanShapeshift",
+   "location": "src/internal/protocol/aoi_storm.go",
+   "tail_offset": 0,
+   "provenance": "tx2-decompile",
+   "note": "0xed; seq written at body[14:18]"
+  },
+  {
+   "frame": "aoi_9c01_storm",
+   "builder": "BuildChanAttrRow",
+   "location": "src/internal/protocol/aoi_storm.go",
+   "tail_offset": 0,
+   "provenance": "tx2-decompile",
+   "note": "0x0c attr row (channel attrs carrier)"
+  },
+  {
+   "frame": "aoi_9c01_storm",
+   "builder": "BuildChanAvatarUpdate/ChanAvRunA/B/C",
+   "location": "src/internal/protocol/aoi_storm.go",
+   "tail_offset": 0,
+   "provenance": "tx2-decompile",
+   "note": "0x0a avatarUpdate series, three run shapes"
+  }
+ ],
+ "divergences": [
+  {
+   "id": "aoi-ed-seq-constant",
+   "status": "verified",
+   "detail": "Go baked the constant 05 00 00 00 into the 0xed shapeshift seq slot; ORIG writes the frame's own channel index (fr023 seq=5 because 3x 9801 auth + 1x 9c01 create-ack + player 0x33 precede). Fixed in BuildChanShapeshift(key, seq)."
+  },
+  {
+   "id": "aoi-first-entry-9c01-only",
+   "status": "verified",
+   "detail": "ORIG first-entry burst exposes NPCs via 9c01 0x33 storm only and NEVER emits a b801 0x06 createEntity before 0006 createBasePlayer; Go D1 leak (b801 0x06 eid=0x333 tagged 58B before 0006) crashed tw2.exe at 0x49B86A (S2 locus report; 0x499B40 type-assert chain). Fixed by 0ec0d4c; locked by the aoi_b801_createentity.json divergence entry + TestWireSpecDirQuarantine."
+  }
+ ]
+}

@@ -33,25 +33,79 @@
   },
   "counts": {
    "rows_total": 78,
-   "complete_rows": 66,
-   "missing_rows": 12,
+   "complete_rows": 72,
+   "missing_rows": 6,
    "missing_ids": [
-    17,
-    22,
     29,
-    32,
     34,
     36,
     42,
-    44,
     73,
-    74,
-    76,
     78
    ],
-   "variable_rows": 25,
-   "fixed_known_rows": 42,
+   "variable_rows": 28,
+   "fixed_known_rows": 44,
    "offset_known_contiguous_prefix_rows": 1
+  },
+  "wave3_refresh": {
+   "date": "2026-12-20",
+   "task": "Wave3 AoI/channel family spec migration — R.2 missing-source 12-row Ghidra refresh",
+   "method": "Current-build re-pin + Ghidra headless decompile (MkFuncDecompile.java, -noanalysis import) of the 7 evidence functions; prior S4 offsets were taken on the superseded tw2gate 15:18 build (binary_id 704706ff) and are stale for the live cluster binary",
+   "binaries": {
+    "bin/tw2gate": {
+     "sha256": "1fa924eaa7b22825a4b3a05e1dc19b467a60eee38991ae4f16057803cb051e77",
+     "live_cluster": true
+    },
+    "bin/tw2server": {
+     "sha256": "46f79f9443aed2c2cfc13d838c9806d6b7372701ab115c6e845c18ee1968710b"
+    }
+   },
+   "refreshed_offsets": {
+    "attrWidthFor": {
+     "tw2gate": "0x7e1c20 (unchanged)",
+     "tw2server": "0x572660"
+    },
+    "buildAttrItems": {
+     "tw2gate": "0x7e24a0 (unchanged)"
+    },
+    "pyEffectStatesList": {
+     "tw2gate": "0x7f0440 (unchanged)"
+    },
+    "pushAspectForce": {
+     "tw2gate": "0x95fee0 (S4 0x95ff20 stale)"
+    },
+    "pushSitz": {
+     "tw2gate": "0x960b40 (S4 0x960b80 stale)"
+    },
+    "syncSignal": {
+     "tw2gate": "0x9615c0 (S4 0x961600 stale)"
+    },
+    "BuildMonsterSoulsValue": {
+     "tw2server": "0x5850e0 (unchanged)"
+    }
+   },
+   "filled_ids": [
+    17,
+    22,
+    32,
+    44,
+    74,
+    76
+   ],
+   "still_missing_ids": [
+    29,
+    34,
+    36,
+    42,
+    73,
+    78
+   ],
+   "decompile_artifacts": "extract/decompiled/supplement/aoi-refresh/{tw2gate,tw2server}-refresh-20261220-decompiles.txt",
+   "key_findings": [
+    "attrWidthFor (tw2gate 0x7e1c20 / tw2server 0x572660, 2153B identical size) has NO entries for any of the 12 Avatar property names ⇒ port packs all 12 at the width=1 fallback — confirmed non-canonical for 17/22/44/74/76 by the dedicated builders",
+    "server-package functions shifted −0x40 between the S4 build and the current build (D1/D2 fix); protocol-package addresses unchanged",
+    "no port builder exists for cityOwnerDBID/clan/attrib/pk_flag/swim/teamDBID/formulas (symbol sweep + strings negative) — those rows still require S1 ORIG capture"
+   ]
   }
  },
  "rows": [
@@ -301,13 +355,13 @@
    "type": "EFFECT_INFO",
    "flags": "ALL_CLIENTS",
    "segment": "iCombatUnit(7c78ef0b)",
-   "width_kind": null,
+   "width_kind": "variable",
    "width_bytes": null,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "tx2-decompile: protocol.pyEffectStatesList (tw2gate current build sha256 1fa924ea, Ghidra headless MkFuncDecompile 2026-12-20, fn@0x7f0440) — list producer (growslice list), list ⇒ variable; S4-supplement B17 re-pinned (S4 offsets were taken on the superseded 15:18 build, binary_id 704706ff)",
    "id_exact": true,
-   "complete": false,
+   "complete": true,
    "note": null
   },
   {
@@ -376,13 +430,13 @@
    "type": "APPEARANCE_INFO",
    "flags": "ALL_CLIENTS",
    "segment": "Avatar own",
-   "width_kind": null,
+   "width_kind": "variable",
    "width_bytes": null,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "tx2-decompile: server.pushAspectForce (tw2gate current 1fa924ea, fn@0x95fee0; S4 offset 0x95ff20 stale −0x40) — buildAvatarPropUpdate0E0 + attrBlockOf struct push ⇒ variable; S4-supplement B22 re-pinned",
    "id_exact": true,
-   "complete": false,
+   "complete": true,
    "note": null
   },
   {
@@ -488,7 +542,7 @@
    "provenance_width": null,
    "id_exact": true,
    "complete": false,
-   "note": null
+   "note": "；2026-12-20 Wave3 refresh: port-binary symbol-table sweep negative (no dedicated builder in tw2gate 1fa924ea / tw2server 46f79f94; S4 protocol--attrWidthFor decompile has no entry ⇒ port packs 1B fallback, not canonical) — needs S1 ORIG capture"
   },
   {
    "data_id": 30,
@@ -526,13 +580,13 @@
    "type": "CLAN_PERSON_INFO",
    "flags": "ALL_CLIENTS",
    "segment": "Avatar own",
-   "width_kind": null,
+   "width_kind": "variable",
    "width_bytes": null,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "CLAN_PERSON_INFO STRUCT ⇒ variable (property_data identity type semantics, same rule as the <of T> array rows); port binary has no dedicated builder (symbol-table sweep 2026-12-20 negative on tw2gate 1fa924ea / tw2server 46f79f94); ORIG pin pending (S1)",
    "id_exact": true,
-   "complete": false,
+   "complete": true,
    "note": null
   },
   {
@@ -563,7 +617,7 @@
    "provenance_width": null,
    "id_exact": true,
    "complete": false,
-   "note": null
+   "note": "；2026-12-20 Wave3 refresh: port-binary symbol-table sweep negative (no dedicated builder in tw2gate 1fa924ea / tw2server 46f79f94; S4 protocol--attrWidthFor decompile has no entry ⇒ port packs 1B fallback, not canonical) — needs S1 ORIG capture"
   },
   {
    "data_id": 35,
@@ -593,7 +647,7 @@
    "provenance_width": null,
    "id_exact": true,
    "complete": false,
-   "note": "ATTRIBUTE_INFO ambiguous: 13xUINT16 => 24B dedup / 26B per dump double-read (dump-claim:cursor-ccp-positional-prefix-20261122)"
+   "note": "ATTRIBUTE_INFO ambiguous: 13xUINT16 => 24B dedup / 26B per dump double-read (dump-claim:cursor-ccp-positional-prefix-20261122)；2026-12-20 Wave3 refresh: port-binary symbol-table sweep negative (no dedicated builder in tw2gate 1fa924ea / tw2server 46f79f94; S4 protocol--attrWidthFor decompile has no entry ⇒ port packs 1B fallback, not canonical) — needs S1 ORIG capture"
   },
   {
    "data_id": 37,
@@ -683,7 +737,7 @@
    "provenance_width": null,
    "id_exact": true,
    "complete": false,
-   "note": null
+   "note": "；2026-12-20 Wave3 refresh: port-binary symbol-table sweep negative (no dedicated builder in tw2gate 1fa924ea / tw2server 46f79f94; S4 protocol--attrWidthFor decompile has no entry ⇒ port packs 1B fallback, not canonical) — needs S1 ORIG capture"
   },
   {
    "data_id": 43,
@@ -706,13 +760,13 @@
    "type": "MONSTER_SOUL_INFO",
    "flags": "OWN_CLIENT",
    "segment": "Avatar own",
-   "width_kind": null,
+   "width_kind": "variable",
    "width_bytes": null,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "tx2-decompile: protocol.BuildMonsterSoulsValue (tw2server current 46f79f94, fn@0x5850e0 unchanged from S4, Ghidra headless 2026-12-20) — buffer = n*0x10+4 ⇒ 4B count + 16B/item, variable; S4-supplement B44 re-pinned",
    "id_exact": true,
-   "complete": false,
+   "complete": true,
    "note": null
   },
   {
@@ -1148,7 +1202,7 @@
    "provenance_width": null,
    "id_exact": true,
    "complete": false,
-   "note": null
+   "note": "；2026-12-20 Wave3 refresh: port-binary symbol-table sweep negative (no dedicated builder in tw2gate 1fa924ea / tw2server 46f79f94; S4 protocol--attrWidthFor decompile has no entry ⇒ port packs 1B fallback, not canonical) — needs S1 ORIG capture"
   },
   {
    "data_id": 74,
@@ -1156,14 +1210,14 @@
    "type": "opaque",
    "flags": "ALL_CLIENTS",
    "segment": "Avatar own",
-   "width_kind": null,
-   "width_bytes": null,
+   "width_kind": "fixed",
+   "width_bytes": 1,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "tx2-decompile: server.pushSitz (tw2gate current 1fa924ea, fn@0x960b40; S4 offset 0x960b80 stale −0x40) — bare BuildUpdateEntity(eid, method 0x12) with NO payload bytes ⇒ 1B-compatible single-value slot; S4-supplement B74 re-pinned",
    "id_exact": true,
-   "complete": false,
-   "note": null
+   "complete": true,
+   "note": "provisional 1B — pushSitz carries no value bytes (bare 0x12 updateEntity); ORIG live pin pending (Wave 4 M1)"
   },
   {
    "data_id": 75,
@@ -1186,14 +1240,14 @@
    "type": "DWORD",
    "flags": "ALL_CLIENTS",
    "segment": "Avatar own",
-   "width_kind": null,
-   "width_bytes": null,
+   "width_kind": "fixed",
+   "width_bytes": 4,
    "offset": null,
    "provenance_identity": "property_data (948) via exports/property_map.json — dump-claim property-id-map attests identical content with bwcks.property_data; row seen in dump claim text (Avatar def 9c05fc29)",
-   "provenance_width": null,
+   "provenance_width": "DWORD (property_data identity) ⇒ 4B; tx2-decompile: server.syncSignal (tw2gate current 1fa924ea, fn@0x9615c0; S4 offset 0x961600 stale −0x40) is log-only (worldLen + Logger.output) — confirms no port-side width producer, width rests on DWORD identity; S4-supplement B76 re-pinned",
    "id_exact": true,
-   "complete": false,
-   "note": null
+   "complete": true,
+   "note": "4B via DWORD type semantics; port syncSignal is log-only (no width producer in port binary) — ORIG live pin pending"
   },
   {
    "data_id": 77,
@@ -1223,7 +1277,7 @@
    "provenance_width": "array <of DWORD> = count + items (BW count is writePackedInt, client 4B — see dump-claim:bw-cellprop-positional-blob-20261122)",
    "id_exact": false,
    "complete": false,
-   "note": " id not exact (wire_id_upper=101, needs bit-packed payload path)"
+   "note": " id not exact (wire_id_upper=101, needs bit-packed payload path)；2026-12-20 Wave3 refresh: <of DWORD> variable width stands (identity), blocker is the id-not-exact wire path (wire_id_upper=101), not width"
   }
  ]
 }

@@ -1,0 +1,126 @@
+{
+ "spec_version": 1,
+ "frame": "aoi_b801_createentity",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "Single mercury reliable-channel createEntity shape recovered from the ORIG Go binary (zword 0x7df244 wrapper / 0x7e68e0 compiled body); no format variants exist. Byte-exactness against live ORIG traffic is time-of-arrival-gated: ORIG never sends this frame in the first-entry burst (D1), so the golden sample is the zword-recovered shape that the client handler (0x48e680 -> 0x493630 -> 0x499B40) is known to accept AFTER 0006 createBasePlayer.",
+ "desc": "b801 reliable-channel createEntity: mercury ClientInterface envelope [b8 01][a5 u32 LE][msgID u8][bodyLen u16 BE][body][a6 u32 LE] (13B overhead, 0x7dd1a0) + body [eid u32 LE][type u16 LE][pos 3 x f32 LE][angles 3 x AngleToInt8][payload]. msgID = ciID(create_entity) default 0x0a; the world-entry dispatch path calls with methodOverride 0x06. Client side: handler 0x48e680 reads eid u32 + type u16 then falls into 0x493630 -> 0x499B40 type-assert chain (0x499C66 assert) — frame is only legal AFTER 0006 createBasePlayer registered the type.",
+ "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources; lead/unknown never pin bytes.",
+ "body_layout": "[b8 01][a5 u32 LE][msgID u8][bodyLen u16 BE][eid u32 LE][type u16 LE][pos 12B][angles 3B][payload...][a6 u32 LE]",
+ "fields": [
+  {
+   "name": "tag",
+   "type": "u16le_const",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "core.go BuildClientInterface (zword 0x7dd1a0, tw2106serverc-v1.1); golden169b_test ClientInterface goldens",
+   "note": "constant 0x0198"
+  },
+  {
+   "name": "a5",
+   "type": "u32le",
+   "offset": 2,
+   "provenance": "tx2-decompile",
+   "source": "core.go BuildClientInterface; a5/a6 are u32 seq/ack slot values (0 in dispatch path)"
+  },
+  {
+   "name": "msgID",
+   "type": "u8",
+   "offset": 6,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go CreateEntity (0x0a ciID default); S2 locus trigger frame carries 0x06 (dispatch methodOverride)",
+   "note": "0x0a default, 0x06 world-entry dispatch"
+  },
+  {
+   "name": "bodyLen",
+   "type": "u16be",
+   "offset": 7,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go CreateEntity: 0x0017 = 4+2+12+3+2"
+  },
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 9,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go (eid=7); S2 leak frame eid=0x333; tw2.exe handler 0x48e680 stores to [this+0xdc]"
+  },
+  {
+   "name": "type",
+   "type": "u16le",
+   "offset": 13,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go (type=4); tw2.exe createEntity_common 0x499B40 asserts type matches registered entity (0x499C66)"
+  },
+  {
+   "name": "pos",
+   "type": "f32le_x3",
+   "offset": 15,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go (1.5/2.5/3.5); S2 leak frame (1592.0, 1.0, -303.0) spawn point"
+  },
+  {
+   "name": "angles",
+   "offset": 27,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go: 3 x AngleToInt8(yaw/pitch/roll) — one-way quantized, 0 rad -> 00",
+   "type": "raw3"
+  },
+  {
+   "name": "payload",
+   "type": "run_region",
+   "offset": 30,
+   "provenance": "tx2-decompile",
+   "source": "golden169_test.go (aabb); S2 leak frame carried 58B BuildTaggedAvatarBody payload",
+   "note": "tagged avatar body / entity-specific bytes"
+  },
+  {
+   "name": "a6",
+   "type": "u32le",
+   "offset": -4,
+   "provenance": "tx2-decompile",
+   "source": "core.go BuildClientInterface trailing u32"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b801000000000a00170700000004000000c03f0000204000006040000000aabb00000000",
+   "desc": "zword-recovered createEntity golden (eid=7 type=4 pos 1.5/2.5/3.5 angles 0 payload aabb, msgID 0x0a)",
+   "decoded": {
+    "msgID": 10,
+    "eid": 7,
+    "type": 4,
+    "payload": "aabb"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169CreateEntity (zword 0x7df244 recovery)",
+    "extract/decompiled/supplement/protocol--BuildCreateEntity.c (compiled body, S4 2026-12-20)"
+   ],
+   "note": "ORIG live-traffic samples are arrival-order gated: ORIG emits this frame only after 0006 (D1); live ORIG byte-coverage lands with Wave 4 M1 capture"
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "aoi_b801_createentity",
+   "builder": "BuildCreateEntity",
+   "location": "src/internal/protocol/builders_b.go:208",
+   "tail_offset": 4,
+   "body_offset_formula": "body starts at 9; envelope overhead 13B",
+   "provenance": "tx2-decompile",
+   "note": "b801 0x06 wrapper (recovered 0x7df244; compiled body protocol--BuildCreateEntity.c)"
+  }
+ ],
+ "divergences": [
+  {
+   "id": "D1-first-entry-leak",
+   "status": "verified",
+   "detail": "Go playerGrid.dispatch reverse direction (obs=NPC, tgt=player) had no PreEntryDone guard and sent b801 0x06 createEntity (eid=0x333 type=4 tagged 58B) to first-entry players BEFORE 0006 createBasePlayer — client createEntity_common 0x499B40 asserts (C0000005 @0x49B86A). ORIG same moment sends ONLY 9c01 0x33 storm (S2 locus 2026-12-20; 2/2 runs C1 leak, C2 0082/0081 missing, C3 ack-seq clean). Fixed 0ec0d4c (D1+D2). This spec pins the legal frame shape; the ordering invariant lives in server_grid.go dispatch."
+  },
+  {
+   "id": "D2-create-resp-window",
+   "status": "verified",
+   "detail": "ORIG create-resp window carries 0082 charDetail rows + 0081 count (fr0015/fr0016); Go autoEnterAfterCreate omitted them. Fixed 0ec0d4c via sendCharDetailRows. Recorded here because the createEntity spec is the ordering anchor for that window."
+  }
+ ]
+}

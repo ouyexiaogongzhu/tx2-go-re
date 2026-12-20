@@ -1,0 +1,156 @@
+{
+ "spec_version": 1,
+ "frame": "aoi_9801_chanpush",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "ORIG byte-exact: the only 9801 downlink shape in every ORIG capture (t10_origF auth-phase fr005/006/008 sub=00; create-burst fr679/683/686 sub=02). Plan v5.0 rule: ORIG byte-exact wins.",
+ "desc": "9801 session-channel push: [98 01][key u32 LE][kind u8][sub u8][00 00] (10B). Auth phase kind 0x00/0x01/0x02 carries sub=00; the entity-create burst reuses 9801 with kind = channel-ctr mod 256 (fr679 0x90=656%256, fr683 0x94, fr686 0x97) and sub=02.",
+ "provenance_policy": "v2.4 provenance quarantine: bytes ONLY from tx2-runtime/tx2-decompile/tx2-asset sources; lead/unknown never pin bytes.",
+ "body_layout": "10B fixed frame; no payload",
+ "fields": [
+  {
+   "name": "tag",
+   "type": "u16le_const",
+   "offset": 0,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "constant 0x0198 (bytes 98 01)"
+  },
+  {
+   "name": "key",
+   "type": "u32le",
+   "offset": 2,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "0x95790965 session channel (wire LE 65097995)"
+  },
+  {
+   "name": "kind",
+   "type": "u8",
+   "offset": 6,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "auth phase 0x00/0x01/0x02; create-burst kind = channel ctr mod 256"
+  },
+  {
+   "name": "sub",
+   "type": "u8",
+   "offset": 7,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "auth phase = 0x00; create-burst = 0x02"
+  },
+  {
+   "name": "tail_zero",
+   "type": "raw2",
+   "offset": 8,
+   "provenance": "tx2-runtime",
+   "source": "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200)",
+   "note": "constant 00 00"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "98016509799500000000",
+   "desc": "fr005 auth push kind=00 sub=00",
+   "decoded": {
+    "key": "0x95790965",
+    "kind": 0,
+    "sub": 0
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr005"
+   ],
+   "note": null
+  },
+  {
+   "hex": "98016509799501000000",
+   "desc": "fr006 auth push kind=01 sub=00",
+   "decoded": {
+    "kind": 1,
+    "sub": 0,
+    "key": "0x95790965"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr006"
+   ],
+   "note": null
+  },
+  {
+   "hex": "98016509799502000000",
+   "desc": "fr008 auth push kind=02 sub=00",
+   "decoded": {
+    "kind": 2,
+    "sub": 0,
+    "key": "0x95790965"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr008"
+   ],
+   "note": null
+  },
+  {
+   "hex": "98016509799590020000",
+   "desc": "fr679 create-burst kind=0x90 sub=02 (ctr 656)",
+   "decoded": {
+    "kind": 144,
+    "sub": 2,
+    "key": "0x95790965"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr679"
+   ],
+   "note": null
+  },
+  {
+   "hex": "98016509799594020000",
+   "desc": "fr683 create-burst kind=0x94 sub=02 (ctr 660)",
+   "decoded": {
+    "kind": 148,
+    "sub": 2,
+    "key": "0x95790965"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr683"
+   ],
+   "note": null
+  },
+  {
+   "hex": "98016509799597020000",
+   "desc": "fr686 create-burst kind=0x97 sub=02 (ctr 663)",
+   "decoded": {
+    "kind": 151,
+    "sub": 2,
+    "key": "0x95790965"
+   },
+   "provenance": "tx2-runtime",
+   "sources": [
+    "capture/t10/t10_origF.txt (ORIG tw2106serverc v1.0.106 live VM capture, account t10origF, gate 32200) fr686"
+   ],
+   "note": null
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "aoi_9801_chanpush",
+   "builder": "chan98Frame",
+   "location": "src/internal/server/server_login.go chan98Frame",
+   "tail_offset": 0,
+   "body_offset_formula": "n/a (fixed 10B)",
+   "provenance": "tx2-decompile",
+   "note": "ORIG 9801 builder; Go pre-fix sent sub=00 for every kind (1 byte off ORIG on create-burst) — fixed per chan98Frame comment (origF fr679/683/686)."
+  }
+ ],
+ "divergences": [
+  {
+   "id": "aoi-9801-subbyte",
+   "status": "verified",
+   "detail": "Go used to send sub=00 for every kind — create-burst 9801 frames were 1 byte off ORIG (server_login.go chan98Frame comment; origF fr679/683/686 sub=02). Fixed; this spec locks the ORIG sub matrix via TestChan98FrameSpecLocked."
+  }
+ ]
+}
