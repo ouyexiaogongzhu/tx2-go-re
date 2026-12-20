@@ -51,6 +51,11 @@ type Session struct {
     // diverged because the AoI storm only bumped AoiChanSeq.
     B801ChanCtr uint32
     B801First   bool
+    // D11: last 4 bytes of the client's latest b801 inner frame tail.
+    // ORIG echoes this verbatim in the d9/da/c9/e7 load-tier frames
+    // (live capture 2026-12-21: every one carried 2e01d204 = the client's
+    // tail counter), not its own sequence.
+    B8EchoTail [4]byte
     SentLoginStatus2 bool
     SentAvatar bool
     SentAttrs  bool

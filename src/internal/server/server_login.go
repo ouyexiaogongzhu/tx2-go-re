@@ -496,6 +496,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if len(inner) >= 4 {
 		seq = binary.LittleEndian.Uint32(inner[len(inner)-4:])
 	}
+	// D11: remember the client's latest inner tail — ORIG echoes it
+	// verbatim in the d9/da/c9/e7 load-tier frames.
+	if len(inner) >= 4 {
+		copy(sess.B8EchoTail[:], inner[len(inner)-4:])
+	}
 	// Account cell methods ride the wrapper directly. IE framing is
 	// [id][len u8][body]; re-prepend the len byte so the existing
 	// [nameLen][name][rest] handlers parse the frame verbatim.
@@ -1758,11 +1763,46 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	//   0006 createBasePlayer | 0008 spaceData | 0008 Tod | 0007 CCP |
 	//   0080 loginStatus flag=6. (0080 flag=2 rode the auth burst.)
 
+	// D11 (2026-12-21, CF gate entry-timing-cs-replies count=0): ORIG live
+	// probe (probe_d11.py vs tw2106serverc, 223-entity storm, 51s capture)
+	// shows the world-entry frames are PACED, not burst. Offsets from the
+	// create-ack: 0005-equivalent RESET +1.17s (Go: 0005 rides the charlist
+	// phase; autoEnter starts at the create-ack) | 0006+0008(93B) +1.38s |
+	// 0008 Tod +2.51s | 0007 CCP +2.72s | 0080 flag6 +2.74s | 0x33 own
+	// +2.74s | 0xed +2.89s | 223 (0x0c+0x0a) pairs +3.12..4.6s | one
+	// interleaved 0x33 mover sweep +3.3..6.5s then SILENCE | e5/e6 pairs
+	// every 5s from +6.5s | 9801 every 5s from +1.1s | d9/da/c9 once
+	// +19.0s | e7 once +31.5s. ORIG sends NO 0009/000d (live probe AND the
+	// real-client shop capture both lack them; the D7/D8 client-handler
+	// leads were zword-derived extrapolation) and NO t+10/t+20s attr
+	// repeats. The old single-shot burst fired 0006..storm inside 0.15s and
+	// ticked 0x33 at 10Hz for 60s (2509 ticks vs ORIG 206) — m0v35/36 hold.
+	// All frames are PREBUILT here (keeps the B801ChanCtr order identical
+	// to D10) and sent by one paced goroutine below.
+	entryAt := time.Now()
+	type pacedStep struct {
+		at time.Duration
+		fn func()
+	}
+	var steps []pacedStep
+	emit := func(atMs int, fs ...[]byte) {
+		steps = append(steps, pacedStep{time.Duration(atMs) * time.Millisecond,
+			func() {
+				for _, f := range fs {
+					s.rawSend(sess, f)
+				}
+			}})
+	}
+	emitFn := func(atMs int, fn func()) {
+		steps = append(steps, pacedStep{time.Duration(atMs) * time.Millisecond, fn})
+	}
+
 	// 0006 createBasePlayer FIRST (golden #010): [00][06][BE16 0006]
 	// [eid u32 LE][u16 LE type=4]. Golden type=4 for the player entity
-	// (account entity #003 used type=2).
+	// (account entity #003 used type=2). D11 pace: ORIG +1.38s.
 	baseBody := append(u32le(uint32(e.WireEID)), u16le(4)...)
-	s.rawSend(sess, mercFrame(0x06, baseBody))
+	emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
+	emit(1380, mercFrame(0x06, baseBody))
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
 	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
@@ -1788,7 +1828,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	sdBody = append(sdBody, u16le(0x3f80)...)
 	sdBody = append(sdBody, []byte("universes/eg/jn")...)
-	s.rawSend(sess, mercFrame(0x08, sdBody))
+	emit(1380, mercFrame(0x08, sdBody)) // D11 pace: ORIG +1.38s
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
@@ -1801,7 +1841,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, u16le(0)...)
 	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
-	s.rawSend(sess, mercFrame(0x08, todBody))
+	emit(2510, mercFrame(0x08, todBody)) // D11 pace: ORIG +2.51s
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -1834,43 +1874,19 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
-	s.rawSend(sess, mercFrame(0x07, cellBody))
+	emit(2720, mercFrame(0x07, cellBody)) // D11 pace: ORIG +2.72s
 
-	// 0080 loginStatus flag=6 (golden #014).
-	s.rawSend(sess, mercLoginStatus(1, 6))
+	// 0080 loginStatus flag=6 (golden #014). D11 pace: ORIG +2.74s.
+	emit(2740, mercLoginStatus(1, 6))
 
-	// 0009 spaceViewport 13B (D7, pk-dbaf4eac + dial2 bridge.spaceview_frame):
-	// [spaceID u32][playerEID u32][vehicleID u32][viewport u8=0]. tw2-only
-	// frame (absent from BW 14.4.1 and from ORIG live captures, but the
-	// client handler 0x48dbe0 compares arg eid to self and stores the 13th
-	// byte at [esi+0x2a74] as the viewport key used by enterAoI 0x48ddd0;
-	// pk-9aade2be: without it ChunkSpace never binds a mapping and
-	// ChunkManager::camera() silently no-ops -> loader stalls on the 2D
-	// loading screen, exactly m0v24-26). dial2 world-entry order:
-	// after 0x07, before the AoI createEntity storm (bridge.py:841).
-	svBody := make([]byte, 0, 13)
-	svBody = append(svBody, u32le(e.SpaceID)...)
-	svBody = append(svBody, u32le(uint32(e.WireEID))...)
-	svBody = append(svBody, u32le(0)...)
-	svBody = append(svBody, 0x00)
-	s.rawSend(sess, mercFrame(0x09, svBody))
-	s.Log.Infof("spaceViewport 0009 13B space=%d eid=%d vehicle=0 viewport=0",
-		e.SpaceID, e.WireEID)
-
-	// 0x0D enterAoIThruViewport(player, viewport=0) (D8, 2026-12-20):
-	// old-dial world-entry step 4 (dial-m4 tx2_wire.py:898/:939
-	// build_enter_aoi_viewport) - Go never sent any 000D. 6B element body
-	// [eid u32 LE][idAlias u8=0xFF][viewportID u8=0]; client read stub
-	// 0x489070 retrieves 6 (CONSTANT_LENGTH, no length prefix). The
-	// viewport key 0 was just stored by the 0009 above ([esi+0x2a74],
-	// handler 0x48dbe0), and enterAoI 0x48ddd0 resolves the space through
-	// it - without the 0x0D the self-enter never registers and the loader
-	// stays on the 2D loading screen (pk-f75c33e5 next-step lead).
-	eavBody := make([]byte, 0, 6)
-	eavBody = append(eavBody, u32le(uint32(e.WireEID))...)
-	eavBody = append(eavBody, 0xFF, 0x00)
-	s.rawSend(sess, mercFrame(0x0D, eavBody))
-	s.Log.Infof("enterAoIThruViewport 000D eid=%d alias=0xFF viewport=0", e.WireEID)
+	// D11 REMOVED 0009 spaceViewport + 0x0D enterAoIThruViewport (D7/D8).
+	// ORIG ground truth: neither frame appears in the 51s live probe nor
+	// in the real-client shop world-entry capture (both sessions full
+	// create->select->world entry) — rule: no S>C frame ORIG does not
+	// send. The D7/D8 need-hypotheses (client handler 0x48dbe0 viewport
+	// key, pk-9aade2be/pk-f75c33e5) were zword/dial-derived extrapolation;
+	// the ORIG client demonstrably enters its 3D scene without them, so
+	// the viewport binding must complete through another ORIG-sent frame.
 
 	// 9c01 AoI channel storm — ORIG origF ground truth (Task E, 2026-12-17):
 	// after CCP 0007 + 0080 flag=6 the original streams, on the session
@@ -1891,11 +1907,13 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		sess.B801ChanCtr++
 		return v
 	}
-	// Player self frames (origF fr022-023).
-	s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
+	// Player self frames (origF fr022-023). D11 pace: ORIG +2.74s / +2.89s.
+	selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
 		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{0, 0, 0}))
-	s.rawSend(sess, protocol.BuildChanShapeshift(chKey, nextSeq())) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+		[3]float32{0, 0, 0})
+	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq()) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+	emit(2740, selfPos)
+	emit(2890, selfEd)
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
@@ -1956,6 +1974,9 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 
 	// 0x0c attr rows + 0x0a avatarUpdates, batched 4 entities at a time
 	// (ORIG batches 2-4; 0x0c block then 0x0a block per batch).
+	// D11: prebuild; the paced goroutine streams each (attr, avatar) pair
+	// +3.12s..+4.6s (ORIG live: 223 pairs over 1.48s, ~6.6ms/pair).
+	var attrFrames, avFrames [][]byte
 	specialCtr := 0
 	for b := 0; b < len(npcs); b += 4 {
 		end := b + 4
@@ -1971,7 +1992,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				aByte = byte(0x0a + specialCtr)
 				specialCtr++
 			}
-			s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
+			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
 		}
 		for _, np := range batch {
 			o := np.o
@@ -2018,77 +2039,42 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				// name/title/look blobs (replaces stormBlob d3 padding).
 				runs = o.StormRuns
 			}
-			s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
+			avFrames = append(avFrames, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
 				variant, runs, uint16(nextSeq())))
 		}
 	}
+	for i := range attrFrames {
+		atMs := 3120
+		if i > 0 {
+			atMs += i * 1480 / len(attrFrames)
+		}
+		emit(atMs, attrFrames[i], avFrames[i])
+	}
 
-	// Second pass: 0x33 detailedPosition for movers (monsters + 0x21 NPCs),
-	// matching ORIG's later 0x33 run (fr196+: monsters + 0x2100xx NPCs;
-	// static 0x20/0x30/0x40 specials stay position-less).
+	// D11: one interleaved 0x33 mover sweep, +3.3s..+6.5s (ORIG live: 206
+	// ticks, spread across and past the storm, then SILENT — no steady
+	// tick stream). The D9-era 10Hz/60s player+mover ticker (2509 ticks
+	// vs ORIG 206) is gone. Movers = monsters + 0x21 NPCs; static
+	// 0x20/0x30/0x40 specials stay position-less.
+	var moverFrames [][]byte
 	for _, np := range npcs {
 		if np.fam != 0x11 && np.fam != 0x21 {
 			continue
 		}
 		o := np.o
 		weid := uint32(o.WireEID) | np.fam<<16
-		s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
+		moverFrames = append(moverFrames, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
 			[3]float32{0, 0, float32(o.Yaw)}))
 	}
-
-	// D9: ORIG world-entry interleaves a LIVE 0x33 tick stream with the
-	// intros (shop world-entry: 202 ticks @~10Hz over 15 movers, the player
-	// eid ticked 46 times alongside the 137 intro pairs). m0v32 sent one
-	// position per mover and then only keep-alives — no live stream during
-	// loading. Tick player + movers at 10Hz until the session leaves the
-	// world or 60s pass (the loader window).
-	type d9mover struct {
-		weid uint32
-		pos  [3]float64
-	}
-	movers := make([]d9mover, 0, len(npcs)+1)
-	for _, np := range npcs {
-		if np.fam == 0x11 || np.fam == 0x21 {
-			movers = append(movers, d9mover{uint32(np.o.WireEID) | np.fam<<16, np.o.Pos})
+	for i := range moverFrames {
+		atMs := 3300
+		if i > 0 {
+			atMs += i * 3200 / len(moverFrames)
 		}
+		emit(atMs, moverFrames[i])
 	}
-	playerWeid := uint32(e.WireEID)
-	tickIdx := 0
-	s.wg.Add(1)
-	go func(space uint32) {
-		defer s.wg.Done()
-		deadline := time.Now().Add(60 * time.Second)
-		for time.Now().Before(deadline) {
-			select {
-			case <-s.stopCh:
-				return
-			case <-time.After(100 * time.Millisecond):
-			}
-			ee := s.entryOfSession(sess)
-			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
-				return
-			}
-			s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, playerWeid, nextSeq(),
-				[3]float32{float32(ee.Pos[0]), float32(ee.Pos[1]), float32(ee.Pos[2])},
-				[3]float32{0, 0, 0}))
-			// D10: ORIG loading-window tick budget is aggregate ~13.6Hz
-			// (shop capture: 204 0x33 over ~15s, one full mover sweep).
-			// Stream the player every tick and rotate 3 movers per tick —
-			// the full 201-mover set (136 monster-table town entities + 65
-			// NPCs) sweeps in ~7s at ORIG-scale wire rate. Ticking every
-			// mover each 100ms (2020 fps, D9R2 form) re-created the D5-era
-			// client network flood risk.
-			for k := 0; k < 3 && len(movers) > 0; k++ {
-				mv := movers[tickIdx%len(movers)]
-				tickIdx++
-				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, mv.weid, nextSeq(),
-					[3]float32{float32(mv.pos[0]), float32(mv.pos[1]), float32(mv.pos[2])},
-					[3]float32{0, 0, 0}))
-			}
-		}
-	}(e.SpaceID)
 
 	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
 
@@ -2097,21 +2083,101 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// e6(n=4), 9801 kind=0x97. entID = the frame own 0-based channel seq
 	// (fr680-685: ent==chanseq 657..662 byte-exact). The create-burst e5/e6
 	// carry a 4-byte name field [00 00 00 01] (fr681: ...92020000 00000001 01).
+	// D11 pace: ORIG live shows the post-storm block ~+6.55s (storm ends
+	// ~+4.6s; first live e5/e6 pair +6.55s); the 9801 keepalive itself
+	// rides a 5s cadence from +1.06s (first emit below).
 	createName := []byte{0x00, 0x00, 0x00, 0x01}
 	// ORIG origF fr679-686: 9801 kind = counter mod 256 (fr679 ctr=656
 	// kind=0x90=656%256; fr683 ctr=660 kind=0x94=660%256; fr686 ctr=663
 	// kind=0x97=663%256). e5/e6/e7 entID = full u32 counter.
-	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, createName))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, createName))
-	s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, createName))
-	s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+	emit(6550, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
+	sess.B801ChanCtr++
+	emit(6550, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, createName))
+	sess.B801ChanCtr++
+	emit(6550, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, createName))
+	sess.B801ChanCtr++
+	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+	emit(6550, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, createName))
+	sess.B801ChanCtr++
+	emit(6550, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, createName))
+	sess.B801ChanCtr++
+	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+
+	// D11: ORIG live maintenance (probe 2026-12-21, 51s) — 9801 keepalive
+	// every 5s from +1.06s; d9/da/c9 load tier ONCE at +19.0s; e7 once at
+	// +31.5s; e5/e6 26B pairs every 5s from +6.55s with the client's GBK
+	// name tail. ORIG sent NO real 0x8C server_time in the whole window
+	// (the two 0x8C-looking hits were 15B acks whose counter byte was 0x8c).
+	emit(1060, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+
+	// d9/da/c9 load tier (byte-exact from the live capture):
+	//   d9 [00 06][02 00 00 00][00 00]  da [00 06][02 00 00 00][78 00]
+	//   c9 [00 0e][02 00 00 00][03 00 00 00][4a 01 30 00 00 00]
+	// entID = own channel counter; echo = client's latest b801 inner tail
+	// (sess.B8EchoTail — ORIG echoes it verbatim).
+	d9Echo := sess.B8EchoTail
+	emit(19000,
+		chanEntLoad(chKey, 0xd9, []byte{0x02, 0x00, 0x00, 0x00, 0x00, 0x00}, nextSeq(), d9Echo),
+		chanEntLoad(chKey, 0xda, []byte{0x02, 0x00, 0x00, 0x00, 0x78, 0x00}, nextSeq(), d9Echo),
+		chanEntLoad(chKey, 0xc9, []byte{0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x4a, 0x01, 0x30, 0x00, 0x00, 0x00}, nextSeq(), d9Echo))
+	// e7 entity-count (live: [00 06][02 00 00 00][01 00], entID=ctr)
+	emitFn(31540, func() {
+		s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
+	})
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+
+	// D11 paced delivery: all entry frames above are prebuilt; this single
+	// goroutine releases them on the ORIG live schedule. After the last
+	// step it keeps the ORIG maintenance cadence (9801 + e5/e6 name-echo
+	// pair every 5s) until the session leaves the world.
+	s.wg.Add(1)
+	go func(space uint32) {
+		defer s.wg.Done()
+		for _, st := range steps {
+			wait := entryAt.Add(st.at).Sub(time.Now())
+			if wait > 0 {
+				select {
+				case <-s.stopCh:
+					return
+				case <-time.After(wait):
+				}
+			}
+			ee := s.entryOfSession(sess)
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+				return
+			}
+			st.fn()
+		}
+		name4 := []byte(e.Name)
+		if len(name4) > 4 {
+			name4 = name4[len(name4)-4:]
+		}
+		t5 := time.NewTicker(5 * time.Second)
+		defer t5.Stop()
+		en := 0
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t5.C:
+			}
+			ee := s.entryOfSession(sess)
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+				return
+			}
+			en++
+			s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(en), sess.B801ChanCtr, name4))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(2*en), sess.B801ChanCtr, name4))
+		}
+	}(e.SpaceID)
 
 	// R210/R246 multi-point re-push, D6 ORIG-parity form (orig-burst orv4
 	// burst @12:07:10.417Z, eid=orvc4): after the manifest the client's
@@ -2124,14 +2190,15 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// left the client stalled near-full loading (m0v20-23); the D5-era
 	// 39×2 補現 flood that replaced it killed the client network thread.
 	// All sends stop when the session leaves the world or the server shuts
-	// down.
+	// down. D11: the t+10s/t+20s repeats are DROPPED — never in the ORIG
+	// live capture (51s: zero attr blocks, zero real 0x8C); only the orv4
+	// t+1s/t+4s tiers are real-client-evidenced.
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
 		start := time.Now()
 		for _, delay := range []time.Duration{
 			1000 * time.Millisecond, 4000 * time.Millisecond,
-			10000 * time.Millisecond, 20000 * time.Millisecond,
 		} {
 			wait := start.Add(delay).Sub(time.Now())
 			if wait > 0 {
@@ -2159,6 +2226,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 func (s *Server) chanSeqSend(sess *session.Session, frame []byte) {
 	sess.B801ChanCtr++
 	s.rawSend(sess, frame)
+}
+
+// chanEntLoad builds the ORIG load-tier channel frame (D11, byte-exact
+// from the 2026-12-21 live probe): [9c 01][key LE][ieId][00][BE16 len]
+// [body][entID u32 LE][echo 4B][01]. Shapes: d9 body=[02 00 00 00 00 00],
+// da body=[02 00 00 00 78 00], c9 body=[02 00 00 00 03 00 00 00
+// 4a 01 30 00 00 00]. entID = own channel counter; echo = the client's
+// latest b801 inner tail (sess.B8EchoTail) which ORIG echoes verbatim.
+func chanEntLoad(key uint32, ieId byte, body []byte, entID uint32, echo [4]byte) []byte {
+	out := make([]byte, 0, 12+len(body))
+	out = append(out, 0x9c, 0x01)
+	out = append(out, u32le(key)...)
+	out = append(out, ieId, 0x00, byte(len(body)>>8), byte(len(body)))
+	out = append(out, body...)
+	out = append(out, u32le(entID)...)
+	out = append(out, echo[:]...)
+	out = append(out, 0x01)
+	return out
 }
 
 // chanFrame builds an ORIGINAL [9c 01] channel frame:
@@ -2946,7 +3031,9 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, 0x3f)))
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
-		s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+		// D11: the 0005 RESET moved into autoEnterAfterCreate's paced
+		// schedule — ORIG live sends it +1.17s after the create-ack, not
+		// with the charlist burst.
 		// world entry: the char is immediately playable (ORIG auto-enter).
 		s.selectCharacter(sess, nameU)
 		return
