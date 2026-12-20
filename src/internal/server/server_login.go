@@ -1608,6 +1608,20 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 		s.sendLoginFail(sess, "select: not your char")
 		return
 	}
+	// D8 (m0v30 2026-12-20): the real client polls EMPTY 0xC3 selects
+	// (10B, no payload) while world entry is underway; onSelectCharacter
+	// falls back to sess.Selected so every poll replayed the full
+	// loginReply(6)+world-entry burst (~40+/session, gate.log 23:15).
+	// Each replay carries 0080 flag=6 which resets the client loading
+	// state - bar hit ~100% at create+5s then bounced to ~25% and froze.
+	// ORIG never sees an empty C3 and answers a real select with the 15B
+	// 9c01/0x98 ack (origF fr688), never a burst replay. Guard: while this
+	// session entry entity is live, a repeat select for the SAME char is
+	// a poll - no replay.
+	if cur := s.sessionEntity(sess); cur != nil && cur.Name == c.Name {
+		slog.Printf("selectCharacter: repeat select %q while entry entity live - poll, no replay (D8)", c.Name)
+		return
+	}
 	sess.Selected = c.Name
 	sess.CharDBID = c.ID
 	sess.AvatarDbid = c.AvatarDbid
@@ -1718,6 +1732,16 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 // (createBasePlayer 0x06 → 0x0C enterAoI → createCellPlayer 0x07 + tail 00,
 // pk-354228ba), client attribute stream on the 0x40 channel (pk-ea5246f7),
 // 0x09 spaceViewport 13B, then the 42B EW2CCP (pk-5567ee94).
+// sessionEntity returns the live world-entry entity of this session, if any.
+func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
+	for _, o := range s.worldValues() {
+		if o.Sess == sess {
+			return o
+		}
+	}
+	return nil
+}
+
 func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
@@ -1832,6 +1856,21 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.rawSend(sess, mercFrame(0x09, svBody))
 	s.Log.Infof("spaceViewport 0009 13B space=%d eid=%d vehicle=0 viewport=0",
 		e.SpaceID, e.WireEID)
+
+	// 0x0D enterAoIThruViewport(player, viewport=0) (D8, 2026-12-20):
+	// old-dial world-entry step 4 (dial-m4 tx2_wire.py:898/:939
+	// build_enter_aoi_viewport) - Go never sent any 000D. 6B element body
+	// [eid u32 LE][idAlias u8=0xFF][viewportID u8=0]; client read stub
+	// 0x489070 retrieves 6 (CONSTANT_LENGTH, no length prefix). The
+	// viewport key 0 was just stored by the 0009 above ([esi+0x2a74],
+	// handler 0x48dbe0), and enterAoI 0x48ddd0 resolves the space through
+	// it - without the 0x0D the self-enter never registers and the loader
+	// stays on the 2D loading screen (pk-f75c33e5 next-step lead).
+	eavBody := make([]byte, 0, 6)
+	eavBody = append(eavBody, u32le(uint32(e.WireEID))...)
+	eavBody = append(eavBody, 0xFF, 0x00)
+	s.rawSend(sess, mercFrame(0x0D, eavBody))
+	s.Log.Infof("enterAoIThruViewport 000D eid=%d alias=0xFF viewport=0", e.WireEID)
 
 	// 9c01 AoI channel storm — ORIG origF ground truth (Task E, 2026-12-17):
 	// after CCP 0007 + 0080 flag=6 the original streams, on the session
@@ -2789,6 +2828,20 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	}
 	sess.Selected = nameU
 	s.Log.Infof("createRole: account=%q name=%q slot=%d id=%d look=%s phys=%s", sess.Account, nameU, slot, c.ID, lookHex, physHex)
+	// D8 (m0v31 2026-12-20): ORIG origF fr010 answers create1 with the
+	// 15B 9c01/03 channel ack [9c01][key][03][seq u32][00 00 01 01]
+	// BEFORE the 0006/burst. Go never sent it; without it the client
+	// create transaction never closes and it retries C2-with-name
+	// forever (m0v31: ~15/s DUPLICATE-rejected loop).
+	ck := sess.ChannelKey
+	if ck == 0 {
+		ck = sess.BaseSessionKey
+	}
+	if ck != 0 {
+		seq := uint32(sess.B801ChanCtr)
+		s.chanSeqSend(sess, chanFrame(ck, 0x03, append(u32le(seq), 0x00, 0x00, 0x01, 0x01)))
+		slog.Printf("createAck 9c01/03 seq=%d account=%q", seq, sess.Account)
+	}
 	_ = nameRaw
 	if slot == 1 {
 		// T10 dual-run (ORIG v1.0.106 origF frames 010-021): FIRST create
