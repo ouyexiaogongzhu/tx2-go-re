@@ -1056,10 +1056,19 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 	s.mu.Unlock()
 	sess.Selected = ""
 	// task5-D: charlist = 0082 rows, then 0005 RESET, then 0081 count
-	// (golden #005/#007/#008 order).
-	s.sendCharDetailRows(sess)
-	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
-	s.sendCharCountRow(sess)
+	// (golden #005/#007/#008 order). G1 zero-char (sendCharacterListNow
+	// 0x962d20): NO 0082, and the 0081 rides the +15ms afterFunc with the
+	// status=2 - so the burst must NOT emit its own 0081 (m0v15 log
+	// 18:56:49.741/.757 sent two 0081s 16ms apart; ORIG sends one).
+	zeroChar := false
+	if chars, lerr := s.Store.ListCharacters(sess.Account); lerr == nil {
+		zeroChar = len(chars) == 0
+	}
+	if !zeroChar {
+		s.sendCharDetailRows(sess)
+		s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+		s.sendCharCountRow(sess)
+	}
 	// ORIG baseapp.go:3460 (v1.1): the 0xC0 success path stores u16 0x0101
 	// at sess+0xda = ActCodeOK=1 + PwdOK=1 (the a1 handler never touches
 	// them). baseapp.go:3468-3472: a pending pwd-gate is cleared here with
@@ -1200,6 +1209,26 @@ func (s *Server) sendCharacterListNow(sess *session.Session) {
 	}
 	// T10 dual-run (ORIG origF frames 013-016): 0082 rows, then 0081
 	// count, then 0080 flag=2, then 0005 RESET last.
+	// G1 (ORIG sendCharacterListNow 0x962d20): a ZERO-char account draws
+	// NO 0082 row and no createBasePlayer/empty-detail synthesis; the 0081
+	// count rides a +15ms afterFunc, followed by the a4ff status=2; the
+	// charListSettled guard dedups a repeat push.
+	if len(chars) == 0 {
+		if sess.SentCharList {
+			slog.Printf("sendCharacterListNow: zero-char already settled for %q", sess.Account)
+			return
+		}
+		sess.SentCharList = true
+		s.wg.Add(1)
+		time.AfterFunc(15*time.Millisecond, func() {
+			defer s.wg.Done()
+			s.sendCharCountRow(sess)
+			s.rawSend(sess, mercLoginStatus(1, 2))
+			slog.Printf("sendCharacterListNow: zero-char 0081+status2 (+15ms) for %q", sess.Account)
+		})
+		slog.Printf("sendCharacterListNow: zero-char %q — no 0082, 0081+status2 deferred 15ms", sess.Account)
+		return
+	}
 	s.sendCharDetailRows(sess)
 	s.sendCharCountRow(sess)
 	s.rawSend(sess, mercLoginStatus(1, 2))
@@ -1286,11 +1315,36 @@ func charlistDetailRow(c *store.Character) []byte {
 	detail = append(detail, byte(lv)) // LEVEL u8
 	detail = append(detail, aspect[:]...)
 	detail = append(detail, physique[:]...)
-	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): trailing final byte
-	// = birthBP (C2 tail rest[8] on create; characters.birthBP column for
-	// stored chars). ORIG live acct v: birthBP=1 x3 -> final=01 x3.
+	return charlistDetailRowFinal(c, byte(c.BirthBP&0xff))
+}
+
+// charlistDetailRowFinal is charlistDetailRow with the trailing final byte
+// given explicitly. ORIG live create-resp rows (capture/orig-live-20261218
+// x3: CBCS/OXRJ/ABCD, all ending ...80 3f) put 0x3f on the freshly-created
+// char, while the charlist push rows end birthBP (acct v x3 = 01) - the two
+// paths differ; ORIG func2 also sends ONLY the new char's row.
+func charlistDetailRowFinal(c *store.Character, final byte) []byte {
+	aspect := aspectFromEquipCharlist(c.Equipment)
+	physique := charlistPhysiqueBytes(c)
+	lv := c.Level
+	if lv < 1 {
+		lv = 1
+	}
+	if lv > 255 {
+		lv = 255
+	}
+	// Name rides the raw GBK wire bytes (NameHex); c.Name is UTF-8 since
+	// the GBK-decode fix.
+	nb := protocol.NameBytes(c.NameHex, len(c.NameHex), c.Name, len(c.Name))
+	detail := make([]byte, 0, 4+1+len(nb)+1+15+9+1)
+	detail = append(detail, u32le(charlistAccountEID)...)
+	detail = append(detail, byte(len(nb))) // KEY_NAME nameLen u8
+	detail = append(detail, nb...)
+	detail = append(detail, byte(lv)) // LEVEL u8
+	detail = append(detail, aspect[:]...)
+	detail = append(detail, physique[:]...)
 	if charlistFinalByte() {
-		detail = append(detail, byte(c.BirthBP&0xff))
+		detail = append(detail, final)
 	}
 	return detail
 }
@@ -2226,6 +2280,20 @@ func loginReplyFrame(eid uint32, status byte, msg []byte) []byte {
 	return mercFrame(0x80, body)
 }
 
+// mercCreateFail builds the ORIG create-failure 0080 body (ORIG
+// onCreateCharacter.func1 0x965200: BuildLoginStatus(1, code, GBK msg)):
+// [u32 1][flag][u8 totalLen][GBK msg], msg = GBK("角色创建失败："+name).
+// flag 1 = generic fail (success is 2; 3 is the REPLY_KEY_ERROR poison).
+func mercCreateFail(name string) []byte {
+	msg, _ := textenc.EncodeGBK("角色创建失败：" + name)
+	body := make([]byte, 0, 6+len(msg))
+	body = append(body, u32le(1)...)
+	body = append(body, 1) // fail flag (success=2)
+	body = append(body, byte(6+len(msg)))
+	body = append(body, msg...)
+	return mercFrame(0x80, body)
+}
+
 func parseNameLen(b []byte) (string, []byte) {
 	if len(b) < 1 {
 		return "", b
@@ -2275,6 +2343,8 @@ func (s *Server) onBaseLoginWrapped(sess *session.Session, body []byte) {
 //
 // No school picker exists in the create UI => school is always SCHOOL_ROOKIE=9.
 func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
+	// D4-DEBUG: raw C2 body hex to pin the create-name wire layout.
+	slog.Printf("createRole DEBUG body=%d hex=% x", len(body), body[:min(len(body), 48)])
 	nameRaw, rest := parseNameLen(body)
 	// m0v12 real client (tcpdump 2026-12-20 18:04:10): create-confirm sends
 	// [c2][00][00 00 00] — nameLen=0 plus 3 NUL pad bytes. parseNameLen's
@@ -2298,6 +2368,18 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	// NameHex keeps the raw wire GBK bytes for the 0082/0081/prop channels.
 	nameU := textenc.DecodeGBK([]byte(nameRaw))
 	chars, _ := s.Store.ListCharacters(sess.Account)
+	for _, ch := range chars {
+		if ch.Name == nameU {
+			// D4-G (m0v17 19:13:21-22): the client retries createRole until an
+			// acceptable reply arrives; without a collision check "m0p11" was
+			// created on slots 1,2,3,... ORIG rejects via onCreateCharacter.func1
+			// 0x965200 BuildLoginStatus(1, code, GBK msg) — same reply the store
+			// error path already sends.
+			slog.Printf("createRole: account=%q name=%q DUPLICATE rejected", sess.Account, nameU)
+			s.rawSend(sess, mercCreateFail(nameU))
+			return
+		}
+	}
 	slot := len(chars) + 1
 	sex, face, hair, hairColor, birthplace := 1, 0, 0, 0, 1
 	scale := float32(1.0)
@@ -2329,7 +2411,12 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	}
 	if err := s.Store.AddCharacter(c); err != nil {
 		slog.Printf("createRole %q slot=%d: %v", nameU, slot, err)
-		s.rawSend(sess, loginReplyFrame(1, 3, gbkNameInvalid))
+		// G1 ③: ORIG create failure (onCreateCharacter.func1 0x965200)
+		// replies BuildLoginStatus(1, code, GBK("角色创建失败："+name)) —
+		// the [u32 1][flag][totalLen][msg] 0080 body, NOT the loginReply(3)
+		// frame whose status=3 drives the client REPLY_KEY_ERROR branch
+		// (pk-b0629fbb).
+		s.rawSend(sess, mercCreateFail(nameU))
 		return
 	}
 	sess.Selected = nameU
@@ -2352,7 +2439,9 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 			s.mu.Unlock()
 		}
 		s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
-		s.sendCharDetailRows(sess)
+		// ORIG func2: create-resp carries ONLY the new char's 0082 row,
+		// tail=0x3f (capture/orig-live-20261218 x3), not the whole list.
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, 0x3f)))
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
 		s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
@@ -2370,7 +2459,8 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	// sendCharDetailRows/sendCharCountRow golden pattern (pk-0a51c41a G13:
 	// rows carry entityID=1) but do NOT re-run world entry.
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
-	s.sendCharDetailRows(sess)
+	// ORIG func2: create-resp carries ONLY the new char's 0082 row (tail 3f).
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, 0x3f)))
 	s.sendCharCountRow(sess)
 }
 

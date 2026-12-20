@@ -2301,28 +2301,49 @@ func (s *Store) EnsureAccountCredential(account, plainDigest string) error {
 	})
 }
 
+// Login ports ORIG store.Store.Login (zword 0x784aa0, G1 decompile
+// 2026-12-20): ORIG practically never rejects a first real-client login.
+// (1) unknown account / empty stored credential -> HashPassword(presented
+// digest) + UpsertAccountPassword auto-provision -> allow; (2) stored
+// credential not client-provisioned -> SetAccountPassword reset to the
+// presented digest -> allow; only (3) a client-provisioned credential that
+// genuinely mismatches is rejected. The Go store keeps no
+// client-provisioned flag, so nothing is client-provisioned and branch (3)
+// never fires. Divergence evidence: real client m0probe6 got a 33B a4ff
+// "bad password" reject (/tmp/m0cap3.txt 17:53:00) where ORIG would reset
+// and pass — the D3 33B/40B fork root cause.
 func (s *Store) Login(account, password string) (bool, error) {
+	provision := func() (bool, error) {
+		h, herr := HashPassword(password)
+		if herr != nil {
+			return false, herr
+		}
+		if uerr := s.db.UpsertAccountPassword(account, h); uerr != nil {
+			return false, uerr
+		}
+		return true, nil
+	}
 	stored, err := s.AccountState(account)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return false, nil
+			// ORIG path 1: unknown account -> auto-provision -> allow.
+			return provision()
 		}
 		return false, err
 	}
 	if stored == "" {
-		// R194/R195: accounts without a password hash have empty state;
-		// a login with no password segment at all is rejected distinctly.
-		if strings.TrimSpace(password) == "" {
-			return false, ErrNoPasswordSent
-		}
-		return true, nil
+		// ORIG path 1: empty stored credential = no credential.
+		return provision()
 	}
-	ok, err := VerifyPassword(stored, password)
-	if err != nil {
-		return false, err
+	ok, verr := VerifyPassword(stored, password)
+	if verr != nil {
+		return false, verr
 	}
 	if !ok {
-		return false, ErrWrongPassword
+		// ORIG path 2: not client-provisioned -> reset to presented digest.
+		if _, herr := provision(); herr != nil {
+			return false, herr
+		}
 	}
 	return true, nil
 }
