@@ -2582,9 +2582,23 @@ func atkSinceMS() int {
 func atkVertOK() {
 	slog.Printf("atkVertOK: called")
 }
-// sig-inferred free function
-func attackRoll_missPermille() {
-	slog.Printf("attackRoll_missPermille: called")
+// attackRoll_missPermille -- ORIG 0xa1e740 (proofing-hot85 2026-12-20).
+// forced=false: dodge-based miss (config.MissPerMilleOfDodge).
+// forced=true: env TW2_COMBAT_SLIP (ORIG EnvInt default 12) * 10 permille,
+// clamped to [0,800]. Same formula inlines in config.ResolveAttackState
+// (0x51bd00, "doc" mode branch). Unverified by live capture (Tier 2).
+func attackRoll_missPermille(forced bool, dodge int) int {
+	if !forced {
+		return config.MissPerMilleOfDodge(dodge)
+	}
+	m := config.EnvInt("TW2_COMBAT_SLIP", 12) * 10
+	if m < 0 {
+		return 0
+	}
+	if m > 800 {
+		m = 800
+	}
+	return m
 }
 // sig-inferred free function
 func attribPointOf() {

@@ -210,7 +210,7 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	// str/con drive RUN3, FIX4, @32 load and the tail pairVal. ch.Attrs is
 	// filled by server_login from config.AttrBaseForLevelSchool(level,school);
 	// fall back to the same table when unset (golden tests).
-	strA, conA := ccpStrCon(ch)
+	strA, _ := ccpStrCon(ch) // conA unused since load proof: ORIG MaxLoad=str*20
 	// RUN 3 (OPEN PROBLEMS.md G1: only 2 ORIG anchors). Fit through
 	//   lv1 school9 str=6 -> (330,48)  and  lv70 school0 str=10 -> (339,50):
 	//     lo = 330 + (str-6)*9/4 ;  hi = 45 + str/2.
@@ -292,11 +292,14 @@ func buildCCPOrig155(ch CCPChar) []byte {
 	tail = append(tail, 0x00) // @16
 	tail = append(tail, ch.Physique9[:]...) // @17..25 physique verbatim
 	tail = append(tail, make([]byte, 6)...) // @26..31 zeros
-	// @32..33 load (OPEN PROBLEMS.md G1: no ORIG formula, 2 anchors).
-	// Fit: load = (str + con/2) * 40 / 3  ==  DerivedOfAttr hit * 40/3.
-	//   lv1 school9 str=6 con=6 -> (6+3)*40/3 = 120
-	//   lv70 school0 str=10 con=10 -> (10+5)*40/3 = 200
-	load := uint16((strA + conA/2) * 40 / 3)
+	// @32..33 load -- ORIG bit-form VERIFIED 2026-12-20 (proofing-hot85):
+	// config.MaxLoadFinal (0x5203a0) calls config.DerivedOfAttr (0x51f980)
+	// and returns exactly its -0x58 slot = (str + str*4) << 2 = str*20
+	// (pure int mult, legacy flag irrelevant). Old fit (str+con/2)*40/3 is
+	// VETOED -- no such combination exists anywhere in DerivedOfAttr.
+	// Anchors still fit: lv1 school9 str=6 -> 120; lv70 school0 str=10 -> 200.
+	// Pending: live anchor with str!=con (both captures have str==con).
+	load := uint16(strA * 20)
 	tail = append(tail, byte(load), byte(load>>8)) // @32..33
 	tail = append(tail, 0x01) // @34
 	tail = append(tail, make([]byte, 37)...) // @35..71 zeros
