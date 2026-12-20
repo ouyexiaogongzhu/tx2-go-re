@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"tx2/internal/aoi"
+	"tx2/internal/navgrid"
 	"tx2/internal/protocol"
 )
 
@@ -782,9 +783,20 @@ func terrainWDFYAt(space uint32, x, z float64) float64 {
 
 // decompile-verified: terrainYAtSrc @ 0xb4fb50 — wdf height when present,
 // else nearest-NPC/birthplace ground fallback (terrainNearest), else 0.
+// go-re: the fallback point source is the navgrid height field
+// (task ③ terrain 對接 — terrainNearest @ 0xb4f780 re-derived per
+// corpus Load.c cell layout: height-field nearest standable point +
+// direction via navgrid.Nearest, 6 m R597 re-seat bound), then any
+// explicitly registered birthplace/NPC points, else 0.
 func terrainYAtSrc(space uint32, x, z float64) float64 {
 	if y := terrainWDFYAt(space, x, z); y != 0 {
 		return y
+	}
+	// navgrid height-field nearest standable point. Feet y is taken as 0:
+	// a query with no carrier has no standing height yet, and a cell only
+	// blocks when its solid slab straddles y (Blocked semantics).
+	if hit, ok := terrainNearestAt(x, z, 0); ok {
+		return hit.Y
 	}
 	pts := terrainNearestPoints(space)
 	best := 0.0
@@ -802,6 +814,38 @@ func terrainYAtSrc(space uint32, x, z float64) float64 {
 		return 0
 	}
 	return best
+}
+
+// terrainNearestR is the terrainNearest scan bound (go.exe R597 avoidance
+// re-seat radius: nearest standable cell within 6 m).
+const terrainNearestR = 6.0
+
+// terrainNav is the navgrid height field backing terrainNearest @ 0xb4f780.
+// Boot path: loadNavGrid (data/nav/*.navg) installs the store; tests may
+// swap it via SetTerrainNav.
+var (
+	terrainNavMu sync.RWMutex
+	terrainNav   *navgrid.Nav
+)
+
+// SetTerrainNav installs (or clears, nil) the height field used by the
+// terrainNearest fallback in terrainYAtSrc / terrainNearestAt.
+func SetTerrainNav(n *navgrid.Nav) {
+	terrainNavMu.Lock()
+	terrainNav = n
+	terrainNavMu.Unlock()
+}
+
+// terrainNearestAt: height-field nearest standable point + direction
+// (terrainNearest @ 0xb4f780 semantics, navgrid.Nearest-backed).
+func terrainNearestAt(x, z, y float64) (navgrid.NearHit, bool) {
+	terrainNavMu.RLock()
+	n := terrainNav
+	terrainNavMu.RUnlock()
+	if n == nil {
+		return navgrid.NearHit{}, false
+	}
+	return n.Nearest(x, z, y, terrainNearestR)
 }
 
 type terrainPt struct{ X, Y, Z float64 }

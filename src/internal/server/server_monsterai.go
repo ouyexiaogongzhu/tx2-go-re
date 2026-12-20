@@ -623,9 +623,11 @@ func min32(a, b uint32) uint32 {
 	return b
 }
 
-// loadNavGrid loads terrain navgrid from data/nav/*.navg (G3 walkability).
+// loadNavGrid loads terrain navgrid from data/nav/*.navg (G3 walkability)
+// and installs it as the terrainNearest height field (task ③ terrain 對接).
 func (s *Server) loadNavGrid() {
 	s.monNav = navgrid.Load("")
+	SetTerrainNav(s.monNav)
 	if s.monNav != nil {
 		slog.Printf("navgrid: LoadedN=%d terrain files (data/nav)", s.monNav.LoadedN)
 	} else {

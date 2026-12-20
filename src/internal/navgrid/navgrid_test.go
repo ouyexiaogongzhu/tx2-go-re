@@ -3,8 +3,10 @@ package navgrid
 import (
 	"encoding/binary"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"testing"
 )
 
@@ -226,5 +228,141 @@ func TestLoadDirSynthetic(t *testing.T) {
 	}
 	if !nav.Blocked(205.5, 2.7, 301.9) {
 		t.Fatal("Blocked(205.5,2.7,301.9)=false, want true")
+	}
+}
+
+// nearestBrute is the independent oracle for Nearest: exhaustive window scan
+// around the query in the same deterministic order (z-outer, x-inner,
+// strict <), standable = cell exists via Grid.At and feet y not swallowed.
+func nearestBrute(nav *Nav, x, z, y, maxR float64) (NearHit, bool) {
+	maxCells := int(math.Ceil(maxR / nav.CellM))
+	best := NearHit{}
+	bestD2 := math.MaxFloat64
+	found := false
+	for dz := -maxCells; dz <= maxCells; dz++ {
+		for dx := -maxCells; dx <= maxCells; dx++ {
+			cx := (math.Floor(x/nav.CellM) + float64(dx) + 0.5) * nav.CellM
+			cz := (math.Floor(z/nav.CellM) + float64(dz) + 0.5) * nav.CellM
+			d2 := (cx-x)*(cx-x) + (cz-z)*(cz-z)
+			if d2 > maxR*maxR || d2 >= bestD2 {
+				continue
+			}
+			g := nav.gridAt(cx, cz)
+			if g == nil {
+				continue
+			}
+			c, err := g.At(int(math.Floor(cx/nav.CellM))-g.A*g.Dim,
+				int(math.Floor(cz/nav.CellM))-g.B*g.Dim)
+			if err != nil || nav.Blocked(cx, y, cz) {
+				continue
+			}
+			bestD2 = d2
+			best = NearHit{X: cx, Y: c.MaxY, Z: cz, Dist: math.Sqrt(d2)}
+			if best.Dist > 0 {
+				best.DX = (cx - x) / best.Dist
+				best.DZ = (cz - z) / best.Dist
+			}
+			found = true
+		}
+	}
+	return best, found
+}
+
+// TestNearestJnSampling: task ③ terrain 對接 — height-field nearest point +
+// direction (terrainNearest @ 0xb4f780 semantics) sampled against the real
+// jn.navg and cross-checked with the brute-force oracle. Skips when the
+// terrain pack is absent.
+func TestNearestJnSampling(t *testing.T) {
+	p := filepath.Join("..", "..", "..", "data", "nav", "jn.navg")
+	if _, err := os.Stat(p); err != nil {
+		t.Skip("terrain pack not present")
+	}
+	nav, err := LoadFile(p)
+	if err != nil {
+		t.Fatalf("LoadFile(jn): %v", err)
+	}
+	const maxR = 6.0
+	// deterministic sample: sorted chunk keys, first 4 chunks, first 10
+	// recorded (non-default) cells each, query at the cell centre.
+	keys := make([][2]int, 0, len(nav.grids))
+	for k := range nav.grids {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i][0] != keys[j][0] {
+			return keys[i][0] < keys[j][0]
+		}
+		return keys[i][1] < keys[j][1]
+	})
+	sampled := 0
+	for _, k := range keys {
+		if sampled >= 40 {
+			break
+		}
+		g := nav.grids[k]
+		n := 0
+		for idx := 0; idx < len(g.Cells) && n < 10; idx++ {
+			if g.Cells[idx] == (Cell{}) {
+				continue
+			}
+			wx := (float64(g.A*g.Dim + idx%g.Dim) + 0.5) * nav.CellM
+			wz := (float64(g.B*g.Dim + idx/g.Dim) + 0.5) * nav.CellM
+			got, ok := nav.Nearest(wx, wz, 0, maxR)
+			want, wok := nearestBrute(nav, wx, wz, 0, maxR)
+			if ok != wok {
+				t.Fatalf("jn (%v) cell idx %d @(%v,%v): ok=%v, want %v", k, idx, wx, wz, ok, wok)
+			}
+			if wok {
+				if math.Abs(got.X-want.X) > 1e-9 || math.Abs(got.Z-want.Z) > 1e-9 ||
+					math.Abs(got.Y-want.Y) > 1e-9 || math.Abs(got.Dist-want.Dist) > 1e-9 {
+					t.Fatalf("jn (%v) cell idx %d @(%v,%v): got %+v, want %+v", k, idx, wx, wz, got, want)
+				}
+				if got.Dist > 1e-9 && math.Abs(math.Hypot(got.DX, got.DZ)-1) > 1e-9 {
+					t.Fatalf("jn (%v) cell idx %d: direction not unit: %+v", k, idx, got)
+				}
+			}
+			n++
+			sampled++
+		}
+	}
+	if sampled < 20 {
+		t.Fatalf("jn sampling too thin: %d samples", sampled)
+	}
+	t.Logf("jn.navg nearest sampling: %d cells cross-checked vs brute force", sampled)
+}
+
+// TestNearestSyntheticBlocked: a feet-y straddled cell is blocked, so the
+// nearest standable point is a neighbouring cell (R597 re-seat) and the
+// returned direction points at it; shrinking the radius below the hop
+// distance must find nothing. Uses the 105/2.5/3.0 synthetic layout.
+func TestNearestSyntheticBlocked(t *testing.T) {
+	g := NewGrid(2, 3, 100)
+	g.Cells[105] = Cell{MinY: 2.5, MaxY: 3.0} // world (205,301) cell
+	nav := &Nav{CellM: 1.0, Dim: 100, grids: map[[2]int]*Grid{{2, 3}: g}}
+
+	// query at a straddled height inside the model: the cell is blocked
+	if !nav.Blocked(205.5, 2.7, 301.5) {
+		t.Fatal("precondition: cell should be blocked at y=2.7")
+	}
+	hit, ok := nav.Nearest(205.5, 301.5, 2.7, 2.0)
+	if !ok {
+		t.Fatal("Nearest blocked centre: no hit within 2 m, want a neighbour")
+	}
+	if hit.Dist <= 0 || hit.Dist > 2.0+1e-9 {
+		t.Fatalf("hit dist=%v, want (0,2]", hit.Dist)
+	}
+	if math.Abs(math.Hypot(hit.DX, hit.DZ)-1) > 1e-9 {
+		t.Fatalf("direction not unit: %+v", hit)
+	}
+	if hit.Y != 3.0 && hit.Y != 0 {
+		t.Fatalf("hit Y=%v, want cell top 3.0 or open 0", hit.Y)
+	}
+	// radius smaller than the hop: nothing standable reachable
+	if _, ok := nav.Nearest(205.5, 301.5, 2.7, 0.4); ok {
+		t.Fatal("Nearest with maxR=0.4 found a hit, want none (cell itself blocked)")
+	}
+	// query standing on top: the cell itself is standable at distance 0
+	if hit, ok := nav.Nearest(205.5, 301.5, 3.0, 1.0); !ok || hit.Dist != 0 || hit.Y != 3.0 {
+		t.Fatalf("Nearest on top: %+v ok=%v, want dist 0 Y 3.0", hit, ok)
 	}
 }
