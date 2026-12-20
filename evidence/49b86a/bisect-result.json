@@ -1,0 +1,207 @@
+{
+ "orig_core_order": [
+  [
+   "F0001",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0002",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0003",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0004",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0005",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0006",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0007",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0008",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0009",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0010",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0011",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0012",
+   "pre-world-storm",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0013",
+   "create-resp",
+   "15",
+   "9c01fa8c"
+  ],
+  [
+   "F0014",
+   "create-resp",
+   "22",
+   "00800012"
+  ],
+  [
+   "F0015",
+   "create-resp",
+   "39",
+   "00820023"
+  ],
+  [
+   "F0016",
+   "create-resp",
+   "15",
+   "0081000b"
+  ],
+  [
+   "F0017",
+   "create-resp",
+   "10",
+   "00800006"
+  ],
+  [
+   "F0019",
+   "create-resp",
+   "10",
+   "00060006"
+  ],
+  [
+   "F0020",
+   "create-resp",
+   "97",
+   "0008005d"
+  ],
+  [
+   "F0021",
+   "create-resp",
+   "26",
+   "00080016"
+  ],
+  [
+   "F0022",
+   "create-resp",
+   "617",
+   "00070265"
+  ],
+  [
+   "F0023",
+   "create-resp",
+   "10",
+   "00800006"
+  ],
+  [
+   "F0024",
+   "create-resp",
+   "44",
+   "9c01fa8c"
+  ],
+  [
+   "F0025",
+   "create-resp",
+   "21",
+   "9c01fa8c"
+  ]
+ ],
+ "sessions": [
+  {
+   "run": "run0",
+   "char": "B86A752590",
+   "findings": {
+    "C1_b801_0x06_leak_first_entry": {
+     "present": false,
+     "frames": [],
+     "verdict": "clean"
+    },
+    "C2_0082_charDetail": {
+     "present": true,
+     "verdict": "present"
+    },
+    "C2b_0081_count": {
+     "present": true,
+     "verdict": "present"
+    },
+    "C3_9c01_seq_continuity": {
+     "n": 2,
+     "gaps": [],
+     "verdict": "contiguous (family-C ack-seq clear)"
+    },
+    "reentry_contrast_b801_0x06": {
+     "count": 0,
+     "verdict": "none"
+    }
+   }
+  },
+  {
+   "run": "run1",
+   "char": "B86A752614",
+   "findings": {
+    "C1_b801_0x06_leak_first_entry": {
+     "present": false,
+     "frames": [],
+     "verdict": "clean"
+    },
+    "C2_0082_charDetail": {
+     "present": true,
+     "verdict": "present"
+    },
+    "C2b_0081_count": {
+     "present": true,
+     "verdict": "present"
+    },
+    "C3_9c01_seq_continuity": {
+     "n": 2,
+     "gaps": [],
+     "verdict": "contiguous (family-C ack-seq clear)"
+    },
+    "reentry_contrast_b801_0x06": {
+     "count": 0,
+     "verdict": "none"
+    }
+   }
+  }
+ ],
+ "crash_segment": "no b801 0x06 leak observed this run"
+}
