@@ -37,6 +37,7 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 			Pos:           row.Pos,
 			Home:          row.Pos,
 			Type:          uint16(npcWireTypeOf(row)),
+			StormIn:       true, // D10: ledger spawn = ORIG live population
 		}
 		s.worldSet(e.Key, e)
 		// G14: SystemTrader rows spawned from npcdata join the stall shop
@@ -52,6 +53,10 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 		n++
 	}
 	slog.Printf("npc spawn: space=%d spawned=%d/%d", space, n, len(ids))
+	// D10: ORIG storm ground truth (223 entities in space 1) — enrich the
+	// npcdata rows and spawn the 驛站/神石/船夫/monster-table town entities
+	// the npcdata tables don't carry.
+	s.applySpaceStatics(space)
 }
 
 // npcWireTypeOf: createEntity typeID for an NPC row = its typeNo

@@ -466,6 +466,22 @@ type aoiEntry struct {
     FoodSpPerTick int
     FoodSpace  uint32
     Type       uint16
+    // D10: ORIG-capture storm overrides (data/statics/space1.json, generated
+    // by tools/gen_statics_d10.py from the ORIG shop world-entry capture).
+    // StormFam > 0 classifies the entry into that wire family during the AoI
+    // storm; StormRuns replays the ORIG 0x0a run region verbatim (real GBK
+    // name/look blobs) instead of stormBlob d3 padding.
+    StormFam   uint32
+    StormU6    uint16
+    StormU20   uint32
+    StormRid   uint16
+    StormRuns  []byte
+    // D10: true = part of the space's ORIG live population (the 223-entity
+    // storm set: ensureNPCsSpawned ledger spawns + applySpaceStatics static/
+    // monster spawns). The world ledger also holds duplicate/derived rows
+    // (dialog/boat clones sharing npcdata nameHex) that ORIG never stormed —
+    // those keep StormIn=false and are skipped by the world-entry storm.
+    StormIn bool
     EnteredAt  time.Time
     PortalAt   time.Time
     PortalLandAt time.Time

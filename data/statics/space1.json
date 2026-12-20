@@ -1,0 +1,3259 @@
+{
+ "space": 1,
+ "source": "capture/orig-live-20261218/orig_shop_world_entry.log (D10)",
+ "count": 223,
+ "entities": [
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57344000,
+   "pos": [
+    910.9,
+    20.36,
+    -695.37
+   ],
+   "runs": "d9070104bde2ceca0200",
+   "rid": 2009,
+   "nameHex": "bde2ceca"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65863680,
+   "pos": [
+    782.94,
+    20.14,
+    -627.2
+   ],
+   "runs": "d6070104cee2ceca0200",
+   "rid": 2006,
+   "nameHex": "cee2ceca"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 62193664,
+   "pos": [
+    484.94,
+    -47.16,
+    1387.11
+   ],
+   "runs": "e2070104c8cab6fb0200",
+   "rid": 2018,
+   "nameHex": "c8cab6fb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61734912,
+   "pos": [
+    415.88,
+    -180.93,
+    1408.96
+   ],
+   "runs": "ea070104c8cad7cb0200",
+   "rid": 2026,
+   "nameHex": "c8cad7cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52166656,
+   "pos": [
+    974.03,
+    35.36,
+    -481.22
+   ],
+   "runs": "ec070106c3c9d1a7b9dd0200",
+   "rid": 2028,
+   "nameHex": "c3c9d1a7b9dd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 58982400,
+   "pos": [
+    4.87,
+    21.53,
+    4.91
+   ],
+   "runs": "ea030106d5c5c0cfb2c60200",
+   "rid": 1002,
+   "nameHex": "d5c5c0cfb2c6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52166656,
+   "pos": [
+    -43.03,
+    21.21,
+    44.77
+   ],
+   "runs": "e9030106bbc6b5c3b6ab0200",
+   "rid": 1001,
+   "nameHex": "bbc6b5c3b6ab"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52166656,
+   "pos": [
+    -44.17,
+    22.14,
+    -88.83
+   ],
+   "runs": "eb030106b0fcb8b4c7c70200",
+   "rid": 1003,
+   "nameHex": "b0fcb8b4c7c7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52953088,
+   "pos": [
+    -51.87,
+    19.98,
+    -362.97
+   ],
+   "runs": "ec030104d5c5b5c30200",
+   "rid": 1004,
+   "nameHex": "d5c5b5c3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 58130432,
+   "pos": [
+    102.22,
+    20.8,
+    199.07
+   ],
+   "runs": "ed030106c2b3b5c3c9bd0200",
+   "rid": 1005,
+   "nameHex": "c2b3b5c3c9bd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63700992,
+   "pos": [
+    264.07,
+    17.23,
+    307.9
+   ],
+   "runs": "ef030106b1b4d5d5ccec0200",
+   "rid": 1007,
+   "nameHex": "b1b4d5d5ccec"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60489728,
+   "pos": [
+    -103.41,
+    21.27,
+    45.94
+   ],
+   "runs": "f2030106cdf5bec3c3f70200",
+   "rid": 1010,
+   "nameHex": "cdf5bec3c3f7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59703296,
+   "pos": [
+    -324.87,
+    20.05,
+    192.05
+   ],
+   "runs": "f4030104bdadc2b70200",
+   "rid": 1012,
+   "nameHex": "bdadc2b7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55115776,
+   "pos": [
+    -321.27,
+    20.15,
+    189.17
+   ],
+   "runs": "f3030104c1f5d3c20200",
+   "rid": 1011,
+   "nameHex": "c1f5d3c2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61079552,
+   "pos": [
+    -327.67,
+    20.06,
+    188.96
+   ],
+   "runs": "f5030104bafac9fa0200",
+   "rid": 1013,
+   "nameHex": "bafac9fa"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54853632,
+   "pos": [
+    830.79,
+    20.65,
+    -443.51
+   ],
+   "runs": "21030106d1d5c6c5c6c50200",
+   "rid": 801,
+   "nameHex": "d1d5c6c5c6c5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53280768,
+   "pos": [
+    365.45,
+    20.1,
+    3.31
+   ],
+   "runs": "79050108c9a5d7d3c6f2d8a40200",
+   "rid": 1401,
+   "nameHex": "c9a5d7d3c6f2d8a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54591488,
+   "pos": [
+    782.05,
+    20.0,
+    -626.06
+   ],
+   "runs": "22030104d1d5cfb20200",
+   "rid": 802,
+   "nameHex": "d1d5cfb2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56885248,
+   "pos": [
+    1018.06,
+    23.51,
+    -851.03
+   ],
+   "runs": "24030104d1d5b0a70200",
+   "rid": 804,
+   "nameHex": "d1d5b0a7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54525952,
+   "pos": [
+    1191.11,
+    10.0,
+    -765.99
+   ],
+   "runs": "25030104d1d5c0d60200",
+   "rid": 805,
+   "nameHex": "d1d5c0d6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 62849024,
+   "pos": [
+    1244.62,
+    10.0,
+    -1034.01
+   ],
+   "runs": "26030104d1d5b3ee0200",
+   "rid": 806,
+   "nameHex": "d1d5b3ee"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65077248,
+   "pos": [
+    -1259.15,
+    22.36,
+    -83.71
+   ],
+   "runs": "f7030106d5d4b5c3c3f70200",
+   "rid": 1015,
+   "nameHex": "d5d4b5c3c3f7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 50528256,
+   "pos": [
+    -1259.48,
+    20.0,
+    -80.33
+   ],
+   "runs": "f8030104b9c5c3cd0200",
+   "rid": 1016,
+   "nameHex": "b9c5c3cd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59179008,
+   "pos": [
+    -1257.05,
+    20.0,
+    -79.5
+   ],
+   "runs": "f9030106b9cbb3a4d4b60200",
+   "rid": 1017,
+   "nameHex": "b9cbb3a4d4b6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66060288,
+   "pos": [
+    -1335.42,
+    21.23,
+    -259.74
+   ],
+   "runs": "fe030106b7bdc3f7c9fa0200",
+   "rid": 1022,
+   "nameHex": "b7bdc3f7c9fa"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61669376,
+   "pos": [
+    -808.16,
+    21.71,
+    -193.14
+   ],
+   "runs": "b2040108c9a5c7d7c6f2d8a40200",
+   "rid": 1202,
+   "nameHex": "c9a5c7d7c6f2d8a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51707904,
+   "pos": [
+    -90.16,
+    21.21,
+    47.41
+   ],
+   "runs": "b1040108caa7b6f9c4d1c3f10200",
+   "rid": 1201,
+   "nameHex": "caa7b6f9c4d1c3f1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53673984,
+   "pos": [
+    401.69,
+    17.0,
+    372.52
+   ],
+   "runs": "b3040108b9c2b9d1c0cfc8cb0200",
+   "rid": 1203,
+   "nameHex": "b9c2b9d1c0cfc8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64946176,
+   "pos": [
+    -83.11,
+    21.21,
+    49.0
+   ],
+   "runs": "7a05010ac1b6d0c4bdcccab9cdbd0200",
+   "rid": 1402,
+   "nameHex": "c1b6d0c4bdcccab9cdbd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55246848,
+   "pos": [
+    951.61,
+    17.47,
+    -710.88
+   ],
+   "runs": "23030104d1d5c5ad0200",
+   "rid": 803,
+   "nameHex": "d1d5c5ad"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60817408,
+   "pos": [
+    -1970.25,
+    20.83,
+    -225.51
+   ],
+   "runs": "fa030104c0eecbac0200",
+   "rid": 1018,
+   "nameHex": "c0eecbac"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64159744,
+   "pos": [
+    -1969.82,
+    20.52,
+    -212.93
+   ],
+   "runs": "fd030106b3c2b6febba20200",
+   "rid": 1021,
+   "nameHex": "b3c2b6febba2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64225280,
+   "pos": [
+    -2172.11,
+    30.0,
+    -199.22
+   ],
+   "runs": "fc030106cbefb6a8d4b60200",
+   "rid": 1020,
+   "nameHex": "cbefb6a8d4b6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54591488,
+   "pos": [
+    -2168.4,
+    30.0,
+    -177.12
+   ],
+   "runs": "02040106bba2d7d3c4ef0200",
+   "rid": 1026,
+   "nameHex": "bba2d7d3c4ef"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66453504,
+   "pos": [
+    -2168.82,
+    30.0,
+    -180.07
+   ],
+   "runs": "03040106bba2d7d3b5f90200",
+   "rid": 1027,
+   "nameHex": "bba2d7d3b5f9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 50593792,
+   "pos": [
+    -1903.4,
+    21.0,
+    -199.18
+   ],
+   "runs": "00040106c0eeb6feb4f40200",
+   "rid": 1024,
+   "nameHex": "c0eeb6feb4f4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53477376,
+   "pos": [
+    -1731.39,
+    13.71,
+    -28.9
+   ],
+   "runs": "ff030104bacecaf70200",
+   "rid": 1023,
+   "nameHex": "bacecaf7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51380224,
+   "pos": [
+    -887.47,
+    18.0,
+    2769.2
+   ],
+   "runs": "28030106cdf5bcd2b6a10200",
+   "rid": 808,
+   "nameHex": "cdf5bcd2b6a1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55705600,
+   "pos": [
+    -881.01,
+    18.04,
+    2769.0
+   ],
+   "runs": "29030106cfc4bcd2b6a10200",
+   "rid": 809,
+   "nameHex": "cfc4bcd2b6a1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55508992,
+   "pos": [
+    -1205.39,
+    59.7,
+    2193.35
+   ],
+   "runs": "2a030106cfe0cbbcc8cb0200",
+   "rid": 810,
+   "nameHex": "cfe0cbbcc8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53149696,
+   "pos": [
+    -1192.19,
+    61.02,
+    2192.94
+   ],
+   "runs": "2b030108d2bbc2c5d3c4bbea0200",
+   "rid": 811,
+   "nameHex": "d2bbc2c5d3c4bbea"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66715648,
+   "pos": [
+    -1596.84,
+    45.0,
+    2195.87
+   ],
+   "runs": "2d030104d7cfccd20200",
+   "rid": 813,
+   "nameHex": "d7cfccd2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64552960,
+   "pos": [
+    -1628.91,
+    49.44,
+    1714.8
+   ],
+   "runs": "2e030106c7e0b9dcbcd20200",
+   "rid": 814,
+   "nameHex": "c7e0b9dcbcd2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 62062592,
+   "pos": [
+    -1365.84,
+    39.0,
+    1674.62
+   ],
+   "runs": "50030106d2f8b3a4b9a40200",
+   "rid": 848,
+   "nameHex": "d2f8b3a4b9a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63963136,
+   "pos": [
+    -1494.21,
+    39.2,
+    1861.92
+   ],
+   "runs": "4f030106bdf0b3a4b9a40200",
+   "rid": 847,
+   "nameHex": "bdf0b3a4b9a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57540608,
+   "pos": [
+    -1671.33,
+    38.0,
+    1374.27
+   ],
+   "runs": "51030106cdadb3a4b9a40200",
+   "rid": 849,
+   "nameHex": "cdadb3a4b9a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60882944,
+   "pos": [
+    -2104.78,
+    46.57,
+    1072.66
+   ],
+   "runs": "2f030104c7e0c9bd0200",
+   "rid": 815,
+   "nameHex": "c7e0c9bd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65798144,
+   "pos": [
+    -2058.66,
+    47.03,
+    923.71
+   ],
+   "runs": "30030104c2cccbae0200",
+   "rid": 816,
+   "nameHex": "c2cccbae"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60096512,
+   "pos": [
+    -2053.44,
+    46.92,
+    923.4
+   ],
+   "runs": "33030108b2cab5fbc4cfb7bc0200",
+   "rid": 819,
+   "nameHex": "b2cab5fbc4cfb7bc"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63045632,
+   "pos": [
+    269.53,
+    20.67,
+    -1172.62
+   ],
+   "runs": "34030106d3f1c8cbb1ae0200",
+   "rid": 820,
+   "nameHex": "d3f1c8cbb1ae"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52625408,
+   "pos": [
+    258.99,
+    21.05,
+    -1137.91
+   ],
+   "runs": "35030106d6f1e7dbe7db0200",
+   "rid": 821,
+   "nameHex": "d6f1e7dbe7db"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54919168,
+   "pos": [
+    262.05,
+    21.37,
+    -1136.11
+   ],
+   "runs": "36030106d6f1c3b4c3b40200",
+   "rid": 822,
+   "nameHex": "d6f1c3b4c3b4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60162048,
+   "pos": [
+    264.87,
+    21.64,
+    -1134.16
+   ],
+   "runs": "37030106d6f1e6dee6de0200",
+   "rid": 823,
+   "nameHex": "d6f1e6dee6de"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57212928,
+   "pos": [
+    267.1,
+    21.85,
+    -1132.08
+   ],
+   "runs": "38030106d6f1e6f9e6f90200",
+   "rid": 824,
+   "nameHex": "d6f1e6f9e6f9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64880640,
+   "pos": [
+    269.34,
+    21.88,
+    -1130.3
+   ],
+   "runs": "39030106d6f1cde1cde10200",
+   "rid": 825,
+   "nameHex": "d6f1cde1cde1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65273856,
+   "pos": [
+    228.17,
+    23.11,
+    -1141.58
+   ],
+   "runs": "3a030106b2ddc6dfb5dc0200",
+   "rid": 826,
+   "nameHex": "b2ddc6dfb5dc"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55508992,
+   "pos": [
+    223.4,
+    22.59,
+    -1142.13
+   ],
+   "runs": "3b030106b2ddc1f9c0c90200",
+   "rid": 827,
+   "nameHex": "b2ddc1f9c0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64815104,
+   "pos": [
+    221.75,
+    23.35,
+    -1138.07
+   ],
+   "runs": "3c030106b2ddcee5c0c90200",
+   "rid": 828,
+   "nameHex": "b2ddcee5c0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51314688,
+   "pos": [
+    222.76,
+    24.12,
+    -1134.86
+   ],
+   "runs": "3d030106b2ddcbc4c0c90200",
+   "rid": 829,
+   "nameHex": "b2ddcbc4c0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60227584,
+   "pos": [
+    225.96,
+    24.3,
+    -1133.0
+   ],
+   "runs": "3e030106b2ddc8fdc0c90200",
+   "rid": 830,
+   "nameHex": "b2ddc8fdc0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63569920,
+   "pos": [
+    229.3,
+    23.72,
+    -1133.97
+   ],
+   "runs": "3f030106b2ddb6fec0c90200",
+   "rid": 831,
+   "nameHex": "b2ddb6fec0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 58916864,
+   "pos": [
+    230.99,
+    23.07,
+    -1137.44
+   ],
+   "runs": "40030106b2ddb4f3c0c90200",
+   "rid": 832,
+   "nameHex": "b2ddb4f3c0c9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66584576,
+   "pos": [
+    -1728.37,
+    12.01,
+    -81.7
+   ],
+   "runs": "01040106d1e0d4aab3d80200",
+   "rid": 1025,
+   "nameHex": "d1e0d4aab3d8"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56492032,
+   "pos": [
+    288.07,
+    33.0,
+    -1620.62
+   ],
+   "runs": "42030104b0a2c4fe0200",
+   "rid": 834,
+   "nameHex": "b0a2c4fe"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64028672,
+   "pos": [
+    170.93,
+    28.0,
+    -1381.7
+   ],
+   "runs": "4303010abdadc4cfb5dad2bbbeb50200",
+   "rid": 835,
+   "nameHex": "bdadc4cfb5dad2bbbeb5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64028672,
+   "pos": [
+    336.81,
+    32.14,
+    -1527.79
+   ],
+   "runs": "45030108b3afd4c6cfc9cdaf0200",
+   "rid": 837,
+   "nameHex": "b3afd4c6cfc9cdaf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53870592,
+   "pos": [
+    101.37,
+    32.15,
+    -1604.11
+   ],
+   "runs": "46030108cdedcfbccfc9cdaf0200",
+   "rid": 838,
+   "nameHex": "cdedcfbccfc9cdaf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61800448,
+   "pos": [
+    298.83,
+    33.0,
+    -1627.49
+   ],
+   "runs": "44030104cfe6cfe60200",
+   "rid": 836,
+   "nameHex": "cfe6cfe6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57671680,
+   "pos": [
+    286.65,
+    33.8,
+    -1635.65
+   ],
+   "runs": "47030106c8fdd0a1bde30200",
+   "rid": 839,
+   "nameHex": "c8fdd0a1bde3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52822016,
+   "pos": [
+    94.14,
+    35.66,
+    -1815.22
+   ],
+   "runs": "7c050108b4f3c2fccdd3c2de0200",
+   "rid": 1404,
+   "nameHex": "b4f3c2fccdd3c2de"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52822016,
+   "pos": [
+    468.86,
+    27.41,
+    -1348.74
+   ],
+   "runs": "7d050106b4f3bba8beab0200",
+   "rid": 1405,
+   "nameHex": "b4f3bba8beab"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 50462720,
+   "pos": [
+    -1453.16,
+    38.0,
+    1591.78
+   ],
+   "runs": "b4040108b2ddb8f9c5aecdf50200",
+   "rid": 1204,
+   "nameHex": "b2ddb8f9c5aecdf5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61407232,
+   "pos": [
+    -1298.39,
+    38.0,
+    1590.41
+   ],
+   "runs": "b5040104d0a1b2f50200",
+   "rid": 1205,
+   "nameHex": "d0a1b2f5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53084160,
+   "pos": [
+    -1124.17,
+    38.0,
+    1605.56
+   ],
+   "runs": "b6040108b2ddb8f9b4f3cdf50200",
+   "rid": 1206,
+   "nameHex": "b2ddb8f9b4f3cdf5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54067200,
+   "pos": [
+    -1566.09,
+    38.0,
+    1471.24
+   ],
+   "runs": "b7040104b1f9b8e70200",
+   "rid": 1207,
+   "nameHex": "b1f9b8e7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60489728,
+   "pos": [
+    -1472.74,
+    38.0,
+    1471.84
+   ],
+   "runs": "b8040104b4f4d7d30200",
+   "rid": 1208,
+   "nameHex": "b4f4d7d3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60424192,
+   "pos": [
+    -1290.03,
+    38.0,
+    1461.26
+   ],
+   "runs": "b9040108c9cfb9c5c9f1cddc0200",
+   "rid": 1209,
+   "nameHex": "c9cfb9c5c9f1cddc"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57933824,
+   "pos": [
+    -1561.76,
+    38.0,
+    1348.26
+   ],
+   "runs": "ba040104d0a1c6df0200",
+   "rid": 1210,
+   "nameHex": "d0a1c6df"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57212928,
+   "pos": [
+    -1526.44,
+    38.0,
+    1333.99
+   ],
+   "runs": "bb040104c0cfb0cb0200",
+   "rid": 1211,
+   "nameHex": "c0cfb0cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55443456,
+   "pos": [
+    200.57,
+    25.73,
+    -1254.25
+   ],
+   "runs": "bc040104d0a1cde80200",
+   "rid": 1212,
+   "nameHex": "d0a1cde8"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60817408,
+   "pos": [
+    265.96,
+    33.0,
+    -1612.5
+   ],
+   "runs": "bd040104e6a4e6a40200",
+   "rid": 1213,
+   "nameHex": "e6a4e6a4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57081856,
+   "pos": [
+    298.8,
+    29.55,
+    -1900.27
+   ],
+   "runs": "48030104d0a1e3e40200",
+   "rid": 840,
+   "nameHex": "d0a1e3e4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54001664,
+   "pos": [
+    318.99,
+    32.0,
+    -1592.46
+   ],
+   "runs": "be040106d6f1b9c3c4ef0200",
+   "rid": 1214,
+   "nameHex": "d6f1b9c3c4ef"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52756480,
+   "pos": [
+    323.58,
+    32.0,
+    -1685.08
+   ],
+   "runs": "bf040106bed5b9c3c4ef0200",
+   "rid": 1215,
+   "nameHex": "bed5b9c3c4ef"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60293120,
+   "pos": [
+    -1643.91,
+    50.0,
+    1695.08
+   ],
+   "runs": "52030106bae9c0fbb4fb0200",
+   "rid": 850,
+   "nameHex": "bae9c0fbb4fb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63897600,
+   "pos": [
+    -1543.69,
+    6.74,
+    -121.19
+   ],
+   "runs": "c0040108c7eebfe0c4d1c3f10200",
+   "rid": 1216,
+   "nameHex": "c7eebfe0c4d1c3f1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59834368,
+   "pos": [
+    -2173.57,
+    30.0,
+    -164.99
+   ],
+   "runs": "c1040108b9c2b9d1c0cfccab0200",
+   "rid": 1217,
+   "nameHex": "b9c2b9d1c0cfccab"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60227584,
+   "pos": [
+    -22.89,
+    20.97,
+    66.74
+   ],
+   "runs": "27030106d3a2d3c2b0f10200",
+   "rid": 807,
+   "nameHex": "d3a2d3c2b0f1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64880640,
+   "pos": [
+    899.25,
+    27.09,
+    -579.53
+   ],
+   "runs": "06010104bfd7c3f90200",
+   "rid": 262,
+   "nameHex": "bfd7c3f9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 58982400,
+   "pos": [
+    253.7,
+    16.81,
+    458.98
+   ],
+   "runs": "ee030104d0a4d2dd0200",
+   "rid": 1006,
+   "nameHex": "d0a4d2dd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52625408,
+   "pos": [
+    423.48,
+    17.0,
+    372.66
+   ],
+   "runs": "f0030106d5c5b5c3bdfc0200",
+   "rid": 1008,
+   "nameHex": "d5c5b5c3bdfc"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53084160,
+   "pos": [
+    -21.73,
+    21.21,
+    33.86
+   ],
+   "runs": "f1030104c3cfc9fa0200",
+   "rid": 1009,
+   "nameHex": "c3cfc9fa"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64159744,
+   "pos": [
+    -570.61,
+    24.0,
+    502.07
+   ],
+   "runs": "f6030106b6cebefcc3f70200",
+   "rid": 1014,
+   "nameHex": "b6cebefcc3f7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66453504,
+   "pos": [
+    1576.64,
+    -0.37,
+    -286.11
+   ],
+   "runs": "59020104ccc0b9f30200",
+   "rid": 601,
+   "nameHex": "ccc0b9f3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60030976,
+   "pos": [
+    1618.27,
+    -0.88,
+    -290.55
+   ],
+   "runs": "5a020106b2dcb4f3baa30200",
+   "rid": 602,
+   "nameHex": "b2dcb4f3baa3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51970048,
+   "pos": [
+    1558.26,
+    -1.0,
+    -319.64
+   ],
+   "runs": "5c020104b4e5c8cb0200",
+   "rid": 604,
+   "nameHex": "b4e5c8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52822016,
+   "pos": [
+    1560.43,
+    -1.0,
+    -321.45
+   ],
+   "runs": "5d020104b4e5b8be0200",
+   "rid": 605,
+   "nameHex": "b4e5b8be"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59310080,
+   "pos": [
+    1415.5,
+    3.12,
+    -257.3
+   ],
+   "runs": "5b020104bfd7c0cf0200",
+   "rid": 603,
+   "nameHex": "bfd7c0cf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54001664,
+   "pos": [
+    1415.75,
+    3.84,
+    -249.93
+   ],
+   "runs": "5e02010ebfd7cee4d3d0c1a6b5c4b4e5c8cb0200",
+   "rid": 606,
+   "nameHex": "bfd7cee4d3d0c1a6b5c4b4e5c8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57475072,
+   "pos": [
+    1415.64,
+    3.67,
+    -252.2
+   ],
+   "runs": "5f020106d0a1b4cdb1a60200",
+   "rid": 607,
+   "nameHex": "d0a1b4cdb1a6"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57802752,
+   "pos": [
+    1485.59,
+    -0.35,
+    -287.39
+   ],
+   "runs": "7d020106d0a1c0bccfe30200",
+   "rid": 637,
+   "nameHex": "d0a1c0bccfe3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59375616,
+   "pos": [
+    1408.47,
+    2.8,
+    -212.15
+   ],
+   "runs": "7c020104c0eec1bc0200",
+   "rid": 636,
+   "nameHex": "c0eec1bc"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51838976,
+   "pos": [
+    1254.65,
+    11.39,
+    -112.2
+   ],
+   "runs": "61020106c1b6c6f8cabf0200",
+   "rid": 609,
+   "nameHex": "c1b6c6f8cabf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59506688,
+   "pos": [
+    1276.0,
+    12.35,
+    -70.53
+   ],
+   "runs": "60020106bad3c9f1b1ae0200",
+   "rid": 608,
+   "nameHex": "bad3c9f1b1ae"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56164352,
+   "pos": [
+    1282.35,
+    11.54,
+    -74.35
+   ],
+   "runs": "6202010ebcc0b0ddbad3c9f1b5c4b4e5c8cb0200",
+   "rid": 610,
+   "nameHex": "bcc0b0ddbad3c9f1b5c4b4e5c8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66060288,
+   "pos": [
+    1283.02,
+    11.52,
+    -68.46
+   ],
+   "runs": "6302010ebcc0b0ddbad3c9f1b5c4b4e5b8be0200",
+   "rid": 611,
+   "nameHex": "bcc0b0ddbad3c9f1b5c4b4e5b8be"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 62390272,
+   "pos": [
+    1546.38,
+    -0.72,
+    -15.29
+   ],
+   "runs": "64020104cfe3b0b80200",
+   "rid": 612,
+   "nameHex": "cfe3b0b8"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55312384,
+   "pos": [
+    846.34,
+    10.56,
+    -149.86
+   ],
+   "runs": "66020104d0fec3f70200",
+   "rid": 614,
+   "nameHex": "d0fec3f7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53215232,
+   "pos": [
+    783.75,
+    11.05,
+    90.06
+   ],
+   "runs": "67020104b8a1cdc10200",
+   "rid": 615,
+   "nameHex": "b8a1cdc1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52690944,
+   "pos": [
+    804.79,
+    21.52,
+    -344.63
+   ],
+   "runs": "6902010cc3f7beb5cbaebefcb1f8d7e40200",
+   "rid": 617,
+   "nameHex": "c3f7beb5cbaebefcb1f8d7e4"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 60817408,
+   "pos": [
+    830.05,
+    22.11,
+    -419.67
+   ],
+   "runs": "6a02010cd3c0c4fed5f2d5f2c3f1bcd70200",
+   "rid": 618,
+   "nameHex": "d3c0c4fed5f2d5f2c3f1bcd7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65994752,
+   "pos": [
+    847.36,
+    21.58,
+    -531.58
+   ],
+   "runs": "6b02010cd3c0c4fed5f2d5f2c3f1d2d20200",
+   "rid": 619,
+   "nameHex": "d3c0c4fed5f2d5f2c3f1d2d2"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51707904,
+   "pos": [
+    796.2,
+    20.0,
+    -638.62
+   ],
+   "runs": "6c020108bfd5c1e9b5c0c8cb0200",
+   "rid": 620,
+   "nameHex": "bfd5c1e9b5c0c8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 58982400,
+   "pos": [
+    680.02,
+    56.41,
+    -449.64
+   ],
+   "runs": "6d020104cee9c0cf0200",
+   "rid": 621,
+   "nameHex": "cee9c0cf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 61407232,
+   "pos": [
+    676.88,
+    56.41,
+    -454.47
+   ],
+   "runs": "6e020104b1dfcee50200",
+   "rid": 622,
+   "nameHex": "b1dfcee5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66781184,
+   "pos": [
+    1014.98,
+    21.05,
+    -806.62
+   ],
+   "runs": "6f020108d4c2c3f7c9bdc8cb0200",
+   "rid": 623,
+   "nameHex": "d4c2c3f7c9bdc8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66322432,
+   "pos": [
+    49.32,
+    21.2,
+    63.05
+   ],
+   "runs": "70020104c3cfc6bd0200",
+   "rid": 624,
+   "nameHex": "c3cfc6bd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 57999360,
+   "pos": [
+    68.12,
+    21.03,
+    -21.98
+   ],
+   "runs": "7102010ac4bee4c2d5f2d5f2c3f10200",
+   "rid": 625,
+   "nameHex": "c4bee4c2d5f2d5f2c3f1"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53018624,
+   "pos": [
+    -49.77,
+    20.8,
+    -31.38
+   ],
+   "runs": "72020104d1d5c0cf0200",
+   "rid": 626,
+   "nameHex": "d1d5c0cf"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56688640,
+   "pos": [
+    112.29,
+    21.03,
+    -33.4
+   ],
+   "runs": "73020106b2e8d9c4b6f90200",
+   "rid": 627,
+   "nameHex": "b2e8d9c4b6f9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51773440,
+   "pos": [
+    119.11,
+    21.03,
+    -39.67
+   ],
+   "runs": "74020104b4f3baba0200",
+   "rid": 628,
+   "nameHex": "b4f3baba"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 63635456,
+   "pos": [
+    370.15,
+    17.0,
+    321.32
+   ],
+   "runs": "75020104cbcec3f70200",
+   "rid": 629,
+   "nameHex": "cbcec3f7"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 59899904,
+   "pos": [
+    -535.22,
+    24.0,
+    479.2
+   ],
+   "runs": "76020104ccc0b9f30200",
+   "rid": 630,
+   "nameHex": "ccc0b9f3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 65273856,
+   "pos": [
+    -579.62,
+    24.82,
+    471.89
+   ],
+   "runs": "77020104b6cebae30200",
+   "rid": 631,
+   "nameHex": "b6cebae3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56492032,
+   "pos": [
+    -1048.4,
+    41.86,
+    158.79
+   ],
+   "runs": "78020108d1aad3a1bcc0eceb0200",
+   "rid": 632,
+   "nameHex": "d1aad3a1bcc0eceb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 64487424,
+   "pos": [
+    -1788.01,
+    14.98,
+    -54.84
+   ],
+   "runs": "79020108c3f7beb5c9daccbd0200",
+   "rid": 633,
+   "nameHex": "c3f7beb5c9daccbd"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54657024,
+   "pos": [
+    -1786.91,
+    14.95,
+    -60.02
+   ],
+   "runs": "7a020108d4c2c3f7c9bdc8cb0200",
+   "rid": 634,
+   "nameHex": "d4c2c3f7c9bdc8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 55705600,
+   "pos": [
+    -671.66,
+    18.27,
+    2776.59
+   ],
+   "runs": "7e020108d4c6d0f9bfa4b3d00200",
+   "rid": 638,
+   "nameHex": "d4c6d0f9bfa4b3d0"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 53280768,
+   "pos": [
+    -1198.29,
+    53.82,
+    2074.65
+   ],
+   "runs": "7f020106c4bec1e9d1c00200",
+   "rid": 639,
+   "nameHex": "c4bec1e9d1c0"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 66387968,
+   "pos": [
+    -1790.29,
+    14.99,
+    -59.86
+   ],
+   "runs": "fb030104b9c5c1e90200",
+   "rid": 1019,
+   "nameHex": "b9c5c1e9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 50528256,
+   "pos": [
+    -1524.11,
+    38.0,
+    1336.85
+   ],
+   "runs": "7b050104c5a3b4f30200",
+   "rid": 1403,
+   "nameHex": "c5a3b4f3"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 54591488,
+   "pos": [
+    415.24,
+    -30.24,
+    1413.36
+   ],
+   "runs": "f3070104c8cab1f90200",
+   "rid": 2035,
+   "nameHex": "c8cab1f9"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 51052544,
+   "pos": [
+    1535.72,
+    -2.27,
+    -50.14
+   ],
+   "runs": "bf020108b6abbaa3d2ecc8cb0200",
+   "rid": 703,
+   "nameHex": "b6abbaa3d2ecc8cb"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 62062592,
+   "pos": [
+    -1975.08,
+    20.1,
+    -101.43
+   ],
+   "runs": "c002010acabfb1f8b5c4d3c4bbea0200",
+   "rid": 704,
+   "nameHex": "cabfb1f8b5c4d3c4bbea"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 52690944,
+   "pos": [
+    370.73,
+    -180.93,
+    1449.08
+   ],
+   "runs": "d5020106b1f9d4c2d2a50200",
+   "rid": 725,
+   "nameHex": "b1f9d4c2d2a5"
+  },
+  {
+   "kind": "monster",
+   "fam": 17,
+   "u6": 97,
+   "u20": 56885248,
+   "pos": [
+    413.54,
+    -1.99,
+    1314.55
+   ],
+   "runs": "d6020104cbaecfab0200",
+   "rid": 726,
+   "nameHex": "cbaecfab"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    1011.0,
+    21.3,
+    -797.0
+   ],
+   "runs": "06d3c0c4fed5f20100",
+   "rid": 0,
+   "nameHex": "d3c0c4fed5f2"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    1231.0,
+    10.79,
+    -1805.0
+   ],
+   "runs": "06c2d2d4e1b8da0100",
+   "rid": 0,
+   "nameHex": "c2d2d4e1b8da"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    555.0,
+    -3.65,
+    1112.0
+   ],
+   "runs": "06b1f9d0c4ccc30100",
+   "rid": 0,
+   "nameHex": "b1f9d0c4ccc3"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    256.0,
+    20.35,
+    26.0
+   ],
+   "runs": "06c4bee4c2d5f20100",
+   "rid": 0,
+   "nameHex": "c4bee4c2d5f2"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -800.0,
+    23.9,
+    -146.0
+   ],
+   "runs": "06c3f7beb5bafe0100",
+   "rid": 0,
+   "nameHex": "c3f7beb5bafe"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    272.0,
+    32.0,
+    -1653.0
+   ],
+   "runs": "06c4fdcfe3d4b00100",
+   "rid": 0,
+   "nameHex": "c4fdcfe3d4b0"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -966.0,
+    56.49,
+    -1334.0
+   ],
+   "runs": "06d7cfd6f1b9db0100",
+   "rid": 0,
+   "nameHex": "d7cfd6f1b9db"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -1376.0,
+    50.56,
+    2479.0
+   ],
+   "runs": "06d1e0c7f0bde70100",
+   "rid": 0,
+   "nameHex": "d1e0c7f0bde7"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -2098.0,
+    47.52,
+    983.0
+   ],
+   "runs": "08b1b1d6d0d4adbde70100",
+   "rid": 0,
+   "nameHex": "b1b1d6d0d4adbde7"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -2032.0,
+    26.41,
+    -80.0
+   ],
+   "runs": "06d6d0d4adbde70100",
+   "rid": 0,
+   "nameHex": "d6d0d4adbde7"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -592.0,
+    20.0,
+    1620.0
+   ],
+   "runs": "04cfc4d4b70100",
+   "rid": 0,
+   "nameHex": "cfc4d4b7"
+  },
+  {
+   "kind": "static",
+   "fam": 32,
+   "u6": 119,
+   "u20": 33554432,
+   "pos": [
+    -1336.0,
+    39.0,
+    1664.0
+   ],
+   "runs": "04c7e0ccef0100",
+   "rid": 0,
+   "nameHex": "c7e0ccef"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 50790400,
+   "pos": [
+    400.41,
+    -180.97,
+    1474.07
+   ],
+   "runs": "91000106bbaacef7c1f8020ebec5c6b7b1f9d0c4d7d3cee7d5eb",
+   "rid": 145,
+   "nameHex": "bbaacef7c1f8",
+   "roleName": "华西柳",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 55574528,
+   "pos": [
+    419.08,
+    -180.95,
+    1469.95
+   ],
+   "runs": "99000104bbaacfe6020cbec5c6b7c6e7bbc6d2bdd5df",
+   "rid": 153,
+   "nameHex": "bbaacfe6",
+   "roleName": "华湘",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 50331648,
+   "pos": [
+    418.63,
+    -181.08,
+    1473.84
+   ],
+   "runs": "a1000104bbaacec2020cbec5c6b7b6bebeadd2a9caa6",
+   "rid": 161,
+   "nameHex": "bbaacec2",
+   "roleName": "华温",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 57016320,
+   "pos": [
+    421.59,
+    -179.78,
+    1449.56
+   ],
+   "runs": "92000106bbaacef7b2b7020ec6dfc6b7b1f9d0c4d7d3cee7d5eb",
+   "rid": 146,
+   "nameHex": "bbaacef7b2b7",
+   "roleName": "华西卜",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 66256896,
+   "pos": [
+    414.38,
+    -179.78,
+    1443.35
+   ],
+   "runs": "9a000106d8b2bfe0b6f9020cc6dfc6b7c6e7bbc6d2bdd5df",
+   "rid": 154,
+   "nameHex": "d8b2bfe0b6f9",
+   "roleName": "夭苦儿",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 111,
+   "u20": 65536000,
+   "pos": [
+    404.92,
+    -179.78,
+    1452.75
+   ],
+   "runs": "a2000106bbaad6b8c8e1020cc6dfc6b7b6bebeadd2a9caa6",
+   "rid": 162,
+   "nameHex": "bbaad6b8c8e1",
+   "roleName": "华指柔",
+   "entityType": "SkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 59,
+   "u20": 61800448,
+   "pos": [
+    375.67,
+    -180.93,
+    1453.0
+   ],
+   "runs": "92130104c6ebd4aa020ccceccfc2c7aed7afb7d6bac5",
+   "rid": 5010,
+   "nameHex": "c6ebd4aa",
+   "roleName": "齐元",
+   "entityType": "Custos"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 59,
+   "u20": 54067200,
+   "pos": [
+    842.71,
+    20.0,
+    -662.41
+   ],
+   "runs": "96130104b1a6c1ab020ccceccfc2c7aed7afb7d6bac5",
+   "rid": 5014,
+   "nameHex": "b1a6c1ab",
+   "roleName": "宝莲",
+   "entityType": "Custos"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 88,
+   "u20": 61931520,
+   "pos": [
+    491.29,
+    -47.12,
+    1391.14
+   ],
+   "runs": "08d2a9caa6d4c6cab50108b0ddcaa6c8ebc3c502f90b",
+   "rid": 0,
+   "nameHex": "d2a9caa6d4c6cab5",
+   "roleName": "药师云实",
+   "entityType": "Mentor"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 88,
+   "u20": 60489728,
+   "pos": [
+    490.47,
+    -47.14,
+    1386.86
+   ],
+   "runs": "08d2a9caa6b6c5c8f40108b0ddcaa6c8ebc3c502fe0b",
+   "rid": 0,
+   "nameHex": "d2a9caa6b6c5c8f4",
+   "roleName": "药师杜若",
+   "entityType": "Mentor"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 115,
+   "u20": 52035584,
+   "pos": [
+    913.4,
+    20.18,
+    -697.27
+   ],
+   "runs": "a10f0104b1b1b6b7020ac3c5c5c9b4abcbcdcfc9",
+   "rid": 4001,
+   "nameHex": "b1b1b6b7",
+   "roleName": "北斗",
+   "entityType": "SpanWare"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 115,
+   "u20": 60620800,
+   "pos": [
+    911.72,
+    20.34,
+    -696.89
+   ],
+   "runs": "a20f0104c4cfb6b7020ac3c5c5c9b4abcbcdcfc9",
+   "rid": 4002,
+   "nameHex": "c4cfb6b7",
+   "roleName": "南斗",
+   "entityType": "SpanWare"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 115,
+   "u20": 56426496,
+   "pos": [
+    413.46,
+    -30.26,
+    1413.28
+   ],
+   "runs": "ae0f0104ccabb6b7020ac7acc0a4b4abcbcdcfc9",
+   "rid": 4014,
+   "nameHex": "ccabb6b7",
+   "roleName": "太斗",
+   "entityType": "SpanWare"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 106,
+   "u20": 60620800,
+   "pos": [
+    395.75,
+    -180.95,
+    1468.35
+   ],
+   "runs": "07000104d3d7d9bb020ac3c5c5c9c8cecef1d0fb",
+   "rid": 7,
+   "nameHex": "d3d7d9bb",
+   "roleName": "幼倩",
+   "entityType": "SchoolQuestNpc"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 53346304,
+   "pos": [
+    1602.19,
+    -0.99,
+    -226.47
+   ],
+   "runs": "06c9a3c0cfcdb70108cab3ceefc9ccc8cb020500",
+   "rid": 0,
+   "nameHex": "c9a3c0cfcdb7",
+   "roleName": "桑老头",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 51642368,
+   "pos": [
+    1615.38,
+    -0.99,
+    -329.63
+   ],
+   "runs": "04c7d8c2a50108d2a9c6b7c9ccc8cb020400",
+   "rid": 0,
+   "nameHex": "c7d8c2a5",
+   "roleName": "秦楼",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 58195968,
+   "pos": [
+    1555.14,
+    -1.06,
+    -254.45
+   ],
+   "runs": "06cdf5b5c3c1a60108cee4c6f7c9ccc8cb020100",
+   "rid": 0,
+   "nameHex": "cdf5b5c3c1a6",
+   "roleName": "王得力",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 53805056,
+   "pos": [
+    1543.4,
+    -0.87,
+    -266.27
+   ],
+   "runs": "04c2dec8fd0108bba4bcd7c9ccc8cb020200",
+   "rid": 0,
+   "nameHex": "c2dec8fd",
+   "roleName": "罗三",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 51904512,
+   "pos": [
+    1545.73,
+    -0.99,
+    -316.32
+   ],
+   "runs": "06d7afc7efc4ef0108d0acc3b1c9ccc8cb020300",
+   "rid": 0,
+   "nameHex": "d7afc7efc4ef",
+   "roleName": "庄秋娘",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 52953088,
+   "pos": [
+    797.19,
+    20.01,
+    -685.71
+   ],
+   "runs": "06c2b3b0ebc9bd0108cab3ceefc9ccc8cb021b00",
+   "rid": 0,
+   "nameHex": "c2b3b0ebc9bd",
+   "roleName": "鲁半山",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 63504384,
+   "pos": [
+    827.64,
+    20.01,
+    -652.33
+   ],
+   "runs": "08cbbebfd5cdbcb2bc0108d2a9c6b7c9ccc8cb021a00",
+   "rid": 0,
+   "nameHex": "cbbebfd5cdbcb2bc",
+   "roleName": "司空图布",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 66781184,
+   "pos": [
+    811.4,
+    20.01,
+    -659.83
+   ],
+   "runs": "06bdadc2fad4c20108d3b2d1a5c9ccc8cb021600",
+   "rid": 0,
+   "nameHex": "bdadc2fad4c2",
+   "roleName": "江满月",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 55443456,
+   "pos": [
+    768.06,
+    20.01,
+    -596.76
+   ],
+   "runs": "04b6ceb7fe0108c8edd0acc9ccc8cb021700",
+   "rid": 0,
+   "nameHex": "b6ceb7fe",
+   "roleName": "段服",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 54394880,
+   "pos": [
+    748.96,
+    20.01,
+    -603.62
+   ],
+   "runs": "06d1eebbafd3f00108bba4bcd7c9ccc8cb021400",
+   "rid": 0,
+   "nameHex": "d1eebbafd3f0",
+   "roleName": "杨化羽",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 57933824,
+   "pos": [
+    727.17,
+    20.01,
+    -668.07
+   ],
+   "runs": "04cee4d3c20108b5b6b8abc9ccc8cb021000",
+   "rid": 0,
+   "nameHex": "cee4d3c2",
+   "roleName": "武勇",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 55377920,
+   "pos": [
+    738.33,
+    20.01,
+    -678.06
+   ],
+   "runs": "04c0eec0a4010ac7e1cee4c6f7c9ccc8cb021100",
+   "rid": 0,
+   "nameHex": "c0eec0a4",
+   "roleName": "李坤",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 63242240,
+   "pos": [
+    773.31,
+    20.01,
+    -666.3
+   ],
+   "runs": "06d6d3b9e3e9b30108bba4bcd7c9ccc8cb021500",
+   "rid": 0,
+   "nameHex": "d6d3b9e3e9b3",
+   "roleName": "钟广槌",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 56295424,
+   "pos": [
+    764.3,
+    20.01,
+    -692.46
+   ],
+   "runs": "04b4f3c1a60108bda3b9adc9ccc8cb021200",
+   "rid": 0,
+   "nameHex": "b4f3c1a6",
+   "roleName": "大力",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 64684032,
+   "pos": [
+    -42.44,
+    21.01,
+    3.97
+   ],
+   "runs": "04b7ebb2c60108bba4bcd7c9ccc8cb029700",
+   "rid": 0,
+   "nameHex": "b7ebb2c6",
+   "roleName": "冯财",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 60424192,
+   "pos": [
+    -11.55,
+    21.01,
+    9.32
+   ],
+   "runs": "04bfb5c9f40108d0acc3b1c9ccc8cb029500",
+   "rid": 0,
+   "nameHex": "bfb5c9f4",
+   "roleName": "康婶",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 53411840,
+   "pos": [
+    -25.05,
+    21.01,
+    9.64
+   ],
+   "runs": "04b7ebcaca0108d0acc3b1c9ccc8cb029600",
+   "rid": 0,
+   "nameHex": "b7ebcaca",
+   "roleName": "冯适",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 58392576,
+   "pos": [
+    120.25,
+    21.04,
+    -26.13
+   ],
+   "runs": "06bfb5ceb6d5e60108cab3ceefc9ccc8cb029300",
+   "rid": 0,
+   "nameHex": "bfb5ceb6d5e6",
+   "roleName": "康味真",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 51576832,
+   "pos": [
+    99.78,
+    21.04,
+    -22.22
+   ],
+   "runs": "04ccefc6df0108d2a9c6b7c9ccc8cb029400",
+   "rid": 0,
+   "nameHex": "ccefc6df",
+   "roleName": "田七",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 57802752,
+   "pos": [
+    -14.04,
+    21.01,
+    66.96
+   ],
+   "runs": "06c2edc0cfcdb70104c2edc9cc029800",
+   "rid": 0,
+   "nameHex": "c2edc0cfcdb7",
+   "roleName": "马老头",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 52494336,
+   "pos": [
+    370.65,
+    -180.93,
+    1451.89
+   ],
+   "runs": "04c1facfcd0108d2bdb5e4bfb4bba4029100",
+   "rid": 0,
+   "nameHex": "c1facfcd",
+   "roleName": "龙贤",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 59637760,
+   "pos": [
+    382.55,
+    -180.93,
+    1420.44
+   ],
+   "runs": "06d6d3d0feccab0108d5ebc6f7c9ccc8cb028c00",
+   "rid": 0,
+   "nameHex": "d6d3d0feccab",
+   "roleName": "钟玄太",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 65011712,
+   "pos": [
+    412.57,
+    -180.93,
+    1408.92
+   ],
+   "runs": "06bafab5c0d6ae0108d2bdc5dbc9ccc8cb028d00",
+   "rid": 0,
+   "nameHex": "bafab5c0d6ae",
+   "roleName": "胡道之",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 54919168,
+   "pos": [
+    444.02,
+    -180.93,
+    1420.24
+   ],
+   "runs": "06b3ccb8dfb6a80108b9dac2c4c9ccc8cb028e00",
+   "rid": 0,
+   "nameHex": "b3ccb8dfb6a8",
+   "roleName": "程高定",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 50659328,
+   "pos": [
+    455.84,
+    -180.89,
+    1452.72
+   ],
+   "runs": "04b8dfcad70104b4f3b7f2028f00",
+   "rid": 0,
+   "nameHex": "b8dfcad7",
+   "roleName": "高首",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 52428800,
+   "pos": [
+    437.73,
+    -180.88,
+    1427.46
+   ],
+   "runs": "04baceb7ab0104b3f8d7d3029000",
+   "rid": 0,
+   "nameHex": "baceb7ab",
+   "roleName": "何帆",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 61079552,
+   "pos": [
+    713.56,
+    20.0,
+    -656.52
+   ],
+   "runs": "06cec0c7a7c0ef0108c4a7c2c4c9ccc8cb021800",
+   "rid": 0,
+   "nameHex": "cec0c7a7c0ef",
+   "roleName": "卫千里",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 62586880,
+   "pos": [
+    752.88,
+    20.0,
+    -688.23
+   ],
+   "runs": "04bacecec00108b2bcc2c4c9ccc8cb021900",
+   "rid": 0,
+   "nameHex": "bacecec0",
+   "roleName": "何卫",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 54657024,
+   "pos": [
+    859.06,
+    20.0,
+    -672.66
+   ],
+   "runs": "04c2edbfa50104c2edb7b7021c00",
+   "rid": 0,
+   "nameHex": "c2edbfa5",
+   "roleName": "马骏",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 58916864,
+   "pos": [
+    395.87,
+    -180.93,
+    1431.75
+   ],
+   "runs": "04d1eecaca0104bbf5c0c9029200",
+   "rid": 0,
+   "nameHex": "d1eecaca",
+   "roleName": "杨适",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 63111168,
+   "pos": [
+    712.0,
+    20.0,
+    -620.0
+   ],
+   "runs": "04b9cbb1a60104bbf5c0c9021d00",
+   "rid": 0,
+   "nameHex": "b9cbb1a6",
+   "roleName": "顾宝",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 65798144,
+   "pos": [
+    781.71,
+    20.0,
+    -695.38
+   ],
+   "runs": "04bdafd2d80108b7a8c6f7c9ccc8cb021300",
+   "rid": 0,
+   "nameHex": "bdafd2d8",
+   "roleName": "蒋邑",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 102,
+   "u20": 56885248,
+   "pos": [
+    979.9,
+    38.14,
+    -394.06
+   ],
+   "runs": "01000106c0cfb7f2d7d30204c3c9d1a7",
+   "rid": 1,
+   "nameHex": "c0cfb7f2d7d3",
+   "roleName": "老夫子",
+   "entityType": "RingQuestNpc"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 63766528,
+   "pos": [
+    407.0,
+    -181.0,
+    1499.0
+   ],
+   "runs": "04bafab8d50108d5e4cadec9ccc8cb021901",
+   "rid": 0,
+   "nameHex": "bafab8d5",
+   "roleName": "胡刚",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 102,
+   "u20": 51118080,
+   "pos": [
+    -128.0,
+    19.0,
+    -2.0
+   ],
+   "runs": "47000106bba8b7c7bba80204e5d0d2a3",
+   "rid": 71,
+   "nameHex": "bba8b7c7bba8",
+   "roleName": "花非花",
+   "entityType": "RingQuestNpc"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 107,
+   "u20": 72482816,
+   "pos": [
+    910.9,
+    23.86,
+    -671.23
+   ],
+   "runs": "04b7fbe6b5010cd6b2ceefb2c9bcafbdcccaa602030301",
+   "rid": 0,
+   "nameHex": "b7fbe6b5",
+   "roleName": "符娴",
+   "entityType": "SecondSkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 107,
+   "u20": 73924608,
+   "pos": [
+    1019.5,
+    22.04,
+    -609.19
+   ],
+   "runs": "06b0d7c3eec2de0108b7c4d6afbdcccaa6020d0302",
+   "rid": 0,
+   "nameHex": "b0d7c3eec2de",
+   "roleName": "白妙罗",
+   "entityType": "SecondSkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 107,
+   "u20": 79822848,
+   "pos": [
+    931.97,
+    25.0,
+    -645.01
+   ],
+   "runs": "04c0eed0db010cc4bec1cfb2c9b7a5bdcccaa602050307",
+   "rid": 0,
+   "nameHex": "c0eed0db",
+   "roleName": "李雄",
+   "entityType": "SecondSkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 107,
+   "u20": 67239936,
+   "pos": [
+    1024.92,
+    22.04,
+    -611.16
+   ],
+   "runs": "04c7e0d6ee0108c4beb9a4bdcccaa6020f0308",
+   "rid": 0,
+   "nameHex": "c7e0d6ee",
+   "roleName": "青诸",
+   "entityType": "SecondSkillMaster"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 57147392,
+   "pos": [
+    -4.09,
+    18.0,
+    2792.24
+   ],
+   "runs": "06c7aec8e7c3fc0106b2c4c1cfc9cc020b00",
+   "rid": 0,
+   "nameHex": "c7aec8e7c3fc",
+   "roleName": "钱如命",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 61538304,
+   "pos": [
+    -631.26,
+    18.0,
+    2259.74
+   ],
+   "runs": "04b9c5b7e30106b2c4c1cfc9cc020c00",
+   "rid": 0,
+   "nameHex": "b9c5b7e3",
+   "roleName": "古枫",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 63045632,
+   "pos": [
+    -24.0,
+    18.0,
+    2782.32
+   ],
+   "runs": "06bae9c6e4b2fd0106b9a4bedfc9cc020d00",
+   "rid": 0,
+   "nameHex": "bae9c6e4b2fd",
+   "roleName": "洪其昌",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 51249152,
+   "pos": [
+    -645.89,
+    18.0,
+    2270.65
+   ],
+   "runs": "06d6d3cad8d4aa0106b9a4bedfc9cc020e00",
+   "rid": 0,
+   "nameHex": "d6d3cad8d4aa",
+   "roleName": "钟守元",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 60227584,
+   "pos": [
+    -599.09,
+    18.0,
+    2715.07
+   ],
+   "runs": "06bafabefcc1fa0106b9a4bedfc9cc021e00",
+   "rid": 0,
+   "nameHex": "bafabefcc1fa",
+   "roleName": "胡军龙",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 58982400,
+   "pos": [
+    385.57,
+    -180.93,
+    1417.98
+   ],
+   "runs": "06c1d6bbb3d1f3010ccee4c6f7c5e4b7bdc9ccc8cb021f00",
+   "rid": 0,
+   "nameHex": "c1d6bbb3d1f3",
+   "roleName": "林怀洋",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 65667072,
+   "pos": [
+    409.42,
+    -180.93,
+    1409.25
+   ],
+   "runs": "06c2ded0fbbaa3010cd2c2bcd7c5e4b7bdc9ccc8cb022200",
+   "rid": 0,
+   "nameHex": "c2ded0fbbaa3",
+   "roleName": "罗宣海",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 56557568,
+   "pos": [
+    908.69,
+    23.7,
+    -672.1
+   ],
+   "runs": "04b9d8d4b4010cd6afc6f7c5e4b7bdc9ccc8cb022300",
+   "rid": 0,
+   "nameHex": "b9d8d4b4",
+   "roleName": "关源",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 51249152,
+   "pos": [
+    1029.86,
+    22.0,
+    -609.71
+   ],
+   "runs": "06cee2c3f7cae9010cc4bebcd7c5e4b7bdc9ccc8cb022600",
+   "rid": 0,
+   "nameHex": "cee2c3f7cae9",
+   "roleName": "吴明书",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 57606144,
+   "pos": [
+    260.79,
+    24.45,
+    -1103.89
+   ],
+   "runs": "04bafab6fe0108d3ceb7bdd0a1b7b702c100",
+   "rid": 0,
+   "nameHex": "bafab6fe",
+   "roleName": "胡二",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 59310080,
+   "pos": [
+    -1252.64,
+    39.0,
+    1854.21
+   ],
+   "runs": "04b7bdb3ac0108d3ceb7bdd0a1b7b702c800",
+   "rid": 0,
+   "nameHex": "b7bdb3ac",
+   "roleName": "方超",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "npc",
+   "fam": 33,
+   "u6": 122,
+   "u20": 58327040,
+   "pos": [
+    -2171.72,
+    30.0,
+    -153.39
+   ],
+   "runs": "04b9d8c1fa0108d3ceb7bdd0a1b7b702c900",
+   "rid": 0,
+   "nameHex": "b9d8c1fa",
+   "roleName": "关龙",
+   "entityType": "SystemTrader"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 54525952,
+   "pos": [
+    -336.6,
+    19.7,
+    2090.1
+   ],
+   "runs": "a20f0104d4c6d0f90200",
+   "rid": 4002,
+   "nameHex": "d4c6d0f9"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 62914560,
+   "pos": [
+    3.9,
+    21.0,
+    83.5
+   ],
+   "runs": "a30f0104c4bee4c20200",
+   "rid": 4003,
+   "nameHex": "c4bee4c2"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 62914560,
+   "pos": [
+    968.4,
+    18.6,
+    -740.6
+   ],
+   "runs": "a40f0104d3c0c4fe0200",
+   "rid": 4004,
+   "nameHex": "d3c0c4fe"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 60817408,
+   "pos": [
+    586.0,
+    -1.4,
+    1048.0
+   ],
+   "runs": "a50f0106b1f9d0c4ccc30200",
+   "rid": 4005,
+   "nameHex": "b1f9d0c4ccc3"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 50331648,
+   "pos": [
+    -2124.8,
+    34.4,
+    -46.7
+   ],
+   "runs": "a60f0108c4cfd6d0d4adbde70200",
+   "rid": 4006,
+   "nameHex": "c4cfd6d0d4adbde7"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 65011712,
+   "pos": [
+    -2014.7,
+    48.8,
+    1026.3
+   ],
+   "runs": "a70f0108b1b1d6d0d4adbde70200",
+   "rid": 4007,
+   "nameHex": "b1b1d6d0d4adbde7"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 54525952,
+   "pos": [
+    -896.3,
+    18.0,
+    2717.4
+   ],
+   "runs": "a90f0106d4c6d0f9cef70200",
+   "rid": 4009,
+   "nameHex": "d4c6d0f9cef7"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 58720256,
+   "pos": [
+    328.5,
+    27.0,
+    -2085.4
+   ],
+   "runs": "aa0f0106c0d7d4f3bde70200",
+   "rid": 4010,
+   "nameHex": "c0d7d4f3bde7"
+  },
+  {
+   "kind": "static",
+   "fam": 48,
+   "u6": 19,
+   "u20": 62914560,
+   "pos": [
+    -1599.9,
+    42.7,
+    1691.2
+   ],
+   "runs": "ab0f0104c7e0ccef0200",
+   "rid": 4011,
+   "nameHex": "c7e0ccef"
+  },
+  {
+   "kind": "static",
+   "fam": 64,
+   "u6": 42,
+   "u20": 33554432,
+   "pos": [
+    -674.52,
+    18.27,
+    2767.02
+   ],
+   "runs": "06d4c6ceedcfc9010000",
+   "rid": 0,
+   "nameHex": "d4c6ceedcfc9"
+  }
+ ]
+}

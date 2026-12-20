@@ -1908,27 +1908,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
 			continue
 		}
-		// ORIG orv4 ground truth: the entry client knows 42 entities
-		// (manifest bursts 17/16/9 records) — the loader assembles that
-		// many models and enters within ~1s. Streaming the whole space
-		// (488 rows -> client manifests 12×160 records, m0v24/v25 loader
-		// frozen near-full) is NOT ORIG parity; keep the entry storm to
-		// the 150u aoiR2 interest set, farther entities arrive via the
-		// move/enter path like ORIG's later 0x33 run.
-		// D9: ORIG space-1 ground truth (map-1.log R416 + shop world-entry
-		// 137 intros at 100000m): statics stream space-wide (223), only
-		// monsters stay inside the AoI. m0v32 sent 15 intros (150u cap on
-		// everything) so the client manifest never filled; m0v24-26 flooded
-		// far monsters too (488 rows) and also stalled — keep monsters
-		// capped at aoiR2.
-		if s.monsterGet(int32(o.EID)) != nil && dist2(o.Pos, e.Pos) > s.aoiR2 {
+		// D10: ORIG world-entry storm streams the space's live population
+		// only (shop capture: 223 = 65 NPC + 22 驛站/神石/boatyard + 136
+		// monster-table town entities, applied by applySpaceStatics). Combat
+		// GM mobs (data/spawned GM state, all ≥800m out) were never in
+		// ORIG's storm — they reach the client via the move/enter AoI path
+		// after the world is up; storming them re-created the m0v24-26
+		// loader freeze (372+65 rows ≈ 488, near-full stall).
+		if s.monsterGet(int32(o.EID)) != nil {
 			continue
 		}
+		if !o.StormIn {
+			continue // D10: duplicate/derived ledger rows (dialog/boat clones) never in ORIG storm
+		}
+		// D10: fam/u6 come from the ORIG capture when the row carries one;
+		// unenriched NPC rows keep the legacy fam 0x21 / u6 0x7a form.
 		fam, u6 := uint32(0x21), uint16(0x7a)
-		if s.monsterGet(int32(o.EID)) != nil {
-			fam, u6 = 0x11, 0x61
-		} else if o.AppearanceHex != "" {
-			fam, u6 = 0x20, 0x77
+		if o.StormFam != 0 {
+			fam, u6 = o.StormFam, o.StormU6
 		}
 		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6})
 	}
@@ -1980,7 +1977,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			o := np.o
 			weid := uint32(o.WireEID) | np.fam<<16
 			variant := uint32(0x0200+(o.WireEID%0x1c0)) << 16
-			if np.fam == 0x20 || np.fam == 0x40 {
+			if o.StormU20 != 0 {
+				// D10: ORIG per-entity variant id from the capture.
+				variant = o.StormU20
+			} else if np.fam == 0x20 || np.fam == 0x40 {
 				// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant regardless of
 				// weid (origF fr28 fam0x40 weid1, fr31/40/45/51/57 fam0x20
 				// weid1-5 all hi16=0x0200). The weid%0x1c0 formula was a Go
@@ -1995,6 +1995,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				if m != nil && m.MonsterNo > 0 {
 					rid = uint16(m.MonsterNo)
 				}
+				if o.StormRid != 0 {
+					// D10: ORIG monster-table rid (汤贵 601, 河神碑 608, ...).
+					rid = o.StormRid
+				}
 				runs = protocol.ChanAvRunA(rid, stormBlob(o, 4))
 			case 0x20:
 				runs = protocol.ChanAvRunB(stormBlob(o, 6))
@@ -2008,6 +2012,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				look := stormBlob(o, 6)
 				phys := stormBlob(o, 8)
 				runs = protocol.ChanAvRunC(6, look, 8, phys, byte(0x02+(o.WireEID%6)))
+			}
+			if len(o.StormRuns) > 0 {
+				// D10: ORIG 0x0a run region replayed verbatim — real GBK
+				// name/title/look blobs (replaces stormBlob d3 padding).
+				runs = o.StormRuns
 			}
 			s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
@@ -2046,6 +2055,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		}
 	}
 	playerWeid := uint32(e.WireEID)
+	tickIdx := 0
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
@@ -2063,23 +2073,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, playerWeid, nextSeq(),
 				[3]float32{float32(ee.Pos[0]), float32(ee.Pos[1]), float32(ee.Pos[2])},
 				[3]float32{0, 0, 0}))
-			// ORIG shop world-entry ticks stream MOVING entities (monster
-			// fam 0x11 eids 0x3d11/0x3711/0x3511 + one 0x21 NPC): monsters
-			// inside 400m ride the same tick stream so the world reads as
-			// live. Real positions (D9r1 ticked 0,0,0 — junk).
-			for _, o := range s.worldValues() {
-				if o.Sess != nil || o.SpaceID != space || s.monsterGet(int32(o.EID)) == nil {
-					continue
-				}
-				if dist2(o.Pos, ee.Pos) > 160000.0 {
-					continue
-				}
-				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey,
-					uint32(o.WireEID)|0x11<<16, nextSeq(),
-					[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-					[3]float32{0, 0, float32(o.Yaw)}))
-			}
-			for _, mv := range movers {
+			// D10: ORIG loading-window tick budget is aggregate ~13.6Hz
+			// (shop capture: 204 0x33 over ~15s, one full mover sweep).
+			// Stream the player every tick and rotate 3 movers per tick —
+			// the full 201-mover set (136 monster-table town entities + 65
+			// NPCs) sweeps in ~7s at ORIG-scale wire rate. Ticking every
+			// mover each 100ms (2020 fps, D9R2 form) re-created the D5-era
+			// client network flood risk.
+			for k := 0; k < 3 && len(movers) > 0; k++ {
+				mv := movers[tickIdx%len(movers)]
+				tickIdx++
 				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, mv.weid, nextSeq(),
 					[3]float32{float32(mv.pos[0]), float32(mv.pos[1]), float32(mv.pos[2])},
 					[3]float32{0, 0, 0}))
