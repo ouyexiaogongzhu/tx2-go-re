@@ -1915,7 +1915,13 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// frozen near-full) is NOT ORIG parity; keep the entry storm to
 		// the 150u aoiR2 interest set, farther entities arrive via the
 		// move/enter path like ORIG's later 0x33 run.
-		if dx := dist2(o.Pos, e.Pos); dx > s.aoiR2 {
+		// D9: ORIG space-1 ground truth (map-1.log R416 + shop world-entry
+		// 137 intros at 100000m): statics stream space-wide (223), only
+		// monsters stay inside the AoI. m0v32 sent 15 intros (150u cap on
+		// everything) so the client manifest never filled; m0v24-26 flooded
+		// far monsters too (488 rows) and also stalled — keep monsters
+		// capped at aoiR2.
+		if s.monsterGet(int32(o.EID)) != nil && dist2(o.Pos, e.Pos) > s.aoiR2 {
 			continue
 		}
 		fam, u6 := uint32(0x21), uint16(0x7a)
@@ -2022,6 +2028,43 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
 			[3]float32{0, 0, float32(o.Yaw)}))
 	}
+
+	// D9: ORIG world-entry interleaves a LIVE 0x33 tick stream with the
+	// intros (shop world-entry: 202 ticks @~10Hz over 15 movers, the player
+	// eid ticked 46 times alongside the 137 intro pairs). m0v32 sent one
+	// position per mover and then only keep-alives — no live stream during
+	// loading. Tick player + movers at 10Hz until the session leaves the
+	// world or 60s pass (the loader window).
+	movers := make([]uint32, 0, len(npcs)+1)
+	for _, np := range npcs {
+		if np.fam == 0x11 || np.fam == 0x21 {
+			movers = append(movers, uint32(np.o.WireEID)|np.fam<<16)
+		}
+	}
+	playerWeid := uint32(e.WireEID)
+	s.wg.Add(1)
+	go func(space uint32) {
+		defer s.wg.Done()
+		deadline := time.Now().Add(60 * time.Second)
+		for time.Now().Before(deadline) {
+			select {
+			case <-s.stopCh:
+				return
+			case <-time.After(100 * time.Millisecond):
+			}
+			ee := s.entryOfSession(sess)
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+				return
+			}
+			s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, playerWeid, nextSeq(),
+				[3]float32{float32(ee.Pos[0]), float32(ee.Pos[1]), float32(ee.Pos[2])},
+				[3]float32{0, 0, 0}))
+			for _, weid := range movers {
+				s.rawSend(sess, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
+					[3]float32{0, 0, 0}, [3]float32{0, 0, 0}))
+			}
+		}
+	}(e.SpaceID)
 
 	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
 
@@ -2838,9 +2881,13 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		ck = sess.BaseSessionKey
 	}
 	if ck != 0 {
-		seq := uint32(sess.B801ChanCtr)
-		s.chanSeqSend(sess, chanFrame(ck, 0x03, append(u32le(seq), 0x00, 0x00, 0x01, 0x01)))
-		slog.Printf("createAck 9c01/03 seq=%d account=%q", seq, sess.Account)
+		// D9: the create-ack payload u32 is 0 in BOTH ORIG captures
+		// (t10 origF fr010, shop F0013) regardless of session age — a result
+		// field (0=OK), not the channel counter. Go wrote B801ChanCtr
+		// (m0v32: 328), an error-code-looking value that can keep the
+		// client's create transaction open (post-entry c2-with-name poll).
+		s.chanSeqSend(sess, chanFrame(ck, 0x03, append(u32le(0), 0x00, 0x00, 0x01, 0x01)))
+		slog.Printf("createAck 9c01/03 seq=0 account=%q", sess.Account)
 	}
 	_ = nameRaw
 	if slot == 1 {
