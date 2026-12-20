@@ -2344,10 +2344,17 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		return
 	}
 	// T10 dual-run (ORIG frame 531/532): later creates are light —
-	// 0080 createOK only (9c01 name ack rides onB8Channel). No charlist
-	// re-push, no re-entry (the player is already in-world from the first
-	// create).
+	// 0080 createOK + the charlist window; no world-entry re-push (the
+	// player is already in-world from the first create).
+	// D2 49b86a (2026-12-20): the ORIG create-resp window always carries
+	// 0080 createOK -> 0082 charDetail -> 0081 count (orig_shop_world_entry.log
+	// F0014-F0016), independent of slot. The slot>1 path skipped the 0082/0081
+	// pair entirely (probe_49b86a C2 2/2 missing). Re-push via the existing
+	// sendCharDetailRows/sendCharCountRow golden pattern (pk-0a51c41a G13:
+	// rows carry entityID=1) but do NOT re-run world entry.
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
+	s.sendCharDetailRows(sess)
+	s.sendCharCountRow(sess)
 }
 
 // buildCharCreateBlob builds the APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B pair

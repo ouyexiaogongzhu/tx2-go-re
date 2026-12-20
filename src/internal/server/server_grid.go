@@ -92,7 +92,20 @@ func (g *playerGrid) dispatch() {
 			// G2: first world entry (PreEntryDone false) — NPC/monster visibility
 			// rides the 9c01 channel storm in autoEnterAfterCreate (origF fr024+),
 			// not b801/0x06 createEntity; re-entry/teleport/movement keeps this path.
-			if tgt.Sess == nil && obs.Sess != nil && !obs.Sess.PreEntryDone {
+			// D1 49b86a (2026-12-20): the old guard covered only obs=player/
+			// tgt=NPC. probe_49b86a rerun after that fix still leaked one
+			// b801 0x06 createEntity on run1 — entity eid=2, the PREVIOUS
+			// probe session's zombie player entry (players keep a Sess
+			// pointer after their client is gone, so tgt.Sess==nil never
+			// matched). The invariant is about the RECEIVING session: a
+			// first-entry player must not get a reliable-channel createEntity
+			// before its 0006 createBasePlayer, whatever the pair orientation
+			// (NPC target, NPC observer, or stale player entry). Guard both
+			// directions on the receiving session's PreEntryDone.
+			// (tw2.exe createEntity_common C0000005 @0x49B86A;
+			// docs/superpowers/reports/2026-12-20-49b86a-locus.md D1)
+			if (obs.Sess != nil && !obs.Sess.PreEntryDone) ||
+				(tgt.Sess != nil && !tgt.Sess.PreEntryDone) {
 				continue
 			}
 			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
