@@ -23,6 +23,10 @@ SEEDS = ['onBaseApp', 'onBaseAppPacketLocked', 'onLoginPacket', 'dispatchIE',
 
 PSQL = ['docker', 'exec', '-i', 'map-pm-pg', 'psql', '-U', 'postgres', '-d',
         'map_platform_dev', '-At']
+# Gate hook: allow tunnelled psql (e.g. over ssh to the 183 docker host).
+if os.environ.get('MAP_PM_PSQL'):
+    import shlex
+    PSQL = shlex.split(os.environ['MAP_PM_PSQL'])
 
 MODS = {'server','store','config','protocol','cluster','remotedb','console','selfcheck',
         'itemdata','team','miniclient','logg','guidenpc','aoi','skilldata','questdata',
@@ -33,7 +37,8 @@ MODS = {'server','store','config','protocol','cluster','remotedb','console','sel
         'tw2mini','tw2team','tw2gate','tw2chat','tw2game','tw2dbmgr','tw2server'}
 
 def q(sql):
-    r = subprocess.run(PSQL + ['-c', sql], capture_output=True, text=True, timeout=180)
+    # SQL via stdin (not -c) so a tunnelled MAP_PM_PSQL (ssh) survives shell quoting.
+    r = subprocess.run(PSQL, input=sql, capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
         sys.stderr.write(r.stderr); raise SystemExit('psql failed: ' + sql[:100])
     return list(csv.reader(io.StringIO(r.stdout), delimiter='|'))

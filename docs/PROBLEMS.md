@@ -754,3 +754,11 @@ delivered=false 卡死 probe_dak step 2。修後 probe_dak 19/19 全過。
 - zone-2 32240：2621 幀。
 - go test ./... 全綠。
 - parity_diff：0.872（2507/2875，Task H 基準同值—本 task 無新符號 ingest，非退步）。
+
+### DIVERGENCE TICKET → S1（2026-12-20，S3 login-IE track 記）
+- `data/wire/attrstream_table.json`（S1 未 track 嘅 WIP）搞到 `TestWireSpecDirQuarantine` FAIL：
+  `spec_version 0, want 1`＋`missing frame name`——test 要求頂層 `spec_version`/`frame`，
+  而家個檔嵌喺 `meta` 下面（`meta.spec_version=1, meta.frame=attrstream78`）。
+- 證據：喺 HEAD（stash 咗 S3 login.go/新 test 之後）一樣 FAIL → 同 S3 改動無關。
+- 影響：`make gate` 俾 test 步卡住（GATE: FAIL (test)）；S3 全部其他 gate 步＋parity 未行到。
+- S3 側實況：login IE parse 收尾完成，probe_orig_replay 1389 幀（帶 1132-2621 內，基準 1389）。
