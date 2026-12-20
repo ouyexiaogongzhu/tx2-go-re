@@ -511,11 +511,14 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		return
 	case 0xC2, 0xC3:
 		reconstructed := append([]byte{inner[1]}, inner[2:]...)
-		nameEnd := 2 + int(inner[1])
-		if nameEnd > len(inner) {
-			nameEnd = len(inner)
-		}
-		name := inner[2:nameEnd]
+		// T10 varlen (D16, live tw2.exe 2026-12-21 07:17:46, 24B select):
+		// the real client's wrapped C2/C3 carry [00][len BE16][nameLen]
+		// [name][seq u32]. inner[1] is the BE-length HIGH byte (0x00), not
+		// the nameLen — the old inner[1]-as-u8 slice classified a REAL
+		// select as the blank poll and drew the 11B ctr-only ack forever
+		// (gate.log: 230x 60ms retries, then 斷線). parseNameLen already
+		// decodes the varlen form; use it for the blank check.
+		name, _ := parseNameLen(reconstructed)
 		// D13 (m0v41 2026-12-21): the auto-opened CreateCharDialog polls
 		// C2/C3 with [nameLen=01][name=00] - a NUL name. b8NameAckFrame then
 		// emitted the 12/13B name-tail form and the client's net thread froze
@@ -523,11 +526,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		// dialog ~60s later). The nameLen=00 poll (v40 live) draws the 11B
 		// ctr-only form and the client keeps polling happily - so a blank or
 		// NUL name must ack exactly as EMPTY.
-		if len(name) == 0 || isBlankWireName(name) {
+		if len(name) == 0 || isBlankWireName([]byte(name)) {
 			s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), nil))
 			return
 		}
-		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), name))
+		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), []byte(name)))
 		if inner[0] == 0xC2 {
 			s.onCreateRoleWrapped(sess, reconstructed)
 		} else {
