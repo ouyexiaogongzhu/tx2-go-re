@@ -2229,8 +2229,9 @@ func (s *Server) chanSeqSend(sess *session.Session, frame []byte) {
 }
 
 // chanEntLoad builds the ORIG load-tier channel frame (D11, byte-exact
-// from the 2026-12-21 live probe): [9c 01][key LE][ieId][00][BE16 len]
-// [body][entID u32 LE][echo 4B][01]. Shapes: d9 body=[02 00 00 00 00 00],
+// from the 2026-12-21 live probe): [9c 01][key LE][ieId][BE16 len]
+// [body][entID u32 LE][echo 4B][01] (the [00 06] after ieId IS the
+// BE16 length, same convention as chanEntFrame's [00 08]). Shapes: d9 body=[02 00 00 00 00 00],
 // da body=[02 00 00 00 78 00], c9 body=[02 00 00 00 03 00 00 00
 // 4a 01 30 00 00 00]. entID = own channel counter; echo = the client's
 // latest b801 inner tail (sess.B8EchoTail) which ORIG echoes verbatim.
@@ -2238,7 +2239,7 @@ func chanEntLoad(key uint32, ieId byte, body []byte, entID uint32, echo [4]byte)
 	out := make([]byte, 0, 12+len(body))
 	out = append(out, 0x9c, 0x01)
 	out = append(out, u32le(key)...)
-	out = append(out, ieId, 0x00, byte(len(body)>>8), byte(len(body)))
+	out = append(out, ieId, byte(len(body)>>8), byte(len(body)))
 	out = append(out, body...)
 	out = append(out, u32le(entID)...)
 	out = append(out, echo[:]...)
