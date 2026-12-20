@@ -507,6 +507,30 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		}
 		return
 	}
+	// ORIG manifest burst special-case: [id=07][len u16 BE=0004][eid u32
+	// LE]×N (m0v21 capture: b801 1165B = ~166 records, bc01 1121B). The
+	// generic SplitIEsWith below reads [id][len u8] and would mis-split
+	// these into empty IE{7} + drifting garbage, so parse the record walk
+	// here and feed each eid to the reconciliation handler.
+	if inner[0] == 0x07 && len(inner) >= 3 && inner[1] == 0x00 && inner[2] == 0x04 {
+		region := inner
+		if len(region) >= 4 {
+			region = region[:len(region)-4] // strip trailing reliable seq
+		}
+		p := 0
+		n := 0
+		for p+7 <= len(region) {
+			if region[p] != 0x07 || region[p+1] != 0x00 || region[p+2] != 0x04 {
+				break
+			}
+			s.onEntityReportIE(sess, region[p+5:p+7]) // eid u16 LE
+			p += 7
+			n++
+		}
+		s.chanSeqSend(sess, b8AckFrame(key, byte(sess.B801ChanCtr), seq))
+		slog.Printf("entityReportBurst: records=%d bytes=%d", n, len(region))
+		return
+	}
 	// first b801 frame of the session -> account entity provisioning
 	// (ORIG live: the 10B empty bundle draws 9c01 ieId=01 + 0006; the ack
 	// goes out FIRST, then the entity).
