@@ -1815,6 +1815,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// 0080 loginStatus flag=6 (golden #014).
 	s.rawSend(sess, mercLoginStatus(1, 6))
 
+	// 0009 spaceViewport 13B (D7, pk-dbaf4eac + dial2 bridge.spaceview_frame):
+	// [spaceID u32][playerEID u32][vehicleID u32][viewport u8=0]. tw2-only
+	// frame (absent from BW 14.4.1 and from ORIG live captures, but the
+	// client handler 0x48dbe0 compares arg eid to self and stores the 13th
+	// byte at [esi+0x2a74] as the viewport key used by enterAoI 0x48ddd0;
+	// pk-9aade2be: without it ChunkSpace never binds a mapping and
+	// ChunkManager::camera() silently no-ops -> loader stalls on the 2D
+	// loading screen, exactly m0v24-26). dial2 world-entry order:
+	// after 0x07, before the AoI createEntity storm (bridge.py:841).
+	svBody := make([]byte, 0, 13)
+	svBody = append(svBody, u32le(e.SpaceID)...)
+	svBody = append(svBody, u32le(uint32(e.WireEID))...)
+	svBody = append(svBody, u32le(0)...)
+	svBody = append(svBody, 0x00)
+	s.rawSend(sess, mercFrame(0x09, svBody))
+	s.Log.Infof("spaceViewport 0009 13B space=%d eid=%d vehicle=0 viewport=0",
+		e.SpaceID, e.WireEID)
+
 	// 9c01 AoI channel storm — ORIG origF ground truth (Task E, 2026-12-17):
 	// after CCP 0007 + 0080 flag=6 the original streams, on the session
 	// channel (seq = 0-based channel frame index; 3x 9801 auth + 1x 9c01
