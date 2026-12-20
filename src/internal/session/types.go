@@ -64,6 +64,11 @@ type Session struct {
     PoseUpdates int
     AvatarUpdates int
     ReqEntityUpdates int
+    // D5 entity-report reconciliation (ORIG id=0x07 对账): eids the client
+    // reported in its entity-table bursts + debounce timer for the 补现
+    // re-push (map-1.log orv4: "补现 64、剔除 0").
+    EntityReportSeen  map[uint32]bool
+    EntityReportTimer *time.Timer
     FirstPoseAt time.Time
     LastPoseLogAt time.Time
     PlayerPos  [3]float64

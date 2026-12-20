@@ -600,6 +600,12 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onSelectCharacter(sess, ie.Body)
 	case 0x03:
 		s.onCreateCharacter(sess, ie.Body)
+	case 0x07:
+		// ORIG map-1.log orv4 @12:07:10.418Z: the client reports its entity
+		// table via IE id=0x07 ([eid u16][fam u16] per record) and expects
+		// ACK + "补现" re-push of ledger entities it lacks; leaving these
+		// unanswered stalled the client on the loading screen (m0v20).
+		s.onEntityReportIE(sess, ie.Body)
 	case 0x08:
 		s.onC2SSubSlot(sess, ie.Body)
 	case 0x0A:
@@ -2049,6 +2055,130 @@ func (s *Server) sendAvatarAttributes(e *aoiEntry) {
 	sess := e.Sess
 	sess.SentAttrs = true
 	sess.SentAvatar = true
+}
+
+// onEntityReportIE: ORIG id=0x07 entity-table report (对账). Body is
+// [eid u16 LE][fam u16 LE] (map-1.log orv4: "0700 04 a4 00 21 00", IE 19
+// 条 per burst). ORIG ACKs the frame, compares against its entity ledger
+// and re-pushes ("补现") the entities the client has not reported (orv4:
+// "补现 64、剔除 0"); leaving the reports unanswered stalls the client on
+// the loading screen (m0v20 evidence).
+func (s *Server) onEntityReportIE(sess *session.Session, body []byte) {
+	if len(body) < 4 {
+		return
+	}
+	eid := binary.LittleEndian.Uint16(body[0:2])
+	if sess.EntityReportSeen == nil {
+		sess.EntityReportSeen = map[uint32]bool{}
+	}
+	sess.EntityReportSeen[uint32(eid)] = true
+	if sess.EntityReportTimer != nil {
+		sess.EntityReportTimer.Stop()
+	}
+	sess.EntityReportTimer = time.AfterFunc(300*time.Millisecond, func() {
+		s.reconcileEntityReport(sess)
+	})
+}
+
+// reconcileEntityReport re-pushes ("补现") the per-entity channel intro
+// (0x0C attr row + 0x0A avatar update) for space entities the client has
+// not reported, mirroring ORIG's "★NPC [VIS] 对账：补现 N、剔除 0".
+func (s *Server) reconcileEntityReport(sess *session.Session) {
+	if sess == nil || !sess.PreEntryDone {
+		return
+	}
+	e := s.entryOfSession(sess)
+	if e == nil || e.Sess == nil {
+		return
+	}
+	seen := sess.EntityReportSeen
+	if len(seen) == 0 {
+		return
+	}
+	chKey := sess.ChannelKey
+	if chKey == 0 {
+		chKey = sess.BaseSessionKey
+	}
+	nextSeq := func() uint32 {
+		v := sess.B801ChanCtr
+		sess.B801ChanCtr++
+		return v
+	}
+	specialCtr := 0
+	missing := 0
+	for _, o := range s.worldValues() {
+		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
+			continue
+		}
+		if seen[uint32(o.WireEID)] {
+			continue
+		}
+		s.sendEntityChannelIntro(sess, o, chKey, nextSeq, &specialCtr)
+		missing++
+	}
+	sess.EntityReportSeen = map[uint32]bool{}
+	slog.Printf("entityReport: 对账 reported=%d 补现=%d 剔除=0", len(seen), missing)
+}
+
+// sendEntityChannelIntro sends one entity's 0x0C attr row + 0x0A avatar
+// update — the same per-entity shapes the autoEnter AoI storm batches use
+// (families: 0x11 monster run A16; 0x20/0x21 NPC runs B8/C; 0x30/0x40
+// special runs A/B).
+func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKey uint32, nextSeq func() uint32, specialCtr *int) {
+	fam, u6 := uint32(0x21), uint16(0x7a)
+	if s.monsterGet(int32(o.EID)) != nil {
+		fam, u6 = 0x11, 0x61
+	} else if o.AppearanceHex != "" {
+		fam, u6 = 0x20, 0x77
+	}
+	weid := uint32(o.WireEID) | fam<<16
+	aByte := byte(0)
+	if fam == 0x20 || fam == 0x30 || fam == 0x40 {
+		aByte = byte(0x0a + *specialCtr)
+		*specialCtr++
+	}
+	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
+	variant := uint32(0x0200+(uint32(o.WireEID)%0x1c0)) << 16
+	if fam == 0x20 || fam == 0x40 {
+		// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant (origF fr28/fr31).
+		variant = 0x0200 << 16
+	}
+	stormBlob := func(n int) []byte {
+		out := make([]byte, n)
+		src := []byte(o.Name)
+		if b, err := hexBytes(o.AppearanceHex); err == nil && len(b) > 0 {
+			src = b
+		}
+		for i := range out {
+			if i < len(src) {
+				out[i] = src[i]
+			} else {
+				out[i] = byte(0xd3 + i)
+			}
+		}
+		return out
+	}
+	var runs []byte
+	switch fam {
+	case 0x11:
+		m := s.monsterGet(int32(o.EID))
+		rid := uint16(o.WireEID)
+		if m != nil && m.MonsterNo > 0 {
+			rid = uint16(m.MonsterNo)
+		}
+		runs = protocol.ChanAvRunA(rid, stormBlob(4))
+	case 0x20:
+		runs = protocol.ChanAvRunB(stormBlob(6))
+	case 0x30:
+		runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(4))
+	case 0x40:
+		runs = protocol.ChanAvRunB(stormBlob(6))
+	default: // 0x21 NPC: shape C
+		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), byte(0x02+(uint32(o.WireEID)%6)))
+	}
+	s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, u6,
+		[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+		variant, runs, uint16(nextSeq())))
 }
 
 // ew2ccpProps: pk-5567ee94 _ccp_props = [1,45] + 02 00... (shapeshift dataID45=(0,0))
