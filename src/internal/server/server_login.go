@@ -165,7 +165,22 @@ func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
 	// 同一 session 兩邊都 log，對照 old-dial tx2_session.py baseAppLogin byReq）。
 	s.Log.Infof("baseapp login tag=%s loginKey=%d baseKey=%d account=%q", sess.Tag, sess.LoginSessionKey, sess.BaseSessionKey, sess.Account)
 	slog.Printf("onBaseAppLogin: %q baseKey=%d", sess.Tag, sess.BaseSessionKey)
-	s.onBaseAppPacketLocked(sess, body)
+	// D17 (live tw2.exe 2026-12-21 07:30:41, gate.log acct v, reqID echo
+	// 0x38ef): the 20B baseAppLogin is FIXED-FORM canon (miniclient
+	// sendBaseAppLogin: [01 00][00 08][rid u32][u32 0x51010000][u32 0x51e5]
+	// [u32 0x10000]) and carries NO IEs. The old tail re-parse below fed the
+	// rid-echo bytes through ParseBaseAppPacket: when the echoed rid's first
+	// byte happened to parse as a valid kind/flags header (rid 0xef380000,
+	// 07:30) the tail split into a GHOST IE 0x01 -> premature onAccountLogin
+	// -> the charlist burst went out TWICE (0082xN+0005+0081 then
+	// 0082xN+0081+status=2) before the client sent its first b8 frame, and
+	// the client stayed on the login dialog resending Login at 1Hz. rid
+	// 0xd13b0100 (07:17 session, works) failed the flags check -> no ghost
+	// IE -> client-driven charlist -> reached char select. Byte-luck, not
+	// the D16 C2/C3 fix and not the 17-char count. Do NOT re-parse the
+	// login packet; account entity + charlist ride the client-driven b801
+	// channel (first frame -> 0006, enableEntities -> charlist).
+	_ = body
 }
 
 func (s *Server) onBaseAppPacket(sess *session.Session, body []byte) {
