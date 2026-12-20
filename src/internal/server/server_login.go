@@ -515,7 +515,19 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		if nameEnd > len(inner) {
 			nameEnd = len(inner)
 		}
-		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), inner[2:nameEnd]))
+		name := inner[2:nameEnd]
+		// D13 (m0v41 2026-12-21): the auto-opened CreateCharDialog polls
+		// C2/C3 with [nameLen=01][name=00] - a NUL name. b8NameAckFrame then
+		// emitted the 12/13B name-tail form and the client's net thread froze
+		// right after (m0v41: last recv 04:55:52, then silence, disconnect
+		// dialog ~60s later). The nameLen=00 poll (v40 live) draws the 11B
+		// ctr-only form and the client keeps polling happily - so a blank or
+		// NUL name must ack exactly as EMPTY.
+		if len(name) == 0 || isBlankWireName(name) {
+			s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), nil))
+			return
+		}
+		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), name))
 		if inner[0] == 0xC2 {
 			s.onCreateRoleWrapped(sess, reconstructed)
 		} else {
