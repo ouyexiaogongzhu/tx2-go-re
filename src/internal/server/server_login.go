@@ -1941,6 +1941,42 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+
+	// R210/R246 multi-point re-push (ORIG map-1.log 2026-12-20 orv4 burst
+	// @12:07:10.417Z, eid=orvc4): the client model-assembly window drops
+	// attrs sent inside the entry burst, so ORIG re-pushes own attrs (R210)
+	// and server_time 0x8C (R246) at t=[1000,4000,10000,20000]ms after
+	// entry — 4 points each. Go never called sendAvatarAttributes
+	// (sendDelayedOwnProps was dead code) and only pushed server_time on
+	// the 30s worldclock tick, leaving the client without its own model
+	// data after entry (frozen loading -> C0000005@00460CB3). Fire the
+	// same [1,4,10,20]s schedule here; all sends stop when the session
+	// leaves the world or the server shuts down.
+	s.wg.Add(1)
+	go func(space uint32) {
+		defer s.wg.Done()
+		start := time.Now()
+		for _, delay := range []time.Duration{
+			1000 * time.Millisecond, 4000 * time.Millisecond,
+			10000 * time.Millisecond, 20000 * time.Millisecond,
+		} {
+			wait := start.Add(delay).Sub(time.Now())
+			if wait > 0 {
+				select {
+				case <-s.stopCh:
+					return
+				case <-time.After(wait):
+				}
+			}
+			e := s.entryOfSession(sess)
+			if e == nil || e.Sess == nil || e.SpaceID != space {
+				return
+			}
+			s.sendAvatarAttributes(e)
+			s.pushServerTime(e)
+			slog.Printf("entryRepush: eid=%d t=%v", e.EID, delay)
+		}
+	}(e.SpaceID)
 }
 
 // chanSeqSend sends a 9c01/9801 channel frame and advances the single
