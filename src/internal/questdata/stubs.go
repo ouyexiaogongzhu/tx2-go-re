@@ -298,14 +298,22 @@ func BonusMoney(id int) int64 {
 }
 
 // BonusItems returns the quest bonus item grants.
+// BonusItems returns the quest bonus-item pairs (ORIG questItems(id, 1):
+// per-quest item-table slot 1; slot 0 = GainItems, slot 2 = NeedItems).
 func BonusItems(id int) []ItemPair {
+	mu.RLock()
+	defer mu.RUnlock()
+	return append([]ItemPair(nil), bonusItm[id]...)
+}
+
+// GainItems returns items granted on quest finish.
+// GainItems returns the quest gain-item pairs (ORIG questItems(id, 0):
+// per-quest item-table slot 0).
+func GainItems(id int) []ItemPair {
 	mu.RLock()
 	defer mu.RUnlock()
 	return append([]ItemPair(nil), gainItm[id]...)
 }
-
-// GainItems returns items granted on quest finish.
-func GainItems(id int) []ItemPair { return BonusItems(id) }
 
 // NeedItems returns items required by a quest.
 func NeedItems(id int) []ItemPair {
