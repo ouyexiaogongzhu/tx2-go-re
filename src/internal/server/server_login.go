@@ -523,7 +523,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 			if region[p] != 0x07 || region[p+1] != 0x00 || region[p+2] != 0x04 {
 				break
 			}
-			s.onEntityReportIE(sess, region[p+5:p+7]) // eid u16 LE
+			s.onEntityReportIE(sess, region[p+3:p+7]) // [04][eid u32 LE]; low u16 = WireEID
 			p += 7
 			n++
 		}
