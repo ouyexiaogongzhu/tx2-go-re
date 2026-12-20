@@ -1,0 +1,192 @@
+{
+ "source": "D:\\tx2-go\\data",
+ "generatedAt": "2026-10-14 22:13:34",
+ "images": {
+  "bs": {
+   "orig": "map_bs_00_source_repaired.png",
+   "w": 5376,
+   "h": 6784,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "bs_L1.webp",
+     "w": 811,
+     "h": 1024
+    },
+    {
+     "idx": 2,
+     "file": "bs_L2.webp",
+     "w": 1623,
+     "h": 2048
+    },
+    {
+     "idx": 3,
+     "file": "bs_L3.webp",
+     "w": 3246,
+     "h": 4096
+    },
+    {
+     "idx": 4,
+     "file": "bs_L4.webp",
+     "w": 5376,
+     "h": 6784
+    }
+   ]
+  },
+  "jl": {
+   "orig": "map_jl_00_source_repaired.png",
+   "w": 8320,
+   "h": 7168,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "jl_L1.webp",
+     "w": 1024,
+     "h": 882
+    },
+    {
+     "idx": 2,
+     "file": "jl_L2.webp",
+     "w": 2048,
+     "h": 1764
+    },
+    {
+     "idx": 3,
+     "file": "jl_L3.webp",
+     "w": 4096,
+     "h": 3529
+    },
+    {
+     "idx": 4,
+     "file": "jl_L4.webp",
+     "w": 8320,
+     "h": 7168
+    }
+   ]
+  },
+  "jn": {
+   "orig": "map_jn_00_source_repaired.png",
+   "w": 6400,
+   "h": 7808,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "jn_L1.webp",
+     "w": 839,
+     "h": 1024
+    },
+    {
+     "idx": 2,
+     "file": "jn_L2.webp",
+     "w": 1679,
+     "h": 2048
+    },
+    {
+     "idx": 3,
+     "file": "jn_L3.webp",
+     "w": 3357,
+     "h": 4096
+    },
+    {
+     "idx": 4,
+     "file": "jn_L4.webp",
+     "w": 6400,
+     "h": 7808
+    }
+   ]
+  },
+  "zb": {
+   "orig": "map_zb_00_source_repaired.png",
+   "w": 6400,
+   "h": 5248,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "zb_L1.webp",
+     "w": 1024,
+     "h": 840
+    },
+    {
+     "idx": 2,
+     "file": "zb_L2.webp",
+     "w": 2048,
+     "h": 1679
+    },
+    {
+     "idx": 3,
+     "file": "zb_L3.webp",
+     "w": 4096,
+     "h": 3359
+    },
+    {
+     "idx": 4,
+     "file": "zb_L4.webp",
+     "w": 6400,
+     "h": 5248
+    }
+   ]
+  },
+  "zy": {
+   "orig": "map_zy_00_source_repaired.png",
+   "w": 8192,
+   "h": 8192,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "zy_L1.webp",
+     "w": 1024,
+     "h": 1024
+    },
+    {
+     "idx": 2,
+     "file": "zy_L2.webp",
+     "w": 2048,
+     "h": 2048
+    },
+    {
+     "idx": 3,
+     "file": "zy_L3.webp",
+     "w": 4096,
+     "h": 4096
+    },
+    {
+     "idx": 4,
+     "file": "zy_L4.webp",
+     "w": 8192,
+     "h": 8192
+    }
+   ]
+  },
+  "zz": {
+   "orig": "map_zz_00_source_repaired.png",
+   "w": 7168,
+   "h": 5632,
+   "levels": [
+    {
+     "idx": 1,
+     "file": "zz_L1.webp",
+     "w": 1024,
+     "h": 805
+    },
+    {
+     "idx": 2,
+     "file": "zz_L2.webp",
+     "w": 2048,
+     "h": 1609
+    },
+    {
+     "idx": 3,
+     "file": "zz_L3.webp",
+     "w": 4096,
+     "h": 3218
+    },
+    {
+     "idx": 4,
+     "file": "zz_L4.webp",
+     "w": 7168,
+     "h": 5632
+    }
+   ]
+  }
+ }
+}
