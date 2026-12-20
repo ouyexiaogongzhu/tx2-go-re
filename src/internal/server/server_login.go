@@ -2148,6 +2148,30 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0x8c, append(u32le(uint32(s.bootUnix())), u32le(uint32(time.Now().Unix()))...))
 	}
 	attrBlock := func() {
+		// ORIG entry-wave own rows (orig-burst orv4 12:07:10.410-.417 bare
+		// channel rows, this order): c1 lv / d3 roleName / d6 aspect / d7
+		// physique / e3 isAlive / cd attdef. m0v24 showed the loader stalls
+		// without them (model assembly waits on name/aspect/physique), so
+		// the D6 t=1s block now carries the full ORIG set.
+		mk(0xc1, []byte{byte(lv)})
+		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
+		mk(0xd3, append([]byte{byte(len(nb))}, nb...))
+		// d6 aspect: 15B APPEARANCE_INFO — fresh char no-equip ⇒ zeros
+		// (ORIG orv4 12:07:10.411: 15B zeros); equip-derived upgrade on a diff.
+		mk(0xd6, make([]byte, 15))
+		// d7 physique: stored 9B with byte0 = school (ORIG
+		// PhysiqueWithSchoolHex); fallback literal = ORIG orv4 09 01 03 …
+		phys := [9]byte{byte(e.School), 1, 3, 0x00, 0x00, 0x80, 0x3f, 2, 3}
+		if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
+			copy(phys[:min(9, len(b))], b)
+			phys[0] = byte(e.School)
+		}
+		mk(0xd7, phys[:])
+		alive := byte(1)
+		if e.Dead {
+			alive = 0
+		}
+		mk(0xe3, []byte{alive})
 		mk(0xc3, u32le(uint32(config.MaxHPForSchool(e.School, lv))))
 		mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
 		mk(0xe5, u32le(uint32(e.HP)))
@@ -2176,6 +2200,13 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 			hac = append(hac, u16le(uint16(v))...)
 		}
 		mk(0xcc, hac)
+		// cd attdef (ORIG orv4 12:07:10.417): [count u32=8][hit,avoid,6×0]
+		ad := append(u32le(8), u16le(uint16(d.HitAvoidCri[0]))...)
+		ad = append(ad, u16le(uint16(d.HitAvoidCri[1]))...)
+		for i := 0; i < 6; i++ {
+			ad = append(ad, 0x00, 0x00)
+		}
+		mk(0xcd, ad)
 		maxLoad := e.LoadMax
 		if maxLoad <= 0 {
 			maxLoad = config.MaxLoadFinal(10, lv)
