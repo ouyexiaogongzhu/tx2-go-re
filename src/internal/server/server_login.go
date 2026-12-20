@@ -2086,25 +2086,22 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// D11 pace: ORIG live shows the post-storm block ~+6.55s (storm ends
 	// ~+4.6s; first live e5/e6 pair +6.55s); the 9801 keepalive itself
 	// rides a 5s cadence from +1.06s (first emit below).
-	createName := []byte{0x00, 0x00, 0x00, 0x01}
-	// ORIG origF fr679-686: 9801 kind = counter mod 256 (fr679 ctr=656
-	// kind=0x90=656%256; fr683 ctr=660 kind=0x94=660%256; fr686 ctr=663
-	// kind=0x97=663%256). e5/e6/e7 entID = full u32 counter.
-	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	// D12 live-capture alignment (probe_d11_frames.jsonl, create-ack base):
+	// ORIG sends ONE 9801 at +6.05s and ONE e5/e6 26B pair at +6.55s
+	// (en=1, tail=GBK name+01) — and NOTHING else until the +11.55s pair.
+	// The D11 3-round burst here (extra 9801s, a chanEntFrame7 e7 24B and
+	// a second en=2/4 pair) is REMOVED: ORIG has no e7 before +31.54s and
+	// no double pair. 9801 kind = counter mod 256; e5/e6/e7 entID = the
+	// full u32 counter.
+	name4 := []byte(e.Name)
+	if len(name4) > 4 {
+		name4 = name4[len(name4)-4:]
+	}
+	emit(6050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 	sess.B801ChanCtr++
-	emit(6550, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
+	emit(6550, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, name4))
 	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, createName))
-	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, createName))
-	sess.B801ChanCtr++
-	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, createName))
-	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, createName))
-	sess.B801ChanCtr++
-	emit(6550, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	emit(6550, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, name4))
 	sess.B801ChanCtr++
 
 	// D11: ORIG live maintenance (probe 2026-12-21, 51s) — 9801 keepalive
@@ -2113,6 +2110,13 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// name tail. ORIG sent NO real 0x8C server_time in the whole window
 	// (the two 0x8C-looking hits were 15B acks whose counter byte was 0x8c).
 	emit(1060, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+	// ORIG 9801 keepalive live cadence: +1.06, +6.05, +11.05, +17.05 then
+	// every 10s (+27.04, +37.05, +47.05). The +27.05s tier rides its own
+	// 10s goroutine below (D12; D11 had it inside the +31.5s-gated ticker).
+	emit(11050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+	emit(17050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 	sess.B801ChanCtr++
 
 	// d9/da/c9 load tier (byte-exact from the live capture):
@@ -2155,13 +2159,28 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			}
 			st.fn()
 		}
-		name4 := []byte(e.Name)
-		if len(name4) > 4 {
-			name4 = name4[len(name4)-4:]
+	}(e.SpaceID)
+
+	// D12 live-capture maintenance goroutines (probe_d11_frames.jsonl):
+	// e5/e6 26B pairs every 5s from +11.55s with a continuous en sequence
+	// (ORIG: +6.55 en=1 [paced above], +11.55 en=2, +16.55 en=3, ... tail
+	// =GBK name+01); the D11 ticker only started after the +31.5s e7 step,
+	// which left a 30s pair gap ORIG does not have and restarted en at 1.
+	// 9801 every 10s from +27.05s (live: +17.05, +27.04, +37.05, +47.05).
+	s.wg.Add(1)
+	go func(space uint32) {
+		defer s.wg.Done()
+		wait := entryAt.Add(11550 * time.Millisecond).Sub(time.Now())
+		if wait > 0 {
+			select {
+			case <-s.stopCh:
+				return
+			case <-time.After(wait):
+			}
 		}
 		t5 := time.NewTicker(5 * time.Second)
 		defer t5.Stop()
-		en := 0
+		en := uint32(1)
 		for {
 			select {
 			case <-s.stopCh:
@@ -2173,9 +2192,34 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				return
 			}
 			en++
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, en, sess.B801ChanCtr, name4))
+			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2*en, sess.B801ChanCtr, name4))
+		}
+	}(e.SpaceID)
+	s.wg.Add(1)
+	go func(space uint32) {
+		defer s.wg.Done()
+		wait := entryAt.Add(27050 * time.Millisecond).Sub(time.Now())
+		if wait > 0 {
+			select {
+			case <-s.stopCh:
+				return
+			case <-time.After(wait):
+			}
+		}
+		t10 := time.NewTicker(10 * time.Second)
+		defer t10.Stop()
+		for {
+			select {
+			case <-s.stopCh:
+				return
+			case <-t10.C:
+			}
+			ee := s.entryOfSession(sess)
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+				return
+			}
 			s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, uint32(en), sess.B801ChanCtr, name4))
-			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, uint32(2*en), sess.B801ChanCtr, name4))
 		}
 	}(e.SpaceID)
 
@@ -2191,31 +2235,18 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// 39×2 補現 flood that replaced it killed the client network thread.
 	// All sends stop when the session leaves the world or the server shuts
 	// down. D11: the t+10s/t+20s repeats are DROPPED — never in the ORIG
-	// live capture (51s: zero attr blocks, zero real 0x8C); only the orv4
-	// t+1s/t+4s tiers are real-client-evidenced.
-	s.wg.Add(1)
-	go func(space uint32) {
-		defer s.wg.Done()
-		start := time.Now()
-		for _, delay := range []time.Duration{
-			1000 * time.Millisecond, 4000 * time.Millisecond,
-		} {
-			wait := start.Add(delay).Sub(time.Now())
-			if wait > 0 {
-				select {
-				case <-s.stopCh:
-					return
-				case <-time.After(wait):
-				}
-			}
-			e := s.entryOfSession(sess)
-			if e == nil || e.Sess == nil || e.SpaceID != space {
-				return
-			}
-			s.sendOrigWorldAttrPush(e, delay)
-			slog.Printf("entryRepush: eid=%d t=%v origAttrBlock", e.EID, delay)
-		}
-	}(e.SpaceID)
+	// live capture (51s: zero attr blocks, zero real 0x8C). D12 (2026-12-21,
+	// CF gate subtract-unorig-frames count=0): the t+1s/t+4s tiers are
+	// REMOVED too — m0v38 gate log shows the only real 0x8C server_time
+	// frames (30B 9c01..8c 000c) landing at +1.04s/+4.04s while the ORIG
+	// live probe (probe_d11.py, 51s) sent ZERO 0x8C and ZERO attr blocks
+	// after entry; the orv4 t+1s/t+4s schedule came from the older burst
+	// capture, not the live one. sendOrigWorldAttrPush is kept below as
+	// byte-shape reference but is now UNUSED (log-only). The ORIG attr
+	// timeline lives entirely in the paced goroutine above: e5/e6 26B
+	// pairs +6.55s every 5s, d9/da/c9 once +19.0s, e7 once +31.5s,
+	// 9801 every 5s.
+	slog.Printf("entryRepush: eid=%d D12 subtracted (ORIG sends no 0x8C/attr block post-entry)", e.EID)
 }
 
 // chanSeqSend sends a 9c01/9801 channel frame and advances the single

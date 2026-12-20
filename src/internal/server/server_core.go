@@ -1176,7 +1176,11 @@ func (s *Server) readProbeTick() {
 	}
 	s.chanHBAt = now
 	for _, sess := range s.sessionsSnapshot() {
-		if sess.ChannelKey == 0 || sess.Rejected {
+		// D12 subtract (rule: no S>C frame ORIG does not send): in-world
+		// sessions are owned by the autoEnter paced schedule + maintenance
+		// goroutines; the ORIG live 51s capture (probe_d11) shows no
+		// ~22s read-probe 9801 stream in-world, so skip paced sessions.
+		if sess.ChannelKey == 0 || sess.Rejected || sess.PreEntryDone {
 			continue
 		}
 		s.chanSeqSend(sess, chan98Frame(sess.ChannelKey, byte(sess.B801ChanCtr), 0x00))
