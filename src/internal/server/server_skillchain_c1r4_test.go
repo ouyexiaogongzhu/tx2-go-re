@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"tx2/internal/logg"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
@@ -27,7 +28,10 @@ func captureServerLogs(t *testing.T) *bytes.Buffer {
 }
 
 func newSkillChainServer() *Server {
-	return &Server{world: make(map[string]*aoiEntry)}
+	return &Server{
+		world: make(map[string]*aoiEntry),
+		Log:   logg.New("c1r4-test", false, ""),
+	}
 }
 
 // IE 0x0D body: [0:4 hdr][4:6 skillID u16][6 level u8][7:11 targetEID u32].
@@ -169,4 +173,117 @@ func TestOnUseSkillSoulGateRunsForSoulBearers(t *testing.T) {
 		t.Fatalf("Signal delta = %d, want 6 (soul gate included)", delta)
 	}
 	assertStepOrder(t, buf.String(), wantChainSteps)
+}
+
+// ---- soul trio (0xb1c440 / 0xb225c0 / 0xb1bf60) slice tests ----
+
+func TestSoulHunPunishDeductsPowerAndSettles(t *testing.T) {
+	s := newSkillChainServer()
+	e := &aoiEntry{
+		Name:  "soulman",
+		Souls: []protocol.SoulVal{{Index: 3, Prototype: 777, Power: 100}},
+		SoulShift: &soulShiftState{Slot: 3},
+	}
+
+	soulHunPunishAmount = 30
+	defer func() { soulHunPunishAmount = 0 }()
+
+	captureServerLogs(t)
+	s.soulHunPunish(e, "death")
+
+	if e.Souls[0].Power != 70 {
+		t.Fatalf("soul power = %d, want 70 (100-30)", e.Souls[0].Power)
+	}
+	if !e.SoulShift.HunSettled {
+		t.Fatalf("shift slot not marked HunSettled")
+	}
+}
+
+func TestSoulHunPunishNoopByDefault(t *testing.T) {
+	// ORIG amount global g_19d7548 not derivable — default 0 keeps the
+	// death path behavior-neutral (ORIG: amount<=0 → return).
+	s := newSkillChainServer()
+	e := &aoiEntry{
+		Name:      "soulman",
+		Souls:     []protocol.SoulVal{{Index: 3, Prototype: 777, Power: 100}},
+		SoulShift: &soulShiftState{Slot: 3},
+	}
+	captureServerLogs(t)
+	s.soulHunPunish(e, "death")
+	if e.Souls[0].Power != 100 || e.SoulShift.HunSettled {
+		t.Fatalf("default config must keep hun punish inert: power=%d settled=%v",
+			e.Souls[0].Power, e.SoulShift.HunSettled)
+	}
+}
+
+func TestSoulEndShiftClearsSlotRestoresVitals(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "s1"}
+	e := &aoiEntry{
+		Name:  "shifter",
+		Sess:  sess,
+		HP:    1,
+		SP:    2,
+		Souls: []protocol.SoulVal{{Index: 5, Prototype: 42, Power: 100, SsTime: 3.5}},
+		SoulShift: &soulShiftState{Slot: 5, HunSettled: true, SavedHP: 500, SavedSP: 200},
+	}
+
+	buf := captureServerLogs(t)
+	s.soulEndShift(sess, e, "death")
+
+	if e.SoulShift != nil {
+		t.Fatalf("soul shift slot not cleared")
+	}
+	if e.Souls[0].SsTime != 0 {
+		t.Fatalf("SsTime not zeroed: %v", e.Souls[0].SsTime)
+	}
+	if e.HP != 500 || e.SP != 200 {
+		t.Fatalf("saved vitals not restored: hp=%d sp=%d, want 500/200", e.HP, e.SP)
+	}
+	if !strings.Contains(buf.String(), "broadcastShapeshift") {
+		t.Fatalf("broadcastShapeshift missing; logs:\n%s", buf.String())
+	}
+}
+
+func TestSoulEndShiftNoSlotPushesShapeAndReturns(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "s2"}
+	e := &aoiEntry{Name: "plain", Sess: sess, Souls: []protocol.SoulVal{{Index: 1, Prototype: 9, Power: 5}}}
+
+	buf := captureServerLogs(t)
+	s.soulEndShift(sess, e, "death")
+
+	if !strings.Contains(buf.String(), "pushShapeshift") {
+		t.Fatalf("no-slot path must pushShapeshift and return; logs:\n%s", buf.String())
+	}
+	if e.SoulShift != nil {
+		t.Fatalf("soul shift slot appeared out of nowhere")
+	}
+}
+
+func TestSoulDropIfEmptyRemovesOnlyEmptySlotMatch(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "s3"}
+	e := &aoiEntry{Souls: []protocol.SoulVal{
+		{Index: 1, Prototype: 55, Power: 0},
+		{Index: 2, Prototype: 56, Power: 10},
+	}}
+
+	if !s.soulDropIfEmpty(sess, e, 1, "death") {
+		t.Fatalf("empty soul (slot 1) not dropped")
+	}
+	if len(e.Souls) != 1 || e.Souls[0].Index != 2 {
+		t.Fatalf("wrong soul removed: %+v", e.Souls)
+	}
+	// Powered soul (Power>0) must survive the same slot match.
+	if s.soulDropIfEmpty(sess, e, 2, "death") {
+		t.Fatalf("non-empty soul dropped")
+	}
+	// No slot match → no drop.
+	if s.soulDropIfEmpty(sess, e, 9, "death") {
+		t.Fatalf("dropped soul with no slot match")
+	}
+	if len(e.Souls) != 1 {
+		t.Fatalf("souls mutated on no-op drops: %+v", e.Souls)
+	}
 }

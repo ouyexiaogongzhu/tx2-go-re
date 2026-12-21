@@ -12,6 +12,7 @@ import (
 	"time"
 	"tx2/internal/config"
 	"tx2/internal/dropdata"
+	"tx2/internal/monsterdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
@@ -108,9 +109,15 @@ func (s *Server) playerDie(e *aoiEntry, killer *aoiEntry) {
 	// otherwise DEAD flag (entry+0x1d8), death message + vitals.
 	// 死亡不掉經驗: no exp subtraction anywhere in the binary death path.
 	if len(e.Souls) > 0 {
-		s.soulHunPunish(e)
-		s.soulEndShift(e)
-		s.soulDropIfEmpty(e)
+		// signature glue only — playerDie body stays ledger-blocked; ORIG
+		// reason constants g_ce3704/g_d10c0e/g_cfd718 unresolved.
+		s.soulHunPunish(e, "death")
+		s.soulEndShift(e.Sess, e, "death")
+		shiftSlot := -1
+		if e.SoulShift != nil {
+			shiftSlot = e.SoulShift.Slot
+		}
+		s.soulDropIfEmpty(e.Sess, e, shiftSlot, "death")
 		e.Dead = true
 		e.DeadAt = time.Now()
 		s.pushDeathMessage(e, killer)
@@ -1804,37 +1811,196 @@ func (s *Server) soulConsumeOne(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("soulConsumeOne: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulDropIfEmpty
-func (s *Server) soulDropIfEmpty(e *aoiEntry) {
-	if e == nil {
-		return
+// decompile-verified trio: soulDropIfEmpty @ 0xb1bf60 / soulEndShift @
+// 0xb225c0 / soulHunPunish @ 0xb1c440 (extract/decompiled pseudo). Live
+// callers: playerDie soul branch (playerDie itself stays ledger-blocked —
+// only its three call lines were signature glue) + soulEndShift→Drop chain.
+// ORIG struct mapping (byte offsets → Go): entry+0x168/0x170 = e.Souls
+// ([]SoulVal stride 0x68: Index@0, Prototype@8, Power@0x10, SsTime@0x50);
+// entry+0x180 = e.SoulShift (*soulShiftState: Slot@0 … HunSettled@0x38,
+// SavedHP@0x18, SavedSP@0x20); entry+0x158/0x160 = e.HP/e.SP.
+// ORIG data globals g_19d7548/g_19d7550 (hun amounts, clamp [0,0xffff]) and
+// g_19d7cc0/g_197f730/738 (slot-keep / drop-enable flags) are not derivable
+// from pseudo — wired as vars, defaults keep today's no-op behavior.
+var (
+	// ORIG g_19d7548 (soulHunPunish amount) / g_19d7550 (soulEndShift hun
+	// cost): power deducted per death, clamped to [0,0xffff]. 0 = no-op.
+	soulHunPunishAmount int
+	soulEndShiftHunCost int
+	// ORIG g_19d7cc0: nonzero keeps e.SoulShift across soulEndShift.
+	soulKeepShiftSlot bool
+)
+
+func soulClampAmount(v int) int {
+	if v < 0 {
+		return 0
 	}
-	e.Signal++
-	slog.Printf("soulDropIfEmpty: eid=%d space=%d", e.EID, e.SpaceID)
+	if v > 0xffff {
+		return 0xffff
+	}
+	return v
 }
-// sig-inferred: tx2/internal/server.(*Server).soulEndShift
-func (s *Server) soulEndShift(e *aoiEntry) {
-	if e == nil {
-		return
+
+// soulProtoName resolves the monster-soul display name (ORIG falls back to
+// fmt "%d" of the prototype when monsterdata.Get misses).
+func soulProtoName(proto int) string {
+	if md, ok := monsterdata.Get(proto); ok && md.Name != "" {
+		return md.Name
 	}
-	e.Signal++
-	slog.Printf("soulEndShift: eid=%d space=%d", e.EID, e.SpaceID)
+	return fmt.Sprintf("%d", proto)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulHunPunish
-func (s *Server) soulHunPunish(e *aoiEntry) {
+
+// soulHunPunish @ 0xb1c440: on soul-bearing death, deduct soul power from
+// the shifted soul (clamp ≥0), mark the shift slot HunSettled, persist +
+// soulPush + soulSay(proto name, amount, remaining). ORIG reason constant
+// g_ce3704 (0x12B) unresolved — passed in by the caller.
+func (s *Server) soulHunPunish(e *aoiEntry, reason string) {
 	if e == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("soulHunPunish: eid=%d space=%d", e.EID, e.SpaceID)
+	amount := soulClampAmount(soulHunPunishAmount)
+	if amount <= 0 {
+		return
+	}
+	slot := e.SoulShift
+	if slot == nil {
+		return
+	}
+	sv := s.soulBySlot(e, slot.Slot)
+	if sv == nil {
+		return
+	}
+	old := sv.Power
+	sv.Power = old - amount
+	if sv.Power < 0 {
+		sv.Power = 0
+	}
+	slot.HunSettled = true
+	s.persistSouls(e)
+	s.soulPush(e)
+	s.soulSay(e, fmt.Sprintf("%s -%d → %d", soulProtoName(sv.Prototype), amount, sv.Power))
+	slog.Printf("soulHunPunish: %q %s proto=%d power %d→%d", e.Name, reason, sv.Prototype, old, sv.Power)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulSay
-func (s *Server) soulSay(e *aoiEntry) {
+
+// soulBySlot finds the SoulVal whose Index matches the shift slot (ORIG:
+// record field+0 == slot field+0 in both soulHunPunish and soulEndShift).
+func (s *Server) soulBySlot(e *aoiEntry, slot int) *protocol.SoulVal {
+	for i := range e.Souls {
+		if e.Souls[i].Index == slot {
+			return &e.Souls[i]
+		}
+	}
+	return nil
+}
+
+// soulEndShift @ 0xb225c0: ends the soul shift on soul-bearing death.
+// ORIG order: no slot → pushShapeshift(reason+tail) and return; unset
+// HunSettled slot → deduct power (g_19d7550) + persist + soulPush, and when
+// the soul empties chain soulDropIfEmpty; clear e.SoulShift (unless the
+// g_19d7cc0 keep flag); zero SsTime on the shifted soul; broadcastShapeshift
+// + pushShapeshift; restore saved vitals (slot.SavedHP/SP → e.HP/e.SP when
+// saved HP > 0) + pushCombatProps; repushTaggedState; soulPush +
+// soulPushEndTime; persistSouls.
+func (s *Server) soulEndShift(sess *session.Session, e *aoiEntry, reason string) {
+	if e == nil {
+		return
+	}
+	if sess == nil {
+		sess = e.Sess
+	}
+	slot := e.SoulShift
+	if slot == nil {
+		if sess != nil {
+			// ORIG: pushShapeshift(s, sess, e, 0, 0, reason+g_d0569f tail).
+			s.pushShapeshift(e)
+		}
+		return
+	}
+	if !slot.HunSettled {
+		cost := soulClampAmount(soulEndShiftHunCost)
+		if cost > 0 {
+			if sv := s.soulBySlot(e, slot.Slot); sv != nil {
+				old := sv.Power
+				sv.Power = old - cost
+				if sv.Power < 0 {
+					sv.Power = 0
+				}
+				s.persistSouls(e)
+				if sess != nil {
+					s.soulPush(e)
+				}
+				slog.Printf("soulEndShift: %q %s proto=%d power %d→%d", e.Name, reason, sv.Prototype, old, sv.Power)
+				if sv.Power <= 0 {
+					s.soulDropIfEmpty(sess, e, slot.Slot, reason)
+				}
+			}
+		}
+	}
+	if !soulKeepShiftSlot {
+		e.SoulShift = nil
+	}
+	for i := range e.Souls {
+		if e.Souls[i].Index == slot.Slot {
+			e.Souls[i].SsTime = 0
+		}
+	}
+	s.broadcastShapeshift(e)
+	if sess != nil {
+		s.pushShapeshift(e)
+	}
+	// ORIG vitals restore: slot+0x18→entry+0x158 (HP), slot+0x20→entry+0x160
+	// (SP), both written only when the saved HP > 0, then pushCombatProps.
+	if slot.SavedHP > 0 {
+		e.HP = slot.SavedHP
+		e.SP = slot.SavedSP
+		if sess != nil {
+			s.pushCombatProps(e)
+		}
+	}
+	s.repushTaggedState()
+	if sess != nil {
+		s.soulPush(e)
+		s.soulPushEndTime(e)
+	}
+	s.persistSouls(e)
+	slog.Printf("soulEndShift: %q %s hp=%d sp=%d savedHP=%d savedSP=%d",
+		e.Name, reason, e.HP, e.SP, slot.SavedHP, slot.SavedSP)
+}
+
+// soulDropIfEmpty @ 0xb1bf60: drop the emptied soul (Index == slot &&
+// Power <= 0) from e.Souls, persist + soulPush + soulSay(proto name); logs
+// the remaining count. ORIG config gate g_197f730/738 not derivable —
+// treated as enabled. Returns whether a soul was dropped.
+func (s *Server) soulDropIfEmpty(sess *session.Session, e *aoiEntry, slot int, reason string) bool {
+	if e == nil {
+		return false
+	}
+	_ = sess // ORIG threads the session through persist/soulPush only
+	for i := range e.Souls {
+		sv := &e.Souls[i]
+		if sv.Index == slot && sv.Power <= 0 {
+			proto := sv.Prototype
+			e.Souls = append(e.Souls[:i], e.Souls[i+1:]...)
+			s.persistSouls(e)
+			s.soulPush(e)
+			name := soulProtoName(proto)
+			s.soulSay(e, fmt.Sprintf("%s 離開了%s", name, reason))
+			slog.Printf("soulDropIfEmpty: %q %s proto=%d(%s) souls_left=%d",
+				e.Name, reason, proto, name, len(e.Souls))
+			return true
+		}
+	}
+	return false
+}
+// sig-inferred: tx2/internal/server.(*Server).soulSay — signature extended
+// to the 0xb1c440/0xb1bf60 call shape (+msg); body still a stub pending the
+// soulSay pseudo port (soul-owned chat line belongs there).
+func (s *Server) soulSay(e *aoiEntry, msg string) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("soulSay: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulSay: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
 }
 // sig-inferred: tx2/internal/server.(*Server).soulShiftProgressGate
 func (s *Server) soulShiftProgressGate(e *aoiEntry) {
