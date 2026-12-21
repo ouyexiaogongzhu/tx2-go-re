@@ -180,15 +180,28 @@ func TestD20A4CancelSkillFallback(t *testing.T) {
 // TestD20A5SubSlotTable: ORIG 0xbd -> onC2SSubSlot 0xa7b3e0 (r122.go:253).
 // Pins the decompiled secondary table through dispatchIE with entry-state
 // observables; all 16 handler subs must route (no logUnknownIe) and not
-// panic.
+// panic. G5-2 (2026-12-21): frames use the ORIG wire shape
+// [4B hdr][sub][args] — ORIG reads sub at body[4] (onC2SSubSlot
+// pseudocode v15 = *(uint8_t*)(v4+4), len<5 -> log), matching the
+// miniclient SendRelive/SendGoToHell bodies; the old [sub][args] test
+// shape was self-consistent with the wrong body[0] contract, never wire.
 func TestD20A5SubSlotTable(t *testing.T) {
 	s := New(nil, nil)
 	sess := session.New(&logg.Logger{}, 5)
 	e := d20WorldEntry(s, sess)
 
 	d20sub := func(sub byte, args ...byte) {
-		b := append([]byte{sub}, args...)
+		b := append([]byte{0xde, 0xad, 0xbe, 0xef, sub}, args...)
 		s.dispatchIE(sess, &protocol.IE{ID: 0xbd, Body: b, Len: len(b)})
+	}
+
+	// ORIG len<5 -> error log, no route: a 3B frame must be dropped
+	// before the sub table (no sit, no signal bump).
+	d20short := []byte{0xde, 0xad, 0xbe}
+	sig0 := e.Signal
+	s.dispatchIE(sess, &protocol.IE{ID: 0xbd, Body: d20short, Len: len(d20short)})
+	if e.Sitz || e.Signal != sig0 {
+		t.Fatalf("0xbd short frame (len=3) was routed; ORIG logs len<5")
 	}
 
 	// 0x78 sit / 0x79 stand: sit toggles e.Sitz.
@@ -221,6 +234,31 @@ func TestD20A5SubSlotTable(t *testing.T) {
 	for _, sub := range []byte{0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x81, 0x82,
 		0x83, 0x85, 0x86, 0x88, 0x89, 0x8a, 0x8b, 0x7f, 0x84, 0x87, 0x90} {
 		d20sub(sub)
+	}
+}
+
+// TestG50x89SwitchChannelRoute — G5-1 定案 pin (2026-12-21): ORIG routes
+// IE 0x89 to onSwitchChannel (PE asm: cmp r12,0x89 @0x951340 → call
+// onSwitchChannel 0x96f320; the in-chain 0x89→isGuideEIDBody→
+// onGuideRepair probe @0x951f00 is unreachable dead code — the deep
+// chain's only entry, jne 0x95160a @0x951373, sits after the capture).
+// Observable split: with a non-guide/non-dak eid body the OLD port route
+// (onIE86to89 → onSetSignal) sets e.Signal = eid (u32at(body,0)); the
+// corrected route (onSwitchChannel) increments e.Signal by 1.
+func TestG50x89SwitchChannelRoute(t *testing.T) {
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 5)
+	e := d20WorldEntry(s, sess)
+
+	b := make([]byte, 8) // [eid u32 LE = 0x10][args]
+	binary.LittleEndian.PutUint32(b[0:4], 0x10)
+	sig := e.Signal
+	s.dispatchIE(sess, &protocol.IE{ID: 0x89, Body: b, Len: len(b)})
+	if e.Signal != sig+1 {
+		t.Fatalf("IE 0x89 did not take the onSwitchChannel route: Signal %d -> %d (want +1; onSetSignal would pin it to eid=16)", sig, e.Signal)
+	}
+	if s.unknownIeCount[0x89] != 0 {
+		t.Fatalf("IE 0x89 fell through to logUnknownIe")
 	}
 }
 

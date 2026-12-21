@@ -696,8 +696,15 @@ func (s *Server) onBaseAppPacket_fm(sess *session.Session, body []byte) {
 // onC2SSubSlotOp routes the ORIG onC2SSubSlot secondary sub-op table
 // (0xa7b3e0, r122.go:253; decompile re/decomp/tw2server/
 // server.(_Server).onC2SSubSlot__a7b3e0.c): the raw 0xbd IE body is
-// [sub u8][args...]; frame < 5B in ORIG terms (no sub byte) is error-logged
-// and dropped. Sub ids per decompile:
+// [4B hdr][sub u8][args...] — ORIG reads sub at body[4]
+// (pseudocode: v15 = *(uint8_t*)(v4+4)), args at body[5:], and
+// len(body) < 5 is error-logged and dropped. SplitIEsWith 0x7e0fa0
+// (:355-371) pins the IE slice at pure payload, so Go ie.Body == the
+// buffer ORIG indexes — the miniclient 0xbd frames already carry the
+// wire shape [ownEID u32][sub][args] (SendRelive/SendGoToHell).
+// G5-2 fix (audit re/GATE5-RISK-AUDIT.md §2): the port previously read
+// sub at body[0], so every real-client frame routed on hdr[0] and fell
+// to default. Sub ids per decompile:
 //
 //	0x00-0x16 onTeamSub   0x6a-0x75 onTradeSub      0x78 onSitDown
 //	0x79 onStandUp        0x7a onSummonKobold       0x7b onSummonMammon
@@ -707,15 +714,23 @@ func (s *Server) onBaseAppPacket_fm(sess *session.Session, body []byte) {
 //	0x88 onSBSetMode      0x89 onSBOrderComeBack    0x8a onSBOrderAttack
 //	0x8b onSBUnsummon     others -> unknown-sub error log
 //
+// CORRECTION (G5 fix 2026-12-21, rule ⑩ source veto): the gate-5 audit
+// claimed ORIG also routes 0x7f to onInquireStone ("17 keys vs 16").
+// Both decompile renditions contradict that: the JSON extract guards the
+// inquire-stone arm with `(int64_t)v15 <= 0x7e` and the line rendition
+// with `if (uVar2 < 0x7f)` — 0x7f falls through every arm to the
+// unknown-sub log (same bucket as 0x84/0x87). The port's default-log
+// already matches ORIG, so no key was added.
+//
 // (The legacy onC2SSubSlot above is the port's IE 0x08 enableEntities
 // handler and predates the ORIG name — not the same function.)
 func (s *Server) onC2SSubSlotOp(sess *session.Session, body []byte) {
-	if len(body) < 1 {
+	if len(body) < 5 {
 		slog.Printf("onC2SSubSlotOp: short frame len=%d", len(body))
 		return
 	}
-	sub := body[0]
-	args := body[1:]
+	sub := body[4]
+	args := body[5:]
 	switch {
 	case sub < 0x17:
 		// decompile: uVar2 < 0x17 -> onTeamSub 0xb4bfa0 (sub passed).
@@ -723,9 +738,10 @@ func (s *Server) onC2SSubSlotOp(sess *session.Session, body []byte) {
 	case sub < 0x6a:
 		slog.Printf("onC2SSubSlotOp: unknown sub=0x%02x len=%d", sub, len(args))
 	case sub < 0x76:
-		// decompile: 0x69 < uVar2 < 0x76 -> onTradeSub 0xb54650; the port
-		// onTradeSub reads the sub opcode at body[0], so pass it through.
-		s.onTradeSub(sess, body)
+		// decompile: 0x69 < uVar2 < 0x76 -> onTradeSub 0xb54650; ORIG
+		// passes (sub, body+5) separately, the port onTradeSub reads the
+		// sub opcode at body[0], so re-attach it ahead of args.
+		s.onTradeSub(sess, append([]byte{sub}, args...))
 	case sub == 0x78:
 		s.onSitDown(sess, args)
 	case sub == 0x79:
@@ -882,10 +898,23 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		// D20 A4 (ORIG skilluse.go:1066): probes miss -> onCancelSkill
 		// (0xb1b440). Was logUnknownIe: channelled-cast cancels dropped.
 		s.onCancelSkill(sess, ie.Body)
-	case 0x86, 0x87, 0x88, 0x89:
+	case 0x86, 0x87, 0x88:
 		// ORIG baseapp.go:828-970: guide repair / dak spec income / corpus
 		// draw / set signal, eid-range routed (same [eid u32][args] body).
 		s.onIE86to89(sess, ie.ID, ie.Body)
+	case 0x89:
+		// G5-1 定案 (G5 fix 2026-12-21, PE disassembly of tw2server.exe
+		// tw2106serverc-v1.1, onBaseAppPacketLocked 0x9502c0): ORIG
+		// routes IE 0x89 to onSwitchChannel — cmp r12,0x89 @0x951340 /
+		// cmp r12,0xc5 @0x951349 → je → call 0x96f320 onSwitchChannel →
+		// jmp 0x95100d (iteration end). The 0x89→isGuideEIDBody→
+		// onGuideRepair probe seen in the decompile (:815, asm 0x951f00)
+		// is DEAD CODE: the deep probe chain's only entry is jne 0x95160a
+		// @0x951373, taken strictly after the 0x89 capture, and no jump
+		// targets the 0x951ef8-0x951f0d block directly. Evidence A
+		// (onSwitchChannel) wins over evidence B (eid family); no
+		// TW2_0X89_ROUTE env switch needed.
+		s.onSwitchChannel(sess, ie.Body)
 	case 0x8b:
 		// D20 A6 (ORIG bVar3==0x8b -> onChatChannelIE 0x96a820 with its
 		// channel-label pair): chat-channel IE on the raw key.
@@ -987,7 +1016,8 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onChatChannelIE(sess, ie.Body)
 	case 0xbd:
 		// D20 A5 (ORIG bVar3==0xbd -> onC2SSubSlot 0xa7b3e0, r122.go:253):
-		// the secondary sub-op table, [sub u8][args...]. The 16-handler
+		// the secondary sub-op table, wire shape [4B hdr][sub u8][args...]
+		// (G5-2: sub at body[4], len<5 logged). The 16-handler
 		// family (sit/stand/shapeshift/relive/emote/summons/SB×4/...) had
 		// zero callers in the port — every real-client sit/emote/relive/
 		// pet/trade-sub frame fell to logUnknownIe.
@@ -1266,8 +1296,8 @@ func isQuestNpcEID82(body []byte) bool {
 }
 
 // onIE86to89 — ORIG baseapp.go:828-970: the flat IE-id chain covering
-// 0x86/0x87/0x88/0x89 (and the 0x93-0x95/0xb1-0xbc/0xcc/0xd0/0xd4/0xd7/
-// 0xd8/0xb9 family reached through the same dispatch). For 0x86-0x89 the
+// 0x86/0x87/0x88 (and the 0x93-0x95/0xb1-0xbc/0xcc/0xd0/0xd4/0xd7/
+// 0xd8/0xb9 family reached through the same dispatch). For 0x86-0x88 the
 // body layout is identical to 0x80-0x85: [eid u32 LE @0][args]; the eid
 // high bits pick the handler:
 //
@@ -1276,7 +1306,12 @@ func isQuestNpcEID82(body []byte) bool {
 //	0x87: guide eid -> onGuideRepair; dak eid -> onDakDrawCorpus;
 //	      else -> onAttribUp (ORIG baseapp.go:955-970)
 //	0x88: guide eid -> onGuideRepair (ORIG baseapp.go:834-836)
-//	0x89: guide eid -> onGuideRepair; else -> onSetSignal
+//
+// G5-1 (2026-12-21): 0x89 left this family — PE disassembly proves ORIG
+// captures 0x89 in the outer chain (cmp @0x951340 -> onSwitchChannel
+// 0x96f320) before the probe chain's single entry (jne 0x95160a
+// @0x951373), so the in-chain 0x89→onGuideRepair probe (asm 0x951f00)
+// is unreachable dead code. dispatchIE routes 0x89 to onSwitchChannel.
 func (s *Server) onIE86to89(sess *session.Session, id uint8, body []byte) {
 	e := eidOfBody(body)
 	isGuide := e >= 0 && isGuideEIDBodyLen(body)
@@ -1303,12 +1338,6 @@ func (s *Server) onIE86to89(sess *session.Session, id uint8, body []byte) {
 		}
 		s.onSetSignal(sess, body)
 	case 0x88:
-		if isGuide {
-			s.onGuideRepair(sess, body)
-			return
-		}
-		s.onSetSignal(sess, body)
-	case 0x89:
 		if isGuide {
 			s.onGuideRepair(sess, body)
 			return
