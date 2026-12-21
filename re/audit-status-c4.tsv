@@ -1,0 +1,254 @@
+# audit-status-c4.tsv — 軌C4 語義審計帳本 (login_g+dak+space+grid+core, 246 residual entries)
+# HEAD 8eeebaf (audit/c4 worktree). date=2026-12-21 agent=Hermes-c4
+# method: ORIG pseudo (extract/decompiled/server--__*Server.<fn>.c) vs Go pair-read; grade:
+#  SEM-MATCH / SEM-MATCH-FLAGGED(note) / SEM-MATCH-EQUIV / SEM-DIFF-FLAGGED(no patch: evidence ambiguous / caller-compensated) /
+#  SEM-UNCERTAIN / STUB-DEFERRED / TEST-STUB / REFACTORED / DEFER-CORPUS(no pseudo) / NO-ORIG-GLUE / DEFER-DEEP(pseudo present, unread)
+# counts: DEFER-CORPUS=48, DEFER-DEEP=138, NO-ORIG-GLUE=13, REFACTORED=1, SEM-DIFF-FLAGGED=3, SEM-MATCH=7, SEM-MATCH-EQUIV=1, SEM-MATCH-FLAGGED=2, SEM-UNCERTAIN=1, STUB-DEFERRED=30, TEST-STUB=2
+# NO src changes this round: all SEM-DIFF candidates are either ABI-ambiguous (partial pseudocode, register attribution unreliable) or compensated by callers / documented data-gap stubs. 0xC0 untouched.
+file	go_line	fn	orig_addr	status	note
+server_dak.go	10	checkDaks	0x9bc360	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9bc360) — B1 corpus gap
+server_dak.go	16	dakCreditCash	0x9d17e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4542B) — needs manual pair-read
+server_dak.go	24	dakDialogOptions	0x9c9b40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11939B) — needs manual pair-read
+server_dak.go	32	dakPlayerRolesOf	0x9cbd40	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (1657B bundle) — port when data/source gap closes
+server_dak.go	40	dakPush	0x9be500	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13303B) — needs manual pair-read
+server_dak.go	48	dakRolesOf	0x9c9500	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (3261B bundle) — port when data/source gap closes
+server_dak.go	56	dakSeenBegin	0xaed760	STUB-DEFERRED	Go returns empty map; ORIG 0x? real seen-dedup; port trio together (needs npcAliasDrop(int32-alias) variant)
+server_dak.go	64	dakSeenClearLocked	0x9bd780	STUB-DEFERRED	Go no-op; ORIG 0x9bd780 faststr lookup s+0x370, npcAliasDrop loop over inner map, delete; LIVE caller portalTeleport:724; port trio together
+server_dak.go	72	dakSeenCommit	0xaeda80	STUB-DEFERRED	Go no-op; ORIG 0xaeda80 tracedMutex + map s+0x370 faststr + inner mapassign; port trio together
+server_dak.go	80	dakSendDialog	0x9c8980	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16648B) — needs manual pair-read
+server_dak.go	88	dakSendForcedPosition	0x9c2ce0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11810B) — needs manual pair-read
+server_dak.go	96	dakSendStationCorpus	0x9cb740	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8275B) — needs manual pair-read
+server_dak.go	104	dakSendStationIncome	0x9cb080	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9796B) — needs manual pair-read
+server_dak.go	112	dakSendStationMap	0x9bf280	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13140B) — needs manual pair-read
+server_dak.go	120	dakSendStationOffer	0x9ca2e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 12969B) — needs manual pair-read
+server_dak.go	128	dakSendStationPrice	0x9cabe0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6203B) — needs manual pair-read
+server_dak.go	136	dakStoryRevert	0x9bbe80	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6193B) — needs manual pair-read
+server_dak.go	144	dakTick	0x9bda40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 19335B) — needs manual pair-read
+server_dak.go	151	dakTravelApply	0x9c1cc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 14209B) — needs manual pair-read
+server_dak.go	159	dakTravelCheck	0x9c3540	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (9086B bundle) — port when data/source gap closes
+server_dak.go	167	onDakAnswer	0x9bfea0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 14447B) — needs manual pair-read
+server_dak.go	176	onDakArrive	0x9c0900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 26246B) — needs manual pair-read
+server_dak.go	185	onDakBidStation	0x9cc0a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 34885B) — needs manual pair-read
+server_dak.go	194	onDakDrawCorpus	0x9cfea0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13452B) — needs manual pair-read
+server_dak.go	203	onDakDrawIncome	0x9ce900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 12852B) — needs manual pair-read
+server_dak.go	212	onDakDrawSpecIncome	0x9cf200	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16618B) — needs manual pair-read
+server_dak.go	221	onDakPriceStation	0x9cdd40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9906B) — needs manual pair-read
+server_dak.go	230	onDakUse	0x9bee00	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7124B) — needs manual pair-read
+server_dak.go	239	Error	0x530f60	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x530f60) — B1 corpus gap
+server_dak.go	242	addFee	0x9c5c60	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4415B bundle) — port when data/source gap closes
+server_dak.go	247	attach	0x9c44c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11849B) — needs manual pair-read
+server_dak.go	251	corpusAmounts	0x9d0980	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (5416B bundle) — port when data/source gap closes
+server_dak.go	255	corpusLocked	0x9c65a0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (10541B bundle) — port when data/source gap closes
+server_dak.go	259	dakBidRows	0x9c83a0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (7616B bundle) — port when data/source gap closes
+server_dak.go	263	dropBidLocked	0x9c4340	REFACTORED	Go folds into pruneLocked + dakDayReset store delete; ORIG Sprintf log side-effect absent (minor)
+server_dak.go	267	dropEscrowLocked	0x9c4160	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (3628B bundle) — port when data/source gap closes
+server_dak.go	271	hasCorpus	0x9c96c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3736B) — needs manual pair-read
+server_dak.go	275	hasIncome	0x9c9900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3775B) — needs manual pair-read
+server_dak.go	279	holdsStation	0x9c6140	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7259B) — needs manual pair-read
+server_dak.go	283	incomeCells	0x9d0ee0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (3665B bundle) — port when data/source gap closes
+server_dak.go	287	incomeCellsForIntervalLocked	0x9c7940	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (8562B bundle) — port when data/source gap closes
+server_dak.go	291	incomeLocked	0x9c6b80	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (20995B bundle) — port when data/source gap closes
+server_dak.go	295	persistBidLocked	0x9c3be0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4246B bundle) — port when data/source gap closes
+server_dak.go	299	persistEscrowLocked	0x9c3ee0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4295B bundle) — port when data/source gap closes
+server_dak.go	303	place	0x9c51a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11379B) — needs manual pair-read
+server_dak.go	307	pruneLocked	0x9c4ce0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7893B) — needs manual pair-read
+server_dak.go	311	setPrice	0x9ce360	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8552B) — needs manual pair-read
+server_dak.go	315	takeCorpus	0x9d0ca0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4138B) — needs manual pair-read
+server_dak.go	319	takeCorpusLocked	0x9c6940	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4365B bundle) — port when data/source gap closes
+server_dak.go	323	takeIncome	0x9d1140	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4820B) — needs manual pair-read
+server_dak.go	327	takeIncomeLocked	0x9c7240	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4418B bundle) — port when data/source gap closes
+server_dak.go	331	takeSpecIncome	0x9d1480	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4859B) — needs manual pair-read
+server_dak.go	335	takeSpecIncomeLocked	0x9c74e0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (5818B bundle) — port when data/source gap closes
+server_dak.go	339	winnerLocked	0x9c5fc0	SEM-MATCH-EQUIV	MANUAL: highest-offer scan matches; ORIG DakBidSettled gate lifted to Go caller (dakTick phase==6 / dakDayReset); ORIG caller-held lock vs Go internal lock = safe
+server_dak.go	343	seedSlotForTest	0x9d07a0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (2949B bundle) — port when data/source gap closes
+server_dak.go	347	submitStationFee	0x9c7ee0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (5933B bundle) — port when data/source gap closes
+server_dak.go	351	R237DakTagSpaceForTest	0xa8f9c0	TEST-STUB	same class
+server_dak.go	355	dakArrivePoint	0x9bb9e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3163B) — needs manual pair-read
+server_dak.go	359	dakBidErr_String	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_dak.go	363	dakBootGeoPath	0x9c29e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3992B) — needs manual pair-read
+server_dak.go	367	dakGameHourMin	0x9bb760	STUB-DEFERRED	ORIG 0x9bb760 = trunc(worldclock ElapsedGameSeconds)/600 mod 24; Go const 6; portable via worldclock
+server_dak.go	371	dakIncomeCellText	0x9cbe00	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (4646B bundle) — port when data/source gap closes
+server_dak.go	375	dakIntervalNow	0x9bb8c0	STUB-DEFERRED	ORIG 0x9bb8c0 bucket logic over cached global g_1980f30 (unmapped); Go const 0
+server_dak.go	379	dakOfferEndText	0x9cdb60	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (3023B bundle) — port when data/source gap closes
+server_dak.go	383	dakOwnerText	0x9bfc80	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (3289B bundle) — port when data/source gap closes
+server_dak.go	387	dakParseSpecIncomeBody	0x9cfde0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (979B bundle) — port when data/source gap closes
+server_dak.go	391	dakSpaceList	0x9bd8c0	STUB-DEFERRED	Go body constant-return stub; ORIG pseudo present (2521B bundle) — port when data/source gap closes
+server_dak.go	395	dakStoryTattleID	0x9bbbc0	STUB-DEFERRED	ORIG 0x9bbbc0 uses g_1980f80/88 cache + rand.Intn(16) + entry fields +0x10/+0x12; Go const 0
+server_dak.go	399	dakYawOf	0x9bbb40	STUB-DEFERRED	ORIG 0x9bbb40 atan2(+0x60,+0x70) gated by global g_1980f38; Go const 0
+server_dak.go	403	isDakEIDBody	0x9bb720	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9bb720) — B1 corpus gap
+server_dak.go	407	nopDakLog_Error	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_dak.go	411	nopDakLog_Info	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_dak.go	415	DakDefaultTattleIDForTest	0xa93780	TEST-STUB	ORIG 0xa93780 real field logic; Go const string; ForTest-suffix, low risk
+server_dak.go	419	r239BidBody	0xa9e6c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa9e6c0) — B1 corpus gap
+server_dak.go	423	r239Outset	0xa937c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa937c0) — B1 corpus gap
+server_core.go	56	New	0x52fc00	DEFER-CORPUS	pseudo absent addr=0x52fc00; ctor 50+ map fields unreadable without corpus (B1)
+server_core.go	1024	stopSwing	0x9a4fa0	DEFER-CORPUS	pseudo absent addr=0x9a4fa0; LIVE caller portalTeleport x2 (server_space.go:734/751) — B1 priority
+server_grid.go	14	OnEnter	0x93fdc0	SEM-MATCH	MANUAL: ORIG 0x93fdc0 locks this+0x10 mutex, growslice append {u32 a, u32 b, u8 1} = Go evtAppend(a,b,true) under g.mu
+server_grid.go	20	OnLeave	0x93ff20	SEM-MATCH	MANUAL: same as OnEnter with flag byte 0
+server_grid.go	26	OnUnwitnessed	0x9400a0	SEM-MATCH	MANUAL: ORIG 0x9400a0 empty fn, Go no-op
+server_grid.go	28	OnWitnessed	0x940080	SEM-MATCH	MANUAL: ORIG 0x940080 empty fn, Go no-op
+server_grid.go	32	OnWitnessed	0x940080	SEM-MATCH	MANUAL: ORIG 0x940080 empty fn, Go no-op
+server_grid.go	34	clientHas	0x941aa0	SEM-MATCH	MANUAL: ORIG 0x941aa0 mutex + mapaccess1_fast32 presence byte; Go byEID presence under mu. NOTE map-field attribution (+0x600) vs ghost ambiguous in partial pseudo
+server_grid.go	38	clientHas	0x941aa0	SEM-MATCH	MANUAL: ORIG 0x941aa0 mutex + mapaccess1_fast32 presence byte; Go byEID presence under mu. NOTE map-field attribution (+0x600) vs ghost ambiguous in partial pseudo
+server_grid.go	45	clientReset	0x941de0	SEM-DIFF-FLAGGED	MANUAL: ORIG 0x941de0 nils ONE map field (+0x600); Go resets byEID+spc+ev (3 fields, new maps). Extra resets diverge from ORIG reentry state retention; NOT patched (needs struct-layout + caller confirmation)
+server_grid.go	53	dispatch	0x941620	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13195B) — needs manual pair-read
+server_grid.go	63	drop	0x944b40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 91971B) — needs manual pair-read
+server_grid.go	70	ghostHit	0x942020	SEM-MATCH-FLAGGED	MANUAL: ORIG 0x942020 mutex + outer mapaccess(+0x58)[arg1][arg2]; Go ghost[space][eid]. ORIG outer key=rbx=arg1 vs Go outer=space — ABI arg-order ambiguous; internally consistent; NOT patched
+server_grid.go	79	keepAlive	0x942300	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 20138B) — needs manual pair-read
+server_grid.go	90	markClientHas	0x941ba0	SEM-DIFF-FLAGGED	MANUAL: ORIG 0x941ba0 makemap+assign into flat map g_c5c1e0(+0x600) = clientHas map family; Go writes ghost[eid][0]. mark/unmark/has lifecycle not closed in Go; NOT patched (design decision needed)
+server_grid.go	99	markGhost	0x941ee0	SEM-MATCH-FLAGGED	MANUAL: same map+key-order note as ghostHit (ORIG outer=rbx=arg1, makemap_small inner, assign 1)
+server_grid.go	108	noteCreated	0x942120	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4779B) — needs manual pair-read
+server_grid.go	118	prune	0x940960	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11493B) — needs manual pair-read
+server_grid.go	128	rebuildObserver	0x940720	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4226B) — needs manual pair-read
+server_grid.go	134	rotateEIDs	0x942e20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 5037B) — needs manual pair-read
+server_grid.go	142	rotateForReentry	0x943f40	SEM-UNCERTAIN	MANUAL: ORIG 0x943f40 rotateOne + teamRefreshWire + returns reentry-bool; Go only re-registers byEID/spc. Caller-side split may compensate; needs rotateOne+caller audit
+server_grid.go	152	rotateOne	0x9435e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 14258B) — needs manual pair-read
+server_grid.go	160	sync	0x9403c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 15833B) — needs manual pair-read
+server_grid.go	170	syncTeamForce	0x940ea0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 14661B) — needs manual pair-read
+server_grid.go	176	tick	0x7d4ba0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 312869B) — needs manual pair-read
+server_grid.go	187	unmarkClient	0x941ce0	SEM-DIFF-FLAGGED	MANUAL: ORIG 0x941ce0 mapdelete_fast32 on clientHas map family (g_c5c1e0/+0x600); Go deletes ghost[eid][0]. NOT patched (same lifecycle cluster as markClientHas)
+server_grid.go	193	evtAppend	-	NO-ORIG-GLUE	port helper; covered by OnEnter/OnLeave ORIG equivalence; 4096->2048 trim is port-side
+server_grid.go	670	navBlockLoadAllLocked	0xa4a600	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa4a600) — B1 corpus gap
+server_grid.go	674	navBlockLoadOneLocked	0xa4a200	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa4a200) — B1 corpus gap
+server_grid.go	678	navBlockTableFor	0xa49f60	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa49f60) — B1 corpus gap
+server_grid.go	682	navFindStandable	0xa4ac20	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa4ac20) — B1 corpus gap
+server_grid.go	686	spawnedSetHeight	0xb2c900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3168B) — needs manual pair-read
+server_login_g.go	9	actCodeManager	0x93e020	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4480B) — needs manual pair-read
+server_login_g.go	15	chatAudienceFor	0x954e80	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9288B) — needs manual pair-read
+server_login_g.go	23	friendAnnounceOffline	0x9f9b60	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8879B) — needs manual pair-read
+server_login_g.go	31	friendAnnounceOnline	0x9f9140	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6125B) — needs manual pair-read
+server_login_g.go	39	friendEntryOfArg	0x9eaf40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2836B) — needs manual pair-read
+server_login_g.go	47	friendNotice	0x9ebde0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 1461B) — needs manual pair-read
+server_login_g.go	55	friendPendFind	0x9ebe80	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2889B) — needs manual pair-read
+server_login_g.go	63	friendPendSole	0x9ec040	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4043B) — needs manual pair-read
+server_login_g.go	71	friendRowOf	0x9eb060	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2997B) — needs manual pair-read
+server_login_g.go	79	friendSaveSide	0x9ec240	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3516B) — needs manual pair-read
+server_login_g.go	87	friendTPAbortReaders	0x9f9540	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2665B) — needs manual pair-read
+server_login_g.go	95	friendTPAbortReadersLocked	0x9f97c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6204B) — needs manual pair-read
+server_login_g.go	103	friendTPAfterBar	0x9f2820	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2206B) — needs manual pair-read
+server_login_g.go	111	friendTPAskConsent	0x9f2900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9963B) — needs manual pair-read
+server_login_g.go	119	friendTPAskTimeout	0x9f3880	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3884B) — needs manual pair-read
+server_login_g.go	127	friendTPBegin	0x9f2340	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6304B) — needs manual pair-read
+server_login_g.go	135	friendTPConsentLocal	0x9f4900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13332B) — needs manual pair-read
+server_login_g.go	143	friendTPConsentReply	0x9f4560	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 5554B) — needs manual pair-read
+server_login_g.go	151	friendTPDeliverAsk	0x9f2fe0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9132B) — needs manual pair-read
+server_login_g.go	159	friendTPItemGate	0x9f6440	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16161B) — needs manual pair-read
+server_login_g.go	167	friendTPItemRefund	0x9f73e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4583B) — needs manual pair-read
+server_login_g.go	175	friendTPItemTake	0x9f6fc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6184B) — needs manual pair-read
+server_login_g.go	183	friendTPStart	0x9f7680	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13489B) — needs manual pair-read
+server_login_g.go	191	friendTeleportAct	0x9f16a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 18113B) — needs manual pair-read
+server_login_g.go	199	friendTeleportGo	0x9f5a00	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 15152B) — needs manual pair-read
+server_login_g.go	207	friendTeleportTo	0x9f11c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7315B) — needs manual pair-read
+server_login_g.go	215	friendlyTargetOf	0xb0c0a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6199B) — needs manual pair-read
+server_login_g.go	223	onAbandonQuestIE	0xa76ae0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16415B) — needs manual pair-read
+server_login_g.go	232	onAcceptQuestIE	0x96ba40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 17611B) — needs manual pair-read
+server_login_g.go	314	onBackStone	0xb45d00	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 17375B) — needs manual pair-read
+server_login_g.go	323	onChatChannelIE	0x96a820	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x96a820) — B1 corpus gap
+server_login_g.go	332	onChatIE	0x956000	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x956000) — B1 corpus gap
+server_login_g.go	341	onCloseConsign	0x9b4560	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9b4560) — B1 corpus gap
+server_login_g.go	369	onConsignItem	0x9ae740	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 31518B) — needs manual pair-read
+server_login_g.go	379	onDeadMoveBlocked	0x9d3da0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9d3da0) — B1 corpus gap
+server_login_g.go	388	onDiscardItem	0x9d64e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9d64e0) — B1 corpus gap
+server_login_g.go	397	onFriendAccept	0x9edd00	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 47498B) — needs manual pair-read
+server_login_g.go	406	onFriendDel	0x9f03e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 25660B) — needs manual pair-read
+server_login_g.go	415	onFriendLeadBy	0x9f3ac0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 15898B) — needs manual pair-read
+server_login_g.go	424	onFriendReject	0x9efd20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11655B) — needs manual pair-read
+server_login_g.go	433	onGoToHell	0xa1b940	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa1b940) — B1 corpus gap
+server_login_g.go	442	onGuideBuy	0xafc540	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafc540) — B1 corpus gap
+server_login_g.go	451	onGuideDetail	0xafb9e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafb9e0) — B1 corpus gap
+server_login_g.go	460	onGuideRepair	0xae1380	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xae1380) — B1 corpus gap
+server_login_g.go	469	onGuideSell	0xafd2c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafd2c0) — B1 corpus gap
+server_login_g.go	478	onGuideTurnPage	0xafab80	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafab80) — B1 corpus gap
+server_login_g.go	487	onGuideUse	0xafa1e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafa1e0) — B1 corpus gap
+server_login_g.go	496	onInquireStone	0xb45500	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 10874B) — needs manual pair-read
+server_login_g.go	505	onMentorAnswer	0xa32800	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa32800) — B1 corpus gap
+server_login_g.go	514	onMentorUse	0xa31d80	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa31d80) — B1 corpus gap
+server_login_g.go	523	onModifyConsign	0x9b2000	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 19168B) — needs manual pair-read
+server_login_g.go	533	onQiXingHuanHun	0xb193e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb193e0) — B1 corpus gap
+server_login_g.go	542	onQuestCompleteIE	0x96c7a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 27651B) — needs manual pair-read
+server_login_g.go	551	onReconsignItem	0x9b2f20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 27477B) — needs manual pair-read
+server_login_g.go	561	onSBOrderAttack	0xa61c00	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 17427B) — needs manual pair-read
+server_login_g.go	570	onSBOrderComeBack	0xa5f720	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa5f720) — B1 corpus gap
+server_login_g.go	579	onSBSetMode	0xa610e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa610e0) — B1 corpus gap
+server_login_g.go	588	onSBUnsummon	0xa5f020	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa5f020) — B1 corpus gap
+server_login_g.go	597	onSetSignal	0xafeee0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafeee0) — B1 corpus gap
+server_login_g.go	607	onShowConsign	0x9b0720	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 5192B) — needs manual pair-read
+server_login_g.go	617	onSitDown	0xaff8c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xaff8c0) — B1 corpus gap
+server_login_g.go	627	onSitRotateBlocked	0xb008e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb008e0) — B1 corpus gap
+server_login_g.go	637	onStandUp	0xaff9c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xaff9c0) — B1 corpus gap
+server_login_g.go	646	onStoneBind	0xb42cc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 13047B) — needs manual pair-read
+server_login_g.go	655	onStoneUse	0xb426a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8653B) — needs manual pair-read
+server_login_g.go	664	onSummonKobold	0xa2ab60	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa2ab60) — B1 corpus gap
+server_login_g.go	673	onSummonMammon	0xa304a0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa304a0) — B1 corpus gap
+server_login_g.go	682	onSwitchChannel	0x96f320	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x96f320) — B1 corpus gap
+server_login_g.go	691	onTeamSub	0xb4bfa0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 20162B) — needs manual pair-read
+server_login_g.go	787	onUnconsignItem	0x9b0a60	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 22383B) — needs manual pair-read
+server_login_g.go	797	onUseCommonItem	0xb01a60	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb01a60) — B1 corpus gap
+server_login_g.go	819	unknownIeLogAllowed	0x9532c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9532c0) — B1 corpus gap
+server_login_g.go	825	FriendTPFromCluster	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	833	friendTPAnswerLocked	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	841	friendTPFailLocked	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	849	friendTPOnFoundLocked	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	857	friendTPOnPulledLocked	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	865	friendTPReply	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_login_g.go	873	shapeOfActCodeInput	0x93f920	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 1872B) — needs manual pair-read
+server_space.go	12	nameIfAny	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_space.go	19	aoiEnter	0x972ac0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 104211B) — needs manual pair-read
+server_space.go	37	aoiLeave	0x980620	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 28585B) — needs manual pair-read
+server_space.go	56	aoiSyncTick	0x97c040	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2056B) — needs manual pair-read
+server_space.go	76	aoiSyncPos	0x97c100	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 49673B) — needs manual pair-read
+server_space.go	88	aoiUpdatePos	0x97ea40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 37928B) — needs manual pair-read
+server_space.go	98	aoiPush	0x9715e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 25841B) — needs manual pair-read
+server_space.go	173	findEntryByName	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_space.go	182	aoiEnterResendTick	0x988020	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 10677B) — needs manual pair-read
+server_space.go	189	aoiFixSchedule	0x97a9e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11996B) — needs manual pair-read
+server_space.go	197	aoiFixTick	0x97b220	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 24077B) — needs manual pair-read
+server_space.go	204	aoiForgetWatchersOf	0x9818c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4265B) — needs manual pair-read
+server_space.go	212	aoiIdleTick	0x984fc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16831B) — needs manual pair-read
+server_space.go	219	aoiNearOf	0x972740	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 5309B) — needs manual pair-read
+server_space.go	227	aoiProbeExpectedLocked	0x945680	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 10682B) — needs manual pair-read
+server_space.go	235	aoiProbeOn0x07Locked	0x945d60	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11973B) — needs manual pair-read
+server_space.go	243	aoiReenter	0x980320	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7291B) — needs manual pair-read
+server_space.go	251	aoiResendEntity	0x944760	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4576B) — needs manual pair-read
+server_space.go	259	aoiResendPos	0x944620	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 1996B) — needs manual pair-read
+server_space.go	267	aoiResetObserver	0x984320	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8935B) — needs manual pair-read
+server_space.go	275	aoiScan	0x97e2a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 12240B) — needs manual pair-read
+server_space.go	283	aoiScanTick	0x988720	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3030B) — needs manual pair-read
+server_space.go	290	aoiSlot	0x977820	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8972B) — needs manual pair-read
+server_space.go	298	aoiSlotIsCreateNow	0x977fc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2397B) — needs manual pair-read
+server_space.go	306	aoiSpaceBoot	0x989560	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4858B) — needs manual pair-read
+server_space.go	314	aoiTaggedSkip	0x970b60	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x970b60) — B1 corpus gap
+server_space.go	322	aoiVisCandidates	0x982f20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11379B) — needs manual pair-read
+server_space.go	330	aoiVisOne	0x982820	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11851B) — needs manual pair-read
+server_space.go	338	aoiVisSplitNote	0x983900	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4926B) — needs manual pair-read
+server_space.go	346	aoiVisTick	0x9821e0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7848B) — needs manual pair-read
+server_space.go	353	broadcastWorldChatLocal	0x96e440	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7183B) — needs manual pair-read
+server_space.go	361	cellOf	-	NO-ORIG-GLUE	no ORIG counterpart (port-side helper); covered by slice tests
+server_space.go	369	enterProbeTick	0x98a1c0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16648B) — needs manual pair-read
+server_space.go	376	friendWatchersLocked	0x9f8e40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 5758B) — needs manual pair-read
+server_space.go	384	leaveScanTick	0x981aa0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 10576B) — needs manual pair-read
+server_space.go	391	onLeaveHorse	0xa80620	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xa80620) — B1 corpus gap
+server_space.go	400	onWorldChatIE	0x96db40	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x96db40) — B1 corpus gap
+server_space.go	409	playerAttackDamageOf	0x9a7b20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11093B) — needs manual pair-read
+server_space.go	415	playerAttackDamageOf	0x9a7b20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 11093B) — needs manual pair-read
+server_space.go	522	portalEdgePos	0xa65da0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8686B) — needs manual pair-read
+server_space.go	530	portalGhostRetryPush	0xa6cf20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3074B) — needs manual pair-read
+server_space.go	618	portalSelfVitalsResync	0xa66f20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 9464B) — needs manual pair-read
+server_space.go	688	porterAfterProgress	0xa72da0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6541B) — needs manual pair-read
+server_space.go	696	porterArrive	0xa73140	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4338B) — needs manual pair-read
+server_space.go	704	pushTeamEnterLocked	0xb49460	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 6374B) — needs manual pair-read
+server_space.go	715	relayWorldChat	0x96e160	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x96e160) — B1 corpus gap
+server_space.go	723	repushShiftVisual	0xb22cc0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb22cc0) — B1 corpus gap
+server_space.go	729	sendLeaveAoI	0x983bc0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 7621B) — needs manual pair-read
+server_space.go	740	spawnQuestFixedForAccept	0xa776a0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 10707B) — needs manual pair-read
+server_space.go	746	syncInvCell	0x9e3760	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x9e3760) — B1 corpus gap
+server_space.go	752	usePorterTalisman	0xa72020	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 16899B) — needs manual pair-read
+server_space.go	760	aoiPlanDropped	0x978340	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 2725B) — needs manual pair-read
+server_space.go	764	aoiPlanSlots	0x978100	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0x978100) — B1 corpus gap
+server_space.go	768	aoiProbeCollect	0x945500	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 3155B) — needs manual pair-read
+server_space.go	772	aoiProbeCompare	0x944f40	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 8655B) — needs manual pair-read
+server_space.go	776	friendLeaveIsOffline	0x9f8da0	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 1302B) — needs manual pair-read
+server_space.go	780	invConsumeSlot	0xafe700	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xafe700) — B1 corpus gap
+server_space.go	784	newPlayerGrid	0x93fb20	DEFER-DEEP	ORIG pseudo present, Go non-trivial; not deep-read this round (bundle 4930B) — needs manual pair-read
+server_space.go	788	skillslotDump	0xb066c0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb066c0) — B1 corpus gap
+server_space.go	792	soulSlotFix	0xb1b9e0	DEFER-CORPUS	no pseudocode in extract/decompiled (addr=0xb1b9e0) — B1 corpus gap
