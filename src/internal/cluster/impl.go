@@ -913,8 +913,19 @@ func (q QueryAck) Encode() []byte {
 
 func QueryAck_Encode(q QueryAck) []byte { return q.Encode() }
 
-// Beat returns the ping payload (server ms timestamp).
-func Beat(nowMS int64) []byte { return envelope(TypeProbe, putU64(uint64(nowMS))) }
+// Beat mirrors ORIG cluster.Beat 0x5789c0 (complete 26-line pseudo): store
+// time.Now().UnixNano() into the package global and return the PREVIOUS
+// value (v9 = g; g = unixnano; return v9). The pseudo contains no
+// makeslice/bswap — ORIG Beat never encodes a frame; the old Go
+// envelope(TypeProbe, putU64(nowMS)) body was un-ORIG glue (and its 8B body
+// contradicted AsProbe 3xu32 on the wire). Only ORIG caller: server.beat
+// 0xb5fb60, same timestamp-bookkeeping shape.
+var lastBeatNano int64
+
+func Beat() int64 {
+	now := time.Now().UnixNano()
+	return atomic.SwapInt64(&lastBeatNano, now)
+}
 
 // BeatAge returns the age in ms of a boot timestamp.
 func BeatAge(bootMS int64) int64 {
@@ -1191,31 +1202,22 @@ func (s *Node) Services() []Service {
 }
 
 // Probe sends a probe and waits for the ack.
-func (s *Node) Probe() (ProbeAck, error) {
-	s.probeSeq++
-	seq := s.probeSeq
-	p := Probe{Target: 0, Seq: seq, Beat: uint32(time.Now().UnixMilli())}
+// Probe sends one probe frame and returns the assigned seq. ORIG 0x506280:
+// zero target errors; seq = node.probeSeq post-increment; body =
+// Probe.Encode(target, ID, seq); Send; return seq — fire-and-forget. The
+// old Go 3s ReadFrame ack-wait loop was un-ORIG (ORIG Probe returns seq
+// immediately) and raced readLoop by consuming frames; ProbeAck matching
+// happens on the receive side (onMsg/AsProbeAck).
+func (s *Node) Probe(target uint32) (uint32, error) {
+	if target == 0 {
+		return 0, errors.New("cluster: probe: zero target")
+	}
+	seq := atomic.AddUint32(&s.probeSeq, 1)
+	p := Probe{Target: target, Seq: s.ID(), Beat: seq}
 	if err := s.Send(p.Encode()); err != nil {
-		return ProbeAck{}, err
+		return 0, err
 	}
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		frame, err := ReadFrame(s.conn)
-		if err != nil {
-			return ProbeAck{}, err
-		}
-		env, err := Parse(frame)
-		if err != nil {
-			continue
-		}
-		if ack, ok := env.AsProbeAck(); ok && ack.Seq == seq {
-			return ack, nil
-		}
-		if s.onMsg != nil {
-			s.onMsg(env)
-		}
-	}
-	return ProbeAck{}, errors.New("cluster: probe timeout")
+	return seq, nil
 }
 
 // ReportStats pushes service stats to the registry.
@@ -1308,11 +1310,17 @@ func (s *Node) pingLoop() {
 }
 
 func (s *Node) reconnectLoop() {
+	// ORIG 0x4e1080: initial retry timer 0xbebc200 (200ms), doubling each
+	// round while < 0x12a05f200 (5s), then capped at 5s; DialTimeout 5s.
+	backoff := 200 * time.Millisecond
 	for {
 		select {
 		case <-s.stopCh:
 			return
-		case <-time.After(3 * time.Second):
+		case <-time.After(backoff):
+		}
+		if backoff < 5*time.Second {
+			backoff *= 2
 		}
 		s.mu.Lock()
 		dead := s.conn == nil || s.closed
@@ -1320,7 +1328,7 @@ func (s *Node) reconnectLoop() {
 		if !dead {
 			continue
 		}
-		nc, err := net.DialTimeout("tcp", s.addr, 3*time.Second)
+		nc, err := net.DialTimeout("tcp", s.addr, 5*time.Second)
 		if err != nil {
 			continue
 		}
