@@ -94,29 +94,48 @@ func (s *Server) gmAccountHandler(w http.ResponseWriter, r *http.Request) {
 			res = gmAccountResult{OK: false, Msg: "no store", Op: op}
 			break
 		}
-		db := s.storeDB()
-		if db == nil {
+		if s.storeDB() == nil {
 			res = gmAccountResult{OK: false, Msg: "no store db", Op: op}
 			break
 		}
 		key := strings.ToLower(name)
+		// sfB11 receipts (ORIG live tw2.db 2026-12-21): account rows carry
+		// ONLY the password column (credential NULL), pbkdf2-sha256$100000
+		// over the client digest md5hex(pwd). ORIG tw2gm has NO
+		// /gm/api/account (live 404 receipt; absent from tw2server.exe/
+		// tw2map.exe strings and tw2gate symbol table) — this endpoint is a
+		// Go-side extension, so its writes must reproduce ORIG's row bytes
+		// and a re-create without an explicit password must NOT touch the
+		// row (pre-fix churn: 3 calls ⇒ 3 different salts, credential
+		// column poisoned too).
+		_, kerr := s.Store.AccountState(key)
+		if kerr == nil {
+			existing, _ := s.Store.AccountState(key)
+			if pwd == "" {
+				// sfB11 churn receipt (pre-fix): a no-pwd re-create rewrote
+				// credential+password with a fresh salt on every call — the
+				// pk-4b3033da churn. ORIG-faithful shape: no write at all.
+				res = gmAccountResult{OK: true, Msg: "account exists " + name + " (unchanged)", Op: op, Names: []string{name}}
+				break
+			}
+			// Explicit password: only write when it actually differs
+			// (same-password re-create must leave the row byte-identical —
+			// random-salt HashPassword would churn otherwise).
+			if ok, verr := store.VerifyPassword(existing, store.ClientPwdDigest(pwd)); verr == nil && ok {
+				res = gmAccountResult{OK: true, Msg: "account exists " + name + " (password unchanged)", Op: op, Names: []string{name}}
+				break
+			}
+		}
 		digest := pwd
 		if digest == "" {
 			digest = "gm-created"
 		}
-		h, err := store.HashPassword(digest)
-		if err != nil {
-			res = gmAccountResult{OK: false, Msg: "hash: " + err.Error(), Op: op}
-			break
-		}
-		if _, err := db.Exec(`INSERT INTO accounts(account,credential,password,createdAt) VALUES(?,?,?,?)
-			ON CONFLICT(account) DO UPDATE SET credential=excluded.credential, password=excluded.password`,
-			key, h, h, time.Now().UTC().Format("2006-01-02T15:04:05Z")); err != nil {
+		if err := s.Store.ProvisionAccountPassword(key, store.ClientPwdDigest(digest)); err != nil {
 			res = gmAccountResult{OK: false, Msg: "create: " + err.Error(), Op: op}
 			break
 		}
-		slog.Printf("GM account create %q (pwd set=%v)", name, pwd != "")
-		res = gmAccountResult{OK: true, Msg: "account created " + name + " (login with the client md5hex digest of the password)", Op: op, Names: []string{name}}
+		slog.Printf("GM account create %q (pwd set=%v, pbkdf2 over md5hex, password column only, churn-free)", name, pwd != "")
+		res = gmAccountResult{OK: true, Msg: "account created " + name + " (client logs in with the password; stored pbkdf2-sha256 over its md5 hex digest)", Op: op, Names: []string{name}}
 	case "delete":
 		if name == "" {
 			res = gmAccountResult{OK: false, Msg: "missing name", Op: op}

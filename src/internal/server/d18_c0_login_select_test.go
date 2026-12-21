@@ -40,9 +40,13 @@ func TestD18ParseWrappedLoginToken(t *testing.T) {
 	if !ok {
 		t.Fatalf("48B varlen C0 not detected as token frame")
 	}
-	if tok != " 9e3669d19b675bd57058fd4664205d2a" {
-		t.Fatalf("token=%q, want space+md5(v)", tok)
+	if tok != "9e3669d19b675bd57058fd4664205d2a" {
+		t.Fatalf("token=%q, want bare md5(v)", tok)
 	}
+	// sfB11 (ORIG live tw2.db 2026-12-21): ORIG stores the credential over
+	// the BARE md5hex body — pbkdf2 recomputation matches md5hex(acct) and
+	// does NOT match " md5hex(acct)" — so the leading blank is a client
+	// frame marker and parseWrappedLoginToken strips it.
 	// Bare legacy 0xC0 base.login re-check (md5,ekey,key) must NOT match.
 	if _, ok := parseWrappedLoginToken([]byte{0xc0, 0x20, 0x41, 0x42, 0x43, 0x44, 0x01, 0x00, 0x00, 0x00}); ok {
 		t.Fatalf("bare C0 misdetected as varlen token frame")

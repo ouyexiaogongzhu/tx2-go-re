@@ -2343,6 +2343,53 @@ func (s *Store) AccountState(account string) (string, error) {
 	return cred, nil
 }
 
+// ProvisionAccountPassword upserts ONLY the password column — the ORIG row
+// shape (live tw2.db 2026-12-21, sfB11 receipts): credential stays NULL and
+// createdAt rides the nowISO ms form. `digest` is already the client digest
+// form (md5hex), same input ORIG provisions with (sfB11a recipe MATCH).
+// Used by GM create: an explicit password set must not churn anything else.
+func (s *Store) ProvisionAccountPassword(account, digest string) error {
+	h, err := HashPassword(digest)
+	if err != nil {
+		return err
+	}
+	return s.db.UpsertAccountPassword(account, h)
+}
+
+// ProvisionAccountProvision is the auto-register variant: same ORIG row
+// shape, plus a createdAt stamp. ORIG creates the row AT this stage (a1
+// alone never does, sfB11c probe; sfB11a's row appeared right after the
+// 00ff claim with the ISO-ms createdAt), so the stamp reproduces ORIG's
+// moment even when a pre-existing row (Go's a1-stage actcode binding row,
+// which dates 20060102-style) was inserted earlier by another port.
+func (s *Store) ProvisionAccountProvision(account, digest string) error {
+	h, err := HashPassword(digest)
+	if err != nil {
+		return err
+	}
+	return s.db.Tx(func(tx *sql.Tx) error {
+		account = normalizeAccountName(account)
+		_, err := tx.Exec(`INSERT INTO accounts(account,password,createdAt) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET password=excluded.password, createdAt=excluded.createdAt`,
+			account, h, nowISO())
+		return err
+	})
+}
+
+// ProvisionAccountDefault is the ORIG baseAppLogin-stage auto-register
+// (sfB11 empirical 2026-12-21): the default digest is ClientPwdDigest
+// (account) = md5hex(account) — recomputed pbkdf2 matches the ORIG sfB11a
+// stored key bit-exact. Accounts that already carry a password/credential
+// are left untouched; a row that exists WITHOUT one (e.g. the actcode
+// binding row Go writes at a1) still gets the ORIG default — that mirrors
+// ORIG Login branch (2) (stored=="" → provision), keyed on the credential
+// being empty rather than on row existence.
+func (s *Store) ProvisionAccountDefault(account string) error {
+	if existing, err := s.AccountState(account); err == nil && existing != "" {
+		return nil
+	}
+	return s.ProvisionAccountProvision(account, ClientPwdDigest(account))
+}
+
 // EnsureAccountCredential persists a fresh account on first login (original
 // behaviour: account creation deferred to BaseApp 0xC0 - credential column,
 // PBKDF2 over the md5hex client digest, matches the e2euser row in orig tw2.db).
