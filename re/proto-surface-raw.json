@@ -1,0 +1,1745 @@
+[
+ {
+  "name": "cluster.ReadFrame",
+  "kind": "transport",
+  "gate": "5018c0",
+  "server": "578840",
+  "our": "cluster/impl.go:379"
+ },
+ {
+  "name": "cluster.(*Node).handleDown",
+  "kind": "transport",
+  "gate": "509880",
+  "server": null,
+  "our": "cluster/impl.go:1329"
+ },
+ {
+  "name": "config.ParseByteList",
+  "kind": "codec",
+  "gate": "528ca0",
+  "server": "51da40",
+  "our": "config/config_impl.go:513"
+ },
+ {
+  "name": "mercury.BuildPacket",
+  "kind": "codec",
+  "gate": "53b820",
+  "server": "7ee7c0",
+  "our": "mercury/stubs.go:33"
+ },
+ {
+  "name": "textenc.DecodeGBK",
+  "kind": "codec",
+  "gate": "53f640",
+  "server": "7663c0",
+  "our": "textenc/stubs.go:11"
+ },
+ {
+  "name": "textenc.EncodeGBK",
+  "kind": "codec",
+  "gate": "53f8a0",
+  "server": "766620",
+  "our": "textenc/stubs.go:25"
+ },
+ {
+  "name": "textenc.CanEncodeGBK",
+  "kind": "codec",
+  "gate": "53ff40",
+  "server": "766cc0",
+  "our": "textenc/stubs.go:30"
+ },
+ {
+  "name": "protocol.BuildSkillMemoryOwnValue",
+  "kind": "codec",
+  "gate": "7cf3e0",
+  "server": "7efd80",
+  "our": "protocol/builders_b.go:356"
+ },
+ {
+  "name": "protocol.BuildCellPlayerAttrValues",
+  "kind": "codec",
+  "gate": "7cf5c0",
+  "server": "7eff60",
+  "our": "protocol/builders_b.go:393"
+ },
+ {
+  "name": "protocol.BuildCellPlayerAttrStream",
+  "kind": "codec",
+  "gate": "7db080",
+  "server": "7fba20",
+  "our": "protocol/builders_b.go:430"
+ },
+ {
+  "name": "protocol.BuildCountersValue",
+  "kind": "codec",
+  "gate": "7db7c0",
+  "server": "7fc160",
+  "our": "protocol/builders_b.go:377"
+ },
+ {
+  "name": "protocol.BuildTaggedAvatarProps",
+  "kind": "codec",
+  "gate": "7dc480",
+  "server": "7fce20",
+  "our": "protocol/tagged.go:39"
+ },
+ {
+  "name": "protocol.BuildLoginReply",
+  "kind": "codec",
+  "gate": "7dca20",
+  "server": "7fdc80",
+  "our": "protocol/login.go:187"
+ },
+ {
+  "name": "protocol.BuildClientInterface",
+  "kind": "codec",
+  "gate": "7dcea0",
+  "server": "7fe100",
+  "our": "protocol/core.go:30"
+ },
+ {
+  "name": "protocol.BuildClientInterfaceFixed",
+  "kind": "codec",
+  "gate": "7dd1e0",
+  "server": "7fe440",
+  "our": "protocol/core.go:50"
+ },
+ {
+  "name": "protocol.BuildLeaveAoIBatch",
+  "kind": "codec",
+  "gate": "7dd520",
+  "server": "7fe800",
+  "our": "protocol/builders_a.go:425"
+ },
+ {
+  "name": "protocol.BuildForcedPosition",
+  "kind": "codec",
+  "gate": "7dd700",
+  "server": "7fe9e0",
+  "our": "protocol/builders_a.go:504"
+ },
+ {
+  "name": "protocol.BuildDetailedPosition",
+  "kind": "codec",
+  "gate": "7dd8a0",
+  "server": "7feb80",
+  "our": "protocol/builders_a.go:526"
+ },
+ {
+  "name": "protocol.BuildCreateBasePlayer",
+  "kind": "codec",
+  "gate": "7dda20",
+  "server": "7fed00",
+  "our": "protocol/builders_b.go:63"
+ },
+ {
+  "name": "protocol.BuildEnterAoI",
+  "kind": "codec",
+  "gate": "7de9e0",
+  "server": "7ffcc0",
+  "our": "protocol/builders_a.go:447"
+ },
+ {
+  "name": "protocol.BuildEnterAoIOnVehicle",
+  "kind": "codec",
+  "gate": "7deb20",
+  "server": "7ffe00",
+  "our": "protocol/builders_a.go:469"
+ },
+ {
+  "name": "protocol.BuildCreateEntity",
+  "kind": "codec",
+  "gate": "7dede0",
+  "server": "8000c0",
+  "our": "protocol/builders_b.go:208"
+ },
+ {
+  "name": "protocol.BuildUpdateEntity",
+  "kind": "codec",
+  "gate": "7df2a0",
+  "server": "800580",
+  "our": "protocol/builders_b.go:231"
+ },
+ {
+  "name": "protocol.BuildSpaceData",
+  "kind": "codec",
+  "gate": "7df4c0",
+  "server": "8007a0",
+  "our": "protocol/builders_b.go:165"
+ },
+ {
+  "name": "protocol.BuildSpaceDataRemoveEntry",
+  "kind": "codec",
+  "gate": "7df860",
+  "server": "800b40",
+  "our": "protocol/builders_b.go:197"
+ },
+ {
+  "name": "protocol.BuildSpaceDataTod",
+  "kind": "codec",
+  "gate": "7df8e0",
+  "server": "800bc0",
+  "our": "protocol/builders_b.go:183"
+ },
+ {
+  "name": "protocol.BuildCellPlayerHeaderV",
+  "kind": "codec",
+  "gate": "7df9c0",
+  "server": "800ca0",
+  "our": "protocol/builders_b.go:16"
+ },
+ {
+  "name": "protocol.BuildLoginStatus",
+  "kind": "codec",
+  "gate": "7dfba0",
+  "server": "800e80",
+  "our": "protocol/login.go:300"
+ },
+ {
+  "name": "protocol.BuildCharacterCount",
+  "kind": "codec",
+  "gate": "7dfd20",
+  "server": "801000",
+  "our": "protocol/builders_b.go:29"
+ },
+ {
+  "name": "protocol.BuildCharacterDetail",
+  "kind": "codec",
+  "gate": "7dfee0",
+  "server": "8011c0",
+  "our": "protocol/builders_b.go:44"
+ },
+ {
+  "name": "protocol.BuildEntityProperty",
+  "kind": "codec",
+  "gate": "7e01a0",
+  "server": "801480",
+  "our": "protocol/BuildEntityProperty.go:8"
+ },
+ {
+  "name": "protocol.BuildRoleNameProperty",
+  "kind": "codec",
+  "gate": "7e0300",
+  "server": "8015e0",
+  "our": "protocol/builders_a.go:77"
+ },
+ {
+  "name": "protocol.BuildShapeshiftProperty",
+  "kind": "codec",
+  "gate": "7e0480",
+  "server": "801760",
+  "our": "protocol/builders_a.go:67"
+ },
+ {
+  "name": "protocol.ParseLoginRequest",
+  "kind": "codec",
+  "gate": "7e0ac0",
+  "server": "801da0",
+  "our": "protocol/login.go:99"
+ },
+ {
+  "name": "protocol.ParseBaseAppPacketWith",
+  "kind": "codec",
+  "gate": "7e19a0",
+  "server": "802ce0",
+  "our": "protocol/parse.go:361"
+ },
+ {
+  "name": "protocol.ParsePoseUpdate",
+  "kind": "codec",
+  "gate": "7e21e0",
+  "server": "803520",
+  "our": "protocol/parse.go:94"
+ },
+ {
+  "name": "protocol.ParseMoveStream",
+  "kind": "codec",
+  "gate": "7e2440",
+  "server": "803780",
+  "our": "protocol/parse.go:17"
+ },
+ {
+  "name": "protocol.BuildChatDirect",
+  "kind": "codec",
+  "gate": "7e25e0",
+  "server": "803920",
+  "our": "protocol/builders_b.go:70"
+ },
+ {
+  "name": "protocol.BuildEntityClientMethod",
+  "kind": "codec",
+  "gate": "7e2720",
+  "server": "803a60",
+  "our": "protocol/core.go:74"
+ },
+ {
+  "name": "protocol.BuildEntityClientMethodSub",
+  "kind": "codec",
+  "gate": "7e2880",
+  "server": "803bc0",
+  "our": "protocol/core.go:87"
+ },
+ {
+  "name": "protocol.BuildChatToView",
+  "kind": "codec",
+  "gate": "7e2a40",
+  "server": "803d80",
+  "our": "protocol/builders_b.go:124"
+ },
+ {
+  "name": "protocol.BuildChatByID",
+  "kind": "codec",
+  "gate": "7e2fe0",
+  "server": "804320",
+  "our": "protocol/builders_b.go:85"
+ },
+ {
+  "name": "protocol.ParsePackedBlobs",
+  "kind": "codec",
+  "gate": "7e3320",
+  "server": "804660",
+  "our": "protocol/parse.go:54"
+ },
+ {
+  "name": "protocol.ParseSelectCharacter",
+  "kind": "codec",
+  "gate": "7e3840",
+  "server": "804b80",
+  "our": "protocol/parse.go:162"
+ },
+ {
+  "name": "protocol.ParseCreateCharacter",
+  "kind": "codec",
+  "gate": "7e3ae0",
+  "server": "804e20",
+  "our": "protocol/parse.go:134"
+ },
+ {
+  "name": "protocol.BuildAvatarUpdateRel",
+  "kind": "codec",
+  "gate": "7e45a0",
+  "server": "8058e0",
+  "our": "protocol/builders_a.go:132"
+ },
+ {
+  "name": "protocol.BuildBoatTaggedPropsN",
+  "kind": "codec",
+  "gate": "7e47a0",
+  "server": "805ae0",
+  "our": "protocol/tagged.go:79"
+ },
+ {
+  "name": "protocol.BuildBoatStationMap",
+  "kind": "codec",
+  "gate": "7e5000",
+  "server": "806420",
+  "our": "protocol/builders_b.go:555"
+ },
+ {
+  "name": "protocol.BuildMonsterSay",
+  "kind": "codec",
+  "gate": "7e5200",
+  "server": "806620",
+  "our": "protocol/builders_a.go:356"
+ },
+ {
+  "name": "protocol.BuildOnMonsterKill",
+  "kind": "codec",
+  "gate": "7e5280",
+  "server": "8066a0",
+  "our": "protocol/builders_a.go:320"
+ },
+ {
+  "name": "protocol.BuildQuestDataUpdate",
+  "kind": "codec",
+  "gate": "7e5320",
+  "server": "806740",
+  "our": "protocol/builders_a.go:238"
+ },
+ {
+  "name": "protocol.BuildTargetIDProp",
+  "kind": "codec",
+  "gate": "7e54a0",
+  "server": "806940",
+  "our": "protocol/builders.go:7"
+ },
+ {
+  "name": "protocol.BuildAttackResult",
+  "kind": "codec",
+  "gate": "7e5520",
+  "server": "8069c0",
+  "our": "protocol/builders_b.go:248"
+ },
+ {
+  "name": "protocol.ParseConsignItem",
+  "kind": "codec",
+  "gate": "7e7520",
+  "server": "8089c0",
+  "our": "protocol/parse.go:187"
+ },
+ {
+  "name": "protocol.ParseConsignUnconsign",
+  "kind": "codec",
+  "gate": "7e7f20",
+  "server": "8093c0",
+  "our": "protocol/parse.go:297"
+ },
+ {
+  "name": "protocol.ParseConsignModify",
+  "kind": "codec",
+  "gate": "7e8640",
+  "server": "809ae0",
+  "our": "protocol/parse.go:284"
+ },
+ {
+  "name": "protocol.ParseConsignReconsign",
+  "kind": "codec",
+  "gate": "7e8a40",
+  "server": "809ee0",
+  "our": "protocol/parse.go:290"
+ },
+ {
+  "name": "protocol.BuildDakTaggedPropsN",
+  "kind": "codec",
+  "gate": "7e8f20",
+  "server": "80a3c0",
+  "our": "protocol/tagged.go:106"
+ },
+ {
+  "name": "protocol.BuildDakStationMap",
+  "kind": "codec",
+  "gate": "7e91e0",
+  "server": "80a6c0",
+  "our": "protocol/builders_b.go:638"
+ },
+ {
+  "name": "protocol.BuildNpcDialog",
+  "kind": "codec",
+  "gate": "7ea000",
+  "server": "80b4e0",
+  "our": "protocol/tagged.go:292"
+ },
+ {
+  "name": "protocol.BuildNpcDialog2",
+  "kind": "codec",
+  "gate": "7ea340",
+  "server": "80b820",
+  "our": "protocol/tagged.go:303"
+ },
+ {
+  "name": "protocol.BuildDakStationOffer",
+  "kind": "codec",
+  "gate": "7eb2c0",
+  "server": "80c7a0",
+  "our": "protocol/builders_b.go:604"
+ },
+ {
+  "name": "protocol.BuildDakStationPrice",
+  "kind": "codec",
+  "gate": "7eb580",
+  "server": "80ca60",
+  "our": "protocol/builders_b.go:623"
+ },
+ {
+  "name": "protocol.BuildDakStationIncome",
+  "kind": "codec",
+  "gate": "7eb720",
+  "server": "80cc00",
+  "our": "protocol/builders_b.go:585"
+ },
+ {
+  "name": "protocol.BuildDakStationCorpus",
+  "kind": "codec",
+  "gate": "7eb9e0",
+  "server": "80cec0",
+  "our": "protocol/builders_b.go:571"
+ },
+ {
+  "name": "protocol.BuildItemDurUpdate",
+  "kind": "codec",
+  "gate": "7ebc20",
+  "server": "80d100",
+  "our": "protocol/builders_a.go:208"
+ },
+ {
+  "name": "protocol.BuildResInsertItemArgsKind",
+  "kind": "codec",
+  "gate": "7ebd60",
+  "server": "80d2e0",
+  "our": "protocol/builders_a.go:398"
+ },
+ {
+  "name": "protocol.EncodeItemInfoPayload",
+  "kind": "codec",
+  "gate": "7ebfc0",
+  "server": "80d540",
+  "our": "protocol/iteminfo.go:14"
+ },
+ {
+  "name": "protocol.BuildResInsert",
+  "kind": "codec",
+  "gate": "7eca20",
+  "server": "80e080",
+  "our": "protocol/builders_a.go:385"
+ },
+ {
+  "name": "protocol.BuildResInsertKind",
+  "kind": "codec",
+  "gate": "7ecba0",
+  "server": "80e200",
+  "our": "protocol/builders_a.go:391"
+ },
+ {
+  "name": "protocol.BuildAvatarKoboldSummon",
+  "kind": "codec",
+  "gate": "7ecd20",
+  "server": "80e380",
+  "our": "protocol/builders_b.go:536"
+ },
+ {
+  "name": "protocol.BuildShowItemArgs",
+  "kind": "codec",
+  "gate": "7edc00",
+  "server": "80f260",
+  "our": "protocol/builders_a.go:370"
+ },
+ {
+  "name": "protocol.BuildMonsterShowItem",
+  "kind": "codec",
+  "gate": "7edc80",
+  "server": "80f2e0",
+  "our": "protocol/builders_a.go:363"
+ },
+ {
+  "name": "protocol.BuildMonsterRemoveItem",
+  "kind": "codec",
+  "gate": "7edd40",
+  "server": "80f3a0",
+  "our": "protocol/builders_a.go:342"
+ },
+ {
+  "name": "protocol.BuildMonsterProtectID",
+  "kind": "codec",
+  "gate": "7edde0",
+  "server": "80f440",
+  "our": "protocol/builders_a.go:53"
+ },
+ {
+  "name": "protocol.BuildMonsterProtectTeam",
+  "kind": "codec",
+  "gate": "7ede60",
+  "server": "80f4c0",
+  "our": "protocol/builders_a.go:59"
+ },
+ {
+  "name": "protocol.BuildAvatarMammonSummon",
+  "kind": "codec",
+  "gate": "7edf20",
+  "server": "80f640",
+  "our": "protocol/builders_b.go:542"
+ },
+ {
+  "name": "protocol.BuildMonsterTaggedPropsFull",
+  "kind": "codec",
+  "gate": "7edfe0",
+  "server": "80f800",
+  "our": "protocol/tagged.go:213"
+ },
+ {
+  "name": "protocol.BuildQuestNpcTaggedPropsEx",
+  "kind": "codec",
+  "gate": "7ee9e0",
+  "server": "810320",
+  "our": "protocol/tagged.go:187"
+ },
+ {
+  "name": "protocol.BuildAcceptQuest",
+  "kind": "codec",
+  "gate": "7eee00",
+  "server": "810740",
+  "our": "protocol/builders_a.go:291"
+ },
+ {
+  "name": "protocol.BuildFinishQuest",
+  "kind": "codec",
+  "gate": "7eef40",
+  "server": "810880",
+  "our": "protocol/builders_a.go:300"
+ },
+ {
+  "name": "protocol.BuildAcceptQuestProbe",
+  "kind": "codec",
+  "gate": "7ef080",
+  "server": "810a40",
+  "our": "protocol/builders_a.go:309"
+ },
+ {
+  "name": "protocol.BuildQuestsPropUpdate",
+  "kind": "codec",
+  "gate": "7ef1e0",
+  "server": "810d00",
+  "our": "protocol/iteminfo.go:73"
+ },
+ {
+  "name": "protocol.BuildQuestFlagPropUpdate",
+  "kind": "codec",
+  "gate": "7ef460",
+  "server": "8110c0",
+  "our": "protocol/builders_b.go:304"
+ },
+ {
+  "name": "protocol.BuildCashPropUpdate",
+  "kind": "codec",
+  "gate": "7ef6c0",
+  "server": "811320",
+  "our": "protocol/builders_a.go:40"
+ },
+ {
+  "name": "protocol.BuildAvatarPropUpdate",
+  "kind": "codec",
+  "gate": "7ef740",
+  "server": "8113a0",
+  "our": "protocol/BuildAvatarPropUpdate.go:7"
+ },
+ {
+  "name": "protocol.BuildExpPropUpdate",
+  "kind": "codec",
+  "gate": "7ef8c0",
+  "server": "811520",
+  "our": "protocol/builders_a.go:24"
+ },
+ {
+  "name": "protocol.BuildSpeedPropUpdate",
+  "kind": "codec",
+  "gate": "7ef940",
+  "server": "811620",
+  "our": "protocol/builders_a.go:30"
+ },
+ {
+  "name": "protocol.BuildProgressBegin",
+  "kind": "codec",
+  "gate": "7efa00",
+  "server": "8116e0",
+  "our": "protocol/builders_a.go:219"
+ },
+ {
+  "name": "protocol.BuildSummonedBeastTaggedProps",
+  "kind": "codec",
+  "gate": "7efae0",
+  "server": "8117c0",
+  "our": "protocol/tagged.go:149"
+ },
+ {
+  "name": "protocol.BuildSummonedBeastPropUpdate",
+  "kind": "codec",
+  "gate": "7f0140",
+  "server": "811e20",
+  "our": "protocol/builders_a.go:47"
+ },
+ {
+  "name": "protocol.BuildEmoteProperty",
+  "kind": "codec",
+  "gate": "7f0360",
+  "server": "8123a0",
+  "our": "protocol/builders_a.go:97"
+ },
+ {
+  "name": "protocol.DecodePickleInts",
+  "kind": "codec",
+  "gate": "7f05a0",
+  "server": "8125e0",
+  "our": "protocol/pickle.go:502"
+ },
+ {
+  "name": "protocol.BuildDispatchClient",
+  "kind": "codec",
+  "gate": "7f1de0",
+  "server": "813e20",
+  "our": "protocol/builders_a.go:270"
+ },
+ {
+  "name": "protocol.BuildServerTime",
+  "kind": "codec",
+  "gate": "7f1fe0",
+  "server": "814020",
+  "our": "protocol/builders_a.go:251"
+ },
+ {
+  "name": "protocol.BuildStallSemiArgs",
+  "kind": "codec",
+  "gate": "7f2080",
+  "server": "8140c0",
+  "our": "protocol/tagged.go:236"
+ },
+ {
+  "name": "protocol.BuildSightAlterPos",
+  "kind": "codec",
+  "gate": "7f2b20",
+  "server": "814b60",
+  "our": "protocol/builders_a.go:328"
+ },
+ {
+  "name": "protocol.BuildSkillsUpdate",
+  "kind": "codec",
+  "gate": "7f2cc0",
+  "server": "814d00",
+  "our": "protocol/builders_a.go:258"
+ },
+ {
+  "name": "protocol.ParsePickleIntList",
+  "kind": "codec",
+  "gate": "7f3200",
+  "server": "815240",
+  "our": "protocol/pickle.go:573"
+ },
+ {
+  "name": "protocol.BuildReliveQuest",
+  "kind": "codec",
+  "gate": "7f3600",
+  "server": "815640",
+  "our": "protocol/builders_a.go:229"
+ },
+ {
+  "name": "protocol.BuildIntonateStart",
+  "kind": "codec",
+  "gate": "7f36c0",
+  "server": "815700",
+  "our": "protocol/builders_a.go:280"
+ },
+ {
+  "name": "protocol.BuildSkillResult",
+  "kind": "codec",
+  "gate": "7f3800",
+  "server": "815840",
+  "our": "protocol/builders_b.go:268"
+ },
+ {
+  "name": "protocol.BuildSkillResultHits",
+  "kind": "codec",
+  "gate": "7f45e0",
+  "server": "816620",
+  "our": "protocol/builders_b.go:286"
+ },
+ {
+  "name": "protocol.BuildAvatarStateAdd",
+  "kind": "codec",
+  "gate": "7f4920",
+  "server": "816960",
+  "our": "protocol/builders_a.go:166"
+ },
+ {
+  "name": "protocol.BuildSkillMasterTaggedProps",
+  "kind": "codec",
+  "gate": "7f4c00",
+  "server": "816c40",
+  "our": "protocol/tagged.go:124"
+ },
+ {
+  "name": "protocol.BuildMonsterSoulsValue",
+  "kind": "codec",
+  "gate": "7f5e80",
+  "server": "817ec0",
+  "our": "protocol/tagged.go:271"
+ },
+ {
+  "name": "protocol.BuildMonsterSoulsProperty",
+  "kind": "codec",
+  "gate": "7f6420",
+  "server": "818460",
+  "our": "protocol/builders_a.go:90"
+ },
+ {
+  "name": "protocol.BuildSecondSkillMasterTaggedProps",
+  "kind": "codec",
+  "gate": "7f64e0",
+  "server": "8185c0",
+  "our": "protocol/tagged.go:136"
+ },
+ {
+  "name": "protocol.BuildStoneTaggedPropsN",
+  "kind": "codec",
+  "gate": "7f6820",
+  "server": "818900",
+  "our": "protocol/tagged.go:51"
+ },
+ {
+  "name": "protocol.BuildStoneQuery",
+  "kind": "codec",
+  "gate": "7f6a80",
+  "server": "818b60",
+  "our": "protocol/tagged.go:253"
+ },
+ {
+  "name": "protocol.BuildStoneBound",
+  "kind": "codec",
+  "gate": "7f6d60",
+  "server": "818e40",
+  "our": "protocol/tagged.go:246"
+ },
+ {
+  "name": "protocol.BuildAvatarStoneBind",
+  "kind": "codec",
+  "gate": "7f6e20",
+  "server": "818f00",
+  "our": "protocol/builders_a.go:182"
+ },
+ {
+  "name": "protocol.BuildAvatarStoneWhere",
+  "kind": "codec",
+  "gate": "7f6f60",
+  "server": "819040",
+  "our": "protocol/builders_b.go:549"
+ },
+ {
+  "name": "protocol.BuildAvatarOrderCoolDown",
+  "kind": "codec",
+  "gate": "7f7300",
+  "server": "8193e0",
+  "our": "protocol/builders_b.go:520"
+ },
+ {
+  "name": "protocol.BuildAvatarOrderWarmUp",
+  "kind": "codec",
+  "gate": "7f7540",
+  "server": "819620",
+  "our": "protocol/builders_b.go:527"
+ },
+ {
+  "name": "protocol.BuildAvatarItemCoolDown",
+  "kind": "codec",
+  "gate": "7f7600",
+  "server": "8196e0",
+  "our": "protocol/builders_b.go:511"
+ },
+ {
+  "name": "protocol.BuildSystemTraderTaggedProps",
+  "kind": "codec",
+  "gate": "7f7fe0",
+  "server": "81a0c0",
+  "our": "protocol/tagged.go:164"
+ },
+ {
+  "name": "skilldata.ParseMight",
+  "kind": "codec",
+  "gate": "813680",
+  "server": "81ea20",
+  "our": "skilldata/proofing.go:27"
+ },
+ {
+  "name": "server.(*playerGrid).dispatch",
+  "kind": "dispatch",
+  "gate": "93b500",
+  "server": "941620",
+  "our": "server/server_grid.go:57"
+ },
+ {
+  "name": "server.ParseAttribUp",
+  "kind": "codec",
+  "gate": "944820",
+  "server": "94e100",
+  "our": "server/server_gameplay.go:2428"
+ },
+ {
+  "name": "server.(*Server).onAttribUp",
+  "kind": "handler",
+  "gate": "945300",
+  "server": "94ebe0",
+  "our": "server/server_sync.go:329"
+ },
+ {
+  "name": "server.(*Server).onBaseAppPacket",
+  "kind": "handler",
+  "gate": "946840",
+  "server": "950120",
+  "our": "server/server_login.go:187"
+ },
+ {
+  "name": "server.(*Server).onBaseAppPacketLocked",
+  "kind": "handler",
+  "gate": "9469e0",
+  "server": "9502c0",
+  "our": "server/server_login.go:191"
+ },
+ {
+  "name": "server.(*Server).onChatIE",
+  "kind": "handler",
+  "gate": "94c720",
+  "server": "956000",
+  "our": "server/server_login_g.go:331"
+ },
+ {
+  "name": "server.(*Server).onPoseUpdate",
+  "kind": "handler",
+  "gate": "94e000",
+  "server": "9578e0",
+  "our": "server/server_login.go:2836"
+ },
+ {
+  "name": "server.(*Server).onAvatarUpdate",
+  "kind": "handler",
+  "gate": "94eca0",
+  "server": "958580",
+  "our": "server/server_login.go:2738"
+ },
+ {
+  "name": "server.(*Server).onRequestCharList",
+  "kind": "handler",
+  "gate": "953de0",
+  "server": "95fa80",
+  "our": "server/server_login.go:1240"
+ },
+ {
+  "name": "server.(*Server).onBaseAppLogin",
+  "kind": "handler",
+  "gate": "9540c0",
+  "server": "95fd60",
+  "our": "server/server_login.go:142"
+ },
+ {
+  "name": "server.(*Server).onAccountLogin",
+  "kind": "handler",
+  "gate": "954820",
+  "server": "9604c0",
+  "our": "server/server_login.go:1129"
+ },
+ {
+  "name": "server.(*Server).onCreateCharacter",
+  "kind": "handler",
+  "gate": "958320",
+  "server": "963fc0",
+  "our": "server/server_login.go:1572"
+ },
+ {
+  "name": "server.(*Server).onSelectCharacter",
+  "kind": "handler",
+  "gate": "95a4e0",
+  "server": "966180",
+  "our": "server/server_login.go:1611"
+ },
+ {
+  "name": "server.(*Server).onDisconnect",
+  "kind": "handler",
+  "gate": "95e700",
+  "server": "96a3a0",
+  "our": "server/server_core.go:552"
+ },
+ {
+  "name": "server.(*Server).onChatChannelIE",
+  "kind": "handler",
+  "gate": "95eb80",
+  "server": "96a820",
+  "our": "server/server_login_g.go:318"
+ },
+ {
+  "name": "server.(*Server).onAcceptQuestIE",
+  "kind": "handler",
+  "gate": "95fda0",
+  "server": "96ba40",
+  "our": "server/server_login_g.go:232"
+ },
+ {
+  "name": "server.(*Server).onQuestCompleteIE",
+  "kind": "handler",
+  "gate": "960b00",
+  "server": "96c7a0",
+  "our": "server/server_login_g.go:555"
+ },
+ {
+  "name": "server.(*Server).onWorldChatIE",
+  "kind": "handler",
+  "gate": "961ea0",
+  "server": "96db40",
+  "our": "server/server_space.go:467"
+ },
+ {
+  "name": "server.(*Server).onSwitchChannel",
+  "kind": "handler",
+  "gate": "962c00",
+  "server": "96f320",
+  "our": "server/server_login_g.go:695"
+ },
+ {
+  "name": "server.(*Server).onReqEntityUpdate",
+  "kind": "handler",
+  "gate": "97bea0",
+  "server": "9888c0",
+  "our": "server/server_login.go:2721"
+ },
+ {
+  "name": "server.(*Server).onBoatUse",
+  "kind": "handler",
+  "gate": "9813e0",
+  "server": "98e120",
+  "our": "server/server_entity.go:628"
+ },
+ {
+  "name": "server.(*Server).onBoatArrive",
+  "kind": "handler",
+  "gate": "9831a0",
+  "server": "98fee0",
+  "our": "server/server_entity.go:619"
+ },
+ {
+  "name": "server.(*Server).onAttackIE",
+  "kind": "handler",
+  "gate": "996000",
+  "server": "9a6b80",
+  "our": "server/server_login_g.go:245"
+ },
+ {
+  "name": "server.(*Server).onConsignItem",
+  "kind": "handler",
+  "gate": "99db80",
+  "server": "9ae740",
+  "our": "server/server_login_g.go:382"
+ },
+ {
+  "name": "server.(*Server).onShowConsign",
+  "kind": "handler",
+  "gate": "99fb60",
+  "server": "9b0720",
+  "our": "server/server_login_g.go:620"
+ },
+ {
+  "name": "server.(*Server).onUnconsignItem",
+  "kind": "handler",
+  "gate": "99fea0",
+  "server": "9b0a60",
+  "our": "server/server_login_g.go:800"
+ },
+ {
+  "name": "server.(*Server).onModifyConsign",
+  "kind": "handler",
+  "gate": "9a1440",
+  "server": "9b2000",
+  "our": "server/server_login_g.go:536"
+ },
+ {
+  "name": "server.(*Server).onReconsignItem",
+  "kind": "handler",
+  "gate": "9a2360",
+  "server": "9b2f20",
+  "our": "server/server_login_g.go:564"
+ },
+ {
+  "name": "server.(*Server).onCloseConsign",
+  "kind": "handler",
+  "gate": "9a39a0",
+  "server": "9b4560",
+  "our": "server/server_login_g.go:354"
+ },
+ {
+  "name": "server.(*Server).onCorpseUse",
+  "kind": "handler",
+  "gate": "9a44c0",
+  "server": "9b5080",
+  "our": "server/server_entity.go:647"
+ },
+ {
+  "name": "server.(*Server).onCorpseCancelUse",
+  "kind": "handler",
+  "gate": "9a50c0",
+  "server": "9b5c80",
+  "our": "server/server_entity.go:637"
+ },
+ {
+  "name": "server.(*Server).onCorpseGetItem",
+  "kind": "handler",
+  "gate": "9a5240",
+  "server": "9b5e00",
+  "our": "server/server_corpse.go:129"
+ },
+ {
+  "name": "server.(*Server).onDakUse",
+  "kind": "handler",
+  "gate": "9ad2c0",
+  "server": "9bee00",
+  "our": "server/server_dak.go:888"
+ },
+ {
+  "name": "server.(*Server).onDakAnswer",
+  "kind": "handler",
+  "gate": "9ae360",
+  "server": "9bfea0",
+  "our": "server/server_dak.go:921"
+ },
+ {
+  "name": "server.(*Server).onDakArrive",
+  "kind": "handler",
+  "gate": "9aedc0",
+  "server": "9c0900",
+  "our": "server/server_dak.go:974"
+ },
+ {
+  "name": "server.(*Server).onDakBidStation",
+  "kind": "handler",
+  "gate": "9ba0a0",
+  "server": "9cc0a0",
+  "our": "server/server_dak.go:680"
+ },
+ {
+  "name": "server.(*Server).onDakPriceStation",
+  "kind": "handler",
+  "gate": "9bbd40",
+  "server": "9cdd40",
+  "our": "server/server_dak.go:763"
+ },
+ {
+  "name": "server.(*Server).onDakDrawIncome",
+  "kind": "handler",
+  "gate": "9bc900",
+  "server": "9ce900",
+  "our": "server/server_dak.go:803"
+ },
+ {
+  "name": "server.(*Server).onDakDrawSpecIncome",
+  "kind": "handler",
+  "gate": "9bd200",
+  "server": "9cf200",
+  "our": "server/server_dak.go:980"
+ },
+ {
+  "name": "server.dakParseSpecIncomeBody",
+  "kind": "codec",
+  "gate": "9bdde0",
+  "server": "9cfde0",
+  "our": "server/server_dak.go:1465"
+ },
+ {
+  "name": "server.(*Server).onDakDrawCorpus",
+  "kind": "handler",
+  "gate": "9bdea0",
+  "server": "9cfea0",
+  "our": "server/server_dak.go:858"
+ },
+ {
+  "name": "server.(*Server).onDeadMoveBlocked",
+  "kind": "handler",
+  "gate": "9c1bc0",
+  "server": "9d3da0",
+  "our": "server/server_login_g.go:392"
+ },
+ {
+  "name": "server.ParseDiscardItem",
+  "kind": "codec",
+  "gate": "9c3800",
+  "server": "9d59e0",
+  "our": "server/server_gameplay.go:2436"
+ },
+ {
+  "name": "server.ParseDiscardEquipment",
+  "kind": "codec",
+  "gate": "9c3bc0",
+  "server": "9d5da0",
+  "our": "server/server_gameplay.go:2432"
+ },
+ {
+  "name": "server.(*Server).onDiscardItem",
+  "kind": "handler",
+  "gate": "9c4300",
+  "server": "9d64e0",
+  "our": "server/server_login_g.go:401"
+ },
+ {
+  "name": "server.(*Server).onDiscardEquipment",
+  "kind": "handler",
+  "gate": "9c4ea0",
+  "server": "9d7080",
+  "our": "server/server_sync.go:338"
+ },
+ {
+  "name": "server.ParseExchangeInvEqu",
+  "kind": "codec",
+  "gate": "9cdc40",
+  "server": "9e03a0",
+  "our": "server/server_gameplay.go:2448"
+ },
+ {
+  "name": "server.(*Server).onExchangeInvEqu",
+  "kind": "handler",
+  "gate": "9cfe00",
+  "server": "9e2560",
+  "our": "server/server_sync.go:365"
+ },
+ {
+  "name": "server.friendParseArg",
+  "kind": "codec",
+  "gate": "9d7ee0",
+  "server": "9eada0",
+  "our": "server/server_gameplay.go:2788"
+ },
+ {
+  "name": "server.(*Server).onFriendApply",
+  "kind": "handler",
+  "gate": "9d9540",
+  "server": "9ec400",
+  "our": "server/server_sync.go:374"
+ },
+ {
+  "name": "server.(*Server).onFriendAccept",
+  "kind": "handler",
+  "gate": "9dae40",
+  "server": "9edd00",
+  "our": "server/server_login_g.go:410"
+ },
+ {
+  "name": "server.(*Server).onFriendReject",
+  "kind": "handler",
+  "gate": "9dce60",
+  "server": "9efd20",
+  "our": "server/server_login_g.go:437"
+ },
+ {
+  "name": "server.(*Server).onFriendDel",
+  "kind": "handler",
+  "gate": "9dd520",
+  "server": "9f03e0",
+  "our": "server/server_login_g.go:419"
+ },
+ {
+  "name": "server.(*Server).onFriendLeadBy",
+  "kind": "handler",
+  "gate": "9e0c00",
+  "server": "9f3ac0",
+  "our": "server/server_login_g.go:428"
+ },
+ {
+  "name": "server.friendParseBool",
+  "kind": "codec",
+  "gate": "9e3520",
+  "server": "9f63e0",
+  "our": "server/server_gameplay.go:2792"
+ },
+ {
+  "name": "server.gmParseDBID",
+  "kind": "codec",
+  "gate": "9e89a0",
+  "server": "9ff100",
+  "our": "server/server_gm.go:596"
+ },
+ {
+  "name": "server.(*Server).onGoToHell",
+  "kind": "handler",
+  "gate": "a051e0",
+  "server": "a1b940",
+  "our": "server/server_login_g.go:446"
+ },
+ {
+  "name": "server.(*Server).onKeepSkill",
+  "kind": "handler",
+  "gate": "a0eb40",
+  "server": "a252a0",
+  "our": "server/server_gameplay.go:1110"
+ },
+ {
+  "name": "server.(*Server).onSummonKobold",
+  "kind": "handler",
+  "gate": "a143a0",
+  "server": "a2ab60",
+  "our": "server/server_login_g.go:677"
+ },
+ {
+  "name": "server.(*Server).onLoginPacket",
+  "kind": "handler",
+  "gate": "a16560",
+  "server": "a2cd20",
+  "our": "server/server_login.go:27"
+ },
+ {
+  "name": "server.(*Server).onLoginPacketLocked",
+  "kind": "handler",
+  "gate": "a166e0",
+  "server": "a2cea0",
+  "our": "server/server_login.go:50"
+ },
+ {
+  "name": "server.(*Server).onSummonMammon",
+  "kind": "handler",
+  "gate": "a18f60",
+  "server": "a304a0",
+  "our": "server/server_login_g.go:686"
+ },
+ {
+  "name": "server.(*Server).onMentorUse",
+  "kind": "handler",
+  "gate": "a1a840",
+  "server": "a31d80",
+  "our": "server/server_login_g.go:527"
+ },
+ {
+  "name": "server.(*Server).onMentorAnswer",
+  "kind": "handler",
+  "gate": "a1b2c0",
+  "server": "a32800",
+  "our": "server/server_login_g.go:518"
+ },
+ {
+  "name": "server.(*Server).onQuestNpcTouchIE",
+  "kind": "handler",
+  "gate": "a3b700",
+  "server": "a54200",
+  "our": "server/server_entity.go:695"
+ },
+ {
+  "name": "server.(*Server).onNpcPortUse",
+  "kind": "handler",
+  "gate": "a3c820",
+  "server": "a55320",
+  "our": "server/server_entity.go:683"
+ },
+ {
+  "name": "server.(*Server).onNpcPortProxyAnswer",
+  "kind": "handler",
+  "gate": "a3d2c0",
+  "server": "a55dc0",
+  "our": "server/server_entity.go:665"
+ },
+ {
+  "name": "server.(*Server).onNpcPortAnswer",
+  "kind": "handler",
+  "gate": "a3d600",
+  "server": "a56100",
+  "our": "server/server_entity.go:656"
+ },
+ {
+  "name": "server.(*Server).onNpcPortTownAnswer",
+  "kind": "handler",
+  "gate": "a3eba0",
+  "server": "a576a0",
+  "our": "server/server_entity.go:674"
+ },
+ {
+  "name": "server.petBuildTagged",
+  "kind": "codec",
+  "gate": "a40d40",
+  "server": "a59840",
+  "our": "server/server_gameplay.go:3105"
+ },
+ {
+  "name": "server.(*Server).onSBUnsummon",
+  "kind": "handler",
+  "gate": "a46520",
+  "server": "a5f020",
+  "our": "server/server_login_g.go:601"
+ },
+ {
+  "name": "server.(*Server).onSBOrderComeBack",
+  "kind": "handler",
+  "gate": "a46c20",
+  "server": "a5f720",
+  "our": "server/server_login_g.go:583"
+ },
+ {
+  "name": "server.(*Server).onSBSetMode",
+  "kind": "handler",
+  "gate": "a47d60",
+  "server": "a610e0",
+  "our": "server/server_login_g.go:592"
+ },
+ {
+  "name": "server.(*Server).onSBOrderAttack",
+  "kind": "handler",
+  "gate": "a48880",
+  "server": "a61c00",
+  "our": "server/server_login_g.go:574"
+ },
+ {
+  "name": "server.(*Server).onAbandonQuestIE",
+  "kind": "handler",
+  "gate": "a5d760",
+  "server": "a76ae0",
+  "our": "server/server_login_g.go:226"
+ },
+ {
+  "name": "server.ParseExchangeInv",
+  "kind": "codec",
+  "gate": "a60020",
+  "server": "a793a0",
+  "our": "server/server_gameplay.go:2444"
+ },
+ {
+  "name": "server.(*Server).onExchangeInv",
+  "kind": "handler",
+  "gate": "a61360",
+  "server": "a7a6e0",
+  "our": "server/server_sync.go:356"
+ },
+ {
+  "name": "server.(*Server).onC2SSubSlot",
+  "kind": "handler",
+  "gate": "a62060",
+  "server": "a7b3e0",
+  "our": "server/server_login.go:2694"
+ },
+ {
+  "name": "server.ParseDoEmote",
+  "kind": "codec",
+  "gate": "a62480",
+  "server": "a7b800",
+  "our": "server/server_gameplay.go:2440"
+ },
+ {
+  "name": "server.(*Server).onDoEmote",
+  "kind": "handler",
+  "gate": "a62b40",
+  "server": "a7bec0",
+  "our": "server/server_sync.go:347"
+ },
+ {
+  "name": "server.(*Server).onSaveShortcut",
+  "kind": "handler",
+  "gate": "a640a0",
+  "server": "a7d480",
+  "our": "server/server_sync.go:383"
+ },
+ {
+  "name": "server.(*Server).onLeaveHorse",
+  "kind": "handler",
+  "gate": "a67240",
+  "server": "a80620",
+  "our": "server/server_space.go:457"
+ },
+ {
+  "name": "server.(*Server).onGuideRepair",
+  "kind": "handler",
+  "gate": "a6f5a0",
+  "server": "ae1380",
+  "our": "server/server_login_g.go:473"
+ },
+ {
+  "name": "server.(*Server).onConfirmRelive",
+  "kind": "handler",
+  "gate": "a75500",
+  "server": "ae72e0",
+  "our": "server/server_login_g.go:366"
+ },
+ {
+  "name": "server.(*Server).onSession",
+  "kind": "handler",
+  "gate": "a82fc0",
+  "server": "af56e0",
+  "our": "server/server_login.go:2686"
+ },
+ {
+  "name": "server.(*Server).onGuideUse",
+  "kind": "handler",
+  "gate": "a87ac0",
+  "server": "afa1e0",
+  "our": "server/server_login_g.go:500"
+ },
+ {
+  "name": "server.(*Server).onGuideTurnPage",
+  "kind": "handler",
+  "gate": "a88460",
+  "server": "afab80",
+  "our": "server/server_login_g.go:491"
+ },
+ {
+  "name": "server.(*Server).onGuideDetail",
+  "kind": "handler",
+  "gate": "a892c0",
+  "server": "afb9e0",
+  "our": "server/server_login_g.go:464"
+ },
+ {
+  "name": "server.(*Server).onGuideBuy",
+  "kind": "handler",
+  "gate": "a89e20",
+  "server": "afc540",
+  "our": "server/server_login_g.go:455"
+ },
+ {
+  "name": "server.(*Server).onGuideSell",
+  "kind": "handler",
+  "gate": "a8aba0",
+  "server": "afd2c0",
+  "our": "server/server_login_g.go:482"
+ },
+ {
+  "name": "server.ParseSetSignal",
+  "kind": "codec",
+  "gate": "a8c360",
+  "server": "afea80",
+  "our": "server/server_gameplay.go:2452"
+ },
+ {
+  "name": "server.(*Server).onSetSignal",
+  "kind": "handler",
+  "gate": "a8c7a0",
+  "server": "afeee0",
+  "our": "server/server_login_g.go:610"
+ },
+ {
+  "name": "server.(*Server).onSitDown",
+  "kind": "handler",
+  "gate": "a8d180",
+  "server": "aff8c0",
+  "our": "server/server_login_g.go:630"
+ },
+ {
+  "name": "server.(*Server).onStandUp",
+  "kind": "handler",
+  "gate": "a8d280",
+  "server": "aff9c0",
+  "our": "server/server_login_g.go:650"
+ },
+ {
+  "name": "server.(*Server).onSitRotateBlocked",
+  "kind": "handler",
+  "gate": "a8e1a0",
+  "server": "b008e0",
+  "our": "server/server_login_g.go:640"
+ },
+ {
+  "name": "server.ParseUseCommonItem",
+  "kind": "codec",
+  "gate": "a8e5c0",
+  "server": "b01720",
+  "our": "server/server_gameplay.go:2456"
+ },
+ {
+  "name": "server.(*Server).onUseCommonItem",
+  "kind": "handler",
+  "gate": "a8e900",
+  "server": "b01a60",
+  "our": "server/server_login_g.go:810"
+ },
+ {
+  "name": "server.(*Server).onSkillMasterForgetOne",
+  "kind": "handler",
+  "gate": "a9f820",
+  "server": "b12980",
+  "our": "server/server_forget.go:206"
+ },
+ {
+  "name": "server.(*Server).onSkillMasterForgetAll",
+  "kind": "handler",
+  "gate": "aa0140",
+  "server": "b132a0",
+  "our": "server/server_forget.go:181"
+ },
+ {
+  "name": "server.(*Server).onSkillMasterUse",
+  "kind": "handler",
+  "gate": "aa1ac0",
+  "server": "b14c20",
+  "our": "server/server_gameplay.go:1139"
+ },
+ {
+  "name": "server.(*Server).onSkillMasterAnswer",
+  "kind": "handler",
+  "gate": "aa1c20",
+  "server": "b14d80",
+  "our": "server/server_gameplay.go:1119"
+ },
+ {
+  "name": "server.(*Server).onSkillMasterStrengthen",
+  "kind": "handler",
+  "gate": "aa1e20",
+  "server": "b14f80",
+  "our": "server/server_gameplay.go:1130"
+ },
+ {
+  "name": "server.(*Server).onUseSkill",
+  "kind": "handler",
+  "gate": "aa3e40",
+  "server": "b16fa0",
+  "our": "server/server_gameplay.go:1148"
+ },
+ {
+  "name": "server.(*Server).onQiXingHuanHun",
+  "kind": "handler",
+  "gate": "aa6280",
+  "server": "b193e0",
+  "our": "server/server_login_g.go:546"
+ },
+ {
+  "name": "server.(*Server).onCancelSkill",
+  "kind": "handler",
+  "gate": "aa82e0",
+  "server": "b1b440",
+  "our": "server/server_gameplay.go:1101"
+ },
+ {
+  "name": "server.(*Server).onShapeShift",
+  "kind": "handler",
+  "gate": "aacb80",
+  "server": "b1fce0",
+  "our": "server/server_sync.go:392"
+ },
+ {
+  "name": "server.(*Server).onStoneUse",
+  "kind": "handler",
+  "gate": "acade0",
+  "server": "b426a0",
+  "our": "server/server_login_g.go:668"
+ },
+ {
+  "name": "server.(*Server).onStoneBind",
+  "kind": "handler",
+  "gate": "acb400",
+  "server": "b42cc0",
+  "our": "server/server_login_g.go:659"
+ },
+ {
+  "name": "server.(*Server).onInquireStone",
+  "kind": "handler",
+  "gate": "acdc40",
+  "server": "b45500",
+  "our": "server/server_login_g.go:509"
+ },
+ {
+  "name": "server.(*Server).onBackStone",
+  "kind": "handler",
+  "gate": "ace440",
+  "server": "b45d00",
+  "our": "server/server_login_g.go:309"
+ },
+ {
+  "name": "server.(*Server).onTeamApply",
+  "kind": "handler",
+  "gate": "ad2140",
+  "server": "b4bb40",
+  "our": "server/server_sync.go:402"
+ },
+ {
+  "name": "server.(*Server).onTeamSub",
+  "kind": "handler",
+  "gate": "ad25a0",
+  "server": "b4bfa0",
+  "our": "server/server_login_g.go:704"
+ },
+ {
+  "name": "server.(*Server).onTradeSub",
+  "kind": "handler",
+  "gate": "ad95c0",
+  "server": "b54060",
+  "our": "server/server_login_g.go:728"
+ },
+ {
+  "name": "server.(*Server).onLoginPacket-fm",
+  "kind": "handler",
+  "gate": "ae9d80",
+  "server": "b64960",
+  "our": ""
+ },
+ {
+  "name": "server.(*Server).onBaseAppPacket-fm",
+  "kind": "handler",
+  "gate": "ae9e20",
+  "server": "b64a00",
+  "our": ""
+ },
+ {
+  "name": "config.DPIDsParseForTest",
+  "kind": "codec",
+  "gate": null,
+  "server": "526860",
+  "our": "config/config_impl.go:546"
+ },
+ {
+  "name": "store.EncodeValue",
+  "kind": "codec",
+  "gate": null,
+  "server": "77f400",
+  "our": "store/store_impl.go:794"
+ },
+ {
+  "name": "protocol.BuildLeaveAoI",
+  "kind": "codec",
+  "gate": null,
+  "server": "7fe780",
+  "our": "protocol/builders_a.go:484"
+ },
+ {
+  "name": "protocol.ParseBaseAppPacket",
+  "kind": "codec",
+  "gate": null,
+  "server": "802c80",
+  "our": "protocol/parse.go:349"
+ },
+ {
+  "name": "protocol.BuildInCombatProp",
+  "kind": "codec",
+  "gate": null,
+  "server": "8068c0",
+  "our": "protocol/builders_b.go:497"
+ },
+ {
+  "name": "protocol.BuildResInsertItemArgs",
+  "kind": "codec",
+  "gate": null,
+  "server": "80d240",
+  "our": "protocol/builders_a.go:407"
+ },
+ {
+  "name": "protocol.BuildAvatarTeamDBID",
+  "kind": "codec",
+  "gate": null,
+  "server": "80f580",
+  "our": "protocol/builders_b.go:503"
+ },
+ {
+  "name": "protocol.BuildMonsterTaggedProps",
+  "kind": "codec",
+  "gate": null,
+  "server": "80f760",
+  "our": "protocol/tagged.go:203"
+ },
+ {
+  "name": "protocol.BuildResRemove",
+  "kind": "codec",
+  "gate": null,
+  "server": "810200",
+  "our": "protocol/builders_a.go:418"
+ },
+ {
+  "name": "protocol.BuildQuestNpcTaggedProps",
+  "kind": "codec",
+  "gate": null,
+  "server": "8102a0",
+  "our": "protocol/tagged.go:174"
+ },
+ {
+  "name": "protocol.BuildLevelUp",
+  "kind": "codec",
+  "gate": null,
+  "server": "8109c0",
+  "our": "protocol/builders_b.go:484"
+ },
+ {
+  "name": "protocol.BuildQuestsOwnValue",
+  "kind": "codec",
+  "gate": null,
+  "server": "810ba0",
+  "our": "protocol/builders_b.go:317"
+ },
+ {
+  "name": "protocol.BuildQuestFlagOwnValue",
+  "kind": "codec",
+  "gate": null,
+  "server": "810f80",
+  "our": "protocol/builders_b.go:331"
+ },
+ {
+  "name": "protocol.BuildLvPropUpdate",
+  "kind": "codec",
+  "gate": null,
+  "server": "8115a0",
+  "our": "protocol/builders_b.go:491"
+ },
+ {
+  "name": "protocol.BuildSpanWareTaggedProps",
+  "kind": "codec",
+  "gate": null,
+  "server": "818520",
+  "our": "protocol/tagged.go:226"
+ },
+ {
+  "name": "selfcheck.BuildReport",
+  "kind": "codec",
+  "gate": null,
+  "server": "b67ca0",
+  "our": "selfcheck/report.go:71"
+ }
+]

@@ -1,0 +1,322 @@
+openjdk version "25.0.5" 2026-10-20 LTS
+OpenJDK Runtime Environment Temurin-25.0.5+8 (build 25.0.5+8-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5+8 (build 25.0.5+8-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/vincent/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/vincent/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Loading previous preferences: /home/vincent/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (8294 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 112 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 112 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 118 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (16563 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/vincent/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/vincent/tools/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/vincent/tools/ghidra_proj/tx2srv (HeadlessAnalyzer)  
+INFO  Opening project: /home/vincent/tools/ghidra_proj/tx2srv (HeadlessProject)  
+INFO  REPORT: Processing project file: /tw2server.exe (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: MkFuncDecompile.java '0x810200,0x8102a0,0x8109c0,0x810ba0,0x810f80,0x8115a0,0x818520,0xb67ca0'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/vincent/ghidra_scripts/MkFuncDecompile.java (HeadlessAnalyzer)  
+INFO  MkFuncDecompile.java> ### FUNC func_810200 entry=00810200 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_810200(undefined4 param_1,undefined1 param_2,undefined1 param_3,undefined1 param_4,
+                undefined8 param_5,undefined8 param_6)
+
+{
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  undefined1 uStack_b;
+  undefined1 uStack_a;
+  undefined1 uStack_9;
+  
+  while( true ) {
+    if (*(undefined1 **)(unaff_R14 + 0x10) < &uStack0000000000000000) break;
+    func_0x00462c60();
+  }
+  _uStack_b = CONCAT11(param_3,param_2);
+  uStack_9 = param_4;
+  func_803a60(0xffffffbc,param_1,&uStack_b,3,3,param_5,param_6);
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_8102a0 entry=008102a0 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_8102a0(undefined8 param_1,undefined8 param_2,undefined8 param_3,undefined8 param_4)
+
+{
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  undefined8 uStack0000000000000010;
+  undefined8 uStack0000000000000020;
+  
+  uStack0000000000000010 = param_2;
+  uStack0000000000000020 = param_4;
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  func_810320();
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_8109c0 entry=008109c0 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void func_8109c0(undefined4 param_1,undefined8 param_2,undefined8 param_3)
+
+{
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  func_803bc0(tx2_internal_config_AvatarLevelUpMsgID,param_1,
+              _tx2_internal_config_AvatarLevelUpSubIdx,0,0,0,param_2,param_3);
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_810ba0 entry=00810ba0 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_810ba0(int param_1,int param_2)
+
+{
+  undefined8 uVar1;
+  undefined1 *puVar2;
+  undefined1 *extraout_RAX;
+  undefined1 *extraout_RAX_00;
+  uint extraout_RCX;
+  int iVar3;
+  uint extraout_RCX_00;
+  uint uVar4;
+  int extraout_RBX;
+  int extraout_RBX_00;
+  uint uVar5;
+  uint uVar6;
+  int iVar7;
+  int iVar8;
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  int iStack0000000000000008;
+  int iStack0000000000000010;
+  
+  iStack0000000000000008 = param_1;
+  iStack0000000000000010 = param_2;
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  uVar6 = iStack0000000000000010 * 4 + 4;
+  puVar2 = (undefined1 *)func_0x0044af40(&UNK_00c42ea0,0);
+  if (uVar6 < 4) {
+    func_0x0044b020(&UNK_00c42ea0,puVar2,0,uVar6,4);
+    uVar4 = extraout_RBX + 4;
+    puVar2 = extraout_RAX;
+    uVar6 = extraout_RCX;
+  }
+  else {
+    uVar4 = 4;
+  }
+  *puVar2 = (char)iStack0000000000000010;
+  *(undefined2 *)(puVar2 + 1) = 0;
+  puVar2[3] = 0;
+  iVar7 = iStack0000000000000010;
+  iVar8 = iStack0000000000000008;
+  for (iVar3 = 0; iVar3 < iVar7; iVar3 = iVar3 + 1) {
+    uVar1 = *(undefined8 *)(iVar8 + iVar3 * 8);
+    uVar5 = uVar4 + 4;
+    if (uVar6 < uVar5) {
+      func_0x0044b020(&UNK_00c42ea0,puVar2,uVar4);
+      uVar5 = extraout_RBX_00 + 4;
+      puVar2 = extraout_RAX_00;
+      uVar6 = extraout_RCX_00;
+      iVar7 = iStack0000000000000010;
+      iVar8 = iStack0000000000000008;
+    }
+    puVar2[uVar4] = (char)uVar1;
+    puVar2[uVar4 + 1] = (char)((uint)uVar1 >> 8);
+    puVar2[uVar4 + 2] = (char)((uint)uVar1 >> 0x10);
+    puVar2[uVar4 + 3] = (char)((uint)uVar1 >> 0x18);
+    uVar4 = uVar5;
+  }
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_810f80 entry=00810f80 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_810f80(int param_1,int param_2)
+
+{
+  undefined4 uVar1;
+  undefined1 *puVar2;
+  undefined1 *extraout_RAX;
+  undefined1 *extraout_RAX_00;
+  uint extraout_RCX;
+  int iVar3;
+  uint extraout_RCX_00;
+  uint uVar4;
+  int extraout_RBX;
+  int extraout_RBX_00;
+  uint uVar5;
+  uint uVar6;
+  int iVar7;
+  int iVar8;
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  int iStack0000000000000008;
+  int iStack0000000000000010;
+  
+  iStack0000000000000008 = param_1;
+  iStack0000000000000010 = param_2;
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  uVar6 = iStack0000000000000010 * 4 + 4;
+  puVar2 = (undefined1 *)func_0x0044af40(&UNK_00c42ea0,0);
+  if (uVar6 < 4) {
+    func_0x0044b020(&UNK_00c42ea0,puVar2,0,uVar6,4);
+    uVar4 = extraout_RBX + 4;
+    puVar2 = extraout_RAX;
+    uVar6 = extraout_RCX;
+  }
+  else {
+    uVar4 = 4;
+  }
+  *puVar2 = (char)iStack0000000000000010;
+  *(undefined2 *)(puVar2 + 1) = 0;
+  puVar2[3] = 0;
+  iVar7 = iStack0000000000000010;
+  iVar8 = iStack0000000000000008;
+  for (iVar3 = 0; iVar3 < iVar7; iVar3 = iVar3 + 1) {
+    uVar1 = *(undefined4 *)(iVar8 + iVar3 * 4);
+    uVar5 = uVar4 + 4;
+    if (uVar6 < uVar5) {
+      func_0x0044b020(&UNK_00c42ea0,puVar2,uVar4);
+      uVar5 = extraout_RBX_00 + 4;
+      puVar2 = extraout_RAX_00;
+      uVar6 = extraout_RCX_00;
+      iVar7 = iStack0000000000000010;
+      iVar8 = iStack0000000000000008;
+    }
+    *(undefined4 *)(puVar2 + uVar4) = uVar1;
+    uVar4 = uVar5;
+  }
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_8115a0 entry=008115a0 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_8115a0(uint param_1,undefined1 param_2,undefined8 param_3,undefined8 param_4)
+
+{
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  undefined1 uStack_9;
+  
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+    param_1 = param_1 & 0xffffffff;
+  }
+  uStack_9 = param_2;
+  func_8113a0(param_1,1,&uStack_9,1,1,param_3,param_4);
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_818520 entry=00818520 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+void func_818520(undefined8 param_1,undefined8 param_2,undefined8 param_3,undefined8 param_4,
+                undefined8 param_5,undefined8 param_6,undefined8 param_7)
+
+{
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  undefined8 uStack0000000000000008;
+  undefined8 uStack0000000000000018;
+  undefined8 uStack0000000000000028;
+  undefined8 uStack0000000000000038;
+  
+  uStack0000000000000008 = param_1;
+  uStack0000000000000018 = param_3;
+  uStack0000000000000028 = param_5;
+  uStack0000000000000038 = param_7;
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  func_816c40();
+  return;
+}
+
+ (GhidraScript)  
+INFO  MkFuncDecompile.java> ### FUNC func_b67ca0 entry=00b67ca0 (GhidraScript)  
+INFO  MkFuncDecompile.java> 
+undefined8 func_b67ca0(void)
+
+{
+  undefined8 uVar1;
+  int unaff_R14;
+  undefined1 uStack0000000000000000;
+  
+  while (&uStack0000000000000000 <= *(undefined1 **)(unaff_R14 + 0x10)) {
+    func_0x00462c60();
+  }
+  uVar1 = func_0x0040d440(&UNK_00c79640);
+  func_0x00b68280();
+  func_0x00b76c20(uVar1);
+  func_0x00b87c60(uVar1);
+  func_0x00b8b340(uVar1);
+  func_0x00bc1200(uVar1);
+  func_0x00bc15a0(uVar1);
+  func_0x00bc3ae0(uVar1);
+  func_0x00bc4aa0(uVar1);
+  func_0x00bc5f20(uVar1);
+  func_0x00bc7140(uVar1);
+  func_0x00bc8d20(uVar1);
+  func_0x00bcb5c0(uVar1);
+  func_0x00bcc080(uVar1);
+  func_0x00bcce20(uVar1);
+  func_0x00bce340(uVar1);
+  func_0x00bceaa0(uVar1);
+  func_0x00bcf620(uVar1);
+  func_0x00bd0360(uVar1);
+  func_0x00bd0b00(uVar1);
+  func_0x00bd1100(uVar1);
+  func_0x00bd2220(uVar1);
+  func_0x00bd2960(uVar1);
+  return uVar1;
+}
+
+ (GhidraScript)  
+INFO  REPORT: Save succeeded for processed file: /tw2server.exe (HeadlessAnalyzer)  
