@@ -259,6 +259,10 @@ type Store struct {
     db         *Db
     dbFile     string
     schemaSQL  string
+    // W14 dep-syms: store--primitive 稿依賴欄（ORIG g_197e620/g_197e628 map，未還原）；
+    // nil-safe：讀 nil map 回零值，唔影響現有路徑。
+    primitiveLimits map[string]int
+    primitives      map[string]string
 }
 
 type TableMeta struct {

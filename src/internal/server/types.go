@@ -2030,6 +2030,17 @@ type dakBidBook struct {
 	mu      sync.Mutex
 	slots   map[dakBidKey]*dakSlot
 	escrows map[string][]store.DakEscrowRec // roleName -> escrow claim rows (dak_escrow mirror)
+
+	// W14 dep-syms：ORIG 側 corpus/bid ledger 欄（zword dakBidBook；欄位序未還原，
+	// 名照 pool 稿讀取面）。zero value 可用（nil map 讀取安全）。
+	id              uint64
+	owner           []byte
+	roundAnchorDays []int64
+	claimed         map[string]struct{}
+	corpus          []dakBidEntry
+	corpuses        map[int64]map[int64]dakBidRecord
+	bids            map[bidKey]dakBidEntry
+	winners         map[int64]string // bidID→winner name（ORIG winnerLocked(bidID) 對映未還原）
 }
 
 // dakSlot is one auctioned listing: station num + slot within the round
