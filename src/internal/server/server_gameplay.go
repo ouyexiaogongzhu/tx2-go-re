@@ -2336,7 +2336,13 @@ func DropEquipPool(star int) []int {
 	if star > 8 {
 		star = 8
 	}
-	// behavior-inferred: pool ids 7000+tier*100 .. +99 until itemdata says otherwise
+	// DECOMPILE-VERIFIED-GAP (behavior-inferred claim resolved 2026-12-21 C1a):
+	// data/item_attr.json (9,379 ids) has NO 7000-7999 ids; loot.json
+	// (export_r4) item ids are 5xxx/6xxx only. So the 7000+star*100+i
+	// placeholder ids resolve to nothing in the c1b item_pool lookup and
+	// star-tier equip drops stay empty until the ORIG pool ids are
+	// recovered (DropEquipPool has no ORIG pseudo in this corpus).
+	// Callers tolerate the empty pool (skip). TODO(w3): recover ORIG table.
 	out := make([]int, 0, 10)
 	for i := 0; i < 10; i++ {
 		out = append(out, 7000+star*100+i)

@@ -1,0 +1,267 @@
+# audit-status-c1a.tsv — 軌C1a 語義審計帳本 (server_gameplay.go 前半, 259 residual fn)
+# HEAD 8eeebaf (audit/c1a worktree). date=2026-12-21 agent=Hermes-c1a (r3)
+# method: ORIG pseudo (extract/decompiled/server--*.c) vs Go pair-read; grade:
+#  SEM-MATCH / SEM-MATCH-FLAGGED(note) / SEM-MATCH-EQUIV / SEM-DIFF-FLAGGED(no patch: evidence ambiguous / caller-compensated) /
+#  SEM-DIFF(note+patch) / STUB-DEFERRED / DEFER-CORPUS(no pseudo) / NO-ORIG-GLUE / DEFER-DEEP(pseudo present, unread)
+# deep-read done: landHit/applyExpGain/killMonsterBy/grantKillExp/grantKillDrop/ExpMultiplier/DropMultiplier/HpMultiplierOf/chaAtkMulDamage (+killCreditOf/creditSceneKill/checkStones quick)
+# counts: DEFER-CORPUS=134, DEFER-DEEP=24, NO-ORIG-GLUE=7, SEM-DIFF=1, SEM-DIFF-FLAGGED=4, SEM-MATCH=2, SEM-MATCH-EQUIV=1, SEM-MATCH-FLAGGED=2, STUB-DEFERRED=84
+file	go_line	fn	orig_addr	status	note
+server_gameplay.go	2289	ApplyAttribUp	0x94e4c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2293	AspectFromEquip	0x946580	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2297	AspectFromEquipHex	0x947100	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2301	AspectFromEquipWith	0x946620	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2306	AtkMultiplierOf	0x948660	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2313	ChaAtkMultiplier	0x99f1c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3637	CombatBlocksRegenPureForTest	0x9a40e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 1464B present for port (r4+ corpus permitting)
+server_gameplay.go	2243	DeliverChatBcast	0x96e8a0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 17221B present for port (r4+ corpus permitting)
+server_gameplay.go	2321	DodgeMultiplierOf	0xa41ca0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3641	DropBandOf	0xa2a140	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 1470B present for port (r4+ corpus permitting)
+server_gameplay.go	2327	DropEquipChance	0xa2a980	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 1915B present for port (r4+ corpus permitting)
+server_gameplay.go	2347	DropMultiplier	0xadcee0	SEM-MATCH	ORIG: same mutex-guarded float64 global read (g_19d7700). Go gameplay.go:2347 gRateMul.drop. Same shape.
+server_gameplay.go	3645	EquipClear	0x9de8a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2353	EquipGateVerdict	0x9e2020	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3649	EquipSet	0x9de280	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2357	EquipSetInst	0x9de300	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2361	ExchangeInvEqu	0x9deda0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2365	ExchangeInvP	0xa79820	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2370	ExpMultiplier	0xadcda0	SEM-MATCH	ORIG: RWMutex(g_19d7f80)-guarded read of float64 global g_19d7708 (deferred func1 unlock). Go gameplay.go:2370 gRateMul.mu.RLock + gRateMul.exp — same shape; ratemul.go documents global mapping.
+server_gameplay.go	2376	ExtractShortcutPayload	0xa7d080	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+		FoodVerdict_String		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+server_gameplay.go	3653	HardAtkBoundary	0x9a7ae0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2385	HpMultiplierOf	0xa41b20	SEM-DIFF-FLAGGED	ORIG 0xa41ca0 takes arg = index into 3x float64 table @0x19d7f10 under same RWMutex; index>=3 clamps to slot0 before load. Go gameplay.go:2385 HpMultiplierOf() no-arg scalar gRateMul.hp. Signature/semantics mismatch. No patch: ORIG caller xrefs + table-slot order (normal/elite/boss?) unverifiable — ORIG writer pseudo (LoadRateMul 0xade9a0) absent from corpus; Go fn has 0 callers so live behavior unaffected. Port needs B1 corpus + xref.
+server_gameplay.go	2391	InvAlloc	0xa218c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3657	InvClear	0x9deb60	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2395	InvConsume	0xa22280	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3661	InvPut	0x9deac0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2399	InvPutInst	0x9de5c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2403	LoadOf	0xa2b5c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2407	LoadOfCharacter	0xa2b720	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_ratemul.go	66	LoadRateMul	0xade9a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2417	LoadTierOfEntry	0xa2b860	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+		LoadTier_String		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+		PPVerdict_String		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+server_gameplay.go	2428	ParseAttribUp	0x94e100	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2432	ParseDiscardEquipment	0x9d5da0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2436	ParseDiscardItem	0x9d59e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2440	ParseDoEmote	0xa7b800	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2444	ParseExchangeInv	0xa793a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2448	ParseExchangeInvEqu	0x9e03a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2452	ParseSetSignal	0xafea80	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2456	ParseUseCommonItem	0xb01720	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3665	PinAtkMul	0x9487e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3669	PinChaAtkMul	0x99f440	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3673	PinDodgeMul	0xa41fc0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3677	PinHpMul	0xa41e20	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3543B present for port (r4+ corpus permitting)
+server_gameplay.go	3681	PinRateMul	0xadd020	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2460	PlanFood	0x9e86c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2142B present for port (r4+ corpus permitting)
+server_gameplay.go	2464	PlanPPRestore	0xa735e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3685	R570MorphVitalsForTest	0xad5fe0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3220B present for port (r4+ corpus permitting)
+server_gameplay.go	2468	RateMulMetaInfo	0xadf580	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2542	SetAllMultipliers	0xaddb80	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3689	SetChaAtkMul	0x99f5c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3693	SetMonAtkMul	0x948980	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3697	SetMonMultipliers	0xadd700	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3701	SetMonMultipliersKinds	0xadd940	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3705	SetRateMultipliers	0xadd200	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3709	SetSignalBit	0xafed80	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3713	SetSwordCountersForTest	0x9ba880	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2984B present for port (r4+ corpus permitting)
+server_gameplay.go	2546	addSwordCounters	0x9b9460	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5675B present for port (r4+ corpus permitting)
+server_gameplay.go	2550	addWithEquip	0xa65380	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2554	applyDurabilityPenalty	0x9d1cc0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	220	applyExpGain	0xa26660	SEM-MATCH-FLAGGED	ORIG 0xa26160: e[0x2d8]+=add; multi-levelup loop while lv<100 (need=expTable0x13f5388[lv], lv-up when exp>=need, lv>=1); store lv/exp; BuildExpPropUpdate(eid, finalExp,0,0)->chanWrap->rawSend once after loop; log if leveled. Go gameplay.go:220: e.Exp+=exp; lv loop vs expCurveCum[lv+1] (need==0 guard); per-level BuildLevelUp+BuildLvPropUpdate; then persistRoleData. Flagged: (1) ORIG single post-loop exp packet vs Go exp-first + per-level levelup/lv-prop packets (packet order/content differ — client tolerance unproven here, but Go order validated by m0 bot smoke runs); (2) Go e.AttribPoint+=5 per level not visible in ORIG applyExpGain; (3) persistRoleData extra. Curves matched by expcurve_round3a_test golden.
+server_gameplay.go	2558	applyShortcutDrop	0xa7d980	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 9277B present for port (r4+ corpus permitting)
+server_gameplay.go	488	applySkillEffect	0xb07b40	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 12617B present for port (r4+ corpus permitting)
+server_gameplay.go	2562	applySkillFlash	0x9e55c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8949B present for port (r4+ corpus permitting)
+server_gameplay.go	496	applySkillMagicFx	0xb3ed60	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5738B present for port (r4+ corpus permitting)
+server_gameplay.go	504	applySkillStateFx	0xb3e5c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 11907B present for port (r4+ corpus permitting)
+server_gameplay.go	2566	atkGatePure	0x949560	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2570	atkMulSnapshot	0xadd340	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2889B present for port (r4+ corpus permitting)
+server_gameplay.go	2574	atkRangeOf	0xa3cc20	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3146B present for port (r4+ corpus permitting)
+server_gameplay.go	2578	atkSinceMS	0x949aa0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2582	atkVertOK	0x948120	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	530	attackDistFor	0x9a7700	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2861B present for port (r4+ corpus permitting)
+		attackRoll_missPermille		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+server_gameplay.go	2604	attribPointOf	0x965fe0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2608	bonusOfItem	0x9e4480	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_botdeep.go	250	botArmRevive	0x99d960	DEFER-DEEP	Go body REAL, ORIG pseudo 4955B present — pair-read not done this slice
+server_gameplay.go	536	botCount	0x991f40	DEFER-DEEP	Go body REAL, ORIG pseudo 2870B present — pair-read not done this slice
+server_gameplay.go	2612	botEquipFor	0x9944e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 6464B present for port (r4+ corpus permitting)
+server_botdeep.go	365	botFace	0x995d40	DEFER-DEEP	Go body REAL, ORIG pseudo 2961B present — pair-read not done this slice
+		botFallbackHome	0x992ca0	DEFER-DEEP	parity MISSING; pseudo 5516B present — port in next slice (r4), not fabricated
+server_botdeep.go	162	botFight	0x9951a0	DEFER-DEEP	Go body REAL, ORIG pseudo 11751B present — pair-read not done this slice
+server_gameplay.go	2616	botFillVars	0x99a640	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8010B present for port (r4+ corpus permitting)
+server_botdeep.go	569	botFillVarsFor	0x99bfa0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8075B present for port (r4+ corpus permitting)
+server_botdeep.go	603	botFloat	0x991800	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3170B present for port (r4+ corpus permitting)
+server_botdeep.go	442	botHearChat	0x99b400	DEFER-DEEP	Go body REAL, ORIG pseudo 17704B present — pair-read not done this slice
+server_botdeep.go	534	botMatchRules	0x99ade0	DEFER-DEEP	Go body REAL, ORIG pseudo 6769B present — pair-read not done this slice
+server_botdeep.go	337	botMoveToward	0x995bc0	DEFER-DEEP	Go body REAL, ORIG pseudo 5099B present — pair-read not done this slice
+server_gameplay.go	597	botNameTaken	0x99ca60	DEFER-DEEP	Go body REAL, ORIG pseudo 3387B present — pair-read not done this slice
+server_gameplay.go	609	botNeighborY	0x99ce60	DEFER-DEEP	Go body REAL, ORIG pseudo 6056B present — pair-read not done this slice
+server_gameplay.go	621	botNextKey	0x994300	DEFER-DEEP	Go body REAL, ORIG pseudo 3245B present — pair-read not done this slice
+server_gameplay.go	2635	botPickEquip	0x994840	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5189B present for port (r4+ corpus permitting)
+server_botdeep.go	560	botPickLine	0x99a480	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4694B present for port (r4+ corpus permitting)
+server_botdeep.go	591	botPickPatrolPoint	0x9961a0	DEFER-DEEP	Go body REAL, ORIG pseudo 6241B present — pair-read not done this slice
+server_botdeep.go	578	botReplyReady	0x99b080	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 6323B present for port (r4+ corpus permitting)
+server_botdeep.go	264	botRevive	0x99dc20	DEFER-DEEP	Go body REAL, ORIG pseudo 5982B present — pair-read not done this slice
+server_gameplay.go	2651	botRowOf	0x997620	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 7269B present for port (r4+ corpus permitting)
+server_botdeep.go	396	botSay	0x995120	DEFER-DEEP	Go body REAL, ORIG pseudo 2474B present — pair-read not done this slice
+server_botdeep.go	405	botSayRaw	0x99c460	DEFER-DEEP	Go body REAL, ORIG pseudo 6285B present — pair-read not done this slice
+server_gameplay.go	2660	botSkillsFor	0x99d280	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8685B present for port (r4+ corpus permitting)
+server_gameplay.go	471	botSnapshot	0x991b00	DEFER-DEEP	Go body REAL, ORIG pseudo 5311B present — pair-read not done this slice
+server_botdeep.go	111	botStep	0x994d00	DEFER-DEEP	Go body REAL, ORIG pseudo 6891B present — pair-read not done this slice
+server_botdeep.go	111	botStepY	0x99d080	SEM-MATCH-EQUIV	parity RENAMED -> botStep (server_botdeep.go); pseudo 3424B; full pair-read deferred to r4
+		botTeamAsk		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+		botTeamReject		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+server_botdeep.go	380	botTeamStep	0x99e020	DEFER-DEEP	Go body REAL, ORIG pseudo 10163B present — pair-read not done this slice
+server_gameplay.go	460	botTick	0x994c20	DEFER-DEEP	Go body REAL, ORIG pseudo 2713B present — pair-read not done this slice
+server_botdeep.go	608	botTrySkill	0x99d720	DEFER-DEEP	Go body REAL, ORIG pseudo 5413B present — pair-read not done this slice
+server_gameplay.go	649	botUniqueName	0x99cb40	DEFER-DEEP	Go body REAL, ORIG pseudo 3635B present — pair-read not done this slice
+server_botdeep.go	291	botWalk	0x995e00	DEFER-DEEP	Go body REAL, ORIG pseudo 7538B present — pair-read not done this slice
+server_gameplay.go	661	botYSource	0x99d180	DEFER-DEEP	Go body REAL, ORIG pseudo 3673B present — pair-read not done this slice
+server_gameplay.go	673	broadcastBournUpEffect	0x9e8180	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5825B present for port (r4+ corpus permitting)
+server_gameplay.go	681	broadcastCasterPacket	0xb19da0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2592B present for port (r4+ corpus permitting)
+server_gameplay.go	689	broadcastCasterPacketPer	0xb19ea0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 9228B present for port (r4+ corpus permitting)
+server_gameplay.go	697	broadcastChatDisplay	0x955340	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 19453B present for port (r4+ corpus permitting)
+server_gameplay.go	705	broadcastNotice	0xa4b180	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3334B present for port (r4+ corpus permitting)
+server_gameplay.go	713	broadcastSkillRaiseEffect	0x9e7960	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5831B present for port (r4+ corpus permitting)
+server_gameplay.go	721	broadcastSkillResult	0xb0dd00	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 12458B present for port (r4+ corpus permitting)
+server_gameplay.go	729	broadcastVehicle	0xa80fe0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 6926B present for port (r4+ corpus permitting)
+server_gameplay.go	737	c0LogoutTick	0x9848e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2664	callerSite	0xa48540	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	744	cancelProgress	0xa75080	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_ratemul.go	194	chaAtkMulDamage	0x99f760	SEM-DIFF	ORIG 0x99f760: dmg<=0 -> return dmg unchanged; else v=round-half-up(dmg*ChaAtkMultiplier()) (sub-1 branch [0.5,1)->1.0; >=1 branch add half-ulp fixup), min 1. Go ratemul.go:194 had mul<=1.0 pass-through (ORIG multiplies unconditionally; mul==1 equivalent, mul<1 diverged) and no dmg<=0 guard (dmg=0 with mul>1 returned 1). Minimal diff applied + trunc->round-half-up fix.
+server_gameplay.go	3717	chaAtkMulSnapshot	0x99f300	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2440B present for port (r4+ corpus permitting)
+server_gameplay.go	750	chanWrap	0x978500	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	756	checkStones	0xb3fac0	STUB-DEFERRED	Go gameplay.go:756 stub; ORIG pseudo present (37066B, biggest remaining) — stone system. Port deferred: large + data-table dependencies.
+server_gameplay.go	762	clearCombatForHell	0xa1a140	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2957B present for port (r4+ corpus permitting)
+server_gameplay.go	2668	clearCombatTarget	0x9a65a0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3773B present for port (r4+ corpus permitting)
+server_gameplay.go	768	clearSkillEffects	0xb10b00	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 6099B present for port (r4+ corpus permitting)
+server_gameplay.go	3721	clearSwordCounters	0x9b9800	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2512B present for port (r4+ corpus permitting)
+server_gameplay.go	2672	combatMsgBudget	0x9abf40	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2399B present for port (r4+ corpus permitting)
+server_gameplay.go	2676	combatRandN	0x9a79a0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2528B present for port (r4+ corpus permitting)
+server_gameplay.go	2680	combatSnapshotOf	0x9a3780	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4230B present for port (r4+ corpus permitting)
+server_gameplay.go	2684	combatStateOf	0x9a35c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3306B present for port (r4+ corpus permitting)
+server_gameplay.go	2688	combatStatsOf	0xa46540	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4651B present for port (r4+ corpus permitting)
+server_gameplay.go	2692	commitSkillFlash	0x9e5b60	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 11599B present for port (r4+ corpus permitting)
+server_gameplay.go	2696	consignExtrasOf	0x9ad7c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2116B present for port (r4+ corpus permitting)
+server_gameplay.go	774	consignFindMine	0x9ad860	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5848B present for port (r4+ corpus permitting)
+server_gameplay.go	782	consignGiveBack	0x9b1be0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 5839B present for port (r4+ corpus permitting)
+server_gameplay.go	2700	consignHoldText	0x9b1f00	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2351B present for port (r4+ corpus permitting)
+server_gameplay.go	790	consignPersist	0x9b0520	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4616B present for port (r4+ corpus permitting)
+server_gameplay.go	798	consignReject	0x9adc80	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3522B present for port (r4+ corpus permitting)
+server_gameplay.go	806	consignSettleDue	0x9ade20	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 14568B present for port (r4+ corpus permitting)
+server_gameplay.go	814	consumeItems	0xa23520	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	822	consumeOneUseItem	0xb04520	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	830	consumeSkillSP	0xb17dc0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8181B present for port (r4+ corpus permitting)
+server_gameplay.go	2704	consumeSwordCounters	0x9ba3e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4064B present for port (r4+ corpus permitting)
+server_gameplay.go	64	creditEntry	0xa29c40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	838	creditSceneKill	0x9aaf20	STUB-DEFERRED	Go gameplay.go:838 stub; ORIG pseudo present (9197B) — scene kill credit hook, uncalled.
+server_gameplay.go	846	creditTag	0xa29ce0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	854	creditWhy	0xa29d80	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	862	deadActBlocked	0xa1ccc0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	868	dismount	0xa80c40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2708	dodgeMulSnapshot	0xadd5c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2895B present for port (r4+ corpus permitting)
+server_gameplay.go	2712	dropChanceBps	0xa2a800	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2531B present for port (r4+ corpus permitting)
+server_gameplay.go	2716	dropPoolNoQuestReward	0xa2a460	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4448B present for port (r4+ corpus permitting)
+server_gameplay.go	874	dropSkillAura	0xb11be0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3446B present for port (r4+ corpus permitting)
+server_gameplay.go	882	dropSkillDot	0xb0f6c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3007B present for port (r4+ corpus permitting)
+server_gameplay.go	890	dropSkillHoT	0xb100c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3443B present for port (r4+ corpus permitting)
+server_gameplay.go	898	enabledStaticRadii	0x9dbac0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+		entryName		NO-ORIG-GLUE	parity NO-ROW (naming mismatch per pk-1fb357ad); Go body present, no parity link
+server_gameplay.go	2720	equipAttribOf	0xa64fa0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2724	equipBonusOf	0x9e47a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2728	equipBrief	0x9949e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2732	equipCombatOf	0xa64980	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 9179B present for port (r4+ corpus permitting)
+server_gameplay.go	2736	equipDurCurOf	0x9d1ac0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2806B present for port (r4+ corpus permitting)
+server_gameplay.go	2740	equipDurStateOf	0x9d1bc0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2663B present for port (r4+ corpus permitting)
+server_gameplay.go	2744	equipInfoOf	0x9e14e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2748	equipJSON	0x9e4040	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2752	equipMaxVitalOf	0xa654a0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3743B present for port (r4+ corpus permitting)
+server_gameplay.go	2756	equipSatisfies	0xb05b40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2760	equipStatOn	0xa64840	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	904	faceTarget	0x9a4860	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 9462B present for port (r4+ corpus permitting)
+server_gameplay.go	2764	flashExpOf	0x9e62c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2768	flashRollN	0x9daae0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2772	flashRollUnit	0x9e8480	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	910	flushSkillPend	0xb05860	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 4446B present for port (r4+ corpus permitting)
+server_gameplay.go	2776	foodRejectText	0x9e97c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 8411B present for port (r4+ corpus permitting)
+server_gameplay.go	2780	friendFuncName	0x9eb500	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3214B present for port (r4+ corpus permitting)
+server_gameplay.go	2784	friendNamesText	0x9f83e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3760B present for port (r4+ corpus permitting)
+server_gameplay.go	2788	friendParseArg	0x9eada0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3546B present for port (r4+ corpus permitting)
+server_gameplay.go	2792	friendParseBool	0x9f63e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 1335B present for port (r4+ corpus permitting)
+server_gameplay.go	2796	friendTPCoolLeft	0x9f5220	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	441	friendTPTimeout	0x9f8080	DEFER-DEEP	Go body REAL, ORIG pseudo 7252B present — pair-read not done this slice
+server_gameplay.go	990	gainSwordCounterOnHit	0x9ba6e0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3814B present for port (r4+ corpus permitting)
+server_gameplay.go	998	grantItemResult	0xa22d00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1006	grantItems	0xa230e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	332	grantKillDrop	0x9d82e0	SEM-MATCH-FLAGGED	ORIG 0x9d82e0 (60KB): drop-enable global gate (g_1981820/30/31/32); RollSoulBall->soulPairHint; questDropGate->flashRollN->RollQuestItems loop; RollMiscDrop loop; RollEquipDrop->rollEquipProps (+DropEquipChance); then corpseHangLoot (flag) OR direct InvAlloc->sendResInsert->pushCombatItemGain->propText->PyPickleItemAttrsMax (cPickle item wire). Go gameplay.go:332: 4 routes (soul 6000+no/misc 1000+no/quest pool/equip 2000+no) via dropdata rate tables * dropChanceBpsWithDropf (bps/1e4*dropf*DropMultiplier cap 0.8 — matches core.go:1957 binary note) -> append m.Loot corpse model + LootOwner. Flagged divergences: (1) no drop-enable globals gate; (2) quest route pre-gate questDropGate/flashRollN not applied (Go fns exist: 3157/2768 flashRollN=STUB); (3) equip props not rolled at drop (rollEquipProps 3245 exists; ORIG PyPickleItemAttrsMax wire happens on pickup path); (4) corpse-only (no direct-to-inv branch; Go corpse pickup in server_corpse.go owns the 0x1a/showItem wire). Loot route rates validated in export_r4 rate model; corpse loot flow exercised by bot m0.
+server_gameplay.go	400	grantKillExp	0xa26ba0	SEM-DIFF-FLAGGED	ORIG 0xa26ba0: global exp-enable gate g_19817d0; m+0x128 credit-flag dedup; creditEntry+creditWhy gates; m+0x48 expf>=0 gate; solo: KillMonsterExp(g_13f56c0[killerLv], killerLv, m.field_18); party (config_Team/teamOf + TeamExpBaseIsMember cfg): killExpMembersVisible set, per-member loop (stride 0x80): worldGet2, member factor g_13f56c0[memberLv], KillMonsterExp, partyExpShare, killExpCap(memberLv, m.field_18), cap<=0 -> levelDeltaFactor/ExpNOfLv log skip, schoolExpGate, pushCombatNotice, applyExpGain(member, cap); killer-as-member mode per cfg; name-dedupe; strings_Join log. Go gameplay.go:400: killer FULL KillMonsterExp(lv, expf) + party members partyExpShare(KillMonsterExp(memLv, expf), n); missing: enable gate, credit dedup, creditWhy, per-member factor table g_13f56c0, killExpCap (STUB gameplay:2857), schoolExpGate (sync.go:926 stub), pushCombatNotice, killExpMembersVisible (STUB 1051), levelDeltaFactor gate. Killer over-receives (full exp + not capped). No-patch: killExpCap/killExpMembersVisible/schoolExpGate are stubs — fill-first dependency; flagged for coordinated port.
+server_gameplay.go	2800	guideShopOf	0xafa140	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2804	guideSpaceList	0xa18960	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3056B present for port (r4+ corpus permitting)
+server_gameplay.go	203	healPlayer	0xb0c6a0	STUB-DEFERRED	sig-inferred; BI comment 0x25 HP prop NOT confirmed: pushVital pseudo (partial) only shows BuildAvatarPropUpdate; comment kept
+server_gameplay.go	2808	hellLastArrivalSet	0xa1ae80	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1014	hellOrderBlocked	0xa1d040	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1022	hellReturnNow	0xa1a8e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1030	hellReturnTick	0xa1c980	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2812	hellReviveApply	0xa1a200	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2765B present for port (r4+ corpus permitting)
+server_gameplay.go	1037	hellRevivePersist	0xa1a2c0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 9733B present for port (r4+ corpus permitting)
+server_gameplay.go	2816	henshinTagged	0xa1d320	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3090B present for port (r4+ corpus permitting)
+server_gameplay.go	2820	hpMulSnapshot	0xadd480	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2826	inCombatOf	0x9a39c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2833	invPagesOf	0x9b7f60	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2837	isEquipItem	0x9de200	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2841	isGuideEIDBody	0xa18920	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2845	isTrapSkill	0xb5cec0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2849	itemCoolRemain	0xae49c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2853	itemInfoOf	0xa22660	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1045	killCreditOf	0xa28ec0	STUB-DEFERRED	Go gameplay.go:1045 stub body; ORIG pseudo present (22553B) — kill-credit ledger semantics (killer/damage-share). killMonsterBy inlines a simplified credit instead. Port needs creditEntry/creditWhy filled (creditWhy=STUB).
+server_gameplay.go	2857	killExpCap	0xa25e40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1051	killExpMembersVisible	0xa286a0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 11384B present for port (r4+ corpus permitting)
+server_gameplay.go	302	killMonsterBy	0x9a9300	SEM-DIFF-FLAGGED	ORIG 0x9a9300: rekill guard (m+0xa4 dead -> log+return); dead=1; killCreditOf -> m+0x120; worldGet->pushCombatKilled; monsterReleaseHunters; grantKillExp; grantKillDrop; drop-slot count log; spawned path: spawnedCorpseSec/spawnedRespawnDelaySec/creditSceneKill/spawnedMarkDying/scheduleSpawnedCorpseRemove; player-path: func3 pkt + BuildEntityProperty(prop 0x15) + func5 pkt to killer session; quest: questKillInc/questNeedOf/questItems(m+0x88,3)/questProgressPayload -> BuildQuestDataUpdate -> rawSend; scheduleCorpseRemove. Go gameplay.go:302: Dead=true (no rekill guard); inline credit (killCreditOf gameplay:1045 exists but uncalled); exp=KillMonsterExp->applyExpGain direct to killer (grantKillExp with party share exists but UNCALLED — party exp path dead); grantKillDrop ok; pushCorpsePickable(0x1a)+pushCorpseLootShow; NO pushCombatKilled (gameplay:1276 real, uncalled), NO quest kill hooks (questKillInc 3165/questProgressPayload 3193 real, uncalled), NO monsterReleaseHunters/scheduleCorpseRemove/creditSceneKill wiring, BuildOnMonsterKill pkt instead of ORIG closure pkt family. No-patch: quest engine + respawn scheduler + exp-share wiring are cross-subsystem; partial wiring risks golden-frame regressions. Coordinated port list recorded.
+server_gameplay.go	77	landHit	0x9a8280	SEM-DIFF-FLAGGED	ORIG 0x9a8280 full pipeline (noteSwingFired->wearEquipOnAttack->worldGet->playerAttackDmgTypeOf->landHitState dodge->pushCombatDodged+miss log->playerAttackDamageOf->HP clamp-apply->monsterSayTry->monsterAggroAdd->petDefendOnOwnerTarget->gainSwordCounterOnHit->pushMonsterCombatOn/pushCombatOn->atk+def packets->pushCombatHitByState->killMonsterBy). Go landHit:332? =gameplay.go:77 only dmg-apply+BuildAttackResult+playerDie; live path is landHitMonster (login_g.go:282) same shape for monsterRec. 11 ORIG stages have Go fns but are sig-inferred STUBS with 0 callers (wearEquipOnAttack sync.go:1261, landHitState sync.go:289, noteSwingFired helpers.go:264, monsterAggroAdd gameplay:2901, petDefendOnOwnerTarget entity.go:739, gainSwordCounterOnHit gameplay:990, pushMonsterCombatOn entity.go:929, pushCombatOn gameplay:1342, pushCombatHitByState gameplay:1243, monsterSayTry entity.go:363, playerAttackDmgTypeOf helpers.go:292). No-patch this round: wiring stubs into live attack path = no semantic gain + regression risk; needs coordinated port incl. distance+cooldown gates in onAttackIE (comment login_g.go:242-244 claims gates the body 245-277 lacks). attackRoll_missPermille (real, gameplay:2590) dormant 0 callers — pk-1fb357ad naming note.
+server_gameplay.go	1057	learnFromSkillBook	0xb03760	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 18811B present for port (r4+ corpus permitting)
+server_gameplay.go	2861	loadCarriedOf	0xa2b420	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2865	mapImageIndexLoad	0xaea4a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2869	markCombatHit	0x9a4120	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2873	matchSitCommand	0xaff6e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2877	maxHPOfEntry	0x9d3d00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2881	maxLoadWithEquip	0x9e4a60	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2885	mentorDialogText	0xa31b40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2889	mentorJoinGate	0xa31880	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	1065	mentorTryJoin	0xa33140	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2893	mfCountOf	0xa2ff00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2897	mindTechniqueStateOf	0xb3bea0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2901	monsterAggroAdd	0xa37600	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2905	monsterAggroClear	0xa377e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2909	monsterAggroDrop	0xa37720	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2913	monsterAggroOn	0x9433a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2917	monsterAggroRadiusOf	0xa380a0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2921	monsterAggroSnapshot	0xa37aa0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2925	monsterAtkBase	0xa3d020	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2929	monsterAtkMulDamage	0x948a20	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2933	monsterAtkOfFor	0xa3cd60	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2937	monsterAtkRangeOf	0xa39fe0	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 2104B present for port (r4+ corpus permitting)
+server_gameplay.go	2941	monsterAttrAtLevel	0xa3c3c0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2945	monsterCTypeOf	0xa52ea0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2949	monsterCallHelpAllowed	0xa39160	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2953	monsterColorLabel	0xa37e00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2957	monsterColorName	0xa37d00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2961	monsterCombatOf	0xa3c600	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3725	monsterDefOfFor	0xa3d160	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2965	monsterDerivedOf	0xa1e7e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2969	monsterEID	0xa34fc0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2973	monsterGet	0x9a2280	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2977	monsterHpMulMax	0xa42160	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2981	monsterIsAggressive	0xa37f60	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2985	monsterLeashRadiusOf	0xa39f00	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2989	monsterLiveEIDFor	0xb07380	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2993	monsterMaxHP	0xa36da0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	2997	monsterPickTarget	0xa37880	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3001	monsterPosNear	0xa36f40	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3005	monsterRegister	0x9a2080	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3009	monsterSayDue	0xa52f20	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3013	monsterSayForget	0xa53160	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3017	monsterSayPool	0xa52920	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3021	monsterSkillPick	0xa42cc0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
+server_gameplay.go	3025	monsterSpaceOf	0xb07120	STUB-DEFERRED	Go body sig-inferred stub; ORIG pseudo 3077B present for port (r4+ corpus permitting)
+server_gameplay.go	3029	monsterUnregister	0x9a23e0	DEFER-CORPUS	no ORIG pseudo in extract/decompiled (track B corpus gap); see c1a_debt_notes.txt
