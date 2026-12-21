@@ -157,11 +157,25 @@ func (s *Server) broadcastShapeshift(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("broadcastShapeshift: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).clampPatrolR
-func (s *Server) clampPatrolR() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("clampPatrolR: world=%d", n)
+// clampPatrolR — decompile-verified (tw2server 0xb2cf00): r<=0 passes
+// through; cap = config float (TW2_MON_PATROL_CAP_M in this port; the ORIG
+// config key behind g_19818a0 is unmapped) with cap<=0 meaning off —
+// passes through; r<=cap passes through; else warn-log + cap. No floor
+// here (ORIG has none); the floor-10 caller default lives in
+// monsterHomeStep.
+func (s *Server) clampPatrolR(r float64) float64 {
+	if r <= 0 {
+		return r
+	}
+	capR := config.EnvFloat("TW2_MON_PATROL_CAP_M", 0)
+	if capR <= 0 {
+		return r
+	}
+	if r <= capR {
+		return r
+	}
+	slog.Printf("clampPatrolR: r=%.3f > cap=%.3f clamped=%.3f", r, capR, capR)
+	return capR
 }
 // sig-inferred: tx2/internal/server.(*Server).clearQuestHenshin
 func (s *Server) clearQuestHenshin() {
