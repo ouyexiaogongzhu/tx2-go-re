@@ -125,18 +125,23 @@ func TestDefaultArmR219(t *testing.T) {
 	if defaultArmR219() != 1 {
 		t.Error("default should be armed")
 	}
-	os.Setenv("TW2_ARM", "1")
+	os.Setenv("TW2_TOD", "1")
 	if defaultArmR219() != 0 {
-		t.Error("TW2_ARM=1 disarms")
+		t.Error("TW2_TOD=1 disarms")
 	}
 	os.Clearenv()
-	os.Setenv("TW2_R219_DISARM", "1")
+	os.Setenv("TW2_TIME_TOD_ONLY", "1")
 	if defaultArmR219() != 0 {
-		t.Error("TW2_R219_DISARM=1 disarms")
+		t.Error("TW2_TIME_TOD_ONLY=1 disarms")
 	}
-	os.Setenv("TW2_R219_DISARM", "0")
+	os.Clearenv()
+	os.Setenv("TW2_TIME_SYNC", "1")
+	if defaultArmR219() != 0 {
+		t.Error("TW2_TIME_SYNC=1 disarms")
+	}
+	os.Setenv("TW2_TIME_SYNC", "0")
 	if defaultArmR219() != 1 {
-		t.Error("TW2_R219_DISARM=0 stays armed")
+		t.Error("TW2_TIME_SYNC=0 stays armed")
 	}
 	os.Clearenv()
 }

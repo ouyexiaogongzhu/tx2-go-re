@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestC5ParseEmptyRejected(t *testing.T) {
@@ -72,19 +71,18 @@ func TestC5EnvelopeCodecRoundTrip(t *testing.T) {
 	}
 }
 
+// C5-r2: Beat resolved — ORIG 0x5789c0 complete 26-line pseudo is timestamp
+// bookkeeping (store UnixNano in package global, return previous; no
+// makeslice/bswap = never encodes a frame). The old envelope(TypeProbe,
+// putU64) glue is gone; Beat is now the last-beat tracker.
 func TestC5BeatShape(t *testing.T) {
-	b := Beat(time.Now().UnixMilli())
-	if len(b) < 9 || b[0] != TypeProbe {
-		t.Fatalf("beat envelope shape: %v", b)
+	prev := lastBeatNano
+	got := Beat()
+	if got != prev {
+		t.Fatalf("Beat first=%d want previous %d", got, prev)
 	}
-	env, err := Parse(b)
-	if err != nil || env.Type != TypeProbe {
-		t.Fatalf("beat parse: %v", err)
-	}
-	// NOTE: Beat body is u64 (8B); AsProbe expects 3×u32 (12B) and must
-	// reject it. ORIG Beat pseudo is partial (only time math visible) —
-	// body length unverified; ledgered SEM-UNCERTAIN, not patched.
-	if _, ok := env.AsProbe(); ok {
-		t.Fatalf("u64 beat body must not decode as 3×u32 Probe")
+	again := Beat()
+	if again <= 0 || again < got {
+		t.Fatalf("Beat second=%d want stored unixnano > %d", again, got)
 	}
 }

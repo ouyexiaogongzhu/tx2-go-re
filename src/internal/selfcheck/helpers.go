@@ -79,18 +79,19 @@ func legacyEnterAoIVehicle(eid, veh uint32, seat uint8) []byte {
 //	envB (17 chars) == "1" -> 0
 //	envC (13 chars): set and =="1" -> 0, else 1
 //
-// TODO: ORIG key names unrecoverable — the decompile's g_ string labels
-// resolve into the type-name blob (0xcd3a98/0xce0878/0xcda364); lengths
-// 7/17/13 match TW2_ keys in the binary string blob but the exact trio is
-// unconfirmed. Names below are length-matched guesses (see parity-report TODO).
+// C5-r2: ORIG key names resolved from the binary string blob (PE .rdata via
+// the zword input.bin, VAs 0xcd3a98/0xce0878/0xcda364 = the decompile's
+// getenv labels): TW2_TOD (7) / TW2_TIME_TOD_ONLY (17) / TW2_TIME_SYNC (13).
+// The previous length-matched guesses (TW2_ARM/TW2_ARM_R219_FORCE/
+// TW2_R219_DISARM) were wrong.
 func defaultArmR219() int {
-	if os.Getenv("TW2_ARM") == "1" {
+	if os.Getenv("TW2_TOD") == "1" {
 		return 0
 	}
-	if os.Getenv("TW2_ARM_R219_FORCE") == "1" {
+	if os.Getenv("TW2_TIME_TOD_ONLY") == "1" {
 		return 0
 	}
-	if v := os.Getenv("TW2_R219_DISARM"); len(v) == 1 {
+	if v := os.Getenv("TW2_TIME_SYNC"); len(v) == 1 {
 		if v[0] != '1' {
 			return 1
 		}
