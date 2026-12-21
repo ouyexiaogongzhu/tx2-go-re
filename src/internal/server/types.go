@@ -206,6 +206,7 @@ type Server struct {
     npcAliasRefs map[int32]int
     npcAliasLastSeen map[int32]time.Time
     npcAliasDist map[int32]float64
+    aliasMu       sync.RWMutex // C2-r2: ORIG alias/repush guard @ s+0x1a0
     npcAliasWarnAt time.Time
     npcRepush  map[string]*npcRepushState
     aoiR2       float64
@@ -217,6 +218,9 @@ type Server struct {
     npcRepushTotal int
     npcRepushExhausted int
     npcStatAt  time.Time
+
+    // C2-r2: boat seen-set guard (ORIG tracedMutex @ s+0x370)
+    boatSeenMu sync.Mutex
     // chanHBAt: last 9801 b801-channel heartbeat tick (ORIG live
     // orig_replay.log 2026-12-18: a 9801 [98 01][key][ctr][00 00] push on
     // every established b801 channel every readProbeEvery (~5s), ctr drawn

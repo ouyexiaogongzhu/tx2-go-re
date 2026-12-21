@@ -69,14 +69,7 @@ func (s *Server) attackGateForMonster() {
 	_ = n
 	slog.Printf("attackGateForMonster: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).boatLandingFor
-func (s *Server) boatLandingFor(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatLandingFor: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
 // boatPush — decompile-verified (tw2server 0x98d980 family): hold an NPC
 // alias, send enterAoI(alias), log the R254 line, then createEntity with
 // the BuildBoatTaggedPropsN payload ([n][0][nameLen][name][1?][flag u16])
@@ -107,38 +100,10 @@ func boatLegsFor(e *aoiEntry) int {
 	}
 	return config.EnvInt("TW2_BOAT_LEGS", 2)
 }
-// sig-inferred: tx2/internal/server.(*Server).boatSeenBegin
-func (s *Server) boatSeenBegin(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatSeenBegin: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).boatSeenClearLocked
-func (s *Server) boatSeenClearLocked(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatSeenClearLocked: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).boatSeenCommit
-func (s *Server) boatSeenCommit(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).boatSendStationMap
-func (s *Server) boatSendStationMap(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatSendStationMap: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
+
+
+
 // boatTick — decompile-verified (tw2server 0x98cea6): iterate
 // boatdata.Npcs() × worldValues; for entries whose space carries boat
 // traffic (boatSpaceList), boatSeenBegin → boatPush for in-range entries,
@@ -194,14 +159,7 @@ func (s *Server) broadcastCorpsePickable(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("broadcastCorpsePickable: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).broadcastMonsterSp
-func (s *Server) broadcastMonsterSp(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("broadcastMonsterSp: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).checkBoats
 func (s *Server) checkBoats() {
 	n := s.worldLen()
@@ -295,14 +253,7 @@ func (s *Server) monsterAIStepPet(m *monsterRec) {
 	m.CombatOn = true
 	slog.Printf("monsterAIStepPet: eid=%d name=%s", m.EID, m.Name)
 }
-// sig-inferred: tx2/internal/server.(*Server).monsterAttackDamageOnPet
-func (s *Server) monsterAttackDamageOnPet(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAttackDamageOnPet: eid=%d name=%s", m.EID, m.Name)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).monsterAttackPet
 func (s *Server) monsterAttackPet(m *monsterRec) {
 	if m == nil {
@@ -311,116 +262,20 @@ func (s *Server) monsterAttackPet(m *monsterRec) {
 	m.CombatOn = true
 	slog.Printf("monsterAttackPet: eid=%d name=%s", m.EID, m.Name)
 }
-// sig-inferred: tx2/internal/server.(*Server).monsterAttackRoll
-func (s *Server) monsterAttackRoll(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterAttackRoll: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterCastSkill
-func (s *Server) monsterCastSkill(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterCastSkill: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterDamagePlayer
-func (s *Server) monsterDamagePlayer(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterDamagePlayer: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterNamedTargetPos
-func (s *Server) monsterNamedTargetPos(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterNamedTargetPos: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterPush
-func (s *Server) monsterPush(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterPush: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterReleaseHunters
-func (s *Server) monsterReleaseHunters(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterReleaseHunters: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterSayTry
-func (s *Server) monsterSayTry(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterSayTry: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterSendCombat
-func (s *Server) monsterSendCombat(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterSendCombat: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterShownEID
-func (s *Server) monsterShownEID(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterShownEID: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterSkillSettle
-func (s *Server) monsterSkillSettle(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterSkillSettle: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterSpendSp
-func (s *Server) monsterSpendSp(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterSpendSp: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).monsterTrySkill
-func (s *Server) monsterTrySkill(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("monsterTrySkill: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).nearestMonster
-func (s *Server) nearestMonster() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("nearestMonster: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).npcAliasBind
-func (s *Server) npcAliasBind(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcAliasBind: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // sig-inferred: tx2/internal/server.(*Server).npcAliasDrop
 func (s *Server) npcAliasDrop(e *aoiEntry) {
 	if e == nil {
@@ -437,14 +292,7 @@ func (s *Server) npcAliasDrop_fm(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("npcAliasDrop_fm: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).npcAliasFor
-func (s *Server) npcAliasFor(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcAliasFor: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).npcAliasHoldAt
 // npcAliasHoldAt — decompile-verified (tw2server 0xa4eee6): hold (or
 // re-hold) an NPC alias slot for the entry and return the wire alias id
@@ -466,30 +314,9 @@ func (s *Server) npcAliasHoldAt(e *aoiEntry) int {
 	s.npcAliasRefs[key] = 1
 	return a
 }
-// sig-inferred: tx2/internal/server.(*Server).npcAliasInUse
-func (s *Server) npcAliasInUse(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcAliasInUse: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).npcAliasRoomBudget
-func (s *Server) npcAliasRoomBudget(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcAliasRoomBudget: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).npcAliasWarnAllowed
-func (s *Server) npcAliasWarnAllowed(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcAliasWarnAllowed: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
+
+
 // sig-inferred: tx2/internal/server.(*Server).npcFaceAfterPush
 func (s *Server) npcFaceAfterPush(e *aoiEntry) {
 	if e == nil {
@@ -561,14 +388,7 @@ func (s *Server) npcRefreshEID(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("npcRefreshEID: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).npcRepushDrop
-func (s *Server) npcRepushDrop(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("npcRepushDrop: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).npcRepushStats
 func (s *Server) npcRepushStats(e *aoiEntry) {
 	if e == nil {
@@ -885,12 +705,7 @@ func (s *Server) petUnsummonAllOf(m *monsterRec) {
 	m.CombatOn = true
 	slog.Printf("petUnsummonAllOf: eid=%d name=%s", m.EID, m.Name)
 }
-// sig-inferred: tx2/internal/server.(*Server).playerMonsterDist
-func (s *Server) playerMonsterDist() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("playerMonsterDist: world=%d", n)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).pushCorpseIsEmpty
 func (s *Server) pushCorpseIsEmpty(e *aoiEntry) {
 	if e == nil {
@@ -914,39 +729,9 @@ func (s *Server) pushCorpseProtect(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
 	slog.Printf("pushCorpseProtect: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushMonsterCombatOff
-func (s *Server) pushMonsterCombatOff(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushMonsterCombatOff: eid=%d pushed", e.EID)
-}
-// sig-inferred: tx2/internal/server.(*Server).pushMonsterCombatOn
-func (s *Server) pushMonsterCombatOn(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushMonsterCombatOn: eid=%d pushed", e.EID)
-}
-// sig-inferred: tx2/internal/server.(*Server).pushMonsterMaxHp
-func (s *Server) pushMonsterMaxHp(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	slog.Printf("pushMonsterMaxHp: eid=%d pushed", e.EID)
-}
+
+
+
 // sig-inferred: tx2/internal/server.(*Server).pushTeamFunc
 func (s *Server) pushTeamFunc(e *aoiEntry) {
 	if e == nil {
@@ -958,36 +743,16 @@ func (s *Server) pushTeamFunc(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildAvatarTeamDBID(uint32(e.WireEID), 0, 0, 0))
 	slog.Printf("pushTeamFunc: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).removeMonsterEntity
-func (s *Server) removeMonsterEntity() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("removeMonsterEntity: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).scheduleCorpseRemove
-func (s *Server) scheduleCorpseRemove() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("scheduleCorpseRemove: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).scheduleMonsterLife
-func (s *Server) scheduleMonsterLife() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("scheduleMonsterLife: world=%d", n)
-}
+
+
+
 // sig-inferred: tx2/internal/server.(*Server).scheduleSpawnedCorpseRemove
 func (s *Server) scheduleSpawnedCorpseRemove() {
 	n := s.worldLen()
 	_ = n
 	slog.Printf("scheduleSpawnedCorpseRemove: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).scheduleSpawnedRespawn
-func (s *Server) scheduleSpawnedRespawn() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("scheduleSpawnedRespawn: world=%d", n)
-}
+
 // sig-inferred: tx2/internal/server.(*Server).skillCollectMonsters
 func (s *Server) skillCollectMonsters(e *aoiEntry) {
 	if e == nil {
@@ -1010,130 +775,22 @@ func (s *Server) spawnQuestMonsters() {
 	_ = n
 	slog.Printf("spawnQuestMonsters: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).spawnedBroadcastRaw
-func (s *Server) spawnedBroadcastRaw(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedBroadcastRaw: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedCorpseRemoveNow
-func (s *Server) spawnedCorpseRemoveNow(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedCorpseRemoveNow: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedDespawnNow
-func (s *Server) spawnedDespawnNow(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedDespawnNow: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedEnsureCombatRec
-func (s *Server) spawnedEnsureCombatRec(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedEnsureCombatRec: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedGroundFixTick
-func (s *Server) spawnedGroundFixTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("spawnedGroundFixTick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedLeaveNow
-func (s *Server) spawnedLeaveNow(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedLeaveNow: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedPatrolTick
-func (s *Server) spawnedPatrolTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("spawnedPatrolTick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedPreemptFarthest
-func (s *Server) spawnedPreemptFarthest(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedPreemptFarthest: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedPushMoved
-func (s *Server) spawnedPushMoved(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedPushMoved: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedPushTo
-func (s *Server) spawnedPushTo(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedPushTo: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedRespawnNow
-func (s *Server) spawnedRespawnNow(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedRespawnNow: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedSmoothStep
-func (s *Server) spawnedSmoothStep(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedSmoothStep: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedTakeAndLeave
-func (s *Server) spawnedTakeAndLeave(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("spawnedTakeAndLeave: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedTick
-func (s *Server) spawnedTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("spawnedTick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).spawnedUnstickTick
-func (s *Server) spawnedUnstickTick() {
-	for _, e := range s.worldValues() {
-		_ = e
-	}
-	s.tickStats.record("spawnedUnstickTick", time.Since(s.tickT0()))
-}
-// sig-inferred: tx2/internal/server.(*Server).teamForget
-func (s *Server) teamForget(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("teamForget: eid=%d space=%d", e.EID, e.SpaceID)
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // sig-inferred: tx2/internal/server.(*Server).traceNPCInteract
 func (s *Server) traceNPCInteract() {
 	n := s.worldLen()
