@@ -66,22 +66,33 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 		if pk != nil && pk.PwdDigest != "" {
 			digest = pk.PwdDigest
 		}
-		ok, err := s.Store.Login(acct, digest)
-		switch {
-		case errors.Is(err, store.ErrNoPasswordSent):
-			sess.Rejected = true
-			s.sendLoginFail(sess, "no password sent")
-			return
-		case errors.Is(err, store.ErrWrongPassword):
-			sess.Rejected = true
-			s.sendLoginFail(sess, "bad password")
-			return
-		case err == nil && !ok:
-			// digest mismatch only rejects when a real password is set
-			if s.accountHasPassword(acct) {
+		// sfB11 (ORIG live tw2.db 2026-12-21, sfB11c probe): an a1 with an
+		// empty password segment NEVER creates the account row — ORIG defers
+		// auto-register to the baseAppLogin stage. The real-client a1 shape
+		// zero-pads the tail (capture) yet ORIG players re-login daily, so
+		// the a1 stage runs NO password verdict at all: Login is consulted
+		// only when the client actually presented a digest (task9 typed-
+		// password form). The empty-digest verdict (ErrNoPasswordSent /
+		// provision, R193) lives at the C0/wrapped stage where ORIG calls
+		// Login with the presented credential.
+		if digest != "" {
+			ok, err := s.Store.Login(acct, digest)
+			switch {
+			case errors.Is(err, store.ErrNoPasswordSent):
+				sess.Rejected = true
+				s.sendLoginFail(sess, "no password sent")
+				return
+			case errors.Is(err, store.ErrWrongPassword):
 				sess.Rejected = true
 				s.sendLoginFail(sess, "bad password")
 				return
+			case err == nil && !ok:
+				// digest mismatch only rejects when a real password is set
+				if s.accountHasPassword(acct) {
+					sess.Rejected = true
+					s.sendLoginFail(sess, "bad password")
+					return
+				}
 			}
 		}
 		// R193: empty password segment on a passwordless account is a
@@ -139,6 +150,16 @@ func (s *Server) onLoginPacket_fm(sess *session.Session, body []byte) {
 }
 
 func (s *Server) onBaseAppLogin(sess *session.Session, body []byte) {
+	// sfB11 (ORIG live tw2.db 2026-12-21): fresh-account auto-register fires
+	// at the baseAppLogin stage — a1 alone never creates the row (sfB11c
+	// probe: a1 → a4ff, row absent), while sfB11a's row appeared right after
+	// the 00ff claim with password = pbkdf2-sha256$100000(md5hex(account))
+	// (recomputed key matches bit-exact; credential column NULL).
+	if s.Store != nil && sess.Account != "" {
+		if err := s.Store.ProvisionAccountDefault(sess.Account); err != nil {
+			slog.Printf("ProvisionAccountDefault %q: %v", sess.Account, err)
+		}
+	}
 	sess.BaseSessionKey = sess.LoginSessionKey + 0x1000
 	// task5-D: ORIGINAL 15B claim reply (server--__*Server.onBaseAppLogin.c
 	// decompile + golden frames.hex #001):
@@ -3267,8 +3288,12 @@ func parseWrappedLoginToken(inner []byte) (string, bool) {
 		return "", false
 	}
 	// the live 48B frame carries [20][md5 32B][00 00] with the BE16 len
-	// covering all 35B - strip the trailing NUL pad before logging.
+	// covering all 35B - strip the trailing NUL pad AND the leading blank
+	// before use: ORIG stores the credential over the bare md5hex body
+	// (sfB11a recipe MATCH md5hex(acct), " md5hex" does NOT match), so the
+	// leading space is a client frame marker, not part of the digest.
 	tok := strings.TrimRight(string(inner[3:3+tokLen]), "\x00")
+	tok = strings.TrimPrefix(tok, " ")
 	return tok, true
 }
 
