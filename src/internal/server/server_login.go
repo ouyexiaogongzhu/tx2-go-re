@@ -232,7 +232,15 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 	}
 	pk := protocol.ParseBaseAppPacket(body)
 	if pk == nil {
-		s.logUnknownIe(0, len(body))
+		// gate-2 anti-silence: an unrecognized ENVELOPE shape must not hide
+		// behind unknownIe(0) — log the real first byte so every unheard-of
+		// packet leaves a trace (logUnknownIe keeps the first occurrence of
+		// each id loud; repeats stay rate-limited).
+		if len(body) == 0 {
+			return
+		}
+		slog.Printf("unknown base envelope rejected len=%d head=%x", len(body), body[:min16(len(body), 16)])
+		s.logUnknownIe(body[0], len(body))
 		return
 	}
 	if pk.Error != "" && len(pk.IEs) == 0 {

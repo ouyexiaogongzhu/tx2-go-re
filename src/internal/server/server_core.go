@@ -1770,11 +1770,22 @@ func gbkHexOf(s string) string {
 
 func benignUnknownIEDropConsole(id uint8) string { return fmt.Sprintf("unknown IE 0x%02x dropped", id) }
 
+// unknownIeShouldLog — gate-2 anti-silence: the FIRST occurrence of an id
+// is always loud. The npcAliasWarnAt window is shared with npc-alias
+// warnings, which under live traffic kept it closed for hours, so unknown
+// IEs vanished without a trace (the D16/D17/D18 onion amplifier: an
+// unheard-of shape produced zero evidence in the framelog).
+func (s *Server) unknownIeShouldLog(id uint8) bool {
+	// called after increment inside logUnknownIe: count==1 is the first
+	// occurrence; count==0 (never seen) must also log.
+	return s.unknownIeCount[id] <= 1 || time.Since(s.npcAliasWarnAt) > time.Minute
+}
+
 func (s *Server) logUnknownIe(id uint8, pktLen int) {
 	s.unknownIeCount[id]++
 	s.unknownIeSeen++
 	s.unknownIeLastAt[id] = time.Now()
-	if time.Since(s.npcAliasWarnAt) > time.Minute {
+	if s.unknownIeShouldLog(id) {
 		s.npcAliasWarnAt = time.Now()
 		slog.Printf("unknown IE 0x%02x len=%d count=%d", id, pktLen, s.unknownIeCount[id])
 	}
