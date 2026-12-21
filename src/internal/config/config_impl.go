@@ -1582,12 +1582,22 @@ func MoveSpeed(agi int) float64 {
 	return s
 }
 
-func AttackSpeed(agi int) float64 {
-	s := 1.0 + float64(agi)*0.004
-	if s > 3.0 {
-		s = 3.0
+// AttackSpeed mirrors config.AttackSpeed @0x5213e0 (complete 22-line pseudo):
+// read env TW2_ATK_SPEED (13-char name verified in the PE string blob),
+// TrimSpace; empty -> 48; Atoi; parse error or value > 0xffff -> 48; else the
+// env value. ORIG takes no agi argument and has NO speed formula — the old
+// Go 1+agi*0.004 cap 3.0 body was un-ORIG glue (audit-status-c5:211
+// FLAGGED: env override missing).
+func AttackSpeed() int {
+	v := strings.TrimSpace(os.Getenv("TW2_ATK_SPEED"))
+	if v == "" {
+		return 48
 	}
-	return s
+	n, err := strconv.Atoi(v)
+	if err != nil || n > 0xffff {
+		return 48
+	}
+	return n
 }
 
 func RideMoveSpeed(base float64) float64 {
