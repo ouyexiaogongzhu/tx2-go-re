@@ -160,6 +160,12 @@ type RoleSaveSmoke struct {
 	Want string
 }
 
+type c3DedupeSlot struct {
+	charID     int64
+	at         time.Time
+	suppressed int
+}
+
 type Server struct {
 	Log                *logg.Logger
 	Store              *store.Store
@@ -236,6 +242,10 @@ type Server struct {
 	dakSeen               map[string]map[int32]int32
 	boatSeen              map[string]map[int32]int32
 	avatarIDsInUse        map[int]bool
+	// B8 TW2_C3_DEDUPE: per-session last accepted select char id + timestamp
+	// (pk-b6fb6cf2: real client 5× C3 in 0.3s — defensive dedupe, default off).
+	c3DedupeMu     sync.Mutex
+	c3Dedupe       map[string]c3DedupeSlot
 	playerEidSeq          int // T10: ORIG-parity player wire eid (account=1, first player=2)
 	avatarIDNext          int
 	avatarWireHigh        int

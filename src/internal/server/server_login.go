@@ -1893,7 +1893,47 @@ func (s *Server) onSelectCharacter(sess *session.Session, body []byte) {
 	s.selectCharacter(sess, name)
 }
 
+// c3DedupeSuppress gates duplicate selectCharacter for the same char id on one
+// session inside TW2_C3_DEDUPE_MS (default 500ms). TW2_C3_DEDUPE defaults off
+// (pk-b6fb6cf2: 5× C3 / 0.3s duplicate loginReply+world-entry burst).
+func (s *Server) c3DedupeSuppress(sess *session.Session, charID int64) bool {
+	if !config.EnvBool("TW2_C3_DEDUPE", false) {
+		return false
+	}
+	windowMS := config.EnvInt("TW2_C3_DEDUPE_MS", 500)
+	if windowMS <= 0 {
+		return false
+	}
+	window := time.Duration(windowMS) * time.Millisecond
+	tag := sessTag(sess)
+	now := time.Now()
+	s.c3DedupeMu.Lock()
+	defer s.c3DedupeMu.Unlock()
+	if s.c3Dedupe == nil {
+		s.c3Dedupe = map[string]c3DedupeSlot{}
+	}
+	slot, ok := s.c3Dedupe[tag]
+	if ok && slot.charID == charID && now.Sub(slot.at) < window {
+		slot.suppressed++
+		s.c3Dedupe[tag] = slot
+		slog.Printf("selectCharacter: TW2_C3_DEDUPE suppressed duplicate c3 charID=%d count=%d windowMs=%d (pk-b6fb6cf2)", charID, slot.suppressed, windowMS)
+		return true
+	}
+	s.c3Dedupe[tag] = c3DedupeSlot{charID: charID, at: now}
+	return false
+}
+
 func (s *Server) selectCharacter(sess *session.Session, name string) {
+	s.selectCharacterImpl(sess, name, true)
+}
+
+// selectCharacterFromC3Wrap skips the dedupe gate (onSelectCharWrapped already
+// recorded / suppressed before loginReply).
+func (s *Server) selectCharacterFromC3Wrap(sess *session.Session, name string) {
+	s.selectCharacterImpl(sess, name, false)
+}
+
+func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedupe bool) {
 	if s.Store == nil || name == "" {
 		// D3 (ORIG live 2026-12-20): ORIG draws no error frame for a blank
 		// select — the 0080 loginFail re-armed the client's empty-name loop
@@ -1940,6 +1980,9 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 	// 9c01/0x98 ack (origF fr688), never a burst replay. Guard: while this
 	// session entry entity is live, a repeat select for the SAME char is
 	// a poll - no replay.
+	if tryDedupe && s.c3DedupeSuppress(sess, c.ID) {
+		return
+	}
 	if cur := s.sessionEntity(sess); cur != nil && cur.Name == c.Name {
 		slog.Printf("selectCharacter: repeat select %q while entry entity live - poll, no replay (D8)", c.Name)
 		return
@@ -3536,6 +3579,9 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		slog.Printf("selectCharacter: account=%q name=%q NOT FOUND (%d chars)", sess.Account, nameB, len(chars))
 		return
 	}
+	if s.c3DedupeSuppress(sess, found.ID) {
+		return
+	}
 	s.Log.Infof("selectCharacter(0xC3): account=%q name=%q id=%d level=%d -> loginReply(6) + world entry", sess.Account, nameB, found.ID, found.Level)
 	chKey := sess.ChannelKey
 	if chKey == 0 {
@@ -3595,7 +3641,7 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// then RESET + the full world-entry bundle through selectCharacter.
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
-	s.selectCharacter(sess, found.Name)
+	s.selectCharacterFromC3Wrap(sess, found.Name)
 }
 
 func min16(a, b int) int {
