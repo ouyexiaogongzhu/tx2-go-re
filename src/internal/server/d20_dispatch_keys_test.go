@@ -130,3 +130,41 @@ func TestD20RawSelectCreateKeys(t *testing.T) {
 		t.Fatalf("raw 0xC3 select failed (Selected=%q)", sel.Selected)
 	}
 }
+
+// TestD20A3UseSkillFallback: ORIG 0x83 = station eid probes THEN onUseSkill
+// (skilluse.go:275). Non-station bodies (a real-client cast) must reach
+// onUseSkill, not logUnknownIe.
+func TestD20A3UseSkillFallback(t *testing.T) {
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 3)
+	e := d20WorldEntry(s, sess)
+
+	// onUseSkill body: [u32 skillID][u16 targetEID][u8 flag][u32 target]
+	// (server_botdeep.go); skillID 1000 is not a station eid prefix.
+	cast := append(u32le(1000), 0x08, 0x00)
+	cast = append(cast, 1)
+	cast = append(cast, u32le(77)...)
+	s.dispatchIE(sess, &protocol.IE{ID: 0x83, Body: cast, Len: len(cast)})
+	if e.SpeedAttackSent == 0 {
+		t.Fatalf("raw 0x83 non-station body did not reach onUseSkill")
+	}
+	if s.unknownIeCount[0x83] != 0 {
+		t.Fatalf("0x83 cast fell through to logUnknownIe")
+	}
+}
+
+// TestD20A4CancelSkillFallback: ORIG 0x85 = dak probe THEN onCancelSkill
+// (skilluse.go:1066). Non-station bodies reach onCancelSkill.
+func TestD20A4CancelSkillFallback(t *testing.T) {
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 4)
+	e := d20WorldEntry(s, sess)
+
+	s.dispatchIE(sess, &protocol.IE{ID: 0x85, Body: u32le(9), Len: 4})
+	if e.SpeedAttackSent == 0 {
+		t.Fatalf("raw 0x85 non-station body did not reach onCancelSkill")
+	}
+	if s.unknownIeCount[0x85] != 0 {
+		t.Fatalf("0x85 cancel fell through to logUnknownIe")
+	}
+}

@@ -768,7 +768,10 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 			s.onGuideBuy(sess, ie.Body)
 			return
 		}
-		s.logUnknownIe(0x83, ie.Len)
+		// D20 A3 (ORIG skilluse.go:275): the isDak/isGuide eid probes miss ->
+		// onUseSkill (0xb16fa0). The port fell to logUnknownIe here, so every
+		// real-client combat cast landed on the floor (戰鬥全啞).
+		s.onUseSkill(sess, ie.Body)
 	case 0x84:
 		// ORIG baseapp.go:749-787: dak price / guide sell. Go G14: stall sell.
 		if eidOfBody(ie.Body) >= 0 && stallShopByEid(uint32(eidOfBody(ie.Body))) != nil {
@@ -794,7 +797,9 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 			s.onDakDrawIncome(sess, ie.Body)
 			return
 		}
-		s.logUnknownIe(0x85, ie.Len)
+		// D20 A4 (ORIG skilluse.go:1066): probes miss -> onCancelSkill
+		// (0xb1b440). Was logUnknownIe: channelled-cast cancels dropped.
+		s.onCancelSkill(sess, ie.Body)
 	case 0x86, 0x87, 0x88, 0x89:
 		// ORIG baseapp.go:828-970: guide repair / dak spec income / corpus
 		// draw / set signal, eid-range routed (same [eid u32][args] body).
