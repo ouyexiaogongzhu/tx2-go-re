@@ -1120,7 +1120,18 @@ func (s *Node) handshake() error {
 	if err := WriteFrame(s.conn, payload); err != nil {
 		return err
 	}
+	// ORIG 0x4dfa80 (handshake) sets a read deadline (time.Now().Add(D) ->
+	// SetReadDeadline) before ReadFrame and clears it (zero value) after the
+	// frame arrives - ported here; ORIG duration arg not visible in the
+	// pseudo (inferred call), 5s matches the ORIG cluster 5s constant
+	// 0x12a05f200 (reconnectLoop DialTimeout / backoff cap).
+	if err := s.conn.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		return err
+	}
 	frame, err := ReadFrame(s.conn)
+	if err == nil {
+		_ = s.conn.SetReadDeadline(time.Time{})
+	}
 	if err != nil {
 		return err
 	}
