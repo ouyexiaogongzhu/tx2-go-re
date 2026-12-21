@@ -1,0 +1,27 @@
+{
+ "name": "d16-c3-select-v",
+ "kind": "frame",
+ "source": "gate.log.2:38450",
+ "captured": "2026-12-19T20:48:58.782",
+ "peer": "192.168.100.183:48956",
+ "account": "v",
+ "dir": "c2s",
+ "channel": "base",
+ "hex": "b80184b106b1c30950726f626543686172",
+ "len": 17,
+ "decoded": {
+  "wrapper": "b801",
+  "chan": 1,
+  "key": "84b106b1",
+  "ie_id": "0xc3",
+  "inner_hex": "c30950726f626543686172",
+  "varlen_u8": 9,
+  "body_hex": "50726f626543686172"
+ },
+ "session_file": "session-v-20261219T204841.json",
+ "session": "started=2026-12-19T20:48:41.685 frames=1930",
+ "expect": [
+  "loginreply:flag=6",
+  "reset"
+ ]
+}

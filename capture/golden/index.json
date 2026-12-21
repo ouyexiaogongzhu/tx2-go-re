@@ -1,0 +1,63 @@
+{
+ "account": "v",
+ "logs": [
+  "gate.log",
+  "gate.log.1",
+  "gate.log.2",
+  "gate.log.3",
+  "gate.log.4"
+ ],
+ "sessions": [
+  "session-v-20261218T002816.json",
+  "session-v-20261218T005537.json",
+  "session-v-20261218T010821.json",
+  "session-v-20261218T210444.json",
+  "session-v-20261219T062719.json",
+  "session-v-20261219T062830.json",
+  "session-v-20261219T100239.json",
+  "session-v-20261219T102041.json",
+  "session-v-20261219T191014.json",
+  "session-v-20261219T191749.json",
+  "session-v-20261219T191823.json",
+  "session-v-20261219T204841.json",
+  "session-v-20261219T205050.json",
+  "session-v-20261219T220334.json",
+  "session-v-20261220T115745.json",
+  "session-v-20261220T121941.json",
+  "session-v-20261220T123028.json",
+  "session-v-20261220T124900.json",
+  "session-v-20261220T143916.json",
+  "session-v-20261220T143941.json",
+  "session-v-20261220T144030.json",
+  "session-v-20261220T144054.json",
+  "session-v-20261220T144119.json",
+  "session-v-20261220T144147.json",
+  "session-v-20261220T144212.json",
+  "session-v-20261220T144248.json",
+  "session-v-20261220T144313.json",
+  "session-v-20261220T153508.json",
+  "session-v-20261220T153533.json",
+  "session-v-20261220T154258.json",
+  "session-v-20261220T154323.json",
+  "session-v-20261221T071852.json",
+  "session-v-20261221T073041.json",
+  "session-v-20261221T073152.json",
+  "session-v-20261221T075930.json",
+  "session-v-20261221T082242.json",
+  "session-v-20261221T085619.json"
+ ],
+ "frames": [
+  {
+   "file": "d16-c3-select-v.json",
+   "kind": "d16-c3-select",
+   "captured": "2026-12-19T20:48:58.782",
+   "hex": "b80184b106b1c30950726f626543686172"
+  },
+  {
+   "file": "d18-c0-login-v.json",
+   "kind": "d18-c0-login",
+   "captured": "2026-12-21T07:59:30.963",
+   "hex": "b801cd67d364c00023203965333636396431396236373562643537303538666434363634323035643261000002000000"
+  }
+ ]
+}
