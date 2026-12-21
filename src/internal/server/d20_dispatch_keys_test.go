@@ -48,16 +48,18 @@ func d20PoseBody(x, y float32) []byte {
 	return b
 }
 
-// d20CreateBody matches protocol.ParseCreateCharacter:
-// [kind=3][nameLen][name][sex][face u32][rate f32][hair u32][hairColor][birthplace].
+// d20CreateBody matches protocol.ParseCreateCharacter (c5 decompile-verified
+// re-walk of 0x7e3ae0: data[0] IS nameLen, no leading kind byte):
+// [nameLen][name][sex][face u8][rate f32][hair u8][hairColor u8][birthplace u8].
 func d20CreateBody(name string) []byte {
-	b := []byte{0x03, byte(len(name))}
+	b := []byte{byte(len(name))}
 	b = append(b, name...)
 	b = append(b, 1) // sex
-	b = append(b, 0, 0, 0, 0)
+	b = append(b, 0) // face
 	b = append(b, []byte{0, 0, 0x80, 0x3f}...) // rate 1.0f
-	b = append(b, 0, 0, 0, 0)
-	b = append(b, 0, 1)
+	b = append(b, 0) // hair
+	b = append(b, 0) // hairColor
+	b = append(b, 1) // birthplace
 	return b
 }
 
@@ -126,7 +128,7 @@ func TestD20RawSelectCreateKeys(t *testing.T) {
 
 	sel := session.New(&logg.Logger{}, 2)
 	sel.Account = "d20acct"
-	body := append([]byte{0x02, 7}, []byte("D20Char")...) // [kind][nameLen][name]
+	body := append([]byte{7}, []byte("D20Char")...) // [nameLen][name] (c5: no kind byte)
 	s.dispatchIE(sel, &protocol.IE{ID: 0xC3, Body: body, Len: len(body)})
 	if sel.Selected != "D20Char" {
 		t.Fatalf("raw 0xC3 select failed (Selected=%q)", sel.Selected)
