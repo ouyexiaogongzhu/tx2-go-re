@@ -5,8 +5,10 @@ package protocol
 import (
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math"
 
+	"tx2/internal/mercury"
 	"tx2/internal/textenc"
 )
 
@@ -129,48 +131,57 @@ func Float32frombits(b uint32) float32 {
 }
 
 // ParseCreateCharacter parses the create-character IE. Recovered at
-// 0x7e3ae0: [u8 kind][u8 nameLen][name bytes][u8 sex][u32 LE face f32
-// bits][i32 LE rate][u8 hair][u8 hairColor][u8 birthplace].
+// 0x7e3ae0 (C5 audit re-walk of the pseudo): [u8 nameLen][name bytes][u8
+// sex][u8 face][f32 LE rate][u8 hair][u8 hairColor][u8 birthplace].
+// The earlier port consumed a leading "kind" byte and widened face/hair
+// to u32/i32 reads — the decompile has neither: data[0] IS the nameLen
+// and every post-name field is byte-sized except the rate f32.
 func ParseCreateCharacter(data []byte) (*CreateCharacterIE, error) {
-	if len(data) < 4 {
-		return nil, errors.New("createchar: too short")
-	}
 	ie := &CreateCharacterIE{}
-	ie.Kind = string([]byte{data[0]})
-	nameLen := int(data[1])
-	if 2+nameLen+7 > len(data) {
-		ie.Error = "truncated"
+	if len(data) == 0 {
+		ie.Error = "empty"
 		return ie, nil
 	}
-	nameBytes := data[2 : 2+nameLen]
+	nameLen := int(data[0])
+	if len(data) < nameLen+1 {
+		ie.Error = "name truncated"
+		return ie, nil
+	}
+	nameBytes := data[1 : 1+nameLen]
 	ie.NameHex = bytesToHex(nameBytes)
-	// Client sends GBK; store/JSON consumers expect UTF-8 (fix: was raw GBK
-	// bytes masquerading as a Go string -> U+FFFD garble in GM HTTP JSON).
+	// Client sends GBK; store/JSON consumers expect UTF-8.
 	ie.Name = textenc.DecodeGBK(nameBytes)
-	off := 2 + nameLen
-	ie.Sex = int(data[off])
-	ie.Face = int(binary.LittleEndian.Uint32(data[off+1 : off+5]))
-	ie.Rate = f64FromF32bits(binary.LittleEndian.Uint32(data[off+5 :]))
-	ie.Hair = int(int32(binary.LittleEndian.Uint32(data[off+9 : off+13])))
-	ie.HairColor = int(data[off+13])
-	ie.Birthplace = int(data[off+14])
+	if len(data) < nameLen+0xa {
+		ie.Error = "truncated" // ORIG err text g_bb854e (10 chars), approx
+		return ie, nil
+	}
+	off := nameLen // post-name fields at data[off+1 .. off+9]
+	ie.Sex = int(data[off+1])
+	ie.Face = int(data[off+2])
+	ie.Rate = f64FromF32bits(binary.LittleEndian.Uint32(data[off+3:]))
+	ie.Hair = int(data[off+7])
+	ie.HairColor = int(data[off+8])
+	ie.Birthplace = int(data[off+9])
 	return ie, nil
 }
 
 // ParseSelectCharacter parses the select-character IE. Recovered at
-// 0x7e3840: [u8 kind][u8 nameLen][name bytes GBK-decoded].
+// 0x804b80 (C5 audit re-walk of the pseudo): [u8 nameLen][name bytes GBK].
+// The earlier port read a leading "kind" byte the decompile does not
+// have — data[0] IS the nameLen (matches miniclient SendSelect and the
+// live D16 24B varlen form: [c3][00][len BE16][nameLen u8][GBK name]).
 func ParseSelectCharacter(data []byte) (*SelectCharacterIE, error) {
-	if len(data) < 2 {
-		return nil, errors.New("selchar: too short")
-	}
 	ie := &SelectCharacterIE{}
-	ie.Kind = string([]byte{data[0]})
-	nameLen := int(data[1])
-	if 2+nameLen > len(data) {
-		ie.Error = "truncated"
+	if len(data) == 0 {
+		ie.Error = "empty"
 		return ie, nil
 	}
-	nb := data[2 : 2+nameLen]
+	nameLen := int(data[0])
+	if len(data) < nameLen+1 {
+		ie.Error = "name truncated"
+		return ie, nil
+	}
+	nb := data[1 : 1+nameLen]
 	ie.NameHex = bytesToHex(nb)
 	ie.Name = decodeGBKBytes(nb)
 	return ie, nil
@@ -350,52 +361,63 @@ func ParseBaseAppPacket(data []byte) *BaseAppPacket {
 	return ParseBaseAppPacketWith(data, 0, nil)
 }
 
-// ParseBaseAppPacketWith parses a base-app packet. Recovered at 0x7e21ae:
+// ParseBaseAppPacketWith parses a base-app packet. Recovered at 0x7e19a0:
 // requires len >= 2; Kind=data[0], Flags=data[1]; mercury.StripTail splits
-// the tail; Flags&2 → sprintf error "flags 0x%02x unsupported"; tail
-// field_2c → Choked, field_28 → AckCount, field_8/0x10/0x18/0x20/0x48 →
-// Acks/Seq/RequestID fields; Flags&1 with tail==0 and len >= 0xa →
-// "ack-only" packet (RequestID at data[4], HasReqID); tail flags==1 with
-// len >= 6 → RequestID u32 at data[2]; then SplitIEsWith over the IE
-// region.
+// the tail; Flags&2 → sprintf error "flags 0x%02x unsupported"; tail →
+// Choked/AckCount/Acks/Seq/Key fields; Kind&1 with Flags==0 and len >= 0xa →
+// "ack-only" packet (RequestID at data[4], HasReqID); Flags must then be
+// exactly 1 (else 5-char error, no IE split) with len >= 6 → "seq-packet"
+// (RequestID u32 at data[2]); the IE region splits only when the stripped
+// body exceeds 6 bytes (ORIG tail.field_48 > 6). C5 audit: was faking the
+// tail with tailLen=data[10] and testing Flags&1 instead of Kind&1/Flags==1.
 func ParseBaseAppPacketWith(data []byte, opts uint64, tailOpts []byte) *BaseAppPacket {
 	p := &BaseAppPacket{}
 	if len(data) < 2 {
 		p.Error = "packet too short"
 		return p
 	}
-	p.Kind = string([]byte{data[0]})
+	rawKind := data[0]
+	p.Kind = string([]byte{rawKind})
 	p.Flags = data[1]
 	if p.Flags&2 != 0 {
-		p.Error = "flags 0x%02x unsupported"
+		p.Error = fmt.Sprintf("flags 0x%02x unsupported", p.Flags)
 		return p
 	}
-	// StripTail: tail descriptor from the end (mercury stub here).
-	tailLen := 0
-	if len(data) >= 11 {
-		tailLen = int(data[10])
+	tail, body, err := mercury.StripTail(data)
+	if err != nil {
+		p.Error = "strip tail: " + err.Error()
+		return p
 	}
-	bodyEnd := len(data)
-	if tailLen > 0 && 11+tailLen <= len(data) {
-		bodyEnd = len(data) - tailLen
-		p.Choked = data[len(data)-tailLen] != 0
+	// ORIG copies tail.field_2c → Choked; the Go mercury.Tail port does
+	// not expose that bit yet (flagged SEM-DIFF-FLAGGED in the C5 ledger).
+	p.AckCount = tail.AckCount
+	p.Acks = tail.Acks
+	if tail.HasSeq {
+		p.HasSeq = true
+		p.Seq = tail.Seq
 	}
-	p.BodyEnd = bodyEnd
-	if p.Flags&1 != 0 && tailLen == 0 && len(data) >= 0xa {
+	p.BodyEnd = tail.BodyEnd
+	if rawKind&1 != 0 && p.Flags == 0 && len(data) >= 0xa {
 		p.AckCount = 0xc
 		p.Error = "ack-only"
 		p.RequestID = binary.LittleEndian.Uint32(data[4:8])
 		p.HasReqID = true
-		p.Rest = bodyEnd
 		return p
 	}
-	if p.Flags&1 == 1 && len(data) >= 6 {
-		p.AckCount = 7
-		p.Error = "seq-packet"
-		p.RequestID = binary.LittleEndian.Uint32(data[2:6])
-		p.HasReqID = true
+	if p.Flags != 1 || len(data) < 6 {
+		p.Error = "flags != 1"
+		return p
 	}
-	ies, consumed := SplitIEsWith(data, 2)
+	p.AckCount = 7
+	p.Error = "seq-packet"
+	p.RequestID = binary.LittleEndian.Uint32(data[2:6])
+	p.HasReqID = true
+	// ORIG splits IEs only when tail.field_48 > 6 (approximated here as
+	// the stripped body length — field_48 mapping is approximate).
+	if len(body) <= 6 {
+		return p
+	}
+	ies, consumed := SplitIEsWith(body, 1)
 	p.IEs = ies
 	p.IECount = len(ies)
 	p.Rest = consumed

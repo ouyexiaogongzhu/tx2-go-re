@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"tx2/internal/logg"
+	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
 )
@@ -49,8 +50,11 @@ func TestGate2UnknownEnvelopeLeavesTrace(t *testing.T) {
 	s := New(st, &logg.Logger{})
 	sess := session.New(&logg.Logger{}, 1)
 	// unwrapped garbage shapes from the probe sweep: [id][8B zeros] and
-	// degenerate inputs. None of these may panic, and every one must bump
-	// its real first-byte counter (loud-first semantics).
+	// degenerate inputs. None of these may panic. C5 audit: ParseBaseApp-
+	// PacketWith now strips real mercury tails (ORIG 0x7e19a0), so mercury-
+	// invalid frames are rejected with a parse error (logged loudly via
+	// "baseApp parse:") instead of degenerating into an IE soup; only
+	// mercury-clean leftovers reach the unknownIe counters.
 	garbage := [][]byte{
 		{0xe8, 0, 0, 0, 0, 0, 0, 0, 0},
 		{0x77, 0x01, 0, 0, 0, 0, 0, 0, 0},
@@ -60,14 +64,24 @@ func TestGate2UnknownEnvelopeLeavesTrace(t *testing.T) {
 	for _, g := range garbage {
 		s.onBaseAppPacket(sess, g)
 	}
-	// ParseBaseAppPacket never returns nil for len>=2: unwrapped garbage
-	// degenerates into an IE-0x00 soup via SplitIEsWith and reaches
-	// dispatchIE's default arm. Every such frame must leave a trace in the
-	// unknownIe counters (loud-first makes the first one hit the log).
-	if s.unknownIeSeen == 0 {
-		t.Fatal("unrecognized envelopes left no trace (unknownIeSeen==0)")
+	// C5: every degenerate shape must be rejected by the ORIG strip-tail
+	// parser with a distinct error (each is logged unconditionally via
+	// "baseApp parse:" in onBaseAppPacket — the loud-trace contract).
+	rejects := [][]byte{
+		{0xe8, 0, 0, 0, 0, 0, 0, 0, 0}, // short seq tail
+		{0x77, 0x01, 0, 0, 0, 0, 0, 0}, // reserved flag bit
+		{0x00},
+		{},
 	}
-	if s.unknownIeCount[0x00] == 0 {
-		t.Fatal("zero-IE soup from garbage envelopes left no trace")
+	for _, g := range rejects {
+		if pk := protocol.ParseBaseAppPacketWith(g, 0, nil); pk.Error == "" {
+			t.Fatalf("garbage %x must be rejected, got clean parse", g)
+		}
+	}
+	// a mercury-clean seq bundle (flags==1) still splits IEs and dispatches
+	pk := protocol.ParseBaseAppPacketWith(
+		[]byte{0x00, 0x01, 1, 2, 3, 4, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF}, 0, nil)
+	if pk.Error != "seq-packet" || len(pk.IEs) == 0 {
+		t.Fatalf("seq bundle must split IEs: err=%q ies=%d", pk.Error, len(pk.IEs))
 	}
 }
