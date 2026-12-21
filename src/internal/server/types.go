@@ -409,6 +409,9 @@ type aoiEntry struct {
 	Souls              []protocol.SoulVal
 	SoulShift          *soulShiftState
 	ItemCoolUntil      map[int]int64
+	// TPActAt — ORIG entry+0x520 time.Time: last friend-TP act stamp, read
+	// by friendTPCoolLeft against TW2_FRIEND_TP_CD (fix/friendparse).
+	TPActAt            time.Time
 	CommonCoolUntil    map[[2]int]int64
 	ProgressUntil      int64
 	ProgressToken      int

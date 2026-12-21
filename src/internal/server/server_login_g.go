@@ -37,22 +37,8 @@ func (s *Server) friendAnnounceOnline(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("friendAnnounceOnline: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).friendEntryOfArg
-func (s *Server) friendEntryOfArg(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("friendEntryOfArg: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).friendNotice
-func (s *Server) friendNotice(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("friendNotice: eid=%d space=%d", e.EID, e.SpaceID)
-}
+// friendNotice / friendEntryOfArg: decompile-verified deep ports
+// (fix/friendparse) live in server_friendtp.go.
 // sig-inferred: tx2/internal/server.(*Server).friendPendFind
 func (s *Server) friendPendFind(e *aoiEntry) {
 	if e == nil {
@@ -157,14 +143,6 @@ func (s *Server) friendTPDeliverAsk(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("friendTPDeliverAsk: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).friendTPItemGate
-func (s *Server) friendTPItemGate(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("friendTPItemGate: eid=%d space=%d", e.EID, e.SpaceID)
-}
 // sig-inferred: tx2/internal/server.(*Server).friendTPItemRefund
 func (s *Server) friendTPItemRefund(e *aoiEntry) {
 	if e == nil {
@@ -189,14 +167,8 @@ func (s *Server) friendTPStart(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("friendTPStart: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).friendTeleportAct
-func (s *Server) friendTeleportAct(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("friendTeleportAct: eid=%d space=%d", e.EID, e.SpaceID)
-}
+// friendTeleportAct: decompile-verified deep port (fix/friendparse) lives
+// in server_friendtp.go.
 // sig-inferred: tx2/internal/server.(*Server).friendTeleportGo
 func (s *Server) friendTeleportGo(e *aoiEntry) {
 	if e == nil {

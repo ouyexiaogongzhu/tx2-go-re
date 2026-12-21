@@ -4020,20 +4020,16 @@ func friendNamesText() []string {
 	return nil
 }
 
-// sig-inferred free function
-func friendParseArg() {
-	slog.Printf("friendParseArg: called")
-}
+// friendParseArg: decompile-verified deep port (fix/friendparse) lives in
+// server_friendtp.go.
 
 // sig-inferred free function
 func friendParseBool() {
 	slog.Printf("friendParseBool: called")
 }
 
-// sig-inferred free function
-func friendTPCoolLeft() int {
-	return 0
-}
+// friendTPCoolLeft: decompile-verified deep port (fix/friendparse) lives in
+// server_friendtp.go.
 
 // sig-inferred free function
 func guideShopOf() {
@@ -4095,10 +4091,8 @@ func isTrapSkill() bool {
 	return false
 }
 
-// sig-inferred free function
-func itemCoolRemain() {
-	slog.Printf("itemCoolRemain: called")
-}
+// itemCoolRemain: decompile-verified deep port (fix/friendparse) lives in
+// server_friendtp.go.
 
 // sig-inferred free function
 func itemInfoOf() {

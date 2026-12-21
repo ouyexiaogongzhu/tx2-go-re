@@ -47,19 +47,15 @@ func (s *Server) onDisconnectIE(sess *session.Session, body []byte) {
 }
 
 // onFriendTeleport — ORIG bVar3==0xd7/0xd8 -> friendTeleportAct 0x9f16a0
-// with mode literal 0/1 (pk-e61da359). ORIG flow (decompile
-// friendTeleportAct.c): worldGet -> friendParseArg(body) -> friendEntryOfArg
-// -> friend-list scan -> friendTPItemGate(mode) -> friendTPCoolLeft ->
-// friendTPBegin; the mode byte only selects the act/pass notice pair
-// (g_cd2f3f/g_cd3605) and rides friendTPItemGate. The port keeps the
-// sig-inferred friendTeleportAct entry effect as the teleport begin; body is
-// retained for the pending friendParseArg port.
+// with mode literal 0/1 (pk-e61da359 dispatch shape,
+// onBaseAppPacketLocked:927-939). Deep port (fix/friendparse) lives in
+// server_friendtp.go: friendParseArg -> friendEntryOfArg -> friend-list
+// scan -> dead/黄泉/天牢 gate -> friendTPItemGate(mode) -> friendTPCoolLeft
+// -> loading gate -> friendTPBegin. The 0x05 client-interface ack below is
+// the PARITY-3 stub's entry effect, kept until the friendTPBegin chain is
+// ported (it then moves into friendTPBegin).
 func (s *Server) onFriendTeleport(sess *session.Session, body []byte, mode uint8) {
 	slog.Printf("onFriendTeleport: tag=%q mode=%d len=%d", sessTag(sess), mode, len(body))
-	e := s.entryOfSession(sess)
-	if e == nil {
-		return
-	}
-	s.friendTeleportAct(e)
+	s.friendTeleportAct(sess, body, mode)
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
