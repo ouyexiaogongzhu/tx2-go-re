@@ -2186,7 +2186,19 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// [eid u32 LE][u16 LE type=4]. Golden type=4 for the player entity
 	// (account entity #003 used type=2). D11 pace: ORIG +1.38s.
 	baseBody := append(u32le(uint32(e.WireEID)), u16le(4)...)
-	emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
+	// B9 (audit/b9-2122, re/b9-out/report.md §4): the D11 +1.17s 0005 is
+	// anchored at the CREATE-ACK (comment 3501-3503) and belongs to the
+	// create-first-entry path only. A cold C3 select already fired the
+	// immediate 0005 RESET in onSelectCharWrapped (ORIG parity: 0005 only
+	// on C3 select, comment 1618-1619); replaying it here produced the
+	// double-0005 divergence (gate.log 57430 vs 57624). Judgment-path fix
+	// only: cold entries skip this paced duplicate, create keeps D11.
+	if sess.ColdEntryResetSent {
+		sess.ColdEntryResetSent = false
+		s.Log.Infof("B9: cold C3 select — skipping paced 0005 duplicate (immediate RESET already sent at select)")
+	} else {
+		emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
+	}
 	emitFn(1170, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
@@ -3669,6 +3681,9 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// then RESET + the full world-entry bundle through selectCharacter.
 	s.rawSend(sess, loginReplyFrame(1, 6, nil))
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
+	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
+	// autoEnterAfterCreate skips its create-ack-paced (+1.17s) duplicate.
+	sess.ColdEntryResetSent = true
 	s.selectCharacterFromC3Wrap(sess, found.Name)
 }
 

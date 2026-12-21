@@ -64,6 +64,10 @@ type Session struct {
     ChatChannelSetArmAt time.Time
     LoadRepushArmed bool
     PreEntryDone bool
+    // B9 (audit/b9-2122): cold C3 select already fired the immediate 0005
+    // RESET; autoEnterAfterCreate consumes this to skip its create-ack-paced
+    // (+1.17s) duplicate 0005 (re/b9-out/report.md §4 double-0005 divergence).
+    ColdEntryResetSent bool
     AvatarDbid int64
     BundleSeen int
     PoseUpdates int
