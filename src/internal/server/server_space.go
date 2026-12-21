@@ -723,7 +723,10 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 	e.Signal++
 	sess := e.Sess
 	s.persistRoleData(e)
-	s.stoneSeenClearLocked(e)
+	// signature glue for the c1r6 0xb41340 port (key = entry name; ORIG
+	// portalTeleport calls it under the traced mutex, the Go helper
+	// self-locks).
+	s.stoneSeenClearLocked(e.Name)
 	s.dakSeenClearLocked(e)
 	s.boatSeenClearLocked(e)
 	s.npcAliasDrop(e)

@@ -1,0 +1,14 @@
+26	LoadTierOfEntry	0xa2b860	server_gameplay.go:3036	go=6	tag=1	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadTierOfEntry.c
+35	monsterAggroDrop	0xa37720	server_monsterai.go:488	go=6	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroDrop.c
+37	inCombatOf	0x9a39c0	server_gameplay.go:3521	go=6	tag=1	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--inCombatOf.c
+38	creditEntry	0xa29c40	server_gameplay.go:65	go=12	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditEntry.c
+60	spawnedPersistSpaceOfFile		server_gameplay.go:4324	go=13	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistSpaceOfFile.c
+75	vitalStampOf		server_gameplay.go:4508	go=29	tag=1	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--vitalStampOf.c
+80	monsterPickTarget	0xa37880	server_monsterai.go:233	go=32	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterPickTarget.c
+92	hellReturnTick	0xa1c980	server_gameplay.go:1113	go=6	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellReturnTick.c
+104	LoadRateMul	0xade9a0	server_ratemul.go:66	go=38	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadRateMul.c
+118	partyExpShare		server_gameplay.go:3834	go=26	tag=1	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--partyExpShare.c
+123	settleForget		server_forget.go:141	go=15	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.settleForget.c
+237	c0LogoutTick	0x9848e0	server_gameplay.go:788	go=6	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.c0LogoutTick.c
+255	roleSaveTick		server_gameplay.go:1580	go=6	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.roleSaveTick.c
+355	persistRoleData		server_gameplay.go:264	go=17	tag=0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.persistRoleData.c

@@ -194,7 +194,6 @@ func (s *Server) pushDeathMessage(e *aoiEntry, killer *aoiEntry) {
 }
 
 // decompile-verified: tx2/internal/server.(*Server).pushDeathVitals @ 0x9d31a0.
-// decompile-verified: tx2/internal/server.(*Server).pushDeathVitals @ 0x9d31a0.
 // Binary: guard (sess==0 || *(sess+0x28)==0 => return); pushes u16 from
 // entry+0x150 (PP) and u32 from entry+0x160 (SP) — two prop frames, propTypes
 // runtime-resolved (PP=0x27 per pushPP @ 0xb232a0, SP=0x26 per pushTeamVitalLocked
@@ -2316,10 +2315,30 @@ func (s *Server) soulSkillUnlocked(e *aoiEntry, skillID int) bool {
 	return true
 }
 
-// sig-inferred: tx2/internal/server.(*Server).soulTick
+// soulTick — decompile-verified (tw2server 0xb23fa0): when the ORIG
+// soul-enable global (g_19d6bec → soulTickEnabled) is set, end every
+// world entry's soul shift whose deadline has passed: entry+0x180 →
+// SoulShift, slot+0x10 → EndAt (c1r4 struct map), gate
+// EndAt <= now.Unix() (0xE7791F700 = unixToInternal in the pseudo), then
+// soulEndShift(e.Sess [entry+0x10], e, reason). The 18-byte ORIG reason
+// format g_ce3836 is unresolved — approximated as "shiftEnd slot %d",
+// FLAGGED.
+var soulTickEnabled = true
+
 func (s *Server) soulTick() {
+	if !soulTickEnabled {
+		s.tickStats.record("soulTick", time.Since(s.tickT0()))
+		return
+	}
+	now := time.Now().Unix()
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.SoulShift == nil {
+			continue
+		}
+		if e.SoulShift.EndAt > now {
+			continue
+		}
+		s.soulEndShift(e.Sess, e, fmt.Sprintf("shiftEnd slot %d", e.SoulShift.Slot))
 	}
 	s.tickStats.record("soulTick", time.Since(s.tickT0()))
 }
@@ -2419,37 +2438,115 @@ func (s *Server) stoneBackProgressGate(e *aoiEntry) {
 	slog.Printf("stoneBackProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenBegin
-func (s *Server) stoneSeenBegin(e *aoiEntry) {
-	if e == nil {
-		return
+// stoneSeenBegin — decompile-verified (tw2server 0xaed140): under the
+// traced mutex ensure s.stoneSeen[key] exists (empty inner map created on
+// first sight) and return a COPY of the inner map for the caller to diff
+// against; empty key → nil (ORIG returns the zero map).
+func (s *Server) stoneSeenBegin(key string) map[int32]int32 {
+	if len(key) == 0 {
+		return nil
 	}
-	e.Signal++
-	slog.Printf("stoneSeenBegin: eid=%d space=%d", e.EID, e.SpaceID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner := s.stoneSeen[key]
+	if inner == nil {
+		inner = make(map[int32]int32)
+		s.stoneSeen[key] = inner
+	}
+	out := make(map[int32]int32, len(inner))
+	for k, v := range inner {
+		out[k] = v
+	}
+	return out
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenClearLocked
-func (s *Server) stoneSeenClearLocked(e *aoiEntry) {
-	if e == nil {
-		return
+// stoneSeenCommit — decompile-verified (tw2server 0xaed460): apply the
+// caller's seen-delta under the traced mutex — remove-set deleted first,
+// then add-map assigned — and report whether anything was applied. Nil
+// delta (both maps empty), empty key, or unknown/absent key → false.
+func (s *Server) stoneSeenCommit(key string, add map[int32]int32, remove map[int32]struct{}) bool {
+	if len(add) == 0 && len(remove) == 0 {
+		return false
 	}
-	e.Signal++
-	slog.Printf("stoneSeenClearLocked: eid=%d space=%d", e.EID, e.SpaceID)
+	if len(key) == 0 {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.stoneSeen[key]
+	if !ok || inner == nil {
+		return false
+	}
+	for k := range remove {
+		delete(inner, k)
+	}
+	for k, v := range add {
+		inner[k] = v
+	}
+	return true
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenCommit
-func (s *Server) stoneSeenCommit(e *aoiEntry) {
-	if e == nil {
+// stoneSeenClearLocked — decompile-verified (tw2server 0xb41340): caller
+// holds the traced mutex (Locked suffix); unknown key is a no-op,
+// otherwise the inner map is deleted and every mapped alias id dropped
+// (ORIG npcAliasDrop per key while still under the mutex — the alias
+// state carries its own lock in ORIG; Go keeps the plain-map style of
+// npcAliasHoldAt).
+func (s *Server) stoneSeenClearLocked(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.stoneSeen[key]
+	if !ok {
 		return
 	}
-	e.Signal++
-	slog.Printf("stoneSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
+	delete(s.stoneSeen, key)
+	for alias := range inner {
+		s.npcAliasDropID(alias)
+	}
 }
 
-// stoneTick — decompile-verified (tw2server 0xb44d36 family): iterate
-// stonedata.Spaces() × worldValues; for entries in a stone space,
-// stoneSeenBegin → stonePush → stoneSeenCommit, mirroring boatTick.
+// npcAliasDropID — decompile-verified (tw2server 0xa4ef80): release one
+// npcAliasRefs reference of an alias id; the final release zeroes the ref
+// count and stamps npcAliasLastSeen (the reclaim sweep input, ORIG time
+// map at s+0x2a0). Unknown id → no-op. The same-named Go stub takes an
+// *aoiEntry and lives in server_entity.go (C2-r3 domain, not re-judged
+// here) — this alias-id form backs the stoneSeen family (ORIG
+// stoneSeenClearLocked/stoneTick call it); FLAGGED for merge with the
+// entity-track port.
+func (s *Server) npcAliasDropID(alias int32) {
+	if alias == 0 {
+		return
+	}
+	refs, ok := s.npcAliasRefs[alias]
+	if !ok {
+		return
+	}
+	if refs <= 1 {
+		s.npcAliasRefs[alias] = 0
+	} else {
+		s.npcAliasRefs[alias] = refs - 1
+	}
+	s.npcAliasLastSeen[alias] = time.Now()
+}
+
+// stoneTick — decompile-verified (tw2server 0xb41480): gated by the ORIG
+// stone-enable global (g_19d87c0 → stoneTickEnabled, default on = the
+// pre-c1r6 skeleton ran unconditionally); per world entry with an
+// entered session: names set → stoneSeenBegin snapshot → per-stone
+// push/leave diff → stoneSeenCommit; then a stale-name sweep under the
+// traced mutex dropping every alias of entries no longer in the world
+// (ORIG collects ids under the mutex, drops after unlock). The per-stone
+// middle section needs stoneSpaceList entries with coords plus the ORIG
+// see/leave range² globals (g_19d87c8/g_19d87d0) — Go stonedata carries
+// no stone coords/names yet, so the delta stays empty and the push
+// skeleton is kept from the previous verified sketch. FLAGGED(c1r6).
+var stoneTickEnabled = true
+
 func (s *Server) stoneTick() {
+	if !stoneTickEnabled {
+		s.tickStats.record("stoneTick", time.Since(s.tickT0()))
+		return
+	}
 	spaces := stonedata.Spaces()
 	if len(spaces) == 0 {
 		s.tickStats.record("stoneTick", time.Since(s.tickT0()))
@@ -2459,13 +2556,36 @@ func (s *Server) stoneTick() {
 	for _, sp := range spaces {
 		stoneSpaces[sp] = true
 	}
+	names := map[string]bool{}
 	for _, e := range s.worldValues() {
-		if e == nil || e.Sess == nil || !stoneSpaces[e.SpaceID] {
+		if e == nil || e.Sess == nil {
 			continue
 		}
-		s.stoneSeenBegin(e)
+		names[e.Name] = true
+		if !stoneSpaces[e.SpaceID] {
+			continue
+		}
+		// ORIG delta fill (add=stoneID+0x200000→alias on enter, remove+
+		// sendLeaveAoI+npcAliasDrop on leave-range) awaits stonedata
+		// coords; commit with an empty delta is the honest no-op.
+		_ = s.stoneSeenBegin(e.Name)
 		s.stonePush(e)
-		s.stoneSeenCommit(e)
+		s.stoneSeenCommit(e.Name, nil, nil)
+	}
+	var dropped []int32
+	s.mu.Lock()
+	for key, inner := range s.stoneSeen {
+		if names[key] {
+			continue
+		}
+		for alias := range inner {
+			dropped = append(dropped, alias)
+		}
+		delete(s.stoneSeen, key)
+	}
+	s.mu.Unlock()
+	for _, alias := range dropped {
+		s.npcAliasDropID(alias)
 	}
 	s.tickStats.record("stoneTick", time.Since(s.tickT0()))
 }
@@ -2490,10 +2610,100 @@ func (s *Server) teamOf(e *aoiEntry) *cluster.TeamSnapshot {
 	return s.teamOfEntry(e)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamPanelTick
+// ORIG team-panel data globals, not derivable from pseudo (c1r4
+// 行為中性 doctrine): g_19d6bed (bool — take the wire space from the
+// entry) and g_19d6cac (fixed wire space id). Defaults false/0 resolve
+// every wire space to 0, which never matches a real self space → the
+// panel never pushes (behavior-neutral, FLAGGED). The ORIG +0x168
+// mode==1 check zeroes the wire space when a cluster mode flag holds;
+// the port has no such flag yet and always uses the globals.
+var (
+	teamPanelSpaceFromEntry = false
+	teamPanelSpaceFixed     = uint32(0)
+)
+
+// teamPanelTick — decompile-verified (tw2server 0xb47c60): config.Team
+// gates (On / Max>0) → traced mutex → teamSnapshot → byName index of
+// world entries with a session → for each roster member, resolve the
+// peer wire space (globals above), display id (WireEID || EID, ORIG
+// +0x28 || +0x18), key the cache self|peer|disp and diff the
+// teamVitalFP map (ORIG entry +0x118) against vitalStampOf; changed
+// stamps go through pushTeamVitalLocked and count toward the log. ORIG
+// iterates a per-member 0x80-stride sub-list; the roster Members slice
+// approximates it (FLAGGED). The push body itself is the server_sync.go
+// stub (C3-r2 owns sync) — the ORIG signature carries (self, dispID,
+// stamp); reduced to the stub's (entry) call, payload wiring FLAGGED,
+// not silent: the diff/cache engine is the live part here.
 func (s *Server) teamPanelTick() {
+	cfg := config.Team()
+	if !cfg.On || cfg.Max <= 0 {
+		s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
+		return
+	}
+	s.mu.Lock()
+	snap := s.teamSnapshot()
+	if len(snap.members) == 0 {
+		// ORIG: empty roster → drop the cached panel.
+		s.teamVitalFP = nil
+		s.mu.Unlock()
+		s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
+		return
+	}
+	byName := map[string]*aoiEntry{}
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil {
+			continue
+		}
+		byName[e.Name] = e
+	}
+	panel := map[string]teamVitalStamp{}
+	sent := 0
+	for _, e := range byName {
+		idx, ok := snap.idx[e.Name]
+		if !ok || idx < 0 || idx >= len(snap.members) {
+			continue
+		}
+		selfSpace := teamPanelSpaceFixed
+		if teamPanelSpaceFromEntry {
+			selfSpace = e.SpaceID
+		}
+		for pidx, peer := range snap.members {
+			if pidx == idx || peer.Name == e.Name {
+				continue
+			}
+			pe, inWorld := byName[peer.Name]
+			if !inWorld || pe.EID == e.EID {
+				continue
+			}
+			wire := teamPanelSpaceFixed
+			if teamPanelSpaceFromEntry {
+				wire = pe.SpaceID
+			}
+			if wire != selfSpace {
+				continue
+			}
+			disp := pe.WireEID
+			if disp == 0 {
+				disp = pe.EID
+			}
+			if disp == 0 {
+				continue
+			}
+			key := fmt.Sprintf("%s|%s|%d", e.Name, peer.Name, disp)
+			stamp := vitalStampOf(pe)
+			panel[key] = stamp
+			if old, cached := s.teamVitalFP[key]; !cached || old != stamp {
+				// ORIG: pushTeamVitalLocked(self, disp, stamp) — the Go
+				// sync.go stub (C3-r2 domain) only takes the entry.
+				s.pushTeamVitalLocked(e)
+				sent++
+			}
+		}
+	}
+	s.teamVitalFP = panel
+	s.mu.Unlock()
+	if sent > 0 {
+		slog.Printf("teamPanelTick: pushed=%d members=%d", sent, len(snap.members))
 	}
 	s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
 }
@@ -2525,13 +2735,33 @@ func (s *Server) teamRefreshWireLocked(e *aoiEntry) {
 	slog.Printf("teamRefreshWireLocked: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamSnapshot
-func (s *Server) teamSnapshot(e *aoiEntry) {
-	if e == nil {
-		return
+// teamPanelSnapshot — mirrors the ORIG 0xb48b60 cached-roster read
+// (teamSnapshot): a teamMu-guarded view of the roster plus a name→index
+// map. ORIG caches one prebuilt snapshot at s+0xf0 under its roster
+// mutex; Go flattens s.team.teams per call (same data source, no cache
+// field). Duplicate names keep the first occurrence.
+type teamPanelSnapshot struct {
+	members []cluster.TeamPeer
+	idx     map[string]int
+}
+
+// teamSnapshot — decompile-verified structure (tw2server 0xb48b60):
+// roster read under the team mutex, member index built for the panel
+// diff loop.
+func (s *Server) teamSnapshot() *teamPanelSnapshot {
+	s.teamMu.RLock()
+	defer s.teamMu.RUnlock()
+	snap := &teamPanelSnapshot{idx: map[string]int{}}
+	for i := range s.team.teams {
+		for _, mem := range s.team.teams[i].Members {
+			if _, dup := snap.idx[mem.Name]; dup {
+				continue
+			}
+			snap.idx[mem.Name] = len(snap.members)
+			snap.members = append(snap.members, mem)
+		}
 	}
-	e.Signal++
-	slog.Printf("teamSnapshot: eid=%d space=%d", e.EID, e.SpaceID)
+	return snap
 }
 
 // sig-inferred: tx2/internal/server.(*Server).tempBossRemoveNow
@@ -3141,13 +3371,35 @@ func LoadTier_String() string {
 }
 
 // sig-inferred free function
-// decompile-verified: tx2/internal/server.LoadTierOfEntry — load tier of the entry
-// (carrying heavy load >= 2 suppresses out-of-combat vitals regen in the binary).
+// decompile-verified (tw2server 0xa2b860): load tier computed from the
+// carried-load ratio, thresholds ×0x32/0x64/0xc8 — cap*50 >= load*100 → 0
+// (light), cap*200 < load*100 → 3 (overload), cap >= load → 1, else 2;
+// nil entry or non-positive cap → 1 (ORIG zero-info default; carrying
+// heavy load >= 2 suppresses out-of-combat vitals regen). The Go cached
+// e.LoadTier field is never assigned by any loader, so the old read
+// always returned 0 — a real SEM-DIFF against the regen gate.
+// ORIG computes this from LoadOf(e) on every call; Go LoadCur/LoadMax are
+// maintained by login/item flows, so the same math over the fields is
+// faithful.
 func LoadTierOfEntry(e *aoiEntry) int {
 	if e == nil {
+		return 1
+	}
+	load, cap := e.LoadCur, e.LoadMax
+	if cap <= 0 {
+		return 1
+	}
+	l100 := load * 100
+	if cap*50 >= l100 {
 		return 0
 	}
-	return int(e.LoadTier)
+	if cap*200 < l100 {
+		return 3
+	}
+	if cap >= load {
+		return 1
+	}
+	return 2
 }
 
 // sig-inferred free function
@@ -4632,9 +4884,44 @@ func trapCountOf() int {
 	return 0
 }
 
-// sig-inferred free function
-func vitalStampOf() {
-	slog.Printf("vitalStampOf: called")
+// vitalStampOf — decompile-verified (tw2server 0xb47a80): build the
+// 0x28-byte panel vitals stamp for a peer entry. ORIG offsets (c1r4 map):
+// +0x94 SpaceID, +0x158 HP, +0x160 SP, +0x1d8 Dead. Semantics: alive →
+// effHP = HP<=0 ? maxHP : HP, effSP = SP<=0 ? maxSP : SP; dead → effHP =
+// 0 while effSP keeps the alive rule (ORIG asymmetry, followed); mode =
+// 1 alive / 2 dead-in-hell (SpaceID==0xe) / 0 dead elsewhere. maxHP/maxSP
+// come from combatStatsOf(0xa46540) in ORIG — that composite
+// (schoolFromPhysique+soulMorphStats+roleCombatStats+load) is an
+// independent ledger item; approximated with the config.Max*ForSchool
+// pair the port already uses elsewhere. FLAGGED.
+func vitalStampOf(e *aoiEntry) teamVitalStamp {
+	if e == nil {
+		return teamVitalStamp{}
+	}
+	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+	msp := config.MaxSPForSchool(e.School, max1(e.Level, 1))
+	effHP, effSP := e.HP, e.SP
+	if effHP <= 0 {
+		effHP = mhp
+	}
+	if effSP <= 0 {
+		effSP = msp
+	}
+	mode := 1
+	if e.Dead {
+		effHP = 0
+		mode = 0
+		if e.SpaceID == 0xe {
+			mode = 2
+		}
+	}
+	if effHP > mhp {
+		effHP = mhp
+	}
+	if effSP > msp {
+		effSP = msp
+	}
+	return teamVitalStamp{Hp: effHP, Mhp: mhp, Sp: effSP, Msp: msp, Alive: mode}
 }
 
 // decompile-verified: tx2/internal/server.vitalsRegenDecision @ 0x9a3b03 region.
