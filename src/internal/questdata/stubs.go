@@ -49,6 +49,15 @@ func readFirst(paths []string, dst interface{}) bool {
 
 func init() { load() }
 
+// Reload re-reads the quest tables from the current TW2_ROOT (test support:
+// in-process env changes land after init, so tests reload explicitly).
+func Reload() {
+	mu.Lock()
+	loaded = false
+	mu.Unlock()
+	load()
+}
+
 func load() {
 	mu.Lock()
 	defer mu.Unlock()

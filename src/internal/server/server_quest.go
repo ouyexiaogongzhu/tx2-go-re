@@ -296,6 +296,10 @@ func (s *Server) onAbandonQuestReal(sess *session.Session, body []byte) {
 			break
 		}
 	}
+	// D3 (d2d3-persist-20261221): ORIG onAbandonQuestIE drops the quest's
+	// runtime kill counters before the save (questKillsDrop @0x9a33c0 call @
+	// pseudo onAbandonQuestIE.c:232, saveQuestsNow @:321).
+	questKillsDrop(e, qid)
 	s.pushQuestListReal(e)
 	s.saveQuestsNow(e)
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))

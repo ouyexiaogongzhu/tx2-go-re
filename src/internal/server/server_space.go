@@ -42,6 +42,17 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		slog.Printf("aoiEnter grid: eid=%d space=%d gridN=%d", e.EID, e.SpaceID, s.grid.spLen())
 	}
 	e.EnteredAt = time.Now()
+	// D3 (d2d3-persist-20261221): ORIG aoiEnter seeds the runtime quest-kill
+	// counters from stored progress, clamped to each quest's need
+	// (questKillsSeed @0x9a2f40 call @ pseudo aoiEnter.c:1827). ORIG seeds an
+	// empty runtime global from the stored map; Go carries both in
+	// e.QuestProgress, so re-seed from a snapshot with the map reset
+	// (raise-only rule then applies exactly the clamped stored values).
+	stored := questKillsSnapshot(e)
+	questKillsMu.Lock()
+	e.QuestProgress = map[int]map[int]int{}
+	questKillsMu.Unlock()
+	questKillsSeed(e, stored)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiLeave
@@ -66,6 +77,11 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 		s.grid.gridRemove(e.EID)
 	}
 	e.LeftOnce = true
+	// D2 (d2d3-persist-20261221): ORIG aoiLeave persists the role on space
+	// exit (persistRoleData @0xae7f40 call @ pseudo aoiLeave.c:290) — combat
+	// vitals/exp/position reach the store at leave time, not only on the 5s
+	// roleSaveTick.
+	s.persistRoleData(e)
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
 

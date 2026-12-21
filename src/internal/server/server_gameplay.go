@@ -468,6 +468,12 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 		s.pushCorpsePickable(e, m)
 		s.pushCorpseLootShow(e, m)
 	}
+	// D2/D3 (d2d3-persist-20261221): quest kill credit (戰功) — ORIG
+	// killMonsterBy calls creditSceneKill @0x9aaf20 (pseudo killMonsterBy.c:491
+	// spawned branch / :592 m.QuestID tail; the two are mutually exclusive in
+	// the binary, the Go single path credits once here). Updates
+	// e.QuestProgress which roleSaveTick/persistRoleData then persist.
+	s.creditSceneKill(e, m)
 	slog.Printf("killMonsterBy eid=%d killed %s lv=%d exp=%d loot=%d", e.EID, m.Name, m.Lv, exp, len(m.Loot))
 }
 
@@ -522,6 +528,15 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 		m.LootOwner = e.Sess.Tag
 	} else {
 		m.LootOwner = e.Name // bot killer (no session): tag by name
+	}
+	// D2 (d2d3-persist-20261221): ORIG grantKillDrop tail (@0x9d82e0 end,
+	// pseudo grantKillDrop.c:1176) — role-id gate -> SaveCharacterInventory;
+	// error -> Error log. Persist timing for the drop roll (the corpse pickup
+	// side is onCorpseGetItem, which already saves).
+	if e.Sess != nil && e.Sess.CharDBID > 0 && s.Store != nil {
+		if err := s.Store.SaveCharacterInventory(roleToCharacter(e)); err != nil {
+			slog.Printf("grantKillDrop inventory %q: %v", e.Name, err)
+		}
 	}
 }
 
@@ -1089,15 +1104,6 @@ func (s *Server) consumeSkillSP(e *aoiEntry, skillID, level int) bool {
 	e.Signal++
 	slog.Printf("consumeSkillSP: eid=%d skill=%d level=%d", e.EID, skillID, level)
 	return true
-}
-
-// sig-inferred: tx2/internal/server.(*Server).creditSceneKill
-func (s *Server) creditSceneKill(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("creditSceneKill: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).creditTag
@@ -4474,45 +4480,17 @@ func questItemNeeded() {
 }
 
 // sig-inferred free function
-func questKillInc() {
-	slog.Printf("questKillInc: called")
-}
-
 // sig-inferred free function
-func questKillsDrop() {
-	slog.Printf("questKillsDrop: called")
-}
-
 // sig-inferred free function
-func questKillsFor() {
-	slog.Printf("questKillsFor: called")
-}
-
 // sig-inferred free function
-func questKillsSeed() {
-	slog.Printf("questKillsSeed: called")
-}
-
 // sig-inferred free function
-func questKillsSnapshot() float64 {
-	return 1.0
-}
-
 // sig-inferred free function
-func questNeedOf() {
-	slog.Printf("questNeedOf: called")
-}
-
 // sig-inferred free function
 func questObjectivesMet() {
 	slog.Printf("questObjectivesMet: called")
 }
 
 // sig-inferred free function
-func questProgressPayload() {
-	slog.Printf("questProgressPayload: called")
-}
-
 // sig-inferred free function
 func questRewardEquip() {
 	slog.Printf("questRewardEquip: called")
