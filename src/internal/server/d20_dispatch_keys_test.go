@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"tx2/internal/logg"
@@ -140,18 +141,22 @@ func TestD20A3UseSkillFallback(t *testing.T) {
 	sess := session.New(&logg.Logger{}, 3)
 	e := d20WorldEntry(s, sess)
 
-	// onUseSkill body: [u32 skillID][u16 targetEID][u8 flag][u32 target]
-	// (server_botdeep.go); skillID 1000 is not a station eid prefix.
-	cast := append(u32le(1000), 0x08, 0x00)
-	cast = append(cast, 1)
-	cast = append(cast, u32le(77)...)
+	// onUseSkill body (MERGE-W1 reconcile with c1r4 decompile-verified
+	// rewrite 0xb16fa0): len>=0xb, [0:4 hdr][4:6 skillID u16][6 level u8]
+	// [7:11 targetEID u32]. The deadbeef hdr eid probes (stall/dak/guide)
+	// all miss -> fallback to onUseSkill. Reach is observed via the
+	// consumeSkillSP log line (the pre-c1r4 stub incremented the
+	// SpeedAttackSent placeholder; the real ORIG chain never acks).
+	logs := captureServerLogs(t)
+	cast := skillBody(1000, 1, 77) // 1000 is not a station eid prefix
 	s.dispatchIE(sess, &protocol.IE{ID: 0x83, Body: cast, Len: len(cast)})
-	if e.SpeedAttackSent == 0 {
-		t.Fatalf("raw 0x83 non-station body did not reach onUseSkill")
+	if !strings.Contains(logs.String(), "consumeSkillSP: eid=2 skill=1000") {
+		t.Fatalf("raw 0x83 non-station body did not reach onUseSkill; logs=%q", logs.String())
 	}
 	if s.unknownIeCount[0x83] != 0 {
 		t.Fatalf("0x83 cast fell through to logUnknownIe")
 	}
+	_ = e
 }
 
 // TestD20A4CancelSkillFallback: ORIG 0x85 = dak probe THEN onCancelSkill
