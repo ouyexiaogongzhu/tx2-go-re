@@ -395,3 +395,53 @@ func TestTeamSnapshotBuildsIndex(t *testing.T) {
 		t.Fatalf("flatten/index wrong: %+v", snap)
 	}
 }
+
+// ---- 组D: LoadTierOfEntry (0xa2b860) + monsterAggroDrop (0xa37720) SEM-DIFF fixes ----
+
+func TestLoadTierOfEntryOrigThresholds(t *testing.T) {
+	mk := func(load, cap int) *aoiEntry {
+		return &aoiEntry{LoadCur: load, LoadMax: cap, Level: 50}
+	}
+	if LoadTierOfEntry(nil) != 1 {
+		t.Fatalf("nil entry must be tier 1 (ORIG zero-info default)")
+	}
+	if got := LoadTierOfEntry(mk(0, 0)); got != 1 {
+		t.Fatalf("no cap → tier 1, got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(10, 100)); got != 0 {
+		t.Fatalf("load<=cap/2 → tier 0, got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(50, 100)); got != 0 {
+		t.Fatalf("load == cap/2 is tier 0 (ORIG >= is inclusive), got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(51, 100)); got != 1 {
+		t.Fatalf("cap/2 < load <= cap → tier 1, got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(150, 100)); got != 2 {
+		t.Fatalf("cap < load <= 2*cap → tier 2, got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(201, 100)); got != 3 {
+		t.Fatalf("load > 2*cap → tier 3, got %d", got)
+	}
+	if got := LoadTierOfEntry(mk(200, 100)); got != 2 {
+		t.Fatalf("load == 2*cap is tier 2 (cap*200 < l100 false), got %d", got)
+	}
+}
+
+func TestMonsterAggroDropClearsTargetEID(t *testing.T) {
+	s := newC1r6Server()
+	m := &monsterRec{Aggro: map[int32]float64{7: 1.5, 8: 2.5}, TargetEID: 7}
+	s.monsterAggroDrop(m, 7)
+	if _, still := m.Aggro[7]; still {
+		t.Fatalf("aggro entry not removed")
+	}
+	if m.TargetEID != 0 {
+		t.Fatalf("TargetEID not zeroed when dropping the current target: %d", m.TargetEID)
+	}
+	m.TargetEID = 9
+	s.monsterAggroDrop(m, 8)
+	if m.TargetEID != 9 {
+		t.Fatalf("TargetEID must survive drops of other eids: %d", m.TargetEID)
+	}
+	s.monsterAggroDrop(nil, 1) // no panic
+}

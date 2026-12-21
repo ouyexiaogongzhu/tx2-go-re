@@ -1,0 +1,82 @@
+20 flashRollUnit 0x9e8480 server_gameplay.go:3213
+23 spawnedRespawnDelaySec  server_gameplay.go:4118
+24 spawnedLiveFor  server_gameplay.go:4011
+25 maxHPOfEntry 0x9d3d00 server_gameplay.go:3343
+25 morphAttackDmgTypeOf  server_gameplay.go:3538
+26 spawnedPersistGlob  server_gameplay.go:4056
+27 atkVertOK 0x948120 server_gameplay.go:2984
+27 questDropGate  server_gameplay.go:3686
+27 rateMulPath  server_gameplay.go:3761
+28 r355FindItem  server_gameplay.go:4401
+29 mindTechniqueStateOf 0xb3bea0 server_gameplay.go:3368
+29 soulRndIntn  server_gameplay.go:3926
+30 spawnedLastSize  server_gameplay.go:3996
+31 equipJSON 0x9e4040 server_gameplay.go:3183
+31 monsterAggroClear 0xa377e0 server_gameplay.go:3378
+31 skillHasMightDamage  server_gameplay.go:3856
+34 AspectFromEquip 0x946580 server_gameplay.go:2613
+36 spawnedLiveUnbind  server_gameplay.go:4026
+37 monsterIsAggressive 0xa37f60 server_gameplay.go:3473
+37 soulPairHint  server_gameplay.go:3921
+38 creditEntry 0xa29c40 server_gameplay.go:65
+40 skillCastMSFor  server_gameplay.go:3846
+42 markCombatHit 0x9a4120 server_gameplay.go:3333
+42 soulInitialSkillIDs  server_gameplay.go:3911
+43 skillDamageValue  server_gameplay.go:3851
+43 spawnedCount  server_gameplay.go:3961
+43 spawnedWireY  server_gameplay.go:4203
+45 spawnedLiveBind  server_gameplay.go:4001
+48 spawnedLiveFree  server_gameplay.go:4016
+48 teamFuncName  server_gameplay.go:4238
+50 spawnedLiveCanonOf  server_gameplay.go:4006
+53 monsterAggroAdd 0xa37600 server_gameplay.go:3373
+53 spawnedPersistReadFile  server_gameplay.go:4066
+54 monsterMaxHP 0xa36da0 server_gameplay.go:3488
+55 monsterAtkBase 0xa3d020 server_gameplay.go:3403
+55 monsterDefOfFor 0xa3d160 server_gameplay.go:4391
+58 AspectFromEquipHex 0x947100 server_gameplay.go:2618
+58 monsterGet 0x9a2280 server_gameplay.go:3463
+60 PinChaAtkMul 0x99f440 server_gameplay.go:4321
+61 spawnedLastPrune  server_gameplay.go:3986
+63 monsterHpMulMax 0xa42160 server_gameplay.go:3468
+64 PinAtkMul 0x9487e0 server_gameplay.go:4316
+64 PinDodgeMul 0xa41fc0 server_gameplay.go:4326
+64 atkSinceMS 0x949aa0 server_gameplay.go:2979
+65 spawnedSeenSnapshotOf  server_gameplay.go:4148
+67 morphRangeWhy  server_gameplay.go:3543
+69 npcPortOptText  server_gameplay.go:3573
+70 roleVitalsOf  server_gameplay.go:3791
+70 spawnedResetCombatRec  server_gameplay.go:4113
+70 spawnedSetPersist  server_gameplay.go:4178
+72 monsterAggroOn 0x9433a0 server_gameplay.go:3388
+74 noteSkillFired  server_gameplay.go:3548
+77 petSnapshotAll  server_gameplay.go:3666
+78 PinRateMul 0xadd020 server_gameplay.go:4336
+79 SetMonMultipliersKinds 0xadd940 server_gameplay.go:4361
+79 spawnedLastSet  server_gameplay.go:3991
+80 spawnedWalkStep  server_gameplay.go:4198
+81 spawnedSetPatrol  server_gameplay.go:4173
+84 spawnedSeenTakeKey  server_gameplay.go:4163
+86 petOwnerSess  server_gameplay.go:3641
+87 loadCarriedOf 0xa2b420 server_gameplay.go:3323
+88 spawnedPatrolAdvance  server_gameplay.go:4041
+88 spawnedReassignEID  server_gameplay.go:4103
+93 skillHealAmountFor  server_gameplay.go:3861
+100 propIndexNames  server_gameplay.go:3681
+104 InvClear 0x9deb60 server_gameplay.go:4306
+104 LoadRateMul 0xade9a0 server_ratemul.go:66
+107 spawnedSeenBindIfAbsent  server_gameplay.go:4133
+109 ParseSetSignal 0xafea80 server_gameplay.go:2803
+112 ParseUseCommonItem 0xb01720 server_gameplay.go:2808
+121 spawnedRemove  server_gameplay.go:4108
+123 settleForget  server_gameplay.go:0
+128 ppRejectText  server_gameplay.go:3676
+137 spawnedSeenSweep  server_gameplay.go:4153
+147 startGuanQiMiao  server_gameplay.go:1974
+149 skillMasterQueryEntries  server_gameplay.go:3871
+153 equipInfoOf 0x9e14e0 server_gameplay.go:3178
+159 enabledStaticRadii 0x9dbac0 server_gameplay.go:1047
+209 ApplyAttribUp 0x94e4c0 server_gameplay.go:2608
+226 startForm  server_gameplay.go:1967
+281 spawnedPersistRenumberSpaces  server_gameplay.go:4076
+304 AspectFromEquipWith 0x946620 server_gameplay.go:2623

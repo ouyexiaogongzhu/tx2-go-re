@@ -1,0 +1,299 @@
+c1a	ApplyAttribUp	0x94e4c0	2289	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ApplyAttribUp.c
+c1a	AspectFromEquip	0x946580	2293	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquip.c
+c1a	AspectFromEquipHex	0x947100	2297	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquipHex.c
+c1a	AspectFromEquipWith	0x946620	2301	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquipWith.c
+c1a	AtkMultiplierOf	0x948660	2306	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AtkMultiplierOf.c
+c1a	ChaAtkMultiplier	0x99f1c0	2313	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ChaAtkMultiplier.c
+c1a	DodgeMultiplierOf	0xa41ca0	2321	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--DodgeMultiplierOf.c
+c1a	EquipClear	0x9de8a0	3645	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipClear.c
+c1a	EquipGateVerdict	0x9e2020	2353	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipGateVerdict.c
+c1a	EquipSet	0x9de280	3649	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipSet.c
+c1a	EquipSetInst	0x9de300	2357	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipSetInst.c
+c1a	ExchangeInvEqu	0x9deda0	2361	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExchangeInvEqu.c
+c1a	ExchangeInvP	0xa79820	2365	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExchangeInvP.c
+c1a	ExtractShortcutPayload	0xa7d080	2376	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExtractShortcutPayload.c
+c1a	HardAtkBoundary	0x9a7ae0	3653	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--HardAtkBoundary.c
+c1a	InvAlloc	0xa218c0	2391	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvAlloc.c
+c1a	InvClear	0x9deb60	3657	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvClear.c
+c1a	InvConsume	0xa22280	2395	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvConsume.c
+c1a	InvPut	0x9deac0	3661	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvPut.c
+c1a	InvPutInst	0x9de5c0	2399	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvPutInst.c
+c1a	LoadOf	0xa2b5c0	2403	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadOf.c
+c1a	LoadOfCharacter	0xa2b720	2407	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadOfCharacter.c
+c1a	LoadRateMul	0xade9a0	66	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadRateMul.c
+c1a	LoadTierOfEntry	0xa2b860	2417	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadTierOfEntry.c
+c1a	ParseAttribUp	0x94e100	2428	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseAttribUp.c
+c1a	ParseDiscardEquipment	0x9d5da0	2432	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDiscardEquipment.c
+c1a	ParseDiscardItem	0x9d59e0	2436	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDiscardItem.c
+c1a	ParseDoEmote	0xa7b800	2440	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDoEmote.c
+c1a	ParseExchangeInv	0xa793a0	2444	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseExchangeInv.c
+c1a	ParseExchangeInvEqu	0x9e03a0	2448	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseExchangeInvEqu.c
+c1a	ParseSetSignal	0xafea80	2452	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseSetSignal.c
+c1a	ParseUseCommonItem	0xb01720	2456	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseUseCommonItem.c
+c1a	PinAtkMul	0x9487e0	3665	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinAtkMul.c
+c1a	PinChaAtkMul	0x99f440	3669	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinChaAtkMul.c
+c1a	PinDodgeMul	0xa41fc0	3673	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinDodgeMul.c
+c1a	PinRateMul	0xadd020	3681	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinRateMul.c
+c1a	PlanPPRestore	0xa735e0	2464	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PlanPPRestore.c
+c1a	RateMulMetaInfo	0xadf580	2468	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--RateMulMetaInfo.c
+c1a	SetAllMultipliers	0xaddb80	2542	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetAllMultipliers.c
+c1a	SetChaAtkMul	0x99f5c0	3689	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetChaAtkMul.c
+c1a	SetMonAtkMul	0x948980	3693	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonAtkMul.c
+c1a	SetMonMultipliers	0xadd700	3697	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonMultipliers.c
+c1a	SetMonMultipliersKinds	0xadd940	3701	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonMultipliersKinds.c
+c1a	SetRateMultipliers	0xadd200	3705	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetRateMultipliers.c
+c1a	SetSignalBit	0xafed80	3709	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetSignalBit.c
+c1a	addWithEquip	0xa65380	2550	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--addWithEquip.c
+c1a	applyDurabilityPenalty	0x9d1cc0	2554	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--applyDurabilityPenalty.c
+c1a	atkGatePure	0x949560	2566	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkGatePure.c
+c1a	atkSinceMS	0x949aa0	2578	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkSinceMS.c
+c1a	atkVertOK	0x948120	2582	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkVertOK.c
+c1a	attribPointOf	0x965fe0	2604	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--attribPointOf.c
+c1a	bonusOfItem	0x9e4480	2608	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--bonusOfItem.c
+c1a	c0LogoutTick	0x9848e0	737	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.c0LogoutTick.c
+c1a	callerSite	0xa48540	2664	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--callerSite.c
+c1a	cancelProgress	0xa75080	744	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.cancelProgress.c
+c1a	chanWrap	0x978500	750	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.chanWrap.c
+c1a	consumeItems	0xa23520	814	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.consumeItems.c
+c1a	consumeOneUseItem	0xb04520	822	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.consumeOneUseItem.c
+c1a	creditEntry	0xa29c40	64	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditEntry.c
+c1a	creditTag	0xa29ce0	846	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditTag.c
+c1a	creditWhy	0xa29d80	854	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditWhy.c
+c1a	deadActBlocked	0xa1ccc0	862	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.deadActBlocked.c
+c1a	dismount	0xa80c40	868	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.dismount.c
+c1a	enabledStaticRadii	0x9dbac0	898	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.enabledStaticRadii.c
+c1a	equipAttribOf	0xa64fa0	2720	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipAttribOf.c
+c1a	equipBonusOf	0x9e47a0	2724	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipBonusOf.c
+c1a	equipBrief	0x9949e0	2728	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipBrief.c
+c1a	equipInfoOf	0x9e14e0	2744	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipInfoOf.c
+c1a	equipJSON	0x9e4040	2748	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipJSON.c
+c1a	equipSatisfies	0xb05b40	2756	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipSatisfies.c
+c1a	equipStatOn	0xa64840	2760	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipStatOn.c
+c1a	flashExpOf	0x9e62c0	2764	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashExpOf.c
+c1a	flashRollN	0x9daae0	2768	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashRollN.c
+c1a	flashRollUnit	0x9e8480	2772	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashRollUnit.c
+c1a	friendTPCoolLeft	0x9f5220	2796	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--friendTPCoolLeft.c
+c1a	grantItemResult	0xa22d00	998	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.grantItemResult.c
+c1a	grantItems	0xa230e0	1006	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.grantItems.c
+c1a	guideShopOf	0xafa140	2800	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--guideShopOf.c
+c1a	hellLastArrivalSet	0xa1ae80	2808	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--hellLastArrivalSet.c
+c1a	hellOrderBlocked	0xa1d040	1014	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellOrderBlocked.c
+c1a	hellReturnNow	0xa1a8e0	1022	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellReturnNow.c
+c1a	hellReturnTick	0xa1c980	1030	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellReturnTick.c
+c1a	hpMulSnapshot	0xadd480	2820	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--hpMulSnapshot.c
+c1a	inCombatOf	0x9a39c0	2826	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--inCombatOf.c
+c1a	invPagesOf	0x9b7f60	2833	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--invPagesOf.c
+c1a	isEquipItem	0x9de200	2837	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isEquipItem.c
+c1a	isGuideEIDBody	0xa18920	2841	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isGuideEIDBody.c
+c1a	isTrapSkill	0xb5cec0	2845	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isTrapSkill.c
+c1a	itemCoolRemain	0xae49c0	2849	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--itemCoolRemain.c
+c1a	itemInfoOf	0xa22660	2853	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--itemInfoOf.c
+c1a	killExpCap	0xa25e40	2857	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--killExpCap.c
+c1a	loadCarriedOf	0xa2b420	2861	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--loadCarriedOf.c
+c1a	mapImageIndexLoad	0xaea4a0	2865	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mapImageIndexLoad.c
+c1a	markCombatHit	0x9a4120	2869	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--markCombatHit.c
+c1a	matchSitCommand	0xaff6e0	2873	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--matchSitCommand.c
+c1a	maxHPOfEntry	0x9d3d00	2877	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--maxHPOfEntry.c
+c1a	maxLoadWithEquip	0x9e4a60	2881	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--maxLoadWithEquip.c
+c1a	mentorDialogText	0xa31b40	2885	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mentorDialogText.c
+c1a	mentorJoinGate	0xa31880	2889	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mentorJoinGate.c
+c1a	mentorTryJoin	0xa33140	1065	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mentorTryJoin.c
+c1a	mfCountOf	0xa2ff00	2893	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mfCountOf.c
+c1a	mindTechniqueStateOf	0xb3bea0	2897	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mindTechniqueStateOf.c
+c1a	monsterAggroAdd	0xa37600	2901	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroAdd.c
+c1a	monsterAggroClear	0xa377e0	2905	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroClear.c
+c1a	monsterAggroDrop	0xa37720	2909	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroDrop.c
+c1a	monsterAggroOn	0x9433a0	2913	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroOn.c
+c1a	monsterAggroRadiusOf	0xa380a0	2917	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroRadiusOf.c
+c1a	monsterAggroSnapshot	0xa37aa0	2921	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroSnapshot.c
+c1a	monsterAtkBase	0xa3d020	2925	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkBase.c
+c1a	monsterAtkMulDamage	0x948a20	2929	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkMulDamage.c
+c1a	monsterAtkOfFor	0xa3cd60	2933	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkOfFor.c
+c1a	monsterAttrAtLevel	0xa3c3c0	2941	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAttrAtLevel.c
+c1a	monsterCTypeOf	0xa52ea0	2945	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCTypeOf.c
+c1a	monsterCallHelpAllowed	0xa39160	2949	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCallHelpAllowed.c
+c1a	monsterColorLabel	0xa37e00	2953	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterColorLabel.c
+c1a	monsterColorName	0xa37d00	2957	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterColorName.c
+c1a	monsterCombatOf	0xa3c600	2961	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCombatOf.c
+c1a	monsterDefOfFor	0xa3d160	3725	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterDefOfFor.c
+c1a	monsterDerivedOf	0xa1e7e0	2965	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterDerivedOf.c
+c1a	monsterEID	0xa34fc0	2969	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterEID.c
+c1a	monsterGet	0x9a2280	2973	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterGet.c
+c1a	monsterHpMulMax	0xa42160	2977	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterHpMulMax.c
+c1a	monsterIsAggressive	0xa37f60	2981	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterIsAggressive.c
+c1a	monsterLeashRadiusOf	0xa39f00	2985	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterLeashRadiusOf.c
+c1a	monsterLiveEIDFor	0xb07380	2989	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterLiveEIDFor.c
+c1a	monsterMaxHP	0xa36da0	2993	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterMaxHP.c
+c1a	monsterPickTarget	0xa37880	2997	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterPickTarget.c
+c1a	monsterPosNear	0xa36f40	3001	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterPosNear.c
+c1a	monsterRegister	0x9a2080	3005	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterRegister.c
+c1a	monsterSayDue	0xa52f20	3009	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayDue.c
+c1a	monsterSayForget	0xa53160	3013	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayForget.c
+c1a	monsterSayPool	0xa52920	3017	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayPool.c
+c1a	monsterSkillPick	0xa42cc0	3021	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSkillPick.c
+c1a	monsterUnregister	0x9a23e0	3029	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterUnregister.c
+c1b	monsterUnregister		3029	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterUnregister.c
+c1b	morphAttackDmgTypeOf		3033	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--morphAttackDmgTypeOf.c
+c1b	morphRangeWhy		3037	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--morphRangeWhy.c
+c1b	mountProgressGate		1073	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mountProgressGate.c
+c1b	mountUp		1081	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mountUp.c
+c1b	noteSkillFired		3041	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--noteSkillFired.c
+c1b	npcClientTypeOf		3045	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcClientTypeOf.c
+c1b	npcFaceYawTo		3049	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcFaceYawTo.c
+c1b	npcJokeCands		3053	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcJokeCands.c
+c1b	npcJokePrune		3057	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcJokePrune.c
+c1b	npcPortOptText		3061	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcPortOptText.c
+c1b	npcSpaceList		3065	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcSpaceList.c
+c1b	npcTaggedProps		3069	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcTaggedProps.c
+c1b	partyExpShare		3078	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--partyExpShare.c
+c1b	patrolDesc		1157	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.patrolDesc.c
+c1b	persistRoleData		248	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.persistRoleData.c
+c1b	petBuildTagged		3105	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petBuildTagged.c
+c1b	petCountOf		3109	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petCountOf.c
+c1b	petCreditEID		3113	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petCreditEID.c
+c1b	petModeOf		3117	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petModeOf.c
+c1b	petOwnerSess		3121	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petOwnerSess.c
+c1b	petPeersOf		3125	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petPeersOf.c
+c1b	petRecordByEID		3129	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petRecordByEID.c
+c1b	petSetModeField		3133	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSetModeField.c
+c1b	petSetTarget		3137	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSetTarget.c
+c1b	petSnapshotAll		3141	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSnapshotAll.c
+c1b	petTargetOf		3145	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petTargetOf.c
+c1b	playerEIDBySess		1169	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.playerEIDBySess.c
+c1b	ppRejectText		3149	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ppRejectText.c
+c1b	progressBegin		1181	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.progressBegin.c
+c1b	progressMoveInterrupt		1193	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.progressMoveInterrupt.c
+c1b	propIndexNames		3153	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--propIndexNames.c
+c1b	qiXingGate		1409	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.qiXingGate.c
+c1b	questDropGate		3157	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questDropGate.c
+c1b	questItemNeeded		3161	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questItemNeeded.c
+c1b	questKillInc		3165	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillInc.c
+c1b	questKillsDrop		3169	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsDrop.c
+c1b	questKillsFor		3173	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsFor.c
+c1b	questKillsSeed		3177	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsSeed.c
+c1b	questKillsSnapshot		3181	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsSnapshot.c
+c1b	questNeedOf		3185	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questNeedOf.c
+c1b	questObjectivesMet		3189	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questObjectivesMet.c
+c1b	questProgressPayload		3193	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questProgressPayload.c
+c1b	questRewardEquip		3197	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questRewardEquip.c
+c1b	questSummonCountOf		3201	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questSummonCountOf.c
+c1b	r222QuestMonsterCount		3729	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r222QuestMonsterCount.c
+c1b	r355FindItem		3733	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r355FindItem.c
+c1b	r577CombatClean		3737	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r577CombatClean.c
+c1b	rateMulApplyDoc		3205	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulApplyDoc.c
+c1b	rateMulLegacyPath		3209	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulLegacyPath.c
+c1b	rateMulMigrateLegacy		3213	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulMigrateLegacy.c
+c1b	rateMulPath		3217	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulPath.c
+c1b	rateMulSaveKinds		3221	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulSaveKinds.c
+c1b	recItemCount		3225	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--recItemCount.c
+c1b	resolveAppearance		3229	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--resolveAppearance.c
+c1b	reviveHPOfPct		3233	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--reviveHPOfPct.c
+c1b	roleCombatStats		3237	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--roleCombatStats.c
+c1b	roleSaveTick		1449	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.roleSaveTick.c
+c1b	roleVitalsOf		3241	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--roleVitalsOf.c
+c1b	rollEquipProps		3245	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rollEquipProps.c
+c1b	saveVehicle		1468	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.saveVehicle.c
+c1b	sceneMonsterExistsAt		3249	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sceneMonsterExistsAt.c
+c1b	scheduleQiXingIntonateEnd		1480	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.scheduleQiXingIntonateEnd.c
+c1b	setChasing		1509	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.setChasing.c
+c1b	setPlayerStateFxEx		3253	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--setPlayerStateFxEx.c
+c1b	setServedSpaces		3257	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--setServedSpaces.c
+c1b	settleForget		0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.settleForget.c
+c1b	shapeOfSoul		3261	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shapeOfSoul.c
+c1b	shopMoneyText		3265	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shopMoneyText.c
+c1b	shopOpen		1516	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.shopOpen.c
+c1b	shortcutPayload		3269	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shortcutPayload.c
+c1b	sitzWeaponNote		3273	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sitzWeaponNote.c
+c1b	skillBuffHuanXinPct		3277	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillBuffHuanXinPct.c
+c1b	skillBuffRealmOf		3281	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillBuffRealmOf.c
+c1b	skillCastMSFor		3285	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillCastMSFor.c
+c1b	skillDamageValue		3289	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillDamageValue.c
+c1b	skillHasMightDamage		3293	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillHasMightDamage.c
+c1b	skillHealAmountFor		3297	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillHealAmountFor.c
+c1b	skillItemNameCN		3301	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillItemNameCN.c
+c1b	skillMasterQueryEntries		3305	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillMasterQueryEntries.c
+c1b	skillMemoryText		3309	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillMemoryText.c
+c1b	skillPassiveAttackBonus		3313	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillPassiveAttackBonus.c
+c1b	skillRollAtk		3317	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillRollAtk.c
+c1b	skillSinceMS		3321	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillSinceMS.c
+c1b	skillStatePayload		3325	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillStatePayload.c
+c1b	sortNpcCandsByDist		3329	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sortNpcCandsByDist.c
+c1b	soulDigest		3333	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulDigest.c
+c1b	soulInitialSkillIDs		3337	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulInitialSkillIDs.c
+c1b	soulMorphStats		3341	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulMorphStats.c
+c1b	soulPairHint		3345	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulPairHint.c
+c1b	soulRndIntn		3349	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulRndIntn.c
+c1b	soulSortByIndex		3353	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulSortByIndex.c
+c1b	soulsFromStore		3357	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulsFromStore.c
+c1b	soulsToStore		3361	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulsToStore.c
+c1b	spawnedAdd		3365	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedAdd.c
+c1b	spawnedAutoY		3369	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedAutoY.c
+c1b	spawnedCorpseSec		3373	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCorpseSec.c
+c1b	spawnedCount		3377	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCount.c
+c1b	spawnedCreateEntityPkt		3381	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCreateEntityPkt.c
+c1b	spawnedGet		3385	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedGet.c
+c1b	spawnedLastDel		3389	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastDel.c
+c1b	spawnedLastDrop		3741	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastDrop.c
+c1b	spawnedLastGet		3393	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastGet.c
+c1b	spawnedLastPrune		3397	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastPrune.c
+c1b	spawnedLastSet		3401	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastSet.c
+c1b	spawnedLastSize		3405	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastSize.c
+c1b	spawnedLiveBind		3409	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveBind.c
+c1b	spawnedLiveCanonOf		3413	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveCanonOf.c
+c1b	spawnedLiveFor		3417	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveFor.c
+c1b	spawnedLiveFree		3421	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveFree.c
+c1b	spawnedLiveRebind		3425	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveRebind.c
+c1b	spawnedLiveUnbind		3429	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveUnbind.c
+c1b	spawnedMarkDead		3433	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedMarkDead.c
+c1b	spawnedMarkDying		3437	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedMarkDying.c
+c1b	spawnedPatrolAdvance		3441	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolAdvance.c
+c1b	spawnedPatrolPick		3445	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolPick.c
+c1b	spawnedPatrolStep		3449	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolStep.c
+c1b	spawnedPersistGlob		3453	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistGlob.c
+c1b	spawnedPersistMigrateLegacy		3457	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistMigrateLegacy.c
+c1b	spawnedPersistReadFile		3461	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistReadFile.c
+c1b	spawnedPersistRenumberLegacyDoc		3465	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistRenumberLegacyDoc.c
+c1b	spawnedPersistRenumberSpaces		3469	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistRenumberSpaces.c
+c1b	spawnedPersistSpaceOfFile		3475	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistSpaceOfFile.c
+c1b	spawnedPersistWriteFile		3489	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistWriteFile.c
+c1b	spawnedReassignEID		3493	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedReassignEID.c
+c1b	spawnedRemove		3497	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRemove.c
+c1b	spawnedResetCombatRec		3501	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedResetCombatRec.c
+c1b	spawnedRespawnDelaySec		3505	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRespawnDelaySec.c
+c1b	spawnedRespawnReset		3509	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRespawnReset.c
+c1b	spawnedRouteAdvance		3513	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRouteAdvance.c
+c1b	spawnedSeenBindIfAbsent		3517	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenBindIfAbsent.c
+c1b	spawnedSeenDrop		3745	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenDrop.c
+c1b	spawnedSeenForget		3521	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenForget.c
+c1b	spawnedSeenLook		3525	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenLook.c
+c1b	spawnedSeenSet		3749	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSet.c
+c1b	spawnedSeenSnapshotOf		3529	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSnapshotOf.c
+c1b	spawnedSeenSweep		3533	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSweep.c
+c1b	spawnedSeenTakeAllCanon		3537	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenTakeAllCanon.c
+c1b	spawnedSeenTakeKey		3541	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenTakeKey.c
+c1b	spawnedSetAutoY		3545	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetAutoY.c
+c1b	spawnedSetPatrol		3549	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetPatrol.c
+c1b	spawnedSetPersist		3553	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetPersist.c
+c1b	spawnedSetRest		3557	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetRest.c
+c1b	spawnedSnapshot		3561	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSnapshot.c
+c1b	spawnedSyncCombatPos		3565	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSyncCombatPos.c
+c1b	spawnedTempPersistDirForTest		3753	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedTempPersistDirForTest.c
+c1b	spawnedWalkStep		3569	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedWalkStep.c
+c1b	spawnedWireY		3573	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedWireY.c
+c1b	spawnedYFor		3577	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedYFor.c
+c1b	stampItemCool		3581	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--stampItemCool.c
+c1b	startForm		1707	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.startForm.c
+c1b	startGuanQiMiao		1713	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.startGuanQiMiao.c
+c1b	stateAddPayload		3585	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--stateAddPayload.c
+c1b	swordCounterGainOf		3589	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCounterGainOf.c
+c1b	swordCounterGuJianPowerPct		3593	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCounterGuJianPowerPct.c
+c1b	swordCountersOf		3597	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCountersOf.c
+c1b	teamFuncName		3601	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--teamFuncName.c
+c1b	tradeFuncName		3605	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--tradeFuncName.c
+c1b	tradeTradable		3609	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--tradeTradable.c
+c1b	trapCountOf		3613	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--trapCountOf.c
+c1b	tryPlayerCommand		2198	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.tryPlayerCommand.c
+c1b	useRestoreItem		2223	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.useRestoreItem.c
+c1b	vitalStampOf		3617	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--vitalStampOf.c
+c1b	weaponAtkRangeOf		3633	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--weaponAtkRangeOf.c
+c1b	withinKillSight		2237	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.withinKillSight.c

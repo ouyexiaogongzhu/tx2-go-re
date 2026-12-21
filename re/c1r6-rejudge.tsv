@@ -1,0 +1,297 @@
+fn	addr	go_file	go_line	go_locl	pseudo_locl	kind	tag	rank	pseudo_path
+ApplyAttribUp	0x94e4c0	server_gameplay.go	2884	3	209	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ApplyAttribUp.c
+AspectFromEquip	0x946580	server_gameplay.go	2889	3	34	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquip.c
+AspectFromEquipHex	0x947100	server_gameplay.go	2894	3	58	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquipHex.c
+AspectFromEquipWith	0x946620	server_gameplay.go	2899	3	304	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AspectFromEquipWith.c
+AtkMultiplierOf	0x948660	server_gameplay.go	2905	5	51	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--AtkMultiplierOf.c
+ChaAtkMultiplier	0x99f1c0	server_gameplay.go	2913	5	41	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ChaAtkMultiplier.c
+DodgeMultiplierOf	0xa41ca0	server_gameplay.go	2922	5	51	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--DodgeMultiplierOf.c
+EquipClear	0x9de8a0	server_gameplay.go	4567	3	101	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipClear.c
+EquipGateVerdict	0x9e2020	server_gameplay.go	2958	3	161	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipGateVerdict.c
+EquipSet	0x9de280	server_gameplay.go	4572	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipSet.c
+EquipSetInst	0x9de300	server_gameplay.go	2963	3	108	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--EquipSetInst.c
+ExchangeInvEqu	0x9deda0	server_gameplay.go	2968	3	652	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExchangeInvEqu.c
+ExchangeInvP	0xa79820	server_gameplay.go	2973	3	427	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExchangeInvP.c
+ExtractShortcutPayload	0xa7d080	server_gameplay.go	2986	3	155	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ExtractShortcutPayload.c
+HardAtkBoundary	0x9a7ae0	server_gameplay.go	4577	3	7	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--HardAtkBoundary.c
+InvAlloc	0xa218c0	server_gameplay.go	3004	3	351	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvAlloc.c
+InvClear	0x9deb60	server_gameplay.go	4582	3	104	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvClear.c
+InvConsume	0xa22280	server_gameplay.go	3009	3	166	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvConsume.c
+InvPut	0x9deac0	server_gameplay.go	4587	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvPut.c
+InvPutInst	0x9de5c0	server_gameplay.go	3014	3	119	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--InvPutInst.c
+LoadOf	0xa2b5c0	server_gameplay.go	3019	3	60	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadOf.c
+LoadOfCharacter	0xa2b720	server_gameplay.go	3024	3	53	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadOfCharacter.c
+LoadRateMul	0xade9a0	server_ratemul.go	66	38	104	REAL	0	104	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadRateMul.c
+LoadTierOfEntry	0xa2b860	server_gameplay.go	3036	6	26	REAL	1	26	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--LoadTierOfEntry.c
+ParseAttribUp	0x94e100	server_gameplay.go	3049	3	138	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseAttribUp.c
+ParseDiscardEquipment	0x9d5da0	server_gameplay.go	3054	3	68	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDiscardEquipment.c
+ParseDiscardItem	0x9d59e0	server_gameplay.go	3059	3	135	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDiscardItem.c
+ParseDoEmote	0xa7b800	server_gameplay.go	3064	3	231	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseDoEmote.c
+ParseExchangeInv	0xa793a0	server_gameplay.go	3069	3	129	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseExchangeInv.c
+ParseExchangeInvEqu	0x9e03a0	server_gameplay.go	3074	3	657	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseExchangeInvEqu.c
+ParseSetSignal	0xafea80	server_gameplay.go	3079	3	109	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseSetSignal.c
+ParseUseCommonItem	0xb01720	server_gameplay.go	3084	3	112	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ParseUseCommonItem.c
+PinAtkMul	0x9487e0	server_gameplay.go	4592	3	64	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinAtkMul.c
+PinChaAtkMul	0x99f440	server_gameplay.go	4597	3	60	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinChaAtkMul.c
+PinDodgeMul	0xa41fc0	server_gameplay.go	4602	3	64	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinDodgeMul.c
+PinRateMul	0xadd020	server_gameplay.go	4612	3	78	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PinRateMul.c
+PlanPPRestore	0xa735e0	server_gameplay.go	3094	3	30	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--PlanPPRestore.c
+RateMulMetaInfo	0xadf580	server_gameplay.go	3099	3	63	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--RateMulMetaInfo.c
+SetAllMultipliers	0xaddb80	server_gameplay.go	3175	3	200	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetAllMultipliers.c
+SetChaAtkMul	0x99f5c0	server_gameplay.go	4622	3	71	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetChaAtkMul.c
+SetMonAtkMul	0x948980	server_gameplay.go	4627	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonAtkMul.c
+SetMonMultipliers	0xadd700	server_gameplay.go	4632	3	84	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonMultipliers.c
+SetMonMultipliersKinds	0xadd940	server_gameplay.go	4637	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetMonMultipliersKinds.c
+SetRateMultipliers	0xadd200	server_gameplay.go	4642	3	46	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetRateMultipliers.c
+SetSignalBit	0xafed80	server_gameplay.go	4647	3	6	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--SetSignalBit.c
+addWithEquip	0xa65380	server_gameplay.go	3185	3	52	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--addWithEquip.c
+atkGatePure	0x949560	server_gameplay.go	3205	3	165	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkGatePure.c
+atkSinceMS	0x949aa0	server_gameplay.go	3220	3	64	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkSinceMS.c
+atkVertOK	0x948120	server_gameplay.go	3225	3	27	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--atkVertOK.c
+attribPointOf	0x965fe0	server_gameplay.go	3249	3	65	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--attribPointOf.c
+bonusOfItem	0x9e4480	server_gameplay.go	3254	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--bonusOfItem.c
+c0LogoutTick	0x9848e0	server_gameplay.go	788	6	237	REAL	0	237	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.c0LogoutTick.c
+callerSite	0xa48540	server_gameplay.go	3319	3	110	STUB	1	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--callerSite.c
+chanWrap	0x978500	server_gameplay.go	803	5	122	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.chanWrap.c
+consumeItems	0xa23520	server_gameplay.go	876	7	181	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.consumeItems.c
+consumeOneUseItem	0xb04520	server_gameplay.go	885	7	129	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.consumeOneUseItem.c
+creditEntry	0xa29c40	server_gameplay.go	65	12	38	REAL	0	38	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditEntry.c
+creditTag	0xa29ce0	server_gameplay.go	912	7	30	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditTag.c
+creditWhy	0xa29d80	server_gameplay.go	921	7	130	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.creditWhy.c
+deadActBlocked	0xa1ccc0	server_gameplay.go	930	5	112	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.deadActBlocked.c
+dismount	0xa80c40	server_gameplay.go	937	5	95	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.dismount.c
+enabledStaticRadii	0x9dbac0	server_gameplay.go	971	5	159	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.enabledStaticRadii.c
+equipAttribOf	0xa64fa0	server_gameplay.go	3389	3	183	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipAttribOf.c
+equipBonusOf	0x9e47a0	server_gameplay.go	3394	3	91	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipBonusOf.c
+equipBrief	0x9949e0	server_gameplay.go	3399	3	101	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipBrief.c
+equipInfoOf	0x9e14e0	server_gameplay.go	3419	3	153	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipInfoOf.c
+equipJSON	0x9e4040	server_gameplay.go	3424	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipJSON.c
+equipSatisfies	0xb05b40	server_gameplay.go	3434	3	158	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipSatisfies.c
+equipStatOn	0xa64840	server_gameplay.go	3439	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--equipStatOn.c
+flashExpOf	0x9e62c0	server_gameplay.go	3444	3	80	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashExpOf.c
+flashRollN	0x9daae0	server_gameplay.go	3449	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashRollN.c
+flashRollUnit	0x9e8480	server_gameplay.go	3454	3	20	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--flashRollUnit.c
+friendTPCoolLeft	0x9f5220	server_gameplay.go	3484	3	77	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--friendTPCoolLeft.c
+grantItemResult	0xa22d00	server_gameplay.go	1077	7	135	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.grantItemResult.c
+grantItems	0xa230e0	server_gameplay.go	1086	7	166	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.grantItems.c
+guideShopOf	0xafa140	server_gameplay.go	3489	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--guideShopOf.c
+hellLastArrivalSet	0xa1ae80	server_gameplay.go	3499	3	41	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--hellLastArrivalSet.c
+hellOrderBlocked	0xa1d040	server_gameplay.go	1095	7	92	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellOrderBlocked.c
+hellReturnNow	0xa1a8e0	server_gameplay.go	1104	7	67	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellReturnNow.c
+hellReturnTick	0xa1c980	server_gameplay.go	1113	6	92	REAL	0	92	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.hellReturnTick.c
+hpMulSnapshot	0xadd480	server_gameplay.go	3514	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--hpMulSnapshot.c
+inCombatOf	0x9a39c0	server_gameplay.go	3521	6	37	REAL	1	37	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--inCombatOf.c
+invPagesOf	0x9b7f60	server_gameplay.go	3529	3	96	STUB	1	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--invPagesOf.c
+isEquipItem	0x9de200	server_gameplay.go	3534	3	22	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isEquipItem.c
+isGuideEIDBody	0xa18920	server_gameplay.go	3539	3	10	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isGuideEIDBody.c
+isTrapSkill	0xb5cec0	server_gameplay.go	3544	3	49	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--isTrapSkill.c
+itemCoolRemain	0xae49c0	server_gameplay.go	3549	3	63	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--itemCoolRemain.c
+itemInfoOf	0xa22660	server_gameplay.go	3554	3	74	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--itemInfoOf.c
+killExpCap	0xa25e40	server_gameplay.go	3559	3	62	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--killExpCap.c
+loadCarriedOf	0xa2b420	server_gameplay.go	3564	3	87	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--loadCarriedOf.c
+mapImageIndexLoad	0xaea4a0	server_gameplay.go	3569	3	114	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mapImageIndexLoad.c
+markCombatHit	0x9a4120	server_gameplay.go	3574	3	42	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--markCombatHit.c
+matchSitCommand	0xaff6e0	server_gameplay.go	3579	3	64	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--matchSitCommand.c
+maxHPOfEntry	0x9d3d00	server_gameplay.go	3584	3	25	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--maxHPOfEntry.c
+maxLoadWithEquip	0x9e4a60	server_gameplay.go	3589	3	46	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--maxLoadWithEquip.c
+mentorDialogText	0xa31b40	server_gameplay.go	3594	3	122	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mentorDialogText.c
+mentorJoinGate	0xa31880	server_gameplay.go	3599	3	113	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mentorJoinGate.c
+mentorTryJoin	0xa33140	server_gameplay.go	1153	7	347	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mentorTryJoin.c
+mfCountOf	0xa2ff00	server_gameplay.go	3604	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mfCountOf.c
+mindTechniqueStateOf	0xb3bea0	server_gameplay.go	3609	3	29	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--mindTechniqueStateOf.c
+monsterAggroAdd	0xa37600	server_gameplay.go	3614	3	53	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroAdd.c
+monsterAggroClear	0xa377e0	server_gameplay.go	3619	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroClear.c
+monsterAggroDrop	0xa37720	server_monsterai.go	488	6	35	REAL	0	35	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroDrop.c
+monsterAggroOn	0x9433a0	server_gameplay.go	3629	3	72	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroOn.c
+monsterAggroRadiusOf	0xa380a0	server_gameplay.go	3634	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroRadiusOf.c
+monsterAggroSnapshot	0xa37aa0	server_gameplay.go	3639	3	74	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAggroSnapshot.c
+monsterAtkBase	0xa3d020	server_gameplay.go	3644	3	55	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkBase.c
+monsterAtkMulDamage	0x948a20	server_gameplay.go	3649	3	63	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkMulDamage.c
+monsterAtkOfFor	0xa3cd60	server_gameplay.go	3654	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAtkOfFor.c
+monsterAttrAtLevel	0xa3c3c0	server_gameplay.go	3664	3	102	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterAttrAtLevel.c
+monsterCTypeOf	0xa52ea0	server_gameplay.go	3669	3	23	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCTypeOf.c
+monsterCallHelpAllowed	0xa39160	server_gameplay.go	3674	3	51	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCallHelpAllowed.c
+monsterColorLabel	0xa37e00	server_gameplay.go	3679	3	66	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterColorLabel.c
+monsterColorName	0xa37d00	server_gameplay.go	3684	3	32	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterColorName.c
+monsterCombatOf	0xa3c600	server_gameplay.go	3689	3	183	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterCombatOf.c
+monsterDefOfFor	0xa3d160	server_gameplay.go	4667	3	55	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterDefOfFor.c
+monsterDerivedOf	0xa1e7e0	server_gameplay.go	3694	3	57	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterDerivedOf.c
+monsterEID	0xa34fc0	server_gameplay.go	3699	3	35	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterEID.c
+monsterGet	0x9a2280	server_monsterai.go	118	6	58	STUB	1	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterGet.c
+monsterHpMulMax	0xa42160	server_gameplay.go	3709	3	63	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterHpMulMax.c
+monsterIsAggressive	0xa37f60	server_gameplay.go	3714	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterIsAggressive.c
+monsterLeashRadiusOf	0xa39f00	server_gameplay.go	3719	3	77	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterLeashRadiusOf.c
+monsterLiveEIDFor	0xb07380	server_gameplay.go	3724	3	28	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterLiveEIDFor.c
+monsterMaxHP	0xa36da0	server_gameplay.go	3729	3	54	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterMaxHP.c
+monsterPickTarget	0xa37880	server_monsterai.go	233	32	80	REAL	0	80	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterPickTarget.c
+monsterPosNear	0xa36f40	server_gameplay.go	3739	3	50	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterPosNear.c
+monsterRegister	0x9a2080	server_gameplay.go	3744	3	75	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterRegister.c
+monsterSayDue	0xa52f20	server_gameplay.go	3749	3	98	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayDue.c
+monsterSayForget	0xa53160	server_gameplay.go	3754	3	35	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayForget.c
+monsterSayPool	0xa52920	server_gameplay.go	3759	3	220	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSayPool.c
+monsterSkillPick	0xa42cc0	server_gameplay.go	3764	3	103	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterSkillPick.c
+monsterUnregister	0x9a23e0	server_gameplay.go	3774	3	23	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--monsterUnregister.c
+morphAttackDmgTypeOf		server_gameplay.go	3779	3	25	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--morphAttackDmgTypeOf.c
+morphRangeWhy		server_gameplay.go	3784	3	67	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--morphRangeWhy.c
+mountProgressGate		server_gameplay.go	1162	7	173	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mountProgressGate.c
+mountUp		server_gameplay.go	1171	7	331	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.mountUp.c
+noteSkillFired		server_gameplay.go	3789	3	74	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--noteSkillFired.c
+npcClientTypeOf		server_gameplay.go	3794	3	49	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcClientTypeOf.c
+npcFaceYawTo		server_gameplay.go	3799	3	40	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcFaceYawTo.c
+npcJokeCands		server_gameplay.go	3804	3	163	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcJokeCands.c
+npcJokePrune		server_gameplay.go	3809	3	103	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcJokePrune.c
+npcPortOptText		server_gameplay.go	3814	3	69	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcPortOptText.c
+npcSpaceList		server_gameplay.go	3819	3	62	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcSpaceList.c
+npcTaggedProps		server_gameplay.go	3824	3	59	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--npcTaggedProps.c
+partyExpShare		server_gameplay.go	3834	26	118	REAL	1	118	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--partyExpShare.c
+patrolDesc		server_gameplay.go	1256	5	157	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.patrolDesc.c
+persistRoleData		server_gameplay.go	264	17	355	REAL	0	355	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.persistRoleData.c
+petBuildTagged		server_gameplay.go	3862	3	45	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petBuildTagged.c
+petCountOf		server_gameplay.go	3867	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petCountOf.c
+petCreditEID		server_gameplay.go	3872	3	38	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petCreditEID.c
+petModeOf		server_gameplay.go	3877	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petModeOf.c
+petOwnerSess		server_gameplay.go	3882	3	86	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petOwnerSess.c
+petPeersOf		server_gameplay.go	3887	3	51	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petPeersOf.c
+petRecordByEID		server_gameplay.go	3892	3	40	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petRecordByEID.c
+petSetModeField		server_gameplay.go	3897	3	39	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSetModeField.c
+petSetTarget		server_gameplay.go	3902	3	39	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSetTarget.c
+petSnapshotAll		server_gameplay.go	3907	3	77	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petSnapshotAll.c
+petTargetOf		server_gameplay.go	3912	3	38	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--petTargetOf.c
+playerEIDBySess		server_gameplay.go	1270	5	75	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.playerEIDBySess.c
+ppRejectText		server_gameplay.go	3917	3	128	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--ppRejectText.c
+progressBegin		server_gameplay.go	1284	5	176	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.progressBegin.c
+progressMoveInterrupt		server_gameplay.go	1298	5	67	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.progressMoveInterrupt.c
+propIndexNames		server_gameplay.go	3922	3	100	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--propIndexNames.c
+qiXingGate		server_gameplay.go	1534	7	486	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.qiXingGate.c
+questDropGate		server_gameplay.go	3927	3	27	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questDropGate.c
+questItemNeeded		server_gameplay.go	3932	3	73	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questItemNeeded.c
+questKillInc		server_gameplay.go	3937	3	100	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillInc.c
+questKillsDrop		server_gameplay.go	3942	3	58	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsDrop.c
+questKillsFor		server_gameplay.go	3947	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsFor.c
+questKillsSeed		server_gameplay.go	3952	3	124	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsSeed.c
+questKillsSnapshot		server_gameplay.go	3957	3	100	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questKillsSnapshot.c
+questNeedOf		server_gameplay.go	3962	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questNeedOf.c
+questObjectivesMet		server_gameplay.go	3967	3	237	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questObjectivesMet.c
+questProgressPayload		server_gameplay.go	3972	3	72	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questProgressPayload.c
+questRewardEquip		server_gameplay.go	3977	3	19	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questRewardEquip.c
+questSummonCountOf		server_gameplay.go	3982	3	111	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--questSummonCountOf.c
+r222QuestMonsterCount		server_gameplay.go	4672	3	61	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r222QuestMonsterCount.c
+r355FindItem		server_gameplay.go	4677	3	28	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r355FindItem.c
+r577CombatClean		server_gameplay.go	4682	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--r577CombatClean.c
+rateMulApplyDoc		server_gameplay.go	3987	3	191	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulApplyDoc.c
+rateMulLegacyPath		server_gameplay.go	3992	3	27	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulLegacyPath.c
+rateMulMigrateLegacy		server_gameplay.go	3997	3	133	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulMigrateLegacy.c
+rateMulPath		server_gameplay.go	4002	3	27	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulPath.c
+rateMulSaveKinds		server_gameplay.go	4007	3	308	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rateMulSaveKinds.c
+recItemCount		server_gameplay.go	4012	3	20	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--recItemCount.c
+resolveAppearance		server_gameplay.go	4017	3	330	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--resolveAppearance.c
+reviveHPOfPct		server_gameplay.go	4022	3	29	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--reviveHPOfPct.c
+roleCombatStats		server_gameplay.go	4027	3	158	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--roleCombatStats.c
+roleSaveTick		server_gameplay.go	1580	6	255	REAL	0	255	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.roleSaveTick.c
+roleVitalsOf		server_gameplay.go	4032	3	70	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--roleVitalsOf.c
+rollEquipProps		server_gameplay.go	4037	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--rollEquipProps.c
+saveVehicle		server_gameplay.go	1602	5	101	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.saveVehicle.c
+sceneMonsterExistsAt		server_gameplay.go	4042	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sceneMonsterExistsAt.c
+scheduleQiXingIntonateEnd		server_gameplay.go	1616	5	83	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.scheduleQiXingIntonateEnd.c
+setChasing		server_gameplay.go	1649	5	52	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.setChasing.c
+setPlayerStateFxEx		server_gameplay.go	4047	3	501	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--setPlayerStateFxEx.c
+setServedSpaces		server_gameplay.go	4052	3	50	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--setServedSpaces.c
+settleForget		server_forget.go	141	15	123	REAL	0	123	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.settleForget.c
+shapeOfSoul		server_gameplay.go	4057	3	23	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shapeOfSoul.c
+shopMoneyText		server_gameplay.go	4062	3	77	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shopMoneyText.c
+shopOpen		server_gameplay.go	1657	7	117	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.shopOpen.c
+shortcutPayload		server_gameplay.go	4067	3	119	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--shortcutPayload.c
+sitzWeaponNote		server_gameplay.go	4072	3	58	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sitzWeaponNote.c
+skillBuffHuanXinPct		server_gameplay.go	4077	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillBuffHuanXinPct.c
+skillBuffRealmOf		server_gameplay.go	4082	3	85	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillBuffRealmOf.c
+skillCastMSFor		server_gameplay.go	4087	3	40	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillCastMSFor.c
+skillDamageValue		server_gameplay.go	4092	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillDamageValue.c
+skillHasMightDamage		server_gameplay.go	4097	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillHasMightDamage.c
+skillHealAmountFor		server_gameplay.go	4102	3	93	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillHealAmountFor.c
+skillItemNameCN		server_gameplay.go	4107	3	32	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillItemNameCN.c
+skillMasterQueryEntries		server_gameplay.go	4112	3	149	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillMasterQueryEntries.c
+skillMemoryText		server_gameplay.go	4117	3	139	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillMemoryText.c
+skillPassiveAttackBonus		server_gameplay.go	4122	3	65	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillPassiveAttackBonus.c
+skillRollAtk		server_gameplay.go	4127	3	30	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillRollAtk.c
+skillSinceMS		server_gameplay.go	4132	3	72	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillSinceMS.c
+skillStatePayload		server_gameplay.go	4137	3	58	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--skillStatePayload.c
+sortNpcCandsByDist		server_gameplay.go	4142	3	39	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--sortNpcCandsByDist.c
+soulDigest		server_gameplay.go	4147	3	83	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulDigest.c
+soulInitialSkillIDs		server_gameplay.go	4152	3	42	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulInitialSkillIDs.c
+soulMorphStats		server_gameplay.go	4157	3	216	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulMorphStats.c
+soulPairHint		server_gameplay.go	4162	3	37	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulPairHint.c
+soulRndIntn		server_gameplay.go	4167	3	29	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulRndIntn.c
+soulSortByIndex		server_gameplay.go	4172	3	41	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulSortByIndex.c
+soulsFromStore		server_gameplay.go	4177	3	130	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulsFromStore.c
+soulsToStore		server_gameplay.go	4182	3	173	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--soulsToStore.c
+spawnedAdd		server_gameplay.go	4187	3	167	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedAdd.c
+spawnedAutoY		server_gameplay.go	4192	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedAutoY.c
+spawnedCorpseSec		server_gameplay.go	4197	3	20	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCorpseSec.c
+spawnedCount		server_gameplay.go	4202	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCount.c
+spawnedCreateEntityPkt		server_gameplay.go	4207	3	74	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedCreateEntityPkt.c
+spawnedGet		server_gameplay.go	4212	3	69	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedGet.c
+spawnedLastDel		server_gameplay.go	4217	3	60	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastDel.c
+spawnedLastDrop		server_gameplay.go	4687	3	42	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastDrop.c
+spawnedLastGet		server_gameplay.go	4222	3	70	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastGet.c
+spawnedLastPrune		server_gameplay.go	4227	3	61	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastPrune.c
+spawnedLastSet		server_gameplay.go	4232	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastSet.c
+spawnedLastSize		server_gameplay.go	4237	3	30	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLastSize.c
+spawnedLiveBind		server_gameplay.go	4242	3	45	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveBind.c
+spawnedLiveCanonOf		server_gameplay.go	4247	3	50	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveCanonOf.c
+spawnedLiveFor		server_gameplay.go	4252	3	24	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveFor.c
+spawnedLiveFree		server_gameplay.go	4257	3	48	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveFree.c
+spawnedLiveRebind		server_gameplay.go	4262	3	55	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveRebind.c
+spawnedLiveUnbind		server_gameplay.go	4267	3	36	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedLiveUnbind.c
+spawnedMarkDead		server_gameplay.go	4272	3	40	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedMarkDead.c
+spawnedMarkDying		server_gameplay.go	4277	3	63	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedMarkDying.c
+spawnedPatrolAdvance		server_gameplay.go	4282	3	88	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolAdvance.c
+spawnedPatrolPick		server_gameplay.go	4287	3	57	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolPick.c
+spawnedPatrolStep		server_gameplay.go	4292	3	285	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPatrolStep.c
+spawnedPersistGlob		server_gameplay.go	4297	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistGlob.c
+spawnedPersistMigrateLegacy		server_gameplay.go	4302	3	161	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistMigrateLegacy.c
+spawnedPersistReadFile		server_gameplay.go	4307	3	53	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistReadFile.c
+spawnedPersistRenumberLegacyDoc		server_gameplay.go	4312	3	108	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistRenumberLegacyDoc.c
+spawnedPersistRenumberSpaces		server_gameplay.go	4317	3	281	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistRenumberSpaces.c
+spawnedPersistSpaceOfFile		server_gameplay.go	4324	13	60	REAL	0	60	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistSpaceOfFile.c
+spawnedPersistWriteFile		server_gameplay.go	4339	3	91	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedPersistWriteFile.c
+spawnedReassignEID		server_gameplay.go	4344	3	88	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedReassignEID.c
+spawnedRemove		server_gameplay.go	4349	3	121	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRemove.c
+spawnedResetCombatRec		server_gameplay.go	4354	3	70	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedResetCombatRec.c
+spawnedRespawnDelaySec		server_gameplay.go	4359	3	23	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRespawnDelaySec.c
+spawnedRespawnReset		server_gameplay.go	4364	3	112	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRespawnReset.c
+spawnedRouteAdvance		server_gameplay.go	4369	3	114	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedRouteAdvance.c
+spawnedSeenBindIfAbsent		server_gameplay.go	4374	3	107	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenBindIfAbsent.c
+spawnedSeenDrop		server_gameplay.go	4692	3	26	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenDrop.c
+spawnedSeenForget		server_gameplay.go	4379	3	58	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenForget.c
+spawnedSeenLook		server_gameplay.go	4384	3	70	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenLook.c
+spawnedSeenSet		server_gameplay.go	4697	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSet.c
+spawnedSeenSnapshotOf		server_gameplay.go	4389	3	65	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSnapshotOf.c
+spawnedSeenSweep		server_gameplay.go	4394	3	137	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenSweep.c
+spawnedSeenTakeAllCanon		server_gameplay.go	4399	3	109	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenTakeAllCanon.c
+spawnedSeenTakeKey		server_gameplay.go	4404	3	84	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSeenTakeKey.c
+spawnedSetAutoY		server_gameplay.go	4409	3	90	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetAutoY.c
+spawnedSetPatrol		server_gameplay.go	4414	3	81	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetPatrol.c
+spawnedSetPersist		server_gameplay.go	4419	3	70	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetPersist.c
+spawnedSetRest		server_gameplay.go	4424	3	82	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSetRest.c
+spawnedSnapshot		server_gameplay.go	4429	3	118	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSnapshot.c
+spawnedSyncCombatPos		server_gameplay.go	4434	3	24	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedSyncCombatPos.c
+spawnedTempPersistDirForTest		server_gameplay.go	4702	3	106	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedTempPersistDirForTest.c
+spawnedWalkStep		server_gameplay.go	4439	3	80	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedWalkStep.c
+spawnedWireY		server_gameplay.go	4444	3	43	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedWireY.c
+spawnedYFor		server_gameplay.go	4449	3	33	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--spawnedYFor.c
+stampItemCool		server_gameplay.go	4454	3	118	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--stampItemCool.c
+startForm		server_gameplay.go	2049	5	226	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.startForm.c
+startGuanQiMiao		server_gameplay.go	2056	5	147	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.startGuanQiMiao.c
+stateAddPayload		server_gameplay.go	4459	3	25	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--stateAddPayload.c
+swordCounterGainOf		server_gameplay.go	4464	3	105	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCounterGainOf.c
+swordCounterGuJianPowerPct		server_gameplay.go	4469	3	32	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCounterGuJianPowerPct.c
+swordCountersOf		server_gameplay.go	4474	3	61	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--swordCountersOf.c
+teamFuncName		server_gameplay.go	4479	3	48	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--teamFuncName.c
+tradeFuncName		server_gameplay.go	4484	3	40	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--tradeFuncName.c
+tradeTradable		server_gameplay.go	4489	3	31	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--tradeTradable.c
+trapCountOf		server_gameplay.go	4494	3	79	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--trapCountOf.c
+tryPlayerCommand		server_gameplay.go	2784	5	217	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.tryPlayerCommand.c
+useRestoreItem		server_gameplay.go	2811	7	284	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.useRestoreItem.c
+vitalStampOf		server_gameplay.go	4508	29	75	REAL	1	75	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--vitalStampOf.c
+weaponAtkRangeOf		server_gameplay.go	4552	3	58	STUB	1	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--weaponAtkRangeOf.c
+withinKillSight		server_gameplay.go	2827	5	88	STUB	0	0	/home/vincent/rea-work/tx2-go-re/extract/decompiled/server--__*Server.withinKillSight.c

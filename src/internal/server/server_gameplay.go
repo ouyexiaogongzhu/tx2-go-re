@@ -3031,13 +3031,35 @@ func LoadTier_String() string {
 }
 
 // sig-inferred free function
-// decompile-verified: tx2/internal/server.LoadTierOfEntry — load tier of the entry
-// (carrying heavy load >= 2 suppresses out-of-combat vitals regen in the binary).
+// decompile-verified (tw2server 0xa2b860): load tier computed from the
+// carried-load ratio, thresholds ×0x32/0x64/0xc8 — cap*50 >= load*100 → 0
+// (light), cap*200 < load*100 → 3 (overload), cap >= load → 1, else 2;
+// nil entry or non-positive cap → 1 (ORIG zero-info default; carrying
+// heavy load >= 2 suppresses out-of-combat vitals regen). The Go cached
+// e.LoadTier field is never assigned by any loader, so the old read
+// always returned 0 — a real SEM-DIFF against the regen gate.
+// ORIG computes this from LoadOf(e) on every call; Go LoadCur/LoadMax are
+// maintained by login/item flows, so the same math over the fields is
+// faithful.
 func LoadTierOfEntry(e *aoiEntry) int {
 	if e == nil {
+		return 1
+	}
+	load, cap := e.LoadCur, e.LoadMax
+	if cap <= 0 {
+		return 1
+	}
+	l100 := load * 100
+	if cap*50 >= l100 {
 		return 0
 	}
-	return int(e.LoadTier)
+	if cap*200 < l100 {
+		return 3
+	}
+	if cap >= load {
+		return 1
+	}
+	return 2
 }
 
 // sig-inferred free function

@@ -30,10 +30,10 @@ package server
 // every live player within the AoI radius (the binary's spawnedPushMoved path).
 
 import (
-	"sort"
 	"fmt"
 	"math"
 	"math/rand"
+	"sort"
 	"time"
 
 	"tx2/internal/config"
@@ -55,9 +55,9 @@ const (
 // monWander is the per-monster patrol state (binary SpawnedMonster ptTx/ptTz/
 // ptHasTgt/ptRestUntil fields).
 type monWander struct {
-	TX, TZ  float64
-	HasTgt  bool
-	RestAt  time.Time
+	TX, TZ    float64
+	HasTgt    bool
+	RestAt    time.Time
 	LastAtkAt time.Time
 }
 
@@ -149,8 +149,8 @@ func (s *Server) monsterAITick() {
 	if now.Sub(lastMonAILog) > 10*time.Second {
 		lastMonAILog = now
 		sample := ""
-	sortedSnap := append([]*monsterRec(nil), snap...)
-	sort.Slice(sortedSnap, func(i, j int) bool { return sortedSnap[i].EID < sortedSnap[j].EID })
+		sortedSnap := append([]*monsterRec(nil), snap...)
+		sort.Slice(sortedSnap, func(i, j int) bool { return sortedSnap[i].EID < sortedSnap[j].EID })
 		for i, m := range sortedSnap {
 			if i >= 3 {
 				break
@@ -484,12 +484,20 @@ func (s *Server) monsterCallHelp(m *monsterRec, target int32, now time.Time) {
 	}
 }
 
-// monsterAggroDrop removes one entry from the aggro table.
+// monsterAggroDrop — decompile-verified (tw2server 0xa37720): remove one
+// entry from the aggro table and, when it is the current target
+// (monsterRec TargetEID = ORIG +0x140, right after the Aggro map at
+// +0x138), zero it. ORIG holds the aggro RWMutex (g_19d7f50) for the
+// whole section — the Go call sites run under the monster tick lock
+// (FLAGGED: no per-call lock, same callers-locked style as c1r4).
 func (s *Server) monsterAggroDrop(m *monsterRec, eid int32) {
 	if m == nil {
 		return
 	}
 	delete(m.Aggro, eid)
+	if m.TargetEID == eid {
+		m.TargetEID = 0
+	}
 }
 
 // monsterAtkVertBlocked — navgrid vertical gate between monster and target.
