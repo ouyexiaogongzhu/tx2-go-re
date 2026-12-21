@@ -287,3 +287,98 @@ func TestSoulDropIfEmptyRemovesOnlyEmptySlotMatch(t *testing.T) {
 		t.Fatalf("souls mutated on no-op drops: %+v", e.Souls)
 	}
 }
+
+// ---- pushCombat family (0x9a6760 / 0x9a62c0 / 0x9ac3c0 / 0x9acd80 /
+// 0xae7be0) slice tests ----
+
+func TestPushCombatOffClearsStateAndPushesFrames(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "c1"}
+	e := &aoiEntry{Key: "k1", Name: "fighter", EID: 1, WireEID: 1001, Sess: sess, CombatOn: true, CombatTarget: 42}
+
+	buf := captureServerLogs(t)
+	s.pushCombatOff(e)
+
+	if e.CombatOn || e.CombatTarget != 0 {
+		t.Fatalf("combat state not cleared: on=%v target=%d", e.CombatOn, e.CombatTarget)
+	}
+	if !strings.Contains(buf.String(), "pushCombatOff: eid=1 wireEID=1001") {
+		t.Fatalf("pushCombatOff log missing; logs:\n%s", buf.String())
+	}
+}
+
+func TestPushCombatOffNoopWhenIdle(t *testing.T) {
+	// ORIG: {on,target} both zero → return before any frame.
+	s := newSkillChainServer()
+	e := &aoiEntry{EID: 2, WireEID: 1002, CombatOn: false, CombatTarget: 0}
+	captureServerLogs(t)
+	s.pushCombatOff(e)
+	if e.CombatOn || e.CombatTarget != 0 {
+		t.Fatalf("state mutated on no-op path")
+	}
+}
+
+func TestPushCombatNoticeSendsChatFrame(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "c3"}
+	e := &aoiEntry{Key: "k3", Name: "scout", EID: 3, WireEID: 1003, Sess: sess}
+
+	buf := captureServerLogs(t)
+	s.pushCombatNotice(e, "技能鎖定")
+
+	if !strings.Contains(buf.String(), "pushCombatNotice: eid=3") {
+		t.Fatalf("pushCombatNotice log missing; logs:\n%s", buf.String())
+	}
+}
+
+func TestPushCombatMsgGuardsAndRoutes(t *testing.T) {
+	s := newSkillChainServer()
+	sess := &session.Session{Tag: "c4"}
+	e := &aoiEntry{Key: "k4", Name: "msg", EID: 4, WireEID: 1004, Sess: sess}
+
+	buf := captureServerLogs(t)
+	if !s.pushCombatMsg(e, "attacker", "閃避了攻擊") {
+		t.Fatalf("valid pushCombatMsg reported failure")
+	}
+	if !strings.Contains(buf.String(), "pushCombatNotice: eid=4") {
+		t.Fatalf("pushCombatMsg did not route to notice; logs:\n%s", buf.String())
+	}
+	// Guards: empty sender / empty msg / nil sess.
+	if s.pushCombatMsg(e, "", "x") || s.pushCombatMsg(e, "a", "") {
+		t.Fatalf("guard failed on empty args")
+	}
+	noSess := &aoiEntry{EID: 5, WireEID: 1005}
+	if s.pushCombatMsg(noSess, "a", "b") {
+		t.Fatalf("guard failed on nil Sess")
+	}
+}
+
+func TestPushCombatOffIdleClearsOnlyOpenState(t *testing.T) {
+	s := newSkillChainServer()
+
+	// Open combat, no target → clears and reports true.
+	sess := &session.Session{Tag: "c6"}
+	e := &aoiEntry{EID: 6, WireEID: 1006, Sess: sess, CombatOn: true, CombatTarget: 0}
+	captureServerLogs(t)
+	if !s.pushCombatOffIdle(e) {
+		t.Fatalf("pushCombatOffIdle did not clear open state")
+	}
+	if e.CombatOn {
+		t.Fatalf("CombatOn not cleared")
+	}
+
+	// Target set → refuses (ORIG: +0x04 != 0 → unlock+return 0).
+	e2 := &aoiEntry{EID: 7, WireEID: 1007, CombatOn: true, CombatTarget: 9}
+	if s.pushCombatOffIdle(e2) {
+		t.Fatalf("pushCombatOffIdle cleared state with live target")
+	}
+	if !e2.CombatOn {
+		t.Fatalf("state mutated on target-set path")
+	}
+
+	// Already off → false.
+	e3 := &aoiEntry{EID: 8, WireEID: 1008}
+	if s.pushCombatOffIdle(e3) {
+		t.Fatalf("pushCombatOffIdle reported clear on idle entry")
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
+	"tx2/internal/textenc"
 	"tx2/internal/store"
 )
 
@@ -761,13 +762,8 @@ func (s *Server) cancelProgress(e *aoiEntry, reason string) {
 	}
 	slog.Printf("cancelProgress: eid=%d reason=%q", e.EID, truncateForLog(reason, 40))
 }
-// sig-inferred: tx2/internal/server.(*Server).chanWrap
-func (s *Server) chanWrap() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("chanWrap: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).checkStones
+// sig-inferred: tx2/internal/server.(*Server).chanWrap — moved to the
+// decompile-verified family port above (pass-through pending own port).
 func (s *Server) checkStones() {
 	n := s.worldLen()
 	_ = n
@@ -1340,16 +1336,134 @@ func (s *Server) progressMoveInterrupt() {
 	_ = n
 	slog.Printf("progressMoveInterrupt: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatDodged
-func (s *Server) pushCombatDodged(e *aoiEntry) {
+// decompile-verified family port (pushCombat family, live-caller subset):
+//   pushCombatOff      @ 0x9a6760  — clear combat state + TargetIDProp(0)
+//                                     + EntityProperty(off) frames
+//   pushCombatOffIdle  @ 0x9a62c0  — idle-timeout clear, EntityProperty(off)
+//   pushCombatDodged   @ 0x9ac3c0  — chat line via pushCombatMsg
+//   pushCombatItemGain @ 0x9acd80  — chat line via pushCombatMsg
+//   pushCombatMsg      @ 0x9ab???  — budgeted pushCombatNotice wrapper
+//   pushCombatNotice   @ 0xae7be0  — BuildChatByID(kind g_19d6b70, 1, Tag,
+//                                     GBK(text)) rawSend
+// ORIG string constants (fmt ids g_d1b12c/g_d238b2/g_ce3aa5/g_cea23c/
+// g_d06845) are not derivable from pseudo — placeholders used. chanWrap
+// (pkt→channel wrap, separate ledger entry) is pass-through here.
+var (
+	// ORIG g_19d6b70: combat notice chat channel id.
+	combatNoticeChatID uint8
+	// ORIG g_19d6b82: combat msg master switch.
+	combatMsgsEnabled = true
+	// ORIG g_19d71d0: off-idle seconds threshold (unused until
+	// combatSnapshotOf is ported).
+	combatIdleSeconds float64
+)
+
+// combatStateOf — Go-side accessor over aoiEntry.CombatOn/CombatTarget
+// (ORIG 0x9a6760 reads a registry struct {u8 on; u32 target}; the registry
+// variant is a separate ledger entry).
+func combatStateOf(e *aoiEntry) (bool, int32) {
+	if e == nil {
+		return false, 0
+	}
+	return e.CombatOn, e.CombatTarget
+}
+
+// chanWrap — ORIG wraps a frame for the session write channel; pass-through
+// pending its own pseudo port.
+func (s *Server) chanWrap(pkt []byte) []byte {
+	return pkt
+}
+
+// decompile-verified: pushCombatOff @ 0x9a6760 — combat state {on,target}
+// both zero → no-op; else clear both and push BuildTargetIDProp(wireEID,0)
+// + BuildEntityProperty(wireEID,0,{0},1,1) to the entry's session.
+func (s *Server) pushCombatOff(e *aoiEntry) {
 	if e == nil {
 		return
 	}
+	on, target := combatStateOf(e)
+	if !on && target == 0 {
+		return
+	}
+	e.CombatOn = false
+	e.CombatTarget = 0
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatDodged: eid=%d pushed", e.EID)
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildTargetIDProp(uint32(e.WireEID), nil, 0, 0, 0)))
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	slog.Printf("pushCombatOff: eid=%d wireEID=%d", e.EID, e.WireEID)
+}
+
+// decompile-verified: pushCombatNotice @ 0xae7be0 — e/Sess nil → return;
+// GBK-encode msg; BuildChatByID(combatNoticeChatID, 1, gbk, e.Name) →
+// chanWrap → rawSend.
+func (s *Server) pushCombatNotice(e *aoiEntry, msg string) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	gbk, err := textenc.EncodeGBK(msg)
+	if err != nil {
+		gbk = []byte(msg)
+	}
+	pkt := protocol.BuildChatByID(combatNoticeChatID, 1, string(gbk), e.Name, "", 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("pushCombatNotice: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
+}
+
+// decompile-verified: pushCombatMsg @ 0x9ab??? — guards (e/sender/msg,
+// Sess, master switch g_19d6b82, combatMsgBudget) then pushCombatNotice;
+// returns whether sent. combatMsgBudget is a separate ledger entry —
+// treated as passing.
+func (s *Server) pushCombatMsg(e *aoiEntry, sender, msg string) bool {
+	if e == nil || sender == "" || msg == "" || e.Sess == nil {
+		return false
+	}
+	if !combatMsgsEnabled {
+		return false
+	}
+	s.pushCombatNotice(e, msg)
+	return true
+}
+
+// decompile-verified: pushCombatDodged @ 0x9ac3c0 — attacker=="" → return;
+// fmt line → pushCombatMsg (ORIG format g_ce3aa5 0x13B unresolved).
+func (s *Server) pushCombatDodged(e *aoiEntry, attackerName string) {
+	if e == nil || attackerName == "" {
+		return
+	}
+	s.pushCombatMsg(e, attackerName, fmt.Sprintf("%s 閃避了攻擊", attackerName))
+}
+
+// decompile-verified: pushCombatItemGain @ 0x9acd80 — who/item empty →
+// return; fmt line → pushCombatMsg (ORIG format g_cea23c 0x16B unresolved).
+func (s *Server) pushCombatItemGain(e *aoiEntry, who, item string) {
+	if e == nil || who == "" || item == "" {
+		return
+	}
+	s.pushCombatMsg(e, who, fmt.Sprintf("獲得了 %s", item))
+}
+
+// decompile-verified: pushCombatOffIdle @ 0x9a62c0 (partial) — wireEID==0
+// or combat off or target set → false; clear CombatOn and push
+// BuildEntityProperty(wireEID,0,{0},1,1); returns whether cleared. The
+// ORIG idle-time gate (combatSnapshotOf last-combat vs g_19d71d0
+// threshold) is a separate ledger entry — not ported here.
+func (s *Server) pushCombatOffIdle(e *aoiEntry) bool {
+	if e == nil || uint32(e.WireEID) == 0 {
+		return false
+	}
+	on, target := combatStateOf(e)
+	if !on || target != 0 {
+		return false
+	}
+	e.CombatOn = false
+	if e.Sess == nil {
+		return true
+	}
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	slog.Printf("pushCombatOffIdle: eid=%d wireEID=%d idleSecs=%v", e.EID, e.WireEID, combatIdleSeconds)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).pushCombatDodgedBy
 func (s *Server) pushCombatDodgedBy(e *aoiEntry) {
@@ -1406,17 +1520,8 @@ func (s *Server) pushCombatHitByStateFrom(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
 	slog.Printf("pushCombatHitByStateFrom: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatItemGain
-func (s *Server) pushCombatItemGain(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatItemGain: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatItemGain — moved to
+// the decompile-verified family port above (0x9acd80 chat line).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatKilled
 func (s *Server) pushCombatKilled(e *aoiEntry) {
 	if e == nil {
@@ -1428,42 +1533,12 @@ func (s *Server) pushCombatKilled(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
 	slog.Printf("pushCombatKilled: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatMsg
-func (s *Server) pushCombatMsg(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatMsg: eid=%d pushed", e.EID)
-}
-// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice — signature
-// extended to the 0xb16fa0 chain call shape (+msg); body still the constant
-// frame stub pending the pushCombatNotice pseudo port (real combat notice
-// wire belongs there — live caller server_forget.go pushes wrong frames).
-func (s *Server) pushCombatNotice(e *aoiEntry, msg string) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatNotice: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
-}
-// sig-inferred: tx2/internal/server.(*Server).pushCombatOff
-func (s *Server) pushCombatOff(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatOff: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatMsg — moved to the
+// decompile-verified family port above (0x9ab??? wrapper of pushCombatNotice).
+// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice — moved to
+// the decompile-verified family port above (0xae7be0 chat frame).
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOff — moved to the
+// decompile-verified family port above (0x9a6760).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatOffForce
 func (s *Server) pushCombatOffForce(e *aoiEntry) {
 	if e == nil {
@@ -1475,17 +1550,8 @@ func (s *Server) pushCombatOffForce(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
 	slog.Printf("pushCombatOffForce: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatOffIdle
-func (s *Server) pushCombatOffIdle(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatOffIdle: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOffIdle — moved to
+// the decompile-verified family port above (0x9a62c0 partial).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatOn
 func (s *Server) pushCombatOn(e *aoiEntry) {
 	if e == nil {
@@ -3024,10 +3090,8 @@ func combatRandN() {
 func combatSnapshotOf() float64 {
 	return 1.0
 }
-// sig-inferred free function
-func combatStateOf() {
-	slog.Printf("combatStateOf: called")
-}
+// free-function stub moved: combatStateOf is now the decompile-verified
+// accessor in the pushCombat family port block above.
 // sig-inferred free function
 func combatStatsOf() {
 	slog.Printf("combatStatsOf: called")
