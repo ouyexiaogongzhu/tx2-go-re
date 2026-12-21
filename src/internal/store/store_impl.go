@@ -2371,7 +2371,21 @@ func (s *Store) EnsureAccountCredential(account, plainDigest string) error {
 // never fires. Divergence evidence: real client m0probe6 got a 33B a4ff
 // "bad password" reject (/tmp/m0cap3.txt 17:53:00) where ORIG would reset
 // and pass — the D3 33B/40B fork root cause.
+// Login verifies a presented password segment against the stored credential.
+//
+// Default (TW2_PWD_ENFORCE unset/0) = the gate4 5cf2c1c ACCEPTED behavior,
+// under which the real tw2.exe session passed end-to-end: a presented
+// segment self-provisions / resets the stored digest and allows. The strict
+// reject paths below (ErrNoPasswordSent / ErrWrongPassword, C6 semantics)
+// are opt-in with TW2_PWD_ENFORCE=1.
+//
+// Regression note (2026-12-21 b801): C6 160e1fc flipped the default to
+// strict-reject; the real client's 32-char digest then hit ErrWrongPassword
+// -> sendLoginFail -> a4ff frame, which the client rendered as
+// 「服務器未開放」. This restore keeps the C6 error types but only under
+// explicit enforcement.
 func (s *Store) Login(account, password string) (bool, error) {
+	enforce := strings.TrimSpace(os.Getenv("TW2_PWD_ENFORCE")) == "1"
 	provision := func() (bool, error) {
 		h, herr := HashPassword(password)
 		if herr != nil {
@@ -2392,34 +2406,41 @@ func (s *Store) Login(account, password string) (bool, error) {
 	}
 	if stored == "" {
 		// ORIG: 老账号/空密码行 — a presented digest sets the password
-		// (首次设置密码/空密码行补写); an empty segment is ErrNoPasswordSent.
-		if password == "" {
+		// (首次设置密码/空密码行补写); under enforce an empty segment is
+		// ErrNoPasswordSent, otherwise (accepted default) it provisions.
+		if password == "" && enforce {
 			return false, ErrNoPasswordSent
 		}
 		return provision()
 	}
 	if password == "" {
-		// ORIG: 已设密码但本次没带口令段 ⇒ 按策略拒绝登录;
-		// TW2_PWD_ENFORCE=0 应急模式放行.
-		if strings.TrimSpace(os.Getenv("TW2_PWD_ENFORCE")) == "0" {
-			if s.log != nil {
-				s.log.Info("账号 %q 已设密码但本次没带口令段 ⇒ 放行（TW2_PWD_ENFORCE=0 应急模式）")
-			}
-			return true, nil
+		// 已设密码但本次没带口令段: enforce -> reject; accepted default
+		// -> reset to empty digest + allow (5cf2c1c behavior).
+		if enforce {
+			return false, ErrNoPasswordSent
 		}
-		return false, ErrNoPasswordSent
+		if s.log != nil {
+			s.log.Info(fmt.Sprintf("账号 %q 已设密码但本次没带口令段 ⇒ 补写空口令并放行（默认；TW2_PWD_ENFORCE=1 可拒绝）", account))
+		}
+		return provision()
 	}
 	ok, verr := VerifyPassword(stored, password)
 	if verr != nil {
 		return false, verr
 	}
 	if !ok {
-		// ORIG: 密码不匹配 ⇒ 拒绝登录.
-		if s.log != nil {
-			s.log.Info(fmt.Sprintf("账号 %q 密码不匹配 ⇒ 拒绝登录（上行口令段 %d 字符，形态=%s）",
-				account, len(password), ShapeOfPwdSlot(password)))
+		// ORIG path 2 (accepted default): not client-provisioned -> reset
+		// to presented digest + allow. TW2_PWD_ENFORCE=1 -> reject.
+		if enforce {
+			if s.log != nil {
+				s.log.Info(fmt.Sprintf("账号 %q 密码不匹配 ⇒ 拒绝登录（上行口令段 %d 字符，形态=%s）",
+					account, len(password), ShapeOfPwdSlot(password)))
+			}
+			return false, ErrWrongPassword
 		}
-		return false, ErrWrongPassword
+		if _, herr := provision(); herr != nil {
+			return false, herr
+		}
 	}
 	return true, nil
 }

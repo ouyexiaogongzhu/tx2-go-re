@@ -169,15 +169,18 @@ func R96SmokeForTest() string {
 	return smokeOK("R96", "r=5m cd=5s gap=1000ms")
 }
 
-// R193: account key = 32200 plaintext ignoring the password segment; empty
-// password segment on a passwordless account -> ErrNoPasswordSent; digest
-// mismatch -> ErrWrongPassword.
+// R193: account key = 32200 plaintext ignoring the password segment; under
+// TW2_PWD_ENFORCE=1 an empty password segment on a passwordless account ->
+// ErrNoPasswordSent; digest mismatch -> ErrWrongPassword. (Default store
+// semantics are the accepted gate4 lenient: provision/reset + allow.)
 func R193SmokeForTest() string {
 	dir, err := os.MkdirTemp("", "tx2-smoke-r193")
 	if err != nil {
 		return smokeFAIL("R193", err.Error())
 	}
 	defer os.RemoveAll(dir)
+	os.Setenv("TW2_PWD_ENFORCE", "1")
+	defer os.Unsetenv("TW2_PWD_ENFORCE")
 	st, err := store.New(nil, filepath.Join(dir, "r193.db"), "")
 	if err != nil {
 		return smokeFAIL("R193", err.Error())

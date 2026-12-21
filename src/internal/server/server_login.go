@@ -1484,7 +1484,16 @@ func (s *Server) sendLoginFail(sess *session.Session, reason string) {
 	// BuildLoginStatus (mercury 0080) for the charlist flag=2/6 status;
 	// that one Go matches via mercLoginStatus.
 	name := reason
-	s.rawSend(sess, protocol.BuildLoginReply(sess.RequestID, 1, s.advertiseIP(), 0, sess.LoginSessionKey, len(name), name))
+	// ORIG sendLoginFail passes a status code (not nameLen) as header[10]:
+	// config--init.c: g_19d7330 = config_EnvInt(<str @0xce846e>, 21, 0xfe)
+	// where the 21-char .rdata string is "TW2_LOGIN_FAIL_STATUS" — i.e. the
+	// a4ff reject frame carries EnvInt("TW2_LOGIN_FAIL_STATUS", 254). The
+	// client (miniclient onLoginReply 0x875ea0) treats [0xa]!=1 as an error
+	// and renders its login-fail string table entry [0xa]; the old
+	// nameLen value (12 for "bad password") made tw2.exe show its
+	// table[12] message 「服務器未開放」 instead of a login error.
+	failStatus := uint32(config.EnvInt("TW2_LOGIN_FAIL_STATUS", 254))
+	s.rawSend(sess, protocol.BuildLoginReply(sess.RequestID, failStatus, s.advertiseIP(), 0, sess.LoginSessionKey, len(name), name))
 	// task5c: 原版拒絕日誌 — reason + session key 方便 gate↔map 對帳。
 	s.Log.Errorf("login rejected tag=%s loginKey=%d reason=%s", sess.Tag, sess.LoginSessionKey, reason)
 	slog.Printf("sendLoginFail %q: %s", sess.Tag, reason)
