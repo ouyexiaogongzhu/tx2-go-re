@@ -41,7 +41,10 @@ def apply_pkgname(content: str, note: str) -> tuple[str | None, Action, str]:
         return None, "DEFER", f"unsafe package name: {target!r}"
     m = re.search(r"^package\s+(\w+)\s*$", content, re.MULTILINE)
     if not m:
-        return None, "FAIL", "no package declaration found"
+        if re.search(r"^package\s+\S", content, re.MULTILINE):
+            return None, "DEFER", "unrecognized package declaration form"
+        new = f"package {target}\n\n{content}"
+        return new, "APPLIED", f"prepended package {target}"
     if m.group(1) == target:
         return content, "APPLIED", f"already package {target}"
     new = re.sub(r"^package\s+\w+\s*$", f"package {target}", content, count=1, flags=re.MULTILINE)

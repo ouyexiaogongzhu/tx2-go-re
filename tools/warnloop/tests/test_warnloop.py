@@ -38,6 +38,23 @@ def test_pkgname_applied():
     assert new.startswith("package main\n")
 
 
+def test_pkgname_prepend_missing():
+    src = "\nfunc main() { fmt.Println(1) }\n"
+    new, action, detail = apply_pkgname(src, "server")
+    assert action == "APPLIED"
+    assert new is not None
+    assert new.startswith("package server\n\n")
+    assert "prepended" in detail
+
+
+def test_pkgname_defer_empty_note():
+    src = "func main() {}\n"
+    new, action, detail = apply_pkgname(src, "")
+    assert new is None
+    assert action == "DEFER"
+    assert "empty package target" in detail
+
+
 def test_noimport_applied():
     src = "package main\n\nfunc f() { fmt.Println(1) }\n"
     new, action, detail = apply_noimport(src, "missing fmt")
