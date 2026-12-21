@@ -1,0 +1,3 @@
+# ORIG closure-suffix stripping sample: '.func2' suffix is dropped when
+# --strip-func-suffix is on (default), so this equals Alpha -> Gamma.
+tx2/sample.Alpha.func2 -> tx2/sample.Gamma

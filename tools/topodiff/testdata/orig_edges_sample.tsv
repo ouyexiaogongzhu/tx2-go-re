@@ -1,0 +1,6 @@
+# Golden sample (ORIG side): unstrip-xrefs format 'caller -> callee'.
+# Exactly 3 functions: Alpha, Beta, Delta — Delta has no Go counterpart.
+# See main_test.go TestGoldenDiff.
+tx2/sample.Alpha -> tx2/sample.Beta
+tx2/sample.Alpha -> tx2/sample.Delta
+tx2/sample.Beta -> tx2/sample.Delta
