@@ -2549,6 +2549,8 @@ func (s *Store) SaveCharacterSkillData(c *Character) error {
 }
 func (s *Store) SaveCharacterSkills(c *Character) error { return s.db.SaveCharacterSkills(c) }
 func (s *Store) SaveCharacterVitals(c *Character) error { return s.db.SaveCharacterVitals(c) }
+func (s *Store) SaveCharacterPP(c *Character) error     { return s.db.SaveCharacterPP(c) } // D1 w4-d1-20261221: expose the Db-level PP persist (ORIG g_19d6bbf-gated step)
+func (s *Store) SaveCharacterPosition(c *Character) error { return s.db.SaveCharacterPosition(c) } // D1 w4-d1-20261221: ORIG exp write carries ToLocal(pos,space)
 
 func (s *Store) SaveDakBid(r DakBidRec) error            { return s.db.SaveDakBid(r) }
 func (s *Store) LoadDakBids() ([]DakBidRec, error)       { return s.db.LoadDakBids() }

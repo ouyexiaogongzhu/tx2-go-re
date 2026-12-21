@@ -55,13 +55,29 @@ func roleToCharacter(e *aoiEntry) *store.Character {
 	return c
 }
 
+// D1 (w4-d1-20261221): ORIG roleSaveFingerprint @0xae8d40 (pseudo
+// server--roleSaveFingerprint.c): FNV-1a 64 over the persisted-role domains —
+// quests, quest flags, quest kills, cash, PP, {HP,SP}, {exp, level},
+// inventory, equipment, skills, skill data, shortcut, souls. fmt %#v prints
+// maps in sorted key order, so the hash is deterministic.
 func roleSaveFingerprint(e *aoiEntry) uint64 {
-	var h uint64
-	h = h*31 + uint64(e.HP)
-	h = h*31 + uint64(e.SP)
-	h = h*31 + uint64(e.Exp)
-	h = h*31 + uint64(e.Cash)
-	h = h*31 + uint64(e.Level)
+	h := uint64(0xcbf29ce484222325)
+	fnv := func(s string) {
+		for i := 0; i < len(s); i++ {
+			h = (h ^ uint64(s[i])) * 1099511628211
+		}
+	}
+	fnv(fmt.Sprintf("%#v", e.Quests))
+	fnv(fmt.Sprintf("%#v", e.QuestFlags))
+	fnv(fmt.Sprintf("%#v", e.QuestProgress))
+	fnv(fmt.Sprintf("%d/%d/%d/%d", e.Cash, e.PP, e.HP, e.SP))
+	fnv(fmt.Sprintf("%d/%d", e.Exp, e.Level))
+	fnv(fmt.Sprintf("%#v", e.Inventory))
+	fnv(fmt.Sprintf("%#v", e.Equipment))
+	fnv(fmt.Sprintf("%#v", e.Skills))
+	fnv(fmt.Sprintf("%#v", e.SkillData))
+	fnv(fmt.Sprintf("%#v", e.Shortcut))
+	fnv(fmt.Sprintf("%#v", e.Souls))
 	return h
 }
 
@@ -308,22 +324,69 @@ func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).persistRoleData
-func (s *Server) persistRoleData(e *aoiEntry) {
-	if e == nil || s.Store == nil || e.Sess == nil {
-		return
+// D1 (w4-d1-20261221): full ORIG port @0xae7f40 (pseudo
+// server--__*Server.persistRoleData.c): roleSaveSkipReason gate -> the ORIG
+// SaveCharacter* chain in ORIG order (quests, quest progress, cash,
+// flag-gated PP, vitals, exp, inventory, equipment, skills, skill data,
+// shortcut only when non-empty, monster souls, friends) with the func1 error
+// counter (each failure logs and errs++), then the summary Info line.
+// Returns the error count (0 = clean save); the fp/roleSavedN commit belongs
+// to roleSaveTick on success (ORIG +0x138/+0x140), not to this fn. ORIG saves
+// through a shadow snapshot (cross-goroutine guard); the Go tick loop is
+// single-goroutine so roleToCharacter(e) is the stable snapshot.
+func (s *Server) persistRoleData(e *aoiEntry) int {
+	if reason := roleSaveSkipReason(e); reason != "" {
+		name := ""
+		if e != nil {
+			name = e.Name
+		}
+		slog.Printf("persistRoleData skip %q: %s", name, reason)
+		return 0
+	}
+	if s.Store == nil {
+		return 0
 	}
 	c := roleToCharacter(e)
-	if err := s.Store.SaveCharacterVitals(c); err != nil {
-		slog.Printf("persistRoleData vitals %q: %v", e.Name, err)
+	errs := 0
+	fail := func(what string, err error) {
+		if err != nil {
+			errs++
+			slog.Printf("persistRoleData %s %q: %v", what, e.Name, err)
+		}
 	}
-	if err := s.Store.SaveCharacterExp(c); err != nil {
-		slog.Printf("persistRoleData exp %q: %v", e.Name, err)
+	fail("quests", s.Store.SaveCharacterQuests(c))
+	fail("questProgress", s.Store.SaveCharacterQuestProgress(c))
+	fail("cash", s.Store.SaveCharacterCash(c))
+	if savePPOnRoleSave() { // ORIG g_19d6bbf flag; env key unresolvable, default off
+		fail("pp", s.Store.SaveCharacterPP(c))
 	}
-	if err := s.Store.SaveCharacterCash(c); err != nil {
-		slog.Printf("persistRoleData cash %q: %v", e.Name, err)
+	fail("vitals", s.Store.SaveCharacterVitals(c))
+	fail("exp", s.Store.SaveCharacterExp(c))
+	// ORIG folds the ToLocal(pos,space) payload into the exp write
+	// (SaveCharacterExp(db, roleID, exp, ToLocal(...))); the Go store keeps
+	// position in its own UPDATE — same columns, one extra statement.
+	fail("position", s.Store.SaveCharacterPosition(c))
+	fail("inventory", s.Store.SaveCharacterInventory(c))
+	fail("equipment", s.Store.SaveCharacterEquipment(c))
+	fail("skills", s.Store.SaveCharacterSkills(c))
+	fail("skillData", s.Store.SaveCharacterSkillData(c))
+	if len(e.Shortcut) > 0 { // ORIG: shortcut slice len +0x410 != 0 gate
+		fail("shortcut", s.Store.SaveCharacterShortcut(c))
 	}
-	e.roleSavedFP = roleSaveFingerprint(e)
-	e.roleSavedN++
+	fail("monsterSouls", s.Store.SaveCharacterMonsterSouls(c))
+	fail("friends", s.Store.SaveCharacterFriends(c))
+	slog.Printf("persistRoleData %q id=%d errs=%d level=%d cash=%d pp=%d hp=%d sp=%d exp=%d inv=%d equip=%d skills=%d shortcut=%d souls=%d friends=%d",
+		e.Name, e.Sess.CharDBID, errs, e.Level, e.Cash, e.PP, e.HP, e.SP, e.Exp,
+		len(e.Inventory), len(e.Equipment), len(e.Skills), len(e.Shortcut),
+		len(e.Souls), len(c.Friends.List))
+	return errs
+}
+
+// savePPOnRoleSave mirrors ORIG persistRoleData's binary flag (g_19d6bbf)
+// gating the SaveCharacterPP step; the flag's env key is not recoverable from
+// the corpus so the write stays off unless TW2_SAVE_PP is set.
+func savePPOnRoleSave() bool {
+	return config.EnvBool("TW2_SAVE_PP", false)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).saveQuestsNow
@@ -847,11 +910,58 @@ func (s *Server) broadcastVehicle(e *aoiEntry) {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).c0LogoutTick
+// D1 (w4-d1-20261221): full ORIG port @0x9848e0 (pseudo
+// server--__*Server.c0LogoutTick.c): sweep world entries whose session logout
+// stamp (Sess.C0LogoutAt, ORIG entry+0x10 -> +0xad0 time.Time) is set and
+// older than the TW2_C0_LOGOUT_MS grace (ORIG EnvInt default 1200; negative
+// env -> default). "bota:"-prefixed entries are exempt (ORIG name[0:4] check).
+// Expired entries log idle=%ds, then teamForget + aoiLeave (+ world/grid
+// teardown via freeEntry) only while worldGet still resolves the same entry.
 func (s *Server) c0LogoutTick() {
-	for _, e := range s.worldValues() {
-		_ = e
+	t0 := s.tickT0()
+	defer func() { s.tickStats.record("c0LogoutTick", time.Since(t0)) }()
+	interval := config.EnvInt("TW2_C0_LOGOUT_MS", 1200)
+	if interval < 0 { // ORIG: negative env falls back to the 1200 default
+		interval = 1200
 	}
-	s.tickStats.record("c0LogoutTick", time.Since(s.tickT0()))
+	if interval <= 0 {
+		return
+	}
+	now := time.Now()
+	type logoutPend struct {
+		e    *aoiEntry
+		idle time.Duration
+	}
+	var pending []logoutPend
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess == nil {
+			continue
+		}
+		at := e.Sess.C0LogoutAt
+		if at.IsZero() {
+			continue
+		}
+		sub := now.Sub(at)
+		if sub <= 0 || sub <= time.Duration(interval)*time.Millisecond {
+			continue
+		}
+		if len(e.Name) >= 4 && e.Name[:4] == "bot:" { // ORIG const 0x3a746f62 LE = "bot:"
+			continue
+		}
+		pending = append(pending, logoutPend{e, sub})
+	}
+	if len(pending) == 0 {
+		return
+	}
+	for _, p := range pending {
+		e := s.worldGet(p.e.Key)
+		if e == nil || e != p.e { // ORIG worldGet + pointer identity recheck
+			continue
+		}
+		slog.Printf("c0LogoutTick %q eid=%d idle=%ds", e.Name, e.WireEID, int(p.idle.Seconds()))
+		s.teamForget(e)
+		s.freeEntry(e)
+	}
 }
 
 // sig-inferred: tx2/internal/server.(*Server).cancelProgress
@@ -1847,11 +1957,52 @@ func (s *Server) removeQuestSummons() {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).roleSaveTick
+// D1 (w4-d1-20261221): full ORIG port @0xae9ac0 (pseudo
+// server--__*Server.roleSaveTick.c): TW2_ROLE_SAVE_MS <= 0 disables (ORIG
+// global g_19d74f8 gate). Scan world entries: ineligible (nil / not
+// RoleLoaded / no session / charDBID<=0) count skipped; fingerprint equal to
+// the last successful save (entry+0x138/+0x140 == roleSavedFP/roleSavedN)
+// skip; the rest queue {entry, fp}. Saves run after the scan (ORIG persists
+// outside the world mutex); persistRoleData()==0 commits fp+roleSavedN, else
+// failed++. Summary log only when something saved or failed.
 func (s *Server) roleSaveTick() {
-	for _, e := range s.worldValues() {
-		_ = e
+	t0 := s.tickT0()
+	defer func() { s.tickStats.record("roleSaveTick", time.Since(t0)) }()
+	interval := config.EnvInt("TW2_ROLE_SAVE_MS", 5000)
+	if interval <= 0 {
+		return
 	}
-	s.tickStats.record("roleSaveTick", time.Since(s.tickT0()))
+	type savePend struct {
+		e  *aoiEntry
+		fp uint64
+	}
+	var pending []savePend
+	saved, failed, skipped := 0, 0, 0
+	for _, e := range s.worldValues() {
+		fp := roleSaveFingerprint(e)
+		if e == nil || !e.RoleLoaded || e.Sess == nil || e.Sess.CharDBID <= 0 {
+			skipped++
+			continue
+		}
+		if e.roleSavedN > 0 && e.roleSavedFP == fp {
+			skipped++
+			continue
+		}
+		pending = append(pending, savePend{e, fp})
+	}
+	for _, p := range pending {
+		if s.persistRoleData(p.e) <= 0 {
+			p.e.roleSavedFP = p.fp
+			p.e.roleSavedN++
+			saved++
+		} else {
+			failed++
+		}
+	}
+	if saved > 0 || failed > 0 {
+		slog.Printf("roleSaveTick saved=%d skipped=%d failed=%d interval=%dms",
+			saved, skipped, failed, interval)
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).rollSkillFlash — signature
 // extended to the 0xb16fa0 chain call shape; body still a stub pending the
