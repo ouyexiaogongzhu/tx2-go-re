@@ -14,11 +14,41 @@ func (s *Server) memWatchTick() {
 	_ = ms
 }
 // sig-inferred: tx2/internal/server.(*FoodVerdict).String
+// String ported to ORIG 0x9e84e0 name table — constants resolved from
+// tw2server.exe rodata (0=OK@0xcd0802, 1=无此物品模板@0xce37ee,
+// 2=不是食物@0xcd9343, 3=等级不足@0xcd9877, 4=等级过高@0xcd9883,
+// 5=门派不符@0xcd9a3f, 6=已死亡@0xcd5e76, 7=没有坐下@0xcd97f3,
+// 8=正在进食中@0xcddefc, 9=冷却中@0xcd5d32, 10=生命与技力已满@0xce9df1,
+// default 未知(%d)@0xcd6fa4).
 func (v *FoodVerdict) String() string {
 	if v == nil {
 		return "FoodVerdict(nil)"
 	}
-	return fmt.Sprintf("FoodVerdict(%d)", int(*v))
+	switch int(*v) {
+	case 0:
+		return "OK"
+	case 1:
+		return "无此物品模板"
+	case 2:
+		return "不是食物"
+	case 3:
+		return "等级不足"
+	case 4:
+		return "等级过高"
+	case 5:
+		return "门派不符"
+	case 6:
+		return "已死亡"
+	case 7:
+		return "没有坐下"
+	case 8:
+		return "正在进食中"
+	case 9:
+		return "冷却中"
+	case 10:
+		return "生命与技力已满"
+	}
+	return fmt.Sprintf("未知(%d)", int(*v))
 }
 // sig-inferred: tx2/internal/server.(*LoadTier).String
 func (v *LoadTier) String() string {
@@ -49,11 +79,27 @@ func (v *chatScope) String() string {
 	return fmt.Sprintf("chatScope(%d)", int(*v))
 }
 // sig-inferred: tx2/internal/server.(*dakBidErr).String
+// String ported to ORIG 0x9c3b60 name table — constants resolved from
+// tw2server.exe rodata (0=成交成功@0xcd3113, 1=时段号越界@0xcddeb1,
+// 2=本轮已截止（不再受理出价）@0xd050d5, 3=低于最低加价@0xce3542,
+// 4=银两不足@0xcd9a33, default 未知@0xcd3239).
 func (v *dakBidErr) String() string {
 	if v == nil {
 		return "dakBidErr(nil)"
 	}
-	return fmt.Sprintf("dakBidErr(%d)", int(*v))
+	switch int(*v) {
+	case 0:
+		return "成交成功"
+	case 1:
+		return "时段号越界"
+	case 2:
+		return "本轮已截止（不再受理出价）"
+	case 3:
+		return "低于最低加价"
+	case 4:
+		return "银两不足"
+	}
+	return "未知"
 }
 // sig-inferred free function
 func DiscardVerdict() {
