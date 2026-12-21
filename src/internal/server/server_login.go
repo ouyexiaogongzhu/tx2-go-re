@@ -550,7 +550,9 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// [nameLen][name][rest] handlers parse the frame verbatim.
 	switch inner[0] {
 	case 0xC0:
-		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		// V4 (frame-audit verdict): varlen 0xC0 pwd-token must NOT draw a 9c01
+		// channel ack — ORIG onAccountLogin (0x954820) has no ack slot; the old
+		// ack-before-dispatch path emitted ctr=4 and diffgate #6 MISSING.
 		// D18 (live tw2.exe 2026-12-21 07:59:30, gate.log 48B, acct v):
 		// the char-select client wraps a VARLEN 0xC0
 		// [00][len BE16][token][seq u32] with token = " "+md5hex(account)
@@ -573,6 +575,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 			s.onAccountLogin(sess, nil)
 			return
 		}
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 		s.onBaseLoginWrapped(sess, inner[1:])
 		return
 	case 0xC2, 0xC3:
