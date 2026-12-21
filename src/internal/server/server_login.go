@@ -522,6 +522,28 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	switch inner[0] {
 	case 0xC0:
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		// D18 (live tw2.exe 2026-12-21 07:59:30, gate.log 48B, acct v):
+		// the char-select client wraps a VARLEN 0xC0
+		// [00][len BE16][token][seq u32] with token = " "+md5hex(account)
+		// (md5("v") = 9e3669d19b675bd57058fd4664205d2a, verified). Routing
+		// it to onBaseLoginWrapped drew only this 15B ack: no select, no
+		// loginReply(6), no world entry -> client stuck at load 0% + crash
+		// C0000005@0x43E12F (gate.log 07:59-08:04). D18 below: token verify
+		// + select; the bare 0xC0 base.login re-check keeps the old path.
+		if tok, ok := parseWrappedLoginToken(inner); ok {
+			// D18r2 (ORIG decompile 2026-12-21, tw2106serverc-v1.1 tw2gate.exe
+			// Ghidra 0x9469e0): ORIG routes ANY varlen 0xC0 token frame to
+			// onAccountLogin (0x954820) UNCONDITIONALLY - dispatcher else-if
+			// (bVar3 == 0xc0): worldHas probe (0xa85060) only gates the token
+			// store side-path (0xa639a0 parse -> 0xa640a0 store at worldEntry
+			// +0x408), then func_0x00954820 = onAccountLogin runs either way.
+			// It is a LOGIN frame (pwd digest, ShapeOfPwdSlot 32-hex form),
+			// NOT a character select - the first D18r1 select-by-index port
+			// is REVOKED per source verdict (contract #10).
+			s.Log.Infof("selectCharacter(0xC0-token): account=%q token=%q -> onAccountLogin (D18r2, ORIG 0x954820 parity)", sess.Account, tok)
+			s.onAccountLogin(sess, nil)
+			return
+		}
 		s.onBaseLoginWrapped(sess, inner[1:])
 		return
 	case 0xC2, 0xC3:
@@ -2962,6 +2984,33 @@ func (s *Server) onBaseLoginWrapped(sess *session.Session, body []byte) {
 	slog.Printf("base.login wrapped: account=%q md5len=%d bodylen=%d", sess.Account, len(md5), len(body))
 }
 
+// parseWrappedLoginToken (D18r2): detect the varlen 0xC0 token frame
+// inner = [C0][len BE16][token][seq u32]. Same family as the D16 varlen
+// C2/C3 (inner[1:3] is the BE16 length, the trailing u32 sits OUTSIDE
+// it = the reliable seq, NOT a char index - ORIG never reads it as one).
+// The bare 0xC0 base.login re-check (md5,ekey,key) has no [lenBE16]
+// prefix and returns ok=false. Wire form: live 48B gate.log
+// 2026-12-21 07:59:30; routing semantics: ORIG decompile (tw2gate.exe
+// 0x9469e0 dispatcher -> 0x954820 onAccountLogin, see case 0xC0).
+func parseWrappedLoginToken(inner []byte) (string, bool) {
+	if len(inner) < 6 || inner[1] != 0x00 || inner[2] == 0x00 {
+		return "", false
+	}
+	tokLen := int(binary.BigEndian.Uint16(inner[1:3]))
+	if tokLen <= 0 || 3+tokLen > len(inner) {
+		return "", false
+	}
+	// the live 48B frame carries [20][md5 32B][00 00] with the BE16 len
+	// covering all 35B - strip the trailing NUL pad before logging.
+	tok := strings.TrimRight(string(inner[3:3+tokLen]), "\x00")
+	return tok, true
+}
+
+// onWrappedLoginSelect (D18r1) is REVOKED: the token-verify+char-index
+// select was an inference, contradicted by ORIG decompile (tw2gate.exe
+// 0x9469e0 dispatcher + 0x954820 onAccountLogin, 2026-12-21): 0xC0 is a
+// login token frame -> onAccountLogin -> BuildLoginStatus/sendCharacterList;
+// the client then issues the real select (0xC3). See case 0xC0 above.
 // onCreateRoleWrapped: 0xC2 createRole [nameLen][GBK name][rest 9B] -> loginReply(2, created).
 // rest layout (dial2 tx2_create_wire.py, CreateCharDialog 779e03c4.py:1694):
 //
