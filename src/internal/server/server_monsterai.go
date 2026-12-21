@@ -516,7 +516,8 @@ func (s *Server) monsterAttackPlayer(m *monsterRec, e *aoiEntry, now time.Time) 
 	// on a dodge push the combat-dodged prop and skip damage (zword
 	// pushCombatDodged path).
 	if dm := DodgeMultiplierOf(); dm > 0 && rand.Float64() < dm {
-		s.pushCombatDodged(e)
+		// signature glue for the 0x9ac3c0 port (attacker name added)
+		s.pushCombatDodged(e, m.Name)
 		return
 	}
 	dmg := s.monsterAttackDamageOf(m)

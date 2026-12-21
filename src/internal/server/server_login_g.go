@@ -542,15 +542,10 @@ func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
 	s.consignPersist(nil)
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onQiXingHuanHun
-func (s *Server) onQiXingHuanHun(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onQiXingHuanHun: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
-}
+// (removed: sig-inferred zero-arg stub; the real onQiXingHuanHun ORIG call
+// shape (e, level, targetEID) now lives in server_gameplay.go per the
+// 0xb16fa0 chain — the old (sess, body) guess had no dispatch route, c1b
+// ledger dead-code list)
 // sig-inferred: tx2/internal/server.(*Server).onQuestCompleteIE
 func (s *Server) onQuestCompleteIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)

@@ -12,6 +12,7 @@ package server
 
 import (
 	"encoding/binary"
+	"fmt"
 
 	"tx2/internal/itemdata"
 	"tx2/internal/protocol"
@@ -183,7 +184,13 @@ func (s *Server) onCorpseGetItem(sess *session.Session, body []byte) {
 	}
 	// res_insert 0xAE ack (Role ITEM_INFO), mirrors the stall buy path.
 	s.pushStallResInsert(sess, uint32(e.WireEID), loot.Item, count, newPage, newPos)
-	s.pushCombatItemGain(e)
+	// signature glue for the 0x9acd80 port (who/item added; loot item display
+	// name falls back to the numeric id when itemdata misses)
+	lootName := fmt.Sprintf("#%d", loot.Item)
+	if it, ok := itemdata.Get(loot.Item); ok && it.Name != "" {
+		lootName = it.Name
+	}
+	s.pushCombatItemGain(e, e.Name, lootName)
 	// remove the taken slot from the corpse.
 	m.Loot = append(m.Loot[:index], m.Loot[index+1:]...)
 	s.rawSend(sess, protocol.BuildMonsterRemoveItem(uint32(m.EID), int64(index), 0, 0))

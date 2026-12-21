@@ -256,7 +256,7 @@ func (s *Server) pushCombatNoticeText(e *aoiEntry, text string) {
 		return
 	}
 	s.rawSend(e.Sess, protocol.BuildChatByID(2, uint32(e.WireEID), text, e.Name, "", 0, 0))
-	s.pushCombatNotice(e)
+	s.pushCombatNotice(e, text)
 	slog.Printf("pushCombatNoticeText: eid=%d text=%q", e.EID, truncateForLog(text, 40))
 }
 

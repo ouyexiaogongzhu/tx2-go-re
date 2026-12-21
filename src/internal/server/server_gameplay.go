@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/binary"
 	"tx2/internal/stonedata"
 	"tx2/internal/cluster"
 	"fmt"
@@ -11,8 +12,11 @@ import (
 	"time"
 	"tx2/internal/config"
 	"tx2/internal/dropdata"
+	"tx2/internal/monsterdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
+	"tx2/internal/skilldata"
+	"tx2/internal/textenc"
 	"tx2/internal/store"
 )
 
@@ -106,9 +110,15 @@ func (s *Server) playerDie(e *aoiEntry, killer *aoiEntry) {
 	// otherwise DEAD flag (entry+0x1d8), death message + vitals.
 	// 死亡不掉經驗: no exp subtraction anywhere in the binary death path.
 	if len(e.Souls) > 0 {
-		s.soulHunPunish(e)
-		s.soulEndShift(e)
-		s.soulDropIfEmpty(e)
+		// signature glue only — playerDie body stays ledger-blocked; ORIG
+		// reason constants g_ce3704/g_d10c0e/g_cfd718 unresolved.
+		s.soulHunPunish(e, "death")
+		s.soulEndShift(e.Sess, e, "death")
+		shiftSlot := -1
+		if e.SoulShift != nil {
+			shiftSlot = e.SoulShift.Slot
+		}
+		s.soulDropIfEmpty(e.Sess, e, shiftSlot, "death")
 		e.Dead = true
 		e.DeadAt = time.Now()
 		s.pushDeathMessage(e, killer)
@@ -484,13 +494,15 @@ func entryName(e *aoiEntry) string {
 	}
 	return e.Name
 }
-// sig-inferred: tx2/internal/server.(*Server).applySkillEffect
-func (s *Server) applySkillEffect(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).applySkillEffect — signature
+// extended to the 0xb16fa0 chain call shape (skillID/level/target); body
+// still a stub pending the applySkillEffect pseudo port.
+func (s *Server) applySkillEffect(e *aoiEntry, skillID, level int, targetEID int32) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("applySkillEffect: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("applySkillEffect: eid=%d skill=%d level=%d target=%d", e.EID, skillID, level, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).applySkillMagicFx
 func (s *Server) applySkillMagicFx(e *aoiEntry) {
@@ -740,19 +752,18 @@ func (s *Server) c0LogoutTick() {
 	}
 	s.tickStats.record("c0LogoutTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).cancelProgress
-func (s *Server) cancelProgress() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("cancelProgress: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).cancelProgress — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// cancelProgress pseudo port (ProgressUntil/ProgressToken teardown belongs
+// there).
+func (s *Server) cancelProgress(e *aoiEntry, reason string) {
+	if e == nil {
+		return
+	}
+	slog.Printf("cancelProgress: eid=%d reason=%q", e.EID, truncateForLog(reason, 40))
 }
-// sig-inferred: tx2/internal/server.(*Server).chanWrap
-func (s *Server) chanWrap() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("chanWrap: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).checkStones
+// sig-inferred: tx2/internal/server.(*Server).chanWrap — moved to the
+// decompile-verified family port above (pass-through pending own port).
 func (s *Server) checkStones() {
 	n := s.worldLen()
 	_ = n
@@ -826,13 +837,16 @@ func (s *Server) consumeOneUseItem(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("consumeOneUseItem: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).consumeSkillSP
-func (s *Server) consumeSkillSP(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).consumeSkillSP — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (returns
+// pass) pending the consumeSkillSP pseudo port.
+func (s *Server) consumeSkillSP(e *aoiEntry, skillID, level int) bool {
 	if e == nil {
-		return
+		return false
 	}
 	e.Signal++
-	slog.Printf("consumeSkillSP: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("consumeSkillSP: eid=%d skill=%d level=%d", e.EID, skillID, level)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).creditSceneKill
 func (s *Server) creditSceneKill(e *aoiEntry) {
@@ -858,11 +872,14 @@ func (s *Server) creditWhy(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("creditWhy: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).deadActBlocked
-func (s *Server) deadActBlocked() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("deadActBlocked: world=%d", n)
+// deadActBlocked: gate before any world action (ORIG blocked -> silent return).
+// Body stays a stub pending the deadActBlocked pseudo port; verdict defaults
+// to pass so the 0xb16fa0 chain flows as ORIG does when the gate opens.
+func (s *Server) deadActBlocked(e *aoiEntry, action string) bool {
+	_ = e
+	_ = action
+	slog.Printf("deadActBlocked: action=%q", action)
+	return false
 }
 // sig-inferred: tx2/internal/server.(*Server).dismount
 func (s *Server) dismount() {
@@ -900,11 +917,14 @@ func (s *Server) enabledStaticRadii() {
 	_ = n
 	slog.Printf("enabledStaticRadii: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).faceTarget
-func (s *Server) faceTarget() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("faceTarget: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).faceTarget — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// faceTarget pseudo port (yaw snap toward targetEID belongs there).
+func (s *Server) faceTarget(e *aoiEntry, targetEID int32) {
+	if e == nil {
+		return
+	}
+	slog.Printf("faceTarget: eid=%d target=%d", e.EID, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).flushSkillPend
 func (s *Server) flushSkillPend() {
@@ -1091,11 +1111,14 @@ func (s *Server) muteOwnerAttack() {
 	_ = n
 	slog.Printf("muteOwnerAttack: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).notifySkillFlash
-func (s *Server) notifySkillFlash() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("notifySkillFlash: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).notifySkillFlash — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// notifySkillFlash pseudo port (0x1f flash frames belong there).
+func (s *Server) notifySkillFlash(e *aoiEntry, skillID, level int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("notifySkillFlash: eid=%d skill=%d level=%d", e.EID, skillID, level)
 }
 // sig-inferred: tx2/internal/server.(*Server).onCancelSkill
 func (s *Server) onCancelSkill(sess *session.Session, body []byte) {
@@ -1144,15 +1167,133 @@ func (s *Server) onSkillMasterUse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onUseSkill
+// decompile-verified chain: tx2/internal/server.(*Server).onUseSkill @ 0xb16fa0
+// (extract/decompiled/server--__*Server.onUseSkill.c, 18911B). IE 0x0D dispatch
+// (dispatchIE case 0x0D, server_login.go) — battle core. ORIG handler never
+// acks: no BuildClientInterface anywhere in the pseudo (the old stub's
+// clientInterface(b801) 0x05 frame was a sig-inferred placeholder ack; sibling
+// real handler onAttackIE has none either). ORIG body layout (len>=0xb):
+// [0:4 hdr][4:6 skillID u16][6 level u8][7:11 targetEID u32].
+// The gate helpers below keep stub bodies (their ORIG internals are separate
+// unread pseudo entries — c1b ledger STUB-DEFERRED); signatures follow the
+// 0xb16fa0 call shapes so this chain reads 1:1. Verdicts default to pass.
 func (s *Server) onUseSkill(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onUseSkill: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.SpeedAttackSent++
+	if sess == nil {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	if len(body) < 0xb {
+		// ORIG: fmt g_d5b8b5 Info(name, len, …) + return.
+		slog.Printf("onUseSkill: tag=%q len=%d short body (<11)", sessTag(sess), len(body))
+		return
+	}
+	skillID := int(binary.LittleEndian.Uint16(body[4:6]))
+	level := int(body[6])
+	targetEID := int32(binary.LittleEndian.Uint32(body[7:11]))
+	// ORIG: worldGet(entry name, skillID, target) — miss logs (fmt g_d472f3)
+	// and returns. Go resolves the caster via the session instead (world map
+	// is eid/space-keyed here).
+	e := s.entryOfSession(sess)
+	if e == nil {
+		slog.Printf("onUseSkill: tag=%q skill=%d level=%d target=%d worldGet miss",
+			sessTag(sess), skillID, level, targetEID)
+		return
+	}
+	// ORIG step: deadActBlocked(s, e, "useSkill", detail) — blocked -> silent.
+	if s.deadActBlocked(e, "useSkill") {
+		return
+	}
+	// ORIG step: cancelProgress(e, "<skill display> lv<level>" reason,
+	// fmt g_cf6896) — interrupts any in-flight cast/progress.
+	s.cancelProgress(e, fmt.Sprintf("%s lv%d", skillDisplayName(skillID), level))
+	// ORIG step: soul-skill gate, only when the entry carries a soul slot and
+	// the soul system is enabled (entry+0x30 != 0 && two enable globals).
+	// Locked -> Info log + pushCombatNotice(display name) + return.
+	if len(e.Souls) > 0 && !s.soulSkillUnlocked(e, skillID) {
+		slog.Printf("onUseSkill: soul skill %d locked for %q", skillID, e.Name)
+		s.pushCombatNotice(e, skillDisplayName(skillID))
+		return
+	}
+	// ORIG step: skillEquipGate — failure logs (concat g_d1f907) +
+	// pushCombatNotice(detail, g_d0eb3c) + return.
+	if ok, detail := s.skillEquipGate(e, skillID, level); !ok {
+		slog.Printf("onUseSkill: skill=%d equip gate: %s", skillID, detail)
+		s.pushCombatNotice(e, detail)
+		return
+	}
+	if skillID == 0xd3 {
+		// ORIG: 0xd3 (七星換魂) additionally runs qiXingGate; failure logs
+		// (concat g_d2306d) + pushCombatNotice(detail, g_d0eaac) + return.
+		if ok, detail := s.qiXingGate(e, level, targetEID); !ok {
+			slog.Printf("onUseSkill: qiXing gate skill=%d: %s", skillID, detail)
+			s.pushCombatNotice(e, detail)
+			return
+		}
+	}
+	// ORIG step: skillGate for every skill — failure logs (concat g_d2e7c8) +
+	// pushCombatNotice(reason, g_d1534c) + return, EXCEPT verdict kind==4 with
+	// reason "face" (0x65636166) which still faces the target first.
+	if ok, reason, kind := s.skillGate(e, skillID, level, targetEID); !ok {
+		slog.Printf("onUseSkill: skill=%d gate: %s", skillID, reason)
+		s.pushCombatNotice(e, reason)
+		if kind == 4 && reason == "face" {
+			s.faceTarget(e, targetEID)
+		}
+		return
+	}
+	// ORIG step: skilldata.LevelOf(skillID, level); on a hit (and the level
+	// entry's facing flag — closure plumbing unresolved) face the target
+	// before consuming SP.
+	if _, lvOK := skilldata.LevelOf(skillID, level); lvOK {
+		s.faceTarget(e, targetEID)
+	}
+	// ORIG step: consumeSkillSP — failure ends the chain silently.
+	if !s.consumeSkillSP(e, skillID, level) {
+		return
+	}
+	noteSkillFired(e, skillID)
+	// ORIG step: wear target = live monster's marker (monster+0x18, guarded
+	// >0) else the entry's combat target (entry+0x2d0); wearEquipOnAttack
+	// fires with the skill id as reason (fmt g_cd5f4e "%d").
+	targetRef := e.CombatTarget
+	if m := s.monsterGet(targetEID); m != nil && m.Hp > 0 {
+		targetRef = m.EID
+	}
+	s.wearEquipOnAttack(e, targetRef, fmt.Sprintf("%d", skillID))
+	s.rollSkillFlash(e, skillID, level)
+	if skillID == 0xd3 {
+		s.onQiXingHuanHun(e, level, targetEID)
+	} else {
+		s.applySkillEffect(e, skillID, level, targetEID)
+	}
+	s.notifySkillFlash(e, skillID, level)
+	s.soulTryLearnNext(e, skillID)
 }
+
+// skillDisplayName resolves the skilldata display name for gate notices
+// (ORIG free fn skillDisplayName, called at 0xb16fa0 for soul/notice texts).
+func skillDisplayName(skillID int) string {
+	if sk, ok := skilldata.Get(skillID); ok && sk.Name != "" {
+		return sk.Name
+	}
+	return fmt.Sprintf("skill%d", skillID)
+}
+
+// noteSkillFired records the cast for cooldown/anti-spam bookkeeping
+// (ORIG free fn noteSkillFired(e+0x18, skillID, e) in the 0xb16fa0 chain).
+func noteSkillFired(e *aoiEntry, skillID int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("noteSkillFired: eid=%d skill=%d", e.EID, skillID)
+}
+
+// -----------------------------------------------------------------------
+// onUseSkill chain helpers (0xb16fa0 call shapes). Bodies stay stubs — their
+// ORIG internals are separate unread pseudo entries (c1b ledger
+// STUB-DEFERRED); verdicts default to pass so the chain flows as ORIG does
+// when every gate opens. Port each body from its own pseudo next.
+// -----------------------------------------------------------------------
+
 // sig-inferred: tx2/internal/server.(*Server).patrolDesc
 func (s *Server) patrolDesc() {
 	n := s.worldLen()
@@ -1195,16 +1336,134 @@ func (s *Server) progressMoveInterrupt() {
 	_ = n
 	slog.Printf("progressMoveInterrupt: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatDodged
-func (s *Server) pushCombatDodged(e *aoiEntry) {
+// decompile-verified family port (pushCombat family, live-caller subset):
+//   pushCombatOff      @ 0x9a6760  — clear combat state + TargetIDProp(0)
+//                                     + EntityProperty(off) frames
+//   pushCombatOffIdle  @ 0x9a62c0  — idle-timeout clear, EntityProperty(off)
+//   pushCombatDodged   @ 0x9ac3c0  — chat line via pushCombatMsg
+//   pushCombatItemGain @ 0x9acd80  — chat line via pushCombatMsg
+//   pushCombatMsg      @ 0x9ab???  — budgeted pushCombatNotice wrapper
+//   pushCombatNotice   @ 0xae7be0  — BuildChatByID(kind g_19d6b70, 1, Tag,
+//                                     GBK(text)) rawSend
+// ORIG string constants (fmt ids g_d1b12c/g_d238b2/g_ce3aa5/g_cea23c/
+// g_d06845) are not derivable from pseudo — placeholders used. chanWrap
+// (pkt→channel wrap, separate ledger entry) is pass-through here.
+var (
+	// ORIG g_19d6b70: combat notice chat channel id.
+	combatNoticeChatID uint8
+	// ORIG g_19d6b82: combat msg master switch.
+	combatMsgsEnabled = true
+	// ORIG g_19d71d0: off-idle seconds threshold (unused until
+	// combatSnapshotOf is ported).
+	combatIdleSeconds float64
+)
+
+// combatStateOf — Go-side accessor over aoiEntry.CombatOn/CombatTarget
+// (ORIG 0x9a6760 reads a registry struct {u8 on; u32 target}; the registry
+// variant is a separate ledger entry).
+func combatStateOf(e *aoiEntry) (bool, int32) {
+	if e == nil {
+		return false, 0
+	}
+	return e.CombatOn, e.CombatTarget
+}
+
+// chanWrap — ORIG wraps a frame for the session write channel; pass-through
+// pending its own pseudo port.
+func (s *Server) chanWrap(pkt []byte) []byte {
+	return pkt
+}
+
+// decompile-verified: pushCombatOff @ 0x9a6760 — combat state {on,target}
+// both zero → no-op; else clear both and push BuildTargetIDProp(wireEID,0)
+// + BuildEntityProperty(wireEID,0,{0},1,1) to the entry's session.
+func (s *Server) pushCombatOff(e *aoiEntry) {
 	if e == nil {
 		return
 	}
+	on, target := combatStateOf(e)
+	if !on && target == 0 {
+		return
+	}
+	e.CombatOn = false
+	e.CombatTarget = 0
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatDodged: eid=%d pushed", e.EID)
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildTargetIDProp(uint32(e.WireEID), nil, 0, 0, 0)))
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	slog.Printf("pushCombatOff: eid=%d wireEID=%d", e.EID, e.WireEID)
+}
+
+// decompile-verified: pushCombatNotice @ 0xae7be0 — e/Sess nil → return;
+// GBK-encode msg; BuildChatByID(combatNoticeChatID, 1, gbk, e.Name) →
+// chanWrap → rawSend.
+func (s *Server) pushCombatNotice(e *aoiEntry, msg string) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	gbk, err := textenc.EncodeGBK(msg)
+	if err != nil {
+		gbk = []byte(msg)
+	}
+	pkt := protocol.BuildChatByID(combatNoticeChatID, 1, string(gbk), e.Name, "", 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("pushCombatNotice: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
+}
+
+// decompile-verified: pushCombatMsg @ 0x9ab??? — guards (e/sender/msg,
+// Sess, master switch g_19d6b82, combatMsgBudget) then pushCombatNotice;
+// returns whether sent. combatMsgBudget is a separate ledger entry —
+// treated as passing.
+func (s *Server) pushCombatMsg(e *aoiEntry, sender, msg string) bool {
+	if e == nil || sender == "" || msg == "" || e.Sess == nil {
+		return false
+	}
+	if !combatMsgsEnabled {
+		return false
+	}
+	s.pushCombatNotice(e, msg)
+	return true
+}
+
+// decompile-verified: pushCombatDodged @ 0x9ac3c0 — attacker=="" → return;
+// fmt line → pushCombatMsg (ORIG format g_ce3aa5 0x13B unresolved).
+func (s *Server) pushCombatDodged(e *aoiEntry, attackerName string) {
+	if e == nil || attackerName == "" {
+		return
+	}
+	s.pushCombatMsg(e, attackerName, fmt.Sprintf("%s 閃避了攻擊", attackerName))
+}
+
+// decompile-verified: pushCombatItemGain @ 0x9acd80 — who/item empty →
+// return; fmt line → pushCombatMsg (ORIG format g_cea23c 0x16B unresolved).
+func (s *Server) pushCombatItemGain(e *aoiEntry, who, item string) {
+	if e == nil || who == "" || item == "" {
+		return
+	}
+	s.pushCombatMsg(e, who, fmt.Sprintf("獲得了 %s", item))
+}
+
+// decompile-verified: pushCombatOffIdle @ 0x9a62c0 (partial) — wireEID==0
+// or combat off or target set → false; clear CombatOn and push
+// BuildEntityProperty(wireEID,0,{0},1,1); returns whether cleared. The
+// ORIG idle-time gate (combatSnapshotOf last-combat vs g_19d71d0
+// threshold) is a separate ledger entry — not ported here.
+func (s *Server) pushCombatOffIdle(e *aoiEntry) bool {
+	if e == nil || uint32(e.WireEID) == 0 {
+		return false
+	}
+	on, target := combatStateOf(e)
+	if !on || target != 0 {
+		return false
+	}
+	e.CombatOn = false
+	if e.Sess == nil {
+		return true
+	}
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	slog.Printf("pushCombatOffIdle: eid=%d wireEID=%d idleSecs=%v", e.EID, e.WireEID, combatIdleSeconds)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).pushCombatDodgedBy
 func (s *Server) pushCombatDodgedBy(e *aoiEntry) {
@@ -1261,17 +1520,8 @@ func (s *Server) pushCombatHitByStateFrom(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildAvatarStateAdd(uint32(e.WireEID), 1, 1, nil, 0, 0, 0))
 	slog.Printf("pushCombatHitByStateFrom: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatItemGain
-func (s *Server) pushCombatItemGain(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatItemGain: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatItemGain — moved to
+// the decompile-verified family port above (0x9acd80 chat line).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatKilled
 func (s *Server) pushCombatKilled(e *aoiEntry) {
 	if e == nil {
@@ -1283,39 +1533,12 @@ func (s *Server) pushCombatKilled(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
 	slog.Printf("pushCombatKilled: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatMsg
-func (s *Server) pushCombatMsg(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatMsg: eid=%d pushed", e.EID)
-}
-// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice
-func (s *Server) pushCombatNotice(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatNotice: eid=%d pushed", e.EID)
-}
-// sig-inferred: tx2/internal/server.(*Server).pushCombatOff
-func (s *Server) pushCombatOff(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatOff: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatMsg — moved to the
+// decompile-verified family port above (0x9ab??? wrapper of pushCombatNotice).
+// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice — moved to
+// the decompile-verified family port above (0xae7be0 chat frame).
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOff — moved to the
+// decompile-verified family port above (0x9a6760).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatOffForce
 func (s *Server) pushCombatOffForce(e *aoiEntry) {
 	if e == nil {
@@ -1327,17 +1550,8 @@ func (s *Server) pushCombatOffForce(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
 	slog.Printf("pushCombatOffForce: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatOffIdle
-func (s *Server) pushCombatOffIdle(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatOffIdle: eid=%d pushed", e.EID)
-}
+// sig-inferred: tx2/internal/server.(*Server).pushCombatOffIdle — moved to
+// the decompile-verified family port above (0x9a62c0 partial).
 // sig-inferred: tx2/internal/server.(*Server).pushCombatOn
 func (s *Server) pushCombatOn(e *aoiEntry) {
 	if e == nil {
@@ -1405,13 +1619,16 @@ func (s *Server) pushSkillMemoryHint(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
 	slog.Printf("pushSkillMemoryHint: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).qiXingGate
-func (s *Server) qiXingGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).qiXingGate — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// pass) pending the qiXingGate pseudo port.
+func (s *Server) qiXingGate(e *aoiEntry, level int, targetEID int32) (bool, string) {
 	if e == nil {
-		return
+		return false, ""
 	}
 	e.Signal++
-	slog.Printf("qiXingGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("qiXingGate: eid=%d level=%d target=%d", e.EID, level, targetEID)
+	return true, ""
 }
 // sig-inferred: tx2/internal/server.(*Server).questAbandonVerdict
 func (s *Server) questAbandonVerdict(e *aoiEntry) {
@@ -1452,11 +1669,14 @@ func (s *Server) roleSaveTick() {
 	}
 	s.tickStats.record("roleSaveTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).rollSkillFlash
-func (s *Server) rollSkillFlash() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("rollSkillFlash: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).rollSkillFlash — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// rollSkillFlash pseudo port (flash procs belong there).
+func (s *Server) rollSkillFlash(e *aoiEntry, skillID, level int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("rollSkillFlash: eid=%d skill=%d level=%d", e.EID, skillID, level)
 }
 // sig-inferred: tx2/internal/server.(*Server).rotateCooldownOK
 func (s *Server) rotateCooldownOK() {
@@ -1536,13 +1756,26 @@ func (s *Server) skillAttackState(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("skillAttackState: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).skillEquipGate
-func (s *Server) skillEquipGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).skillEquipGate — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// pass) pending the skillEquipGate pseudo port.
+func (s *Server) skillEquipGate(e *aoiEntry, skillID, level int) (bool, string) {
+	if e == nil {
+		return false, ""
+	}
+	e.Signal++
+	slog.Printf("skillEquipGate: eid=%d skill=%d level=%d", e.EID, skillID, level)
+	return true, ""
+}
+// wearEquipOnAttack: durability wear on attack (ORIG free fn in the 0xb16fa0
+// chain, called with the live target ref + skill id reason); stub pending
+// the wearEquipOnAttack pseudo port (applyDurabilityPenalty+pushItemDurUpdate
+// belong there).
+func (s *Server) wearEquipOnAttack(e *aoiEntry, targetRef int32, reason string) {
 	if e == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("skillEquipGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("wearEquipOnAttack: eid=%d target=%d reason=%s", e.EID, targetRef, reason)
 }
 // sig-inferred: tx2/internal/server.(*Server).skillFxTarget
 func (s *Server) skillFxTarget(e *aoiEntry) {
@@ -1552,13 +1785,17 @@ func (s *Server) skillFxTarget(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("skillFxTarget: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).skillGate
-func (s *Server) skillGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).skillGate — signature extended
+// to the 0xb16fa0 chain call shape; body still a stub (verdict pass) pending
+// the skillGate pseudo port. Returns (ok, reason, kind): kind==4 with
+// reason "face" makes the caller face the target despite the block.
+func (s *Server) skillGate(e *aoiEntry, skillID, level int, targetEID int32) (bool, string, int) {
 	if e == nil {
-		return
+		return false, "", 0
 	}
 	e.Signal++
-	slog.Printf("skillGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("skillGate: eid=%d skill=%d level=%d target=%d", e.EID, skillID, level, targetEID)
+	return true, "", 0
 }
 // sig-inferred: tx2/internal/server.(*Server).skillResolve
 func (s *Server) skillResolve(e *aoiEntry) {
@@ -1640,37 +1877,196 @@ func (s *Server) soulConsumeOne(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("soulConsumeOne: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulDropIfEmpty
-func (s *Server) soulDropIfEmpty(e *aoiEntry) {
-	if e == nil {
-		return
+// decompile-verified trio: soulDropIfEmpty @ 0xb1bf60 / soulEndShift @
+// 0xb225c0 / soulHunPunish @ 0xb1c440 (extract/decompiled pseudo). Live
+// callers: playerDie soul branch (playerDie itself stays ledger-blocked —
+// only its three call lines were signature glue) + soulEndShift→Drop chain.
+// ORIG struct mapping (byte offsets → Go): entry+0x168/0x170 = e.Souls
+// ([]SoulVal stride 0x68: Index@0, Prototype@8, Power@0x10, SsTime@0x50);
+// entry+0x180 = e.SoulShift (*soulShiftState: Slot@0 … HunSettled@0x38,
+// SavedHP@0x18, SavedSP@0x20); entry+0x158/0x160 = e.HP/e.SP.
+// ORIG data globals g_19d7548/g_19d7550 (hun amounts, clamp [0,0xffff]) and
+// g_19d7cc0/g_197f730/738 (slot-keep / drop-enable flags) are not derivable
+// from pseudo — wired as vars, defaults keep today's no-op behavior.
+var (
+	// ORIG g_19d7548 (soulHunPunish amount) / g_19d7550 (soulEndShift hun
+	// cost): power deducted per death, clamped to [0,0xffff]. 0 = no-op.
+	soulHunPunishAmount int
+	soulEndShiftHunCost int
+	// ORIG g_19d7cc0: nonzero keeps e.SoulShift across soulEndShift.
+	soulKeepShiftSlot bool
+)
+
+func soulClampAmount(v int) int {
+	if v < 0 {
+		return 0
 	}
-	e.Signal++
-	slog.Printf("soulDropIfEmpty: eid=%d space=%d", e.EID, e.SpaceID)
+	if v > 0xffff {
+		return 0xffff
+	}
+	return v
 }
-// sig-inferred: tx2/internal/server.(*Server).soulEndShift
-func (s *Server) soulEndShift(e *aoiEntry) {
-	if e == nil {
-		return
+
+// soulProtoName resolves the monster-soul display name (ORIG falls back to
+// fmt "%d" of the prototype when monsterdata.Get misses).
+func soulProtoName(proto int) string {
+	if md, ok := monsterdata.Get(proto); ok && md.Name != "" {
+		return md.Name
 	}
-	e.Signal++
-	slog.Printf("soulEndShift: eid=%d space=%d", e.EID, e.SpaceID)
+	return fmt.Sprintf("%d", proto)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulHunPunish
-func (s *Server) soulHunPunish(e *aoiEntry) {
+
+// soulHunPunish @ 0xb1c440: on soul-bearing death, deduct soul power from
+// the shifted soul (clamp ≥0), mark the shift slot HunSettled, persist +
+// soulPush + soulSay(proto name, amount, remaining). ORIG reason constant
+// g_ce3704 (0x12B) unresolved — passed in by the caller.
+func (s *Server) soulHunPunish(e *aoiEntry, reason string) {
 	if e == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("soulHunPunish: eid=%d space=%d", e.EID, e.SpaceID)
+	amount := soulClampAmount(soulHunPunishAmount)
+	if amount <= 0 {
+		return
+	}
+	slot := e.SoulShift
+	if slot == nil {
+		return
+	}
+	sv := s.soulBySlot(e, slot.Slot)
+	if sv == nil {
+		return
+	}
+	old := sv.Power
+	sv.Power = old - amount
+	if sv.Power < 0 {
+		sv.Power = 0
+	}
+	slot.HunSettled = true
+	s.persistSouls(e)
+	s.soulPush(e)
+	s.soulSay(e, fmt.Sprintf("%s -%d → %d", soulProtoName(sv.Prototype), amount, sv.Power))
+	slog.Printf("soulHunPunish: %q %s proto=%d power %d→%d", e.Name, reason, sv.Prototype, old, sv.Power)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulSay
-func (s *Server) soulSay(e *aoiEntry) {
+
+// soulBySlot finds the SoulVal whose Index matches the shift slot (ORIG:
+// record field+0 == slot field+0 in both soulHunPunish and soulEndShift).
+func (s *Server) soulBySlot(e *aoiEntry, slot int) *protocol.SoulVal {
+	for i := range e.Souls {
+		if e.Souls[i].Index == slot {
+			return &e.Souls[i]
+		}
+	}
+	return nil
+}
+
+// soulEndShift @ 0xb225c0: ends the soul shift on soul-bearing death.
+// ORIG order: no slot → pushShapeshift(reason+tail) and return; unset
+// HunSettled slot → deduct power (g_19d7550) + persist + soulPush, and when
+// the soul empties chain soulDropIfEmpty; clear e.SoulShift (unless the
+// g_19d7cc0 keep flag); zero SsTime on the shifted soul; broadcastShapeshift
+// + pushShapeshift; restore saved vitals (slot.SavedHP/SP → e.HP/e.SP when
+// saved HP > 0) + pushCombatProps; repushTaggedState; soulPush +
+// soulPushEndTime; persistSouls.
+func (s *Server) soulEndShift(sess *session.Session, e *aoiEntry, reason string) {
+	if e == nil {
+		return
+	}
+	if sess == nil {
+		sess = e.Sess
+	}
+	slot := e.SoulShift
+	if slot == nil {
+		if sess != nil {
+			// ORIG: pushShapeshift(s, sess, e, 0, 0, reason+g_d0569f tail).
+			s.pushShapeshift(e)
+		}
+		return
+	}
+	if !slot.HunSettled {
+		cost := soulClampAmount(soulEndShiftHunCost)
+		if cost > 0 {
+			if sv := s.soulBySlot(e, slot.Slot); sv != nil {
+				old := sv.Power
+				sv.Power = old - cost
+				if sv.Power < 0 {
+					sv.Power = 0
+				}
+				s.persistSouls(e)
+				if sess != nil {
+					s.soulPush(e)
+				}
+				slog.Printf("soulEndShift: %q %s proto=%d power %d→%d", e.Name, reason, sv.Prototype, old, sv.Power)
+				if sv.Power <= 0 {
+					s.soulDropIfEmpty(sess, e, slot.Slot, reason)
+				}
+			}
+		}
+	}
+	if !soulKeepShiftSlot {
+		e.SoulShift = nil
+	}
+	for i := range e.Souls {
+		if e.Souls[i].Index == slot.Slot {
+			e.Souls[i].SsTime = 0
+		}
+	}
+	s.broadcastShapeshift(e)
+	if sess != nil {
+		s.pushShapeshift(e)
+	}
+	// ORIG vitals restore: slot+0x18→entry+0x158 (HP), slot+0x20→entry+0x160
+	// (SP), both written only when the saved HP > 0, then pushCombatProps.
+	if slot.SavedHP > 0 {
+		e.HP = slot.SavedHP
+		e.SP = slot.SavedSP
+		if sess != nil {
+			s.pushCombatProps(e)
+		}
+	}
+	s.repushTaggedState()
+	if sess != nil {
+		s.soulPush(e)
+		s.soulPushEndTime(e)
+	}
+	s.persistSouls(e)
+	slog.Printf("soulEndShift: %q %s hp=%d sp=%d savedHP=%d savedSP=%d",
+		e.Name, reason, e.HP, e.SP, slot.SavedHP, slot.SavedSP)
+}
+
+// soulDropIfEmpty @ 0xb1bf60: drop the emptied soul (Index == slot &&
+// Power <= 0) from e.Souls, persist + soulPush + soulSay(proto name); logs
+// the remaining count. ORIG config gate g_197f730/738 not derivable —
+// treated as enabled. Returns whether a soul was dropped.
+func (s *Server) soulDropIfEmpty(sess *session.Session, e *aoiEntry, slot int, reason string) bool {
+	if e == nil {
+		return false
+	}
+	_ = sess // ORIG threads the session through persist/soulPush only
+	for i := range e.Souls {
+		sv := &e.Souls[i]
+		if sv.Index == slot && sv.Power <= 0 {
+			proto := sv.Prototype
+			e.Souls = append(e.Souls[:i], e.Souls[i+1:]...)
+			s.persistSouls(e)
+			s.soulPush(e)
+			name := soulProtoName(proto)
+			s.soulSay(e, fmt.Sprintf("%s 離開了%s", name, reason))
+			slog.Printf("soulDropIfEmpty: %q %s proto=%d(%s) souls_left=%d",
+				e.Name, reason, proto, name, len(e.Souls))
+			return true
+		}
+	}
+	return false
+}
+// sig-inferred: tx2/internal/server.(*Server).soulSay — signature extended
+// to the 0xb1c440/0xb1bf60 call shape (+msg); body still a stub pending the
+// soulSay pseudo port (soul-owned chat line belongs there).
+func (s *Server) soulSay(e *aoiEntry, msg string) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("soulSay: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulSay: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
 }
 // sig-inferred: tx2/internal/server.(*Server).soulShiftProgressGate
 func (s *Server) soulShiftProgressGate(e *aoiEntry) {
@@ -1680,13 +2076,16 @@ func (s *Server) soulShiftProgressGate(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("soulShiftProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulSkillUnlocked
-func (s *Server) soulSkillUnlocked(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).soulSkillUnlocked — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// unlocked) pending the soulSkillUnlocked pseudo port.
+func (s *Server) soulSkillUnlocked(e *aoiEntry, skillID int) bool {
 	if e == nil {
-		return
+		return false
 	}
 	e.Signal++
-	slog.Printf("soulSkillUnlocked: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulSkillUnlocked: eid=%d skill=%d", e.EID, skillID)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).soulTick
 func (s *Server) soulTick() {
@@ -1695,13 +2094,24 @@ func (s *Server) soulTick() {
 	}
 	s.tickStats.record("soulTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).soulTryLearnNext
-func (s *Server) soulTryLearnNext(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).soulTryLearnNext — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// soulTryLearnNext pseudo port.
+func (s *Server) soulTryLearnNext(e *aoiEntry, skillID int) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("soulTryLearnNext: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulTryLearnNext: eid=%d skill=%d", e.EID, skillID)
+}
+
+// onQiXingHuanHun: 0xd3 七星換魂 exchange (ORIG 0xb16fa0 branch — takes the
+// qiXing path instead of applySkillEffect); stub pending its pseudo port.
+func (s *Server) onQiXingHuanHun(e *aoiEntry, level int, targetEID int32) {
+	if e == nil {
+		return
+	}
+	slog.Printf("onQiXingHuanHun: eid=%d level=%d target=%d", e.EID, level, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).startForm
 func (s *Server) startForm() {
@@ -2686,10 +3096,8 @@ func combatRandN() {
 func combatSnapshotOf() float64 {
 	return 1.0
 }
-// sig-inferred free function
-func combatStateOf() {
-	slog.Printf("combatStateOf: called")
-}
+// free-function stub moved: combatStateOf is now the decompile-verified
+// accessor in the pushCombat family port block above.
 // sig-inferred free function
 func combatStatsOf() {
 	slog.Printf("combatStatsOf: called")
@@ -3043,10 +3451,8 @@ func morphAttackDmgTypeOf() {
 func morphRangeWhy() {
 	slog.Printf("morphRangeWhy: called")
 }
-// sig-inferred free function
-func noteSkillFired() string {
-	return ""
-}
+// (moved to server_gameplay.go — extended to the 0xb16fa0 chain call shape:
+// noteSkillFired(e *aoiEntry, skillID int))
 // sig-inferred free function
 func npcClientTypeOf() {
 	slog.Printf("npcClientTypeOf: called")

@@ -1257,14 +1257,7 @@ func (s *Server) vitalsRegenTick() {
 	}
 	s.tickStats.record("vitalsRegenTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).wearEquipOnAttack
-func (s *Server) wearEquipOnAttack(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("wearEquipOnAttack: eid=%d space=%d", e.EID, e.SpaceID)
-}
+// (moved to server_gameplay.go — extended to the 0xb16fa0 chain call shape)
 // sig-inferred: tx2/internal/server.(*Server).wearEquipOnHit
 func (s *Server) wearEquipOnHit(e *aoiEntry) {
 	if e == nil {
@@ -1373,7 +1366,5 @@ func displayWeaponID() {
 func npcYawForPush() {
 	slog.Printf("npcYawForPush: called")
 }
-// sig-inferred free function
-func skillDisplayName() string {
-	return ""
-}
+// (moved to server_gameplay.go — extended to the 0xb16fa0 chain call shape:
+// skillDisplayName(skillID int) resolves via skilldata)
