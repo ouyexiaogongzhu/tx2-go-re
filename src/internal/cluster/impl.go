@@ -700,7 +700,7 @@ func HelloAck_Encode(h HelloAck) []byte { return h.Encode() }
 func (p Probe) Encode() []byte {
 	body := putU32(p.Target)
 	body = append(body, putU32(p.Seq)...)
-	return append(body, putU32(p.Beat)...)
+	return envelope(TypeProbe, append(body, putU32(p.Beat)...))
 }
 
 func Probe_Encode(p Probe) []byte { return p.Encode() }
@@ -709,7 +709,7 @@ func (p ProbeAck) Encode() []byte {
 	body := putU32(p.Target)
 	body = append(body, putU32(p.Seq)...)
 	body = append(body, putU32(p.BeatAgeMS)...)
-	return append(body, p.Flags)
+	return envelope(TypeProbeAck, append(body, p.Flags))
 }
 
 func ProbeAck_Encode(p ProbeAck) []byte { return p.Encode() }
@@ -726,7 +726,7 @@ func SvcChange_Encode(s SvcChange) []byte { return s.Encode() }
 
 func (s Shutdown) Encode() []byte {
 	body := putStr(s.Reason)
-	return append(body, putU64(uint64(s.MS))...)
+	return envelope(TypeShutdown, append(body, putU64(uint64(s.MS))...))
 }
 
 func Shutdown_Encode(s Shutdown) []byte { return s.Encode() }
@@ -750,7 +750,7 @@ func (c ChatFwd) Encode() []byte {
 	body = append(body, putStr(c.Target)...)
 	body = append(body, byte(c.Channel))
 	body = append(body, putStr(c.Text)...)
-	return append(body, putU32(c.Space)...)
+	return envelope(TypeChatFwd, append(body, putU32(c.Space)...))
 }
 
 func ChatFwd_Encode(c ChatFwd) []byte { return c.Encode() }
@@ -763,7 +763,7 @@ func (c ChatBcast) Encode() []byte {
 	body = append(body, putStr(c.Target)...)
 	body = append(body, byte(c.Channel))
 	body = append(body, putStr(c.Text)...)
-	return append(body, putU32(c.Space)...)
+	return envelope(TypeChatBcast, append(body, putU32(c.Space)...))
 }
 
 func ChatBcast_Encode(c ChatBcast) []byte { return c.Encode() }
@@ -779,7 +779,7 @@ func (f FriendTP) Encode() []byte {
 	body = append(body, putF64(f.Y)...)
 	body = append(body, putF64(f.Z)...)
 	body = append(body, putF64(f.Yaw)...)
-	return append(body, putStr(f.Peer)...)
+	return envelope(TypeFriendTP, append(body, putStr(f.Peer)...))
 }
 
 func FriendTP_Encode(f FriendTP) []byte { return f.Encode() }
@@ -807,7 +807,7 @@ func (g SessionGrant) Encode() []byte {
 	body = append(body, putStr(g.ToEID)...)
 	body = append(body, g.OK)
 	body = append(body, putU32(g.Code)...)
-	return append(body, putU32(g.Reserved)...)
+	return envelope(TypeSessionGrant, append(body, putU32(g.Reserved)...))
 }
 
 func SessionGrant_Encode(g SessionGrant) []byte { return g.Encode() }
@@ -830,7 +830,7 @@ func (m SessionMigrate) Encode() []byte {
 	body = append(body, putStr(m.Selected)...)
 	body = append(body, m.PreEnter)
 	body = append(body, putU32(m.FromSpace)...)
-	return append(body, putU32(uint32(m.HellSlot))...)
+	return envelope(TypeSessionMig, append(body, putU32(uint32(m.HellSlot))...))
 }
 
 func SessionMigrate_Encode(m SessionMigrate) []byte { return m.Encode() }
@@ -843,7 +843,7 @@ func (a SessionMigrateAck) Encode() []byte {
 	} else {
 		body = append(body, 0)
 	}
-	return append(body, putStr(a.Reason)...)
+	return envelope(TypeSessionMigAck, append(body, putStr(a.Reason)...))
 }
 
 func SessionMigrateAck_Encode(a SessionMigrateAck) []byte { return a.Encode() }
@@ -854,7 +854,7 @@ func (t TeamAsk) Encode() []byte {
 	body = append(body, t.Op)
 	body = append(body, writeTeamPeer(t.From)...)
 	body = append(body, putStr(t.ToName)...)
-	return append(body, putU32(t.Seq)...)
+	return envelope(TypeTeamAsk, append(body, putU32(t.Seq)...))
 }
 
 func TeamAsk_Encode(t TeamAsk) []byte { return t.Encode() }
@@ -866,7 +866,7 @@ func (t TeamRoster) Encode() []byte {
 	for i := range t.Teams {
 		body = append(body, writeTeamSnapshot(t.Teams[i])...)
 	}
-	return body
+	return envelope(TypeTeamRoster, body)
 }
 
 func TeamRoster_Encode(t TeamRoster) []byte { return t.Encode() }
@@ -876,7 +876,7 @@ func (t TeamRst) Encode() []byte {
 	body = append(body, putStr(t.Reason)...)
 	body = append(body, t.OK, t.Result)
 	body = append(body, putStr(t.Detail)...)
-	return append(body, writeTeamPeer(t.Member)...)
+	return envelope(TypeTeamRst, append(body, writeTeamPeer(t.Member)...))
 }
 
 func TeamRst_Encode(t TeamRst) []byte { return t.Encode() }
@@ -888,7 +888,7 @@ func (c CharOnline) Encode() []byte {
 		body = append(body, putU64(uint64(id))...)
 	}
 	body = append(body, putStr(c.Name)...)
-	return append(body, putStr(c.Extra)...)
+	return envelope(TypeCharOnline, append(body, putStr(c.Extra)...))
 }
 
 func CharOnline_Encode(c CharOnline) []byte { return c.Encode() }
@@ -902,7 +902,7 @@ func WorldClockReq_Encode(w WorldClockReq) []byte { return w.Encode() }
 func (w WorldClockAck) Encode() []byte {
 	body := putU32(w.RequestID)
 	body = append(body, putU64(uint64(w.ServerMS))...)
-	return append(body, putF64(w.Rate)...)
+	return envelope(TypeWorldClockAck, append(body, putF64(w.Rate)...))
 }
 
 func WorldClockAck_Encode(w WorldClockAck) []byte { return w.Encode() }
@@ -1073,7 +1073,9 @@ func init() {}
 
 // Dial connects to a registry/node and performs the hello handshake.
 func Dial(addr string, hello Hello, log Logger, pingMS int, onMsg func(*Envelop), onSvc func(Service, bool), onConn func(bool)) (*Node, error) {
-	nc, err := net.DialTimeout("tcp", addr, 5*time.Second)
+	// C5 audit: ORIG Dial pseudo calls net.DialTimeout with a 3s timeout
+	// (was 5s in the port).
+	nc, err := net.DialTimeout("tcp", addr, 3*time.Second)
 	if err != nil {
 		return nil, err
 	}
