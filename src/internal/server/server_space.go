@@ -8,7 +8,8 @@ import (
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 
-	"tx2/internal/textenc")
+	"tx2/internal/textenc"
+)
 
 // sig-inferred: tx2/internal/server.(*aoiEntry).nameIfAny
 func (s *aoiEntry) nameIfAny() string {
@@ -727,7 +728,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 	s.boatSeenClearLocked(e)
 	s.npcAliasDrop(e)
 	s.aoiLeave(e)
-	s.stopSwing()
+	s.stopSwing(uint32(e.EID))
 	// LoginStatus(1, 2) — binary portalTeleport pre-burst frame.
 	s.rawSend(sess, protocol.BuildLoginStatus(1, 2, "127.0.0.1", 0, 0))
 	s.afterFunc(func() {
@@ -754,7 +755,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		s.portalGhostRetryPush(e)
 		s.aoiForgetWatchersOf(e)
 		s.repushStateIconsAfterSceneRebuild()
-		s.stopSwing()
+		s.stopSwing(uint32(e.EID))
 	})
 	slog.Printf("portalTeleport: eid=%d space=%d", e.EID, e.SpaceID)
 }

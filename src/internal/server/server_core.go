@@ -1,8 +1,6 @@
 package server
 
 import (
-	"tx2/internal/aoi"
-	"tx2/internal/npcdata"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +18,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"tx2/internal/aoi"
+	"tx2/internal/npcdata"
 
 	"tx2/internal/cellmap"
 	"tx2/internal/cluster"
@@ -687,7 +687,9 @@ func (s *Server) kickCharsLocked(pred func(*session.Session) bool, reason string
 	return rows, n
 }
 
-func (s *Server) kickChars(reason string) { s.kickCharsLocked(func(*session.Session) bool { return true }, reason) }
+func (s *Server) kickChars(reason string) {
+	s.kickCharsLocked(func(*session.Session) bool { return true }, reason)
+}
 
 // ---------------------------------------------------------------- recv clock
 
@@ -1099,7 +1101,9 @@ func (s *Server) muWatchdogTick() {
 	}
 }
 
-func (s *Server) muGraceActive() bool { return time.Now().UnixNano() < atomic.LoadInt64(&s.mu.graceUntil) }
+func (s *Server) muGraceActive() bool {
+	return time.Now().UnixNano() < atomic.LoadInt64(&s.mu.graceUntil)
+}
 
 func (s *Server) muGraceRemain() time.Duration {
 	d := time.Duration(atomic.LoadInt64(&s.mu.graceUntil) - time.Now().UnixNano())
@@ -1132,7 +1136,9 @@ func (s *Server) startStallWatchdog() {
 	}()
 }
 
-func stallLimit() time.Duration { return time.Duration(config.EnvInt("TW2_STALL_SEC", 120)) * time.Second }
+func stallLimit() time.Duration {
+	return time.Duration(config.EnvInt("TW2_STALL_SEC", 120)) * time.Second
+}
 
 func (s *Server) dumpReadStall(key string, sess *session.Session) {
 	slog.Printf("stall: %s idle=%s", key, s.recvIdleFor(key))
@@ -1157,7 +1163,9 @@ func (s *Server) startReadProbe() {
 	}()
 }
 
-func readProbeEvery() time.Duration { return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond }
+func readProbeEvery() time.Duration {
+	return time.Duration(config.EnvInt("TW2_READ_PROBE_MS", 5000)) * time.Millisecond
+}
 
 func (s *Server) readProbeTick() {
 	// ORIG live (capture/orig-live-20261218/orig_replay.log): every
@@ -1219,7 +1227,23 @@ func (s *Server) runSwing() {
 	}
 }
 
-func (s *Server) stopSwing()    {}
+// decompile-verified: tx2/internal/server.(*Server).stopSwing @ 0x9a4fa0
+// (pseudo 51L): global mutex g_19d7798 + map g_197e530 eid->swing-cancel chan;
+// close + delete the entry's swing chan (the swing goroutine exits on close).
+var (
+	swingMu    sync.Mutex
+	swingChans = map[uint32]chan struct{}{}
+)
+
+func (s *Server) stopSwing(eid uint32) {
+	swingMu.Lock()
+	if ch, ok := swingChans[eid]; ok {
+		close(ch)
+		delete(swingChans, eid)
+	}
+	swingMu.Unlock()
+}
+
 func (s *Server) stopped() bool { return false }
 
 func (s *Server) startPet() {
@@ -1430,7 +1454,9 @@ func (s *Server) routineKind(name string) string {
 	}
 }
 
-func (s *Server) emitGeoCross(from, to uint32, eid int) { slog.Printf("geo cross: eid=%d %d->%d", eid, from, to) }
+func (s *Server) emitGeoCross(from, to uint32, eid int) {
+	slog.Printf("geo cross: eid=%d %d->%d", eid, from, to)
+}
 
 func (s *Server) setGeoEntry(eid int32, space uint32) {
 	s.geoEntry.mu.Lock()
@@ -1557,7 +1583,9 @@ func cellOf(x float64, layout cellmap.Layout) int {
 	return len(layout.Splits)
 }
 
-func (s *Server) cellBuckets(e *aoiEntry) []int { return []int{cellOf(e.Pos[0], s.ensureCellLayout(e.SpaceID))} }
+func (s *Server) cellBuckets(e *aoiEntry) []int {
+	return []int{cellOf(e.Pos[0], s.ensureCellLayout(e.SpaceID))}
+}
 
 func (s *Server) gridDrop(e *aoiEntry) {
 	if e == nil || s.grid == nil {
@@ -1663,7 +1691,7 @@ func (s *Server) loadSpawnedOnce() {
 			e := &aoiEntry{
 				Key: worldKey(eid, sp), EID: eid, WireEID: eid,
 				Name: row.Name, SpaceID: sp,
-				Pos: [3]float64{row.X, row.Y, row.Z},
+				Pos:  [3]float64{row.X, row.Y, row.Z},
 				Home: [3]float64{row.X, row.Y, row.Z},
 				Type: uint16(row.MonsterNo), Level: max1(row.Lv, 1),
 			}
@@ -1680,7 +1708,6 @@ func (s *Server) loadSpawnedOnce() {
 	}
 	slog.Printf("loadSpawned: %d monsters spawned per-space=%v (own spaces=%v)", total, perSpace, s.ownSpaces)
 }
-
 
 func (s *Server) diffOnePlayer(a, b *aoiEntry) string {
 	if a == nil || b == nil {
@@ -1747,7 +1774,7 @@ func twoDigits(n int) string {
 	return strconv.Itoa(n)
 }
 
-func posStr(p [3]float64) string { return fmt.Sprintf("(%.1f,%.1f,%.1f)", p[0], p[1], p[2]) }
+func posStr(p [3]float64) string   { return fmt.Sprintf("(%.1f,%.1f,%.1f)", p[0], p[1], p[2]) }
 func posStrSp(p [3]float64) string { return posStr(p) }
 
 func u32ListText(ids []uint32) string {
@@ -1792,12 +1819,18 @@ func (s *Server) logUnknownIe(id uint8, pktLen int) {
 	s.ieCounts[id]++
 }
 
-func (s *Server) logAggroMiss(eid int32, why string) { slog.Printf("aggro miss eid=%d why=%s", eid, why) }
-func (s *Server) logAtkVertBlocked(eid int32)         { slog.Printf("atk vert blocked eid=%d", eid) }
+func (s *Server) logAggroMiss(eid int32, why string) {
+	slog.Printf("aggro miss eid=%d why=%s", eid, why)
+}
+func (s *Server) logAtkVertBlocked(eid int32) { slog.Printf("atk vert blocked eid=%d", eid) }
 
-func (s *Server) logStaticCapacity() { slog.Printf("static capacity: spaces=%d aliases=%d", len(s.ownSpaces), len(s.npcAliases)) }
+func (s *Server) logStaticCapacity() {
+	slog.Printf("static capacity: spaces=%d aliases=%d", len(s.ownSpaces), len(s.npcAliases))
+}
 
-func (s *Server) logUnimplementedConsumable(itemID int) { slog.Printf("unimplemented consumable item=%d", itemID) }
+func (s *Server) logUnimplementedConsumable(itemID int) {
+	slog.Printf("unimplemented consumable item=%d", itemID)
+}
 
 func (s *Server) idleForR508() time.Duration { return 0 }
 
@@ -1956,7 +1989,7 @@ func KillMonsterExp(lv int, expf float64) int {
 		return 1
 	}
 	ldf := levelDeltaFactor(lv, lv)
-	v := float64(lv) * expf / need * mult * ldf + 0.5
+	v := float64(lv)*expf/need*mult*ldf + 0.5
 	r := int64(v)
 	if r > 0 {
 		return int(r)
@@ -2079,6 +2112,7 @@ func spawnedPersistSave(doc *spawnedPersistDoc) error {
 	}
 	return os.WriteFile(spawnedPersistPathOf(doc.Space), data, 0o644)
 }
+
 // loadAoiRadius reads data/aoi.xml (original: player=150 monster=60) and sets
 // the squared AoI range used by aoiEnter/aoiBroadcastPos. Falls back to 150^2.
 func (s *Server) loadAoiRadius() {

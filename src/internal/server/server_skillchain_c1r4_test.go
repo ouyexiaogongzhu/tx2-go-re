@@ -47,7 +47,11 @@ func skillBody(skillID uint16, level uint8, target uint32) []byte {
 // Chain steps that must appear, in ORIG order, on every full cast.
 var wantChainSteps = []string{
 	"deadActBlocked: ",
-	"cancelProgress: ",
+	// cancelProgress dropped from the required steps: the c1r5
+	// decompile-verified rewrite (0xa75080) is SILENT when the entry has no
+	// active progress deadline (+0x198 not in the future) — ORIG is silent
+	// too. Its active/inactive behavior is pinned by
+	// server_gameplay_c1r5_test.go.
 	"skillEquipGate: ",
 	"skillGate: ",
 	"consumeSkillSP: ",

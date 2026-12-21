@@ -6,8 +6,8 @@
 package store
 
 import (
-	"crypto/md5"
 	"crypto/hmac"
+	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -66,8 +66,8 @@ const (
 // NOT the runtime default.
 func pbkdf2Iters() int {
 	const (
-		itersDefault = 100000 // 0x186A0
-		itersMin     = 1000   // 0x3E8
+		itersDefault = 100000  // 0x186A0
+		itersMin     = 1000    // 0x3E8
 		itersMax     = 2000000 // 0x1E8480
 	)
 	v := strings.TrimSpace(os.Getenv("TW2_PBKDF2_ITER"))
@@ -442,7 +442,7 @@ func ResolveAccountKey(account, password string) (string, error) {
 type nopLoggerImpl struct{}
 
 func (s *nopLogger) Error(msg string, err error) {}
-func (s *nopLogger) Info(msg string)            {}
+func (s *nopLogger) Info(msg string)             {}
 
 func nopLogger_Error(msg string, err error) { (*nopLogger)(nil).Error(msg, err) }
 func nopLogger_Info(msg string)             { (*nopLogger)(nil).Info(msg) }
@@ -1514,7 +1514,7 @@ func (s *Db) ListActCodes(batch string, limit ...int) ([]ActCodeRow, error) {
 }
 
 // ActCodeBatchAt returns the most recent batch name (recovered:
-// SELECT COALESCE(MAX(batch),'') AS b FROM act_codes).
+// SELECT COALESCE(MAX(batch),”) AS b FROM act_codes).
 func (s *Db) ActCodeBatchAt() (string, error) {
 	var b string
 	err := s.db.QueryRow(`SELECT COALESCE(MAX(batch),'') AS b FROM act_codes`).Scan(&b)
@@ -1568,7 +1568,7 @@ func (s *Db) SetAccountActCode(account, code, createdAt string) error {
 }
 
 // AccountActCode returns the act code bound to an account (recovered:
-// SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account=?).
+// SELECT COALESCE(actCode,”) AS c FROM accounts WHERE account=?).
 func (s *Db) AccountActCode(account string) (string, error) {
 	var c string
 	err := s.db.QueryRow(`SELECT COALESCE(actCode,'') AS c FROM accounts WHERE account = ?`, normalizeAccountName(account)).Scan(&c)
@@ -1795,7 +1795,9 @@ func characterFromVals(cols []string, vals []interface{}) *Character {
 	return c
 }
 
-func rowToCharacter(row *sql.Row, cols []string) (*Character, error) { return scanCharacterRow(row, cols) }
+func rowToCharacter(row *sql.Row, cols []string) (*Character, error) {
+	return scanCharacterRow(row, cols)
+}
 
 // ---------------------------------------------------------------------------
 // per-character saves: UPDATE characters SET <camelCol>=? WHERE id=?
@@ -2182,7 +2184,7 @@ func (s *Db) UpdateConsignPriceVendee(dbID string, price int, vendee string) err
 }
 
 // decompile-verified: tx2/internal/store.(*Db).UpdateConsignRelaunch —
-// "UPDATE consign_item SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName='' WHERE dbId=?".
+// "UPDATE consign_item SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName=” WHERE dbId=?".
 func (s *Db) UpdateConsignRelaunch(dbID string, price int, vendee string, interval int, startT, endT int64, state int) error {
 	_, err := s.db.Exec("UPDATE consign_item\n"+
 		"        SET price=?, vendee=?, interval=?, startT=?, endT=?, state=?, buyerName=''\n"+
@@ -2530,6 +2532,14 @@ func (s *Store) SaveCharacterMonsterSouls(c *Character) error {
 func (s *Store) SaveCharacterQuestProgress(c *Character) error {
 	return s.db.SaveCharacterQuestProgress(c)
 }
+
+func (s *Store) SaveCharacterDeath(c *Character) error {
+	return s.db.SaveCharacterDeath(c)
+}
+
+func (s *Store) SaveCharacterStoneBackAt(c *Character) error {
+	return s.db.SaveCharacterStoneBackAt(c)
+}
 func (s *Store) SaveCharacterQuests(c *Character) error { return s.db.SaveCharacterQuests(c) }
 func (s *Store) SaveCharacterShortcut(c *Character) error {
 	return s.db.SaveCharacterShortcut(c)
@@ -2540,11 +2550,11 @@ func (s *Store) SaveCharacterSkillData(c *Character) error {
 func (s *Store) SaveCharacterSkills(c *Character) error { return s.db.SaveCharacterSkills(c) }
 func (s *Store) SaveCharacterVitals(c *Character) error { return s.db.SaveCharacterVitals(c) }
 
-func (s *Store) SaveDakBid(r DakBidRec) error       { return s.db.SaveDakBid(r) }
-func (s *Store) LoadDakBids() ([]DakBidRec, error)     { return s.db.LoadDakBids() }
+func (s *Store) SaveDakBid(r DakBidRec) error            { return s.db.SaveDakBid(r) }
+func (s *Store) LoadDakBids() ([]DakBidRec, error)       { return s.db.LoadDakBids() }
 func (s *Store) LoadDakEscrows() ([]DakEscrowRec, error) { return s.db.LoadDakEscrows() }
-func (s *Store) CountDakBids() (int, error)            { return s.db.CountDakBids() }
-func (s *Store) CountDakEscrows() (int, error)         { return s.db.CountDakEscrows() }
+func (s *Store) CountDakBids() (int, error)              { return s.db.CountDakBids() }
+func (s *Store) CountDakEscrows() (int, error)           { return s.db.CountDakEscrows() }
 
 func (s *Store) SaveDakEscrow(r DakEscrowRec) error { return s.db.SaveDakEscrow(r) }
 func (s *Store) DeleteDakBid(num, slot int, outset int64) error {
@@ -2593,9 +2603,9 @@ func (s *Store) MigrateAccountKey() error {
 		return err
 	}
 	type acct struct {
-		account  string
+		account    string
 		credential string
-		password string
+		password   string
 	}
 	var accts []acct
 	for rows.Next() {
@@ -2729,7 +2739,7 @@ func glob_() func() string {
 func init() {
 	// Recovered init: nothing required beyond driver registration (blank
 	// import of modernc.org/sqlite).
-}// ---------------------------------------------------------------------------
+} // ---------------------------------------------------------------------------
 // cmd-main touch-ups (task8): expose the raw *sql.DB and build a Store over a
 // remote (remotedb) connection.
 // ---------------------------------------------------------------------------
