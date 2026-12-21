@@ -626,7 +626,9 @@ func (s *Server) portalGo(e *aoiEntry) {
 	e.Signal++
 	if e.SoulShift != nil {
 		e.SoulShift.HunSettled = true
-		s.soulEndShift(e)
+		// signature glue for the 0xb225c0 port (reason string added; ORIG
+		// portal-path constant unresolved)
+		s.soulEndShift(e.Sess, e, "portal")
 	}
 	target := s.portalTargetSpace(e)
 	recs := s.portals[e.SpaceID]
