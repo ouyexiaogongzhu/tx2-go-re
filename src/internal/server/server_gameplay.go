@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/binary"
 	"tx2/internal/stonedata"
 	"tx2/internal/cluster"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"tx2/internal/dropdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
+	"tx2/internal/skilldata"
 	"tx2/internal/store"
 )
 
@@ -484,13 +486,15 @@ func entryName(e *aoiEntry) string {
 	}
 	return e.Name
 }
-// sig-inferred: tx2/internal/server.(*Server).applySkillEffect
-func (s *Server) applySkillEffect(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).applySkillEffect — signature
+// extended to the 0xb16fa0 chain call shape (skillID/level/target); body
+// still a stub pending the applySkillEffect pseudo port.
+func (s *Server) applySkillEffect(e *aoiEntry, skillID, level int, targetEID int32) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("applySkillEffect: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("applySkillEffect: eid=%d skill=%d level=%d target=%d", e.EID, skillID, level, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).applySkillMagicFx
 func (s *Server) applySkillMagicFx(e *aoiEntry) {
@@ -740,11 +744,15 @@ func (s *Server) c0LogoutTick() {
 	}
 	s.tickStats.record("c0LogoutTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).cancelProgress
-func (s *Server) cancelProgress() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("cancelProgress: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).cancelProgress — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// cancelProgress pseudo port (ProgressUntil/ProgressToken teardown belongs
+// there).
+func (s *Server) cancelProgress(e *aoiEntry, reason string) {
+	if e == nil {
+		return
+	}
+	slog.Printf("cancelProgress: eid=%d reason=%q", e.EID, truncateForLog(reason, 40))
 }
 // sig-inferred: tx2/internal/server.(*Server).chanWrap
 func (s *Server) chanWrap() {
@@ -826,13 +834,16 @@ func (s *Server) consumeOneUseItem(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("consumeOneUseItem: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).consumeSkillSP
-func (s *Server) consumeSkillSP(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).consumeSkillSP — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (returns
+// pass) pending the consumeSkillSP pseudo port.
+func (s *Server) consumeSkillSP(e *aoiEntry, skillID, level int) bool {
 	if e == nil {
-		return
+		return false
 	}
 	e.Signal++
-	slog.Printf("consumeSkillSP: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("consumeSkillSP: eid=%d skill=%d level=%d", e.EID, skillID, level)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).creditSceneKill
 func (s *Server) creditSceneKill(e *aoiEntry) {
@@ -858,11 +869,14 @@ func (s *Server) creditWhy(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("creditWhy: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).deadActBlocked
-func (s *Server) deadActBlocked() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("deadActBlocked: world=%d", n)
+// deadActBlocked: gate before any world action (ORIG blocked -> silent return).
+// Body stays a stub pending the deadActBlocked pseudo port; verdict defaults
+// to pass so the 0xb16fa0 chain flows as ORIG does when the gate opens.
+func (s *Server) deadActBlocked(e *aoiEntry, action string) bool {
+	_ = e
+	_ = action
+	slog.Printf("deadActBlocked: action=%q", action)
+	return false
 }
 // sig-inferred: tx2/internal/server.(*Server).dismount
 func (s *Server) dismount() {
@@ -900,11 +914,14 @@ func (s *Server) enabledStaticRadii() {
 	_ = n
 	slog.Printf("enabledStaticRadii: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).faceTarget
-func (s *Server) faceTarget() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("faceTarget: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).faceTarget — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// faceTarget pseudo port (yaw snap toward targetEID belongs there).
+func (s *Server) faceTarget(e *aoiEntry, targetEID int32) {
+	if e == nil {
+		return
+	}
+	slog.Printf("faceTarget: eid=%d target=%d", e.EID, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).flushSkillPend
 func (s *Server) flushSkillPend() {
@@ -1091,11 +1108,14 @@ func (s *Server) muteOwnerAttack() {
 	_ = n
 	slog.Printf("muteOwnerAttack: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).notifySkillFlash
-func (s *Server) notifySkillFlash() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("notifySkillFlash: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).notifySkillFlash — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// notifySkillFlash pseudo port (0x1f flash frames belong there).
+func (s *Server) notifySkillFlash(e *aoiEntry, skillID, level int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("notifySkillFlash: eid=%d skill=%d level=%d", e.EID, skillID, level)
 }
 // sig-inferred: tx2/internal/server.(*Server).onCancelSkill
 func (s *Server) onCancelSkill(sess *session.Session, body []byte) {
@@ -1144,15 +1164,133 @@ func (s *Server) onSkillMasterUse(sess *session.Session, body []byte) {
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onUseSkill
+// decompile-verified chain: tx2/internal/server.(*Server).onUseSkill @ 0xb16fa0
+// (extract/decompiled/server--__*Server.onUseSkill.c, 18911B). IE 0x0D dispatch
+// (dispatchIE case 0x0D, server_login.go) — battle core. ORIG handler never
+// acks: no BuildClientInterface anywhere in the pseudo (the old stub's
+// clientInterface(b801) 0x05 frame was a sig-inferred placeholder ack; sibling
+// real handler onAttackIE has none either). ORIG body layout (len>=0xb):
+// [0:4 hdr][4:6 skillID u16][6 level u8][7:11 targetEID u32].
+// The gate helpers below keep stub bodies (their ORIG internals are separate
+// unread pseudo entries — c1b ledger STUB-DEFERRED); signatures follow the
+// 0xb16fa0 call shapes so this chain reads 1:1. Verdicts default to pass.
 func (s *Server) onUseSkill(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onUseSkill: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.SpeedAttackSent++
+	if sess == nil {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	if len(body) < 0xb {
+		// ORIG: fmt g_d5b8b5 Info(name, len, …) + return.
+		slog.Printf("onUseSkill: tag=%q len=%d short body (<11)", sessTag(sess), len(body))
+		return
+	}
+	skillID := int(binary.LittleEndian.Uint16(body[4:6]))
+	level := int(body[6])
+	targetEID := int32(binary.LittleEndian.Uint32(body[7:11]))
+	// ORIG: worldGet(entry name, skillID, target) — miss logs (fmt g_d472f3)
+	// and returns. Go resolves the caster via the session instead (world map
+	// is eid/space-keyed here).
+	e := s.entryOfSession(sess)
+	if e == nil {
+		slog.Printf("onUseSkill: tag=%q skill=%d level=%d target=%d worldGet miss",
+			sessTag(sess), skillID, level, targetEID)
+		return
+	}
+	// ORIG step: deadActBlocked(s, e, "useSkill", detail) — blocked -> silent.
+	if s.deadActBlocked(e, "useSkill") {
+		return
+	}
+	// ORIG step: cancelProgress(e, "<skill display> lv<level>" reason,
+	// fmt g_cf6896) — interrupts any in-flight cast/progress.
+	s.cancelProgress(e, fmt.Sprintf("%s lv%d", skillDisplayName(skillID), level))
+	// ORIG step: soul-skill gate, only when the entry carries a soul slot and
+	// the soul system is enabled (entry+0x30 != 0 && two enable globals).
+	// Locked -> Info log + pushCombatNotice(display name) + return.
+	if len(e.Souls) > 0 && !s.soulSkillUnlocked(e, skillID) {
+		slog.Printf("onUseSkill: soul skill %d locked for %q", skillID, e.Name)
+		s.pushCombatNotice(e, skillDisplayName(skillID))
+		return
+	}
+	// ORIG step: skillEquipGate — failure logs (concat g_d1f907) +
+	// pushCombatNotice(detail, g_d0eb3c) + return.
+	if ok, detail := s.skillEquipGate(e, skillID, level); !ok {
+		slog.Printf("onUseSkill: skill=%d equip gate: %s", skillID, detail)
+		s.pushCombatNotice(e, detail)
+		return
+	}
+	if skillID == 0xd3 {
+		// ORIG: 0xd3 (七星換魂) additionally runs qiXingGate; failure logs
+		// (concat g_d2306d) + pushCombatNotice(detail, g_d0eaac) + return.
+		if ok, detail := s.qiXingGate(e, level, targetEID); !ok {
+			slog.Printf("onUseSkill: qiXing gate skill=%d: %s", skillID, detail)
+			s.pushCombatNotice(e, detail)
+			return
+		}
+	}
+	// ORIG step: skillGate for every skill — failure logs (concat g_d2e7c8) +
+	// pushCombatNotice(reason, g_d1534c) + return, EXCEPT verdict kind==4 with
+	// reason "face" (0x65636166) which still faces the target first.
+	if ok, reason, kind := s.skillGate(e, skillID, level, targetEID); !ok {
+		slog.Printf("onUseSkill: skill=%d gate: %s", skillID, reason)
+		s.pushCombatNotice(e, reason)
+		if kind == 4 && reason == "face" {
+			s.faceTarget(e, targetEID)
+		}
+		return
+	}
+	// ORIG step: skilldata.LevelOf(skillID, level); on a hit (and the level
+	// entry's facing flag — closure plumbing unresolved) face the target
+	// before consuming SP.
+	if _, lvOK := skilldata.LevelOf(skillID, level); lvOK {
+		s.faceTarget(e, targetEID)
+	}
+	// ORIG step: consumeSkillSP — failure ends the chain silently.
+	if !s.consumeSkillSP(e, skillID, level) {
+		return
+	}
+	noteSkillFired(e, skillID)
+	// ORIG step: wear target = live monster's marker (monster+0x18, guarded
+	// >0) else the entry's combat target (entry+0x2d0); wearEquipOnAttack
+	// fires with the skill id as reason (fmt g_cd5f4e "%d").
+	targetRef := e.CombatTarget
+	if m := s.monsterGet(targetEID); m != nil && m.Hp > 0 {
+		targetRef = m.EID
+	}
+	s.wearEquipOnAttack(e, targetRef, fmt.Sprintf("%d", skillID))
+	s.rollSkillFlash(e, skillID, level)
+	if skillID == 0xd3 {
+		s.onQiXingHuanHun(e, level, targetEID)
+	} else {
+		s.applySkillEffect(e, skillID, level, targetEID)
+	}
+	s.notifySkillFlash(e, skillID, level)
+	s.soulTryLearnNext(e, skillID)
 }
+
+// skillDisplayName resolves the skilldata display name for gate notices
+// (ORIG free fn skillDisplayName, called at 0xb16fa0 for soul/notice texts).
+func skillDisplayName(skillID int) string {
+	if sk, ok := skilldata.Get(skillID); ok && sk.Name != "" {
+		return sk.Name
+	}
+	return fmt.Sprintf("skill%d", skillID)
+}
+
+// noteSkillFired records the cast for cooldown/anti-spam bookkeeping
+// (ORIG free fn noteSkillFired(e+0x18, skillID, e) in the 0xb16fa0 chain).
+func noteSkillFired(e *aoiEntry, skillID int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("noteSkillFired: eid=%d skill=%d", e.EID, skillID)
+}
+
+// -----------------------------------------------------------------------
+// onUseSkill chain helpers (0xb16fa0 call shapes). Bodies stay stubs — their
+// ORIG internals are separate unread pseudo entries (c1b ledger
+// STUB-DEFERRED); verdicts default to pass so the chain flows as ORIG does
+// when every gate opens. Port each body from its own pseudo next.
+// -----------------------------------------------------------------------
+
 // sig-inferred: tx2/internal/server.(*Server).patrolDesc
 func (s *Server) patrolDesc() {
 	n := s.worldLen()
@@ -1294,8 +1432,11 @@ func (s *Server) pushCombatMsg(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
 	slog.Printf("pushCombatMsg: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice
-func (s *Server) pushCombatNotice(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).pushCombatNotice — signature
+// extended to the 0xb16fa0 chain call shape (+msg); body still the constant
+// frame stub pending the pushCombatNotice pseudo port (real combat notice
+// wire belongs there — live caller server_forget.go pushes wrong frames).
+func (s *Server) pushCombatNotice(e *aoiEntry, msg string) {
 	if e == nil {
 		return
 	}
@@ -1303,7 +1444,7 @@ func (s *Server) pushCombatNotice(e *aoiEntry) {
 		return
 	}
 	s.rawSend(e.Sess, protocol.BuildInCombatProp(uint32(e.WireEID), 1, 0, 0))
-	slog.Printf("pushCombatNotice: eid=%d pushed", e.EID)
+	slog.Printf("pushCombatNotice: eid=%d msg=%q", e.EID, truncateForLog(msg, 40))
 }
 // sig-inferred: tx2/internal/server.(*Server).pushCombatOff
 func (s *Server) pushCombatOff(e *aoiEntry) {
@@ -1405,13 +1546,16 @@ func (s *Server) pushSkillMemoryHint(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
 	slog.Printf("pushSkillMemoryHint: eid=%d pushed", e.EID)
 }
-// sig-inferred: tx2/internal/server.(*Server).qiXingGate
-func (s *Server) qiXingGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).qiXingGate — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// pass) pending the qiXingGate pseudo port.
+func (s *Server) qiXingGate(e *aoiEntry, level int, targetEID int32) (bool, string) {
 	if e == nil {
-		return
+		return false, ""
 	}
 	e.Signal++
-	slog.Printf("qiXingGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("qiXingGate: eid=%d level=%d target=%d", e.EID, level, targetEID)
+	return true, ""
 }
 // sig-inferred: tx2/internal/server.(*Server).questAbandonVerdict
 func (s *Server) questAbandonVerdict(e *aoiEntry) {
@@ -1452,11 +1596,14 @@ func (s *Server) roleSaveTick() {
 	}
 	s.tickStats.record("roleSaveTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).rollSkillFlash
-func (s *Server) rollSkillFlash() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("rollSkillFlash: world=%d", n)
+// sig-inferred: tx2/internal/server.(*Server).rollSkillFlash — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// rollSkillFlash pseudo port (flash procs belong there).
+func (s *Server) rollSkillFlash(e *aoiEntry, skillID, level int) {
+	if e == nil {
+		return
+	}
+	slog.Printf("rollSkillFlash: eid=%d skill=%d level=%d", e.EID, skillID, level)
 }
 // sig-inferred: tx2/internal/server.(*Server).rotateCooldownOK
 func (s *Server) rotateCooldownOK() {
@@ -1536,13 +1683,26 @@ func (s *Server) skillAttackState(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("skillAttackState: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).skillEquipGate
-func (s *Server) skillEquipGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).skillEquipGate — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// pass) pending the skillEquipGate pseudo port.
+func (s *Server) skillEquipGate(e *aoiEntry, skillID, level int) (bool, string) {
+	if e == nil {
+		return false, ""
+	}
+	e.Signal++
+	slog.Printf("skillEquipGate: eid=%d skill=%d level=%d", e.EID, skillID, level)
+	return true, ""
+}
+// wearEquipOnAttack: durability wear on attack (ORIG free fn in the 0xb16fa0
+// chain, called with the live target ref + skill id reason); stub pending
+// the wearEquipOnAttack pseudo port (applyDurabilityPenalty+pushItemDurUpdate
+// belong there).
+func (s *Server) wearEquipOnAttack(e *aoiEntry, targetRef int32, reason string) {
 	if e == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("skillEquipGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("wearEquipOnAttack: eid=%d target=%d reason=%s", e.EID, targetRef, reason)
 }
 // sig-inferred: tx2/internal/server.(*Server).skillFxTarget
 func (s *Server) skillFxTarget(e *aoiEntry) {
@@ -1552,13 +1712,17 @@ func (s *Server) skillFxTarget(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("skillFxTarget: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).skillGate
-func (s *Server) skillGate(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).skillGate — signature extended
+// to the 0xb16fa0 chain call shape; body still a stub (verdict pass) pending
+// the skillGate pseudo port. Returns (ok, reason, kind): kind==4 with
+// reason "face" makes the caller face the target despite the block.
+func (s *Server) skillGate(e *aoiEntry, skillID, level int, targetEID int32) (bool, string, int) {
 	if e == nil {
-		return
+		return false, "", 0
 	}
 	e.Signal++
-	slog.Printf("skillGate: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("skillGate: eid=%d skill=%d level=%d target=%d", e.EID, skillID, level, targetEID)
+	return true, "", 0
 }
 // sig-inferred: tx2/internal/server.(*Server).skillResolve
 func (s *Server) skillResolve(e *aoiEntry) {
@@ -1680,13 +1844,16 @@ func (s *Server) soulShiftProgressGate(e *aoiEntry) {
 	e.Signal++
 	slog.Printf("soulShiftProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
 }
-// sig-inferred: tx2/internal/server.(*Server).soulSkillUnlocked
-func (s *Server) soulSkillUnlocked(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).soulSkillUnlocked — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub (verdict
+// unlocked) pending the soulSkillUnlocked pseudo port.
+func (s *Server) soulSkillUnlocked(e *aoiEntry, skillID int) bool {
 	if e == nil {
-		return
+		return false
 	}
 	e.Signal++
-	slog.Printf("soulSkillUnlocked: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulSkillUnlocked: eid=%d skill=%d", e.EID, skillID)
+	return true
 }
 // sig-inferred: tx2/internal/server.(*Server).soulTick
 func (s *Server) soulTick() {
@@ -1695,13 +1862,24 @@ func (s *Server) soulTick() {
 	}
 	s.tickStats.record("soulTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).soulTryLearnNext
-func (s *Server) soulTryLearnNext(e *aoiEntry) {
+// sig-inferred: tx2/internal/server.(*Server).soulTryLearnNext — signature
+// extended to the 0xb16fa0 chain call shape; body still a stub pending the
+// soulTryLearnNext pseudo port.
+func (s *Server) soulTryLearnNext(e *aoiEntry, skillID int) {
 	if e == nil {
 		return
 	}
 	e.Signal++
-	slog.Printf("soulTryLearnNext: eid=%d space=%d", e.EID, e.SpaceID)
+	slog.Printf("soulTryLearnNext: eid=%d skill=%d", e.EID, skillID)
+}
+
+// onQiXingHuanHun: 0xd3 七星換魂 exchange (ORIG 0xb16fa0 branch — takes the
+// qiXing path instead of applySkillEffect); stub pending its pseudo port.
+func (s *Server) onQiXingHuanHun(e *aoiEntry, level int, targetEID int32) {
+	if e == nil {
+		return
+	}
+	slog.Printf("onQiXingHuanHun: eid=%d level=%d target=%d", e.EID, level, targetEID)
 }
 // sig-inferred: tx2/internal/server.(*Server).startForm
 func (s *Server) startForm() {
@@ -3037,10 +3215,8 @@ func morphAttackDmgTypeOf() {
 func morphRangeWhy() {
 	slog.Printf("morphRangeWhy: called")
 }
-// sig-inferred free function
-func noteSkillFired() string {
-	return ""
-}
+// (moved to server_gameplay.go — extended to the 0xb16fa0 chain call shape:
+// noteSkillFired(e *aoiEntry, skillID int))
 // sig-inferred free function
 func npcClientTypeOf() {
 	slog.Printf("npcClientTypeOf: called")
