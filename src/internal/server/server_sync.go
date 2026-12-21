@@ -892,7 +892,15 @@ func (s *Server) repushQuestProgress() {
 	_ = n
 	slog.Printf("repushQuestProgress: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).repushStateIconsAfterSceneRebuild
+// repushStateIconsAfterSceneRebuild — decompile-verified structure
+// (tw2server 0xb3d100): mutex g_19d7788 + state-registry map g_197e518[EID]
+// -> state-id slice (typedslicecopy under lock), sort.Slice ascending by
+// state id (func1 0xb3d5c0), then expiry-aware repush. NOT patched (C3
+// ledger B1 / C4 precedent pk-5a32c782): the state-registry map g_197e518
+// has no mapped Go equivalent — this server keeps no per-entry state-icon
+// list, so there is nothing to re-push and any repush here would be
+// invented wire. Live caller: portalTeleport (world entry). Revisit when
+// the registry corpus lands.
 func (s *Server) repushStateIconsAfterSceneRebuild() {
 	n := s.worldLen()
 	_ = n
