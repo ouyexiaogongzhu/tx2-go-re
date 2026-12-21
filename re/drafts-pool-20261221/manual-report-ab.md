@@ -73,3 +73,30 @@ NameBytes 簽名不符（core.go:235）、le32 同名不同義（BuildEntityProp
 - 環境：PATH=`/home/vincent/opt/go/bin:/home/vincent/go/bin`，go1.22.8，`GOPROXY=off`。
 - #14 例外：`go vet -unsafeptr=false ./...` PASS；原因＝draft 有意保留 ORIG raw-pointer 寄存器語義（draft 註解自己寫明要重構簽名做 []byte）。
 - manual-fixed 內另有 21 檔（proxy/remotedb/selfcheck/store/team 前綴）屬批 A/C 代理產物，本批未觸碰。
+
+## 批 B panic 修復（2026-12-21，分支 fix/protocol-panics @ /tmp/wt-panics）
+
+上節「已發現但未改的 draft 內部 bug」三條已修，regression 走 `run-panicfix-tests.sh`
+（即棄 module + textenc stub，`go vet`＋`go test`，離線 GOPROXY=off）：
+
+1. `protocol--BuildLoginReply.go`：ipLen==1 分支 `BigEndian.Uint16([]byte{byte(gLoginReplyPort)})`
+   1-byte slice panic → 改 `binary.BigEndian.PutUint16(hdr[4:6], gLoginReplyPort)`（BE 全 16-bit，
+   = ORIG ror16(port,8) wire 形）；另修 `baseAppIPBytes(portRaw)[:min(portRaw,4)]` 負數下標 panic
+   → `[:min(max(portRaw,0),4)]`。新增 regression：`TestBuildLoginReplyHdrBranchNoPanic`、
+   `TestBuildLoginReplyNegativePortRaw`。舊兩個 in-file test 的期望值（21/24B，含 0xa4 兩
+   trailer 位）批 B gate 只跑過 gofmt+vet 從未實跑，本次按 body 實際行為修正。
+2. `protocol--ParseConsignModify.go`：init 自檢兩處必 panic（`b[:consignHexCap]` 對 17B 樣本
+   是 `[:64]` slice panic；`buf[9:19]` name 窗出界）→ init 改防禦式（hex clamp＋layout probe
+   唯 ok 才 assert），另 ParseConsignModify 本體加 `off+9+consignNameLen > len(buf)` 守護
+   （短 buf 不再 slice panic，改 fall-through）。新增 regression：
+   `TestParseConsignModifyDefensive`（0..24B 全掃＋13B nameLen=0 觸發形）、
+   `TestParseConsignModifyLayout`（23B well-form layout lock）。
+   附註：candidate layout 的 id 窗（end+0xd..+8）在 `len(buf)==end+0xd` 條件下必然出界，
+   u64leAt short-read guard 恒返 0 —— ORIG 常數未全解，merge 前要對 ORIG 補證。
+3. `protocol--gbkishBytes.go`（新入池，原只在 /tmp/qwen-full-review/manual-fixed/）：
+   hex path `dst := []byte(s)`（s=""）長度 0 恒失敗 → `make([]byte, len(raw)/2)`；
+   test 2 預期 nil 與 GBK fallback 互斥 → test 對齊 ORIG 行為（fallback=GBK encode）。
+   regression：`TestGbkishBytes`（新增奇數長/空字串兩 case）。
+
+驗證：gofmt 三檔 clean；harness `go vet`＋`go test` 7/7 PASS；
+負對照：master（未修）版餵同一 harness → init `[:64]` slice panic 復現（regression 有效）。
