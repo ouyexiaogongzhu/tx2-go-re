@@ -1,0 +1,290 @@
+# audit-status-c3.tsv — 軌C3 語義審計帳本 (server_gm 143 + server_sync 140 = 283 residual entries)
+# worktree ~/rea-work/tx2-go-re-c3 @ audit/c3 (8eeebaf). date=2026-12-21 agent=Hermes-c3
+# method: c3_engine.py pairing (residual_inventory.json x extract/decompiled/server--*.c) + caller-liveness scan + manual pair-read of deep-read set
+# grades: SEM-MATCH / SEM-MATCH-FLAGGED / SEM-UNCERTAIN / SEM-DIFF-FLAGGED(no patch: corpus-machinery gap) / STUB-DEAD-CALLER-INLINE /
+#         STUB-DEAD(log-only stub, no live caller) / TEST-RESCOPE(port test harness, ORIG *ForTest counterpart) / DEFER-DEEP(real impl, unread) / NO-ORIG-GLUE(no pseudo; port-side helper)
+# 0 src change this round: 2 live SEM-DIFF need corpus-level machinery (repushTaggedEx chain 0x987460/0x987560, state registry g_197e518), clamp cap g_19818a0=config EnvFloat unmapped (⑩ source rule)
+file	go_line	fn	orig_addr	status	note
+server_sync.go	13	broadcastToViewersOfPlayer	0xb2e4a0	SEM-MATCH-FLAGGED	ORIG 0xb2e4a0 iterates worldValues, skips nil-sess+name-memapaccess viewers, memequal self-name; Go: worldValues + SpaceID== + dist2<=2500(50^2) + rawSend. Viewer-set(map g_c5a800) vs distance-AOI attribution ambiguous in partial pseudo; Go internally consistent
+server_sync.go	31	broadcastPlayerHpAfterHit	0xa44fe0	DEFER-DEEP	ORIG 0xa44fe0 pseudo present (37 c-lines, partial); Go real impl (9 lines); not deep-read this round
+server_sync.go	41	sendInvMoveAck	0xa7af20	DEFER-DEEP	ORIG 0xa7af20 pseudo present (171 c-lines, partial); Go real impl (9 lines); not deep-read this round
+server_sync.go	51	addSwordCountersAndPush	0x9ba020	STUB-DEAD	log-only stub; ORIG 0x9ba020 real logic (123 c-lines); no live caller — port with feature cluster
+server_sync.go	57	applyMonHpMulToAll	0xa422a0	STUB-DEAD	log-only stub; ORIG 0xa422a0 real logic (150 c-lines); no live caller — port with feature cluster
+server_sync.go	65	applyQuestHenshin	0xa1e500	STUB-DEAD	log-only stub; ORIG 0xa1e500 real logic (61 c-lines); no live caller — port with feature cluster
+server_sync.go	73	applySchoolChange	0x9a0860	STUB-DEAD	log-only stub; ORIG 0x9a0860 real logic (214 c-lines); no live caller — port with feature cluster
+server_sync.go	81	applyStateFxThenIcon	0xb3f080	STUB-DEAD	log-only stub; ORIG 0xb3f080 real logic (40 c-lines); no live caller — port with feature cluster
+server_sync.go	89	armHenshinExpiry	0xa1e160	STUB-DEAD	log-only stub; ORIG 0xa1e160 real logic (79 c-lines); no live caller — port with feature cluster
+server_sync.go	95	armLoadRepush	0xa2c660	STUB-DEAD	log-only stub; ORIG 0xa2c660 real logic (59 c-lines); no live caller — port with feature cluster
+server_sync.go	101	avupBuild	0x9792c0	STUB-DEAD	log-only stub; ORIG 0x9792c0 real logic (507 c-lines); no live caller — port with feature cluster
+server_sync.go	107	avupDropTag	0x979060	STUB-DEAD	log-only stub; ORIG 0x979060 real logic (71 c-lines); no live caller — port with feature cluster
+server_sync.go	113	avupGetAnchor	0x978a20	STUB-DEAD	log-only stub; ORIG 0x978a20 real logic (81 c-lines); no live caller — port with feature cluster
+server_sync.go	119	avupGetSelfAnchor	0x978e00	STUB-DEAD	log-only stub; ORIG 0x978e00 real logic (82 c-lines); no live caller — port with feature cluster
+server_sync.go	125	avupSetAnchor	0x978860	STUB-DEAD	log-only stub; ORIG 0x978860 real logic (70 c-lines); no live caller — port with feature cluster
+server_sync.go	131	avupSetSelfAnchor	0x978c80	STUB-DEAD	log-only stub; ORIG 0x978c80 real logic (67 c-lines); no live caller — port with feature cluster
+server_sync.go	137	broadcastFlashFX	0x9e78e0	STUB-DEAD	log-only stub; ORIG 0x9e78e0 real logic (26 c-lines); no live caller — port with feature cluster
+server_sync.go	145	broadcastHenshin	0xa1d840	STUB-DEAD	log-only stub; ORIG 0xa1d840 real logic (120 c-lines); no live caller — port with feature cluster
+server_sync.go	153	broadcastShapeshift	0xa81c60	STUB-DEAD	log-only stub; ORIG 0xa81c60 real logic (160 c-lines); no live caller — port with feature cluster
+server_sync.go	161	clampPatrolR	0xb2cf00	STUB-DEAD-CALLER-INLINE	ORIG 0xb2cf00 = r<=0->r; cap g_19818a0(config EnvFloat)<=0->r; r<=cap->r; else warn-log+cap. NO live caller; monsterHomeStep (server_monsterai.go:357-361) inlines DEVIENT policy floor=10/cap=25 (behavior-inferred) vs ORIG no-floor/config-cap — deviation flagged for B1
+server_sync.go	167	clearQuestHenshin	0xa1e680	STUB-DEAD	log-only stub; ORIG 0xa1e680 real logic (33 c-lines); no live caller — port with feature cluster
+server_sync.go	173	consignPushAllMine	0x9ad3a0	STUB-DEAD	log-only stub; ORIG 0x9ad3a0 real logic (132 c-lines); no live caller — port with feature cluster
+server_sync.go	181	consignPushMine	0x9ace80	STUB-DEAD	log-only stub; ORIG 0x9ace80 real logic (169 c-lines); no live caller — port with feature cluster
+server_sync.go	189	consignTakeFromInv	0x9b0100	STUB-DEAD	log-only stub; ORIG 0x9b0100 real logic (141 c-lines); no live caller — port with feature cluster
+server_sync.go	197	flushChatChannelSet	0x96f920	STUB-DEAD	log-only stub; ORIG 0x96f920 real logic (80 c-lines); no live caller — port with feature cluster
+server_sync.go	203	flushEquipPend	0x9e3dc0	STUB-DEAD	log-only stub; ORIG 0x9e3dc0 real logic (87 c-lines); no live caller — port with feature cluster
+server_sync.go	209	flushFriendPend	0x9f85c0	STUB-DEAD	log-only stub; ORIG 0x9f85c0 real logic (262 c-lines); no live caller — port with feature cluster
+server_sync.go	215	flushInventoryPend	0xa23d80	STUB-DEAD	log-only stub; ORIG 0xa23d80 real logic (84 c-lines); no live caller — port with feature cluster
+server_sync.go	221	flushLoadDirty	0xa2cc80	STUB-DEAD	log-only stub; ORIG 0xa2cc80 real logic (35 c-lines); no live caller — port with feature cluster
+server_sync.go	227	flushShortcutPend	0xa7e7c0	STUB-DEAD	log-only stub; ORIG 0xa7e7c0 real logic (29 c-lines); no live caller — port with feature cluster
+server_sync.go	233	flushTeamPend	0xb4da40	STUB-DEAD	log-only stub; ORIG 0xb4da40 real logic (120 c-lines); no live caller — port with feature cluster
+server_sync.go	239	forceLoadRepush	0xa2c840	STUB-DEAD	log-only stub; ORIG 0xa2c840 real logic (64 c-lines); no live caller — port with feature cluster
+server_sync.go	245	freshRepushEID	0xa50000	STUB-DEAD	log-only stub; ORIG 0xa50000 real logic (192 c-lines); no live caller — port with feature cluster
+server_sync.go	251	friendPushRow	0x9eb740	STUB-DEAD	log-only stub; ORIG 0x9eb740 real logic (208 c-lines); no live caller — port with feature cluster
+server_sync.go	259	friendTPAskRemote	0x9f3640	STUB-DEAD	log-only stub; ORIG 0x9f3640 real logic (78 c-lines); no live caller — port with feature cluster
+server_sync.go	267	friendTPProgressDone	0x9f53e0	STUB-DEAD	log-only stub; ORIG 0x9f53e0 real logic (189 c-lines); no live caller — port with feature cluster
+server_sync.go	275	itemCoolPush	0xae4da0	STUB-DEAD	log-only stub; ORIG 0xae4da0 real logic (90 c-lines); no live caller — port with feature cluster
+server_sync.go	283	koboldCoolPush	0xa2b120	STUB-DEAD	log-only stub; ORIG 0xa2b120 real logic (74 c-lines); no live caller — port with feature cluster
+server_sync.go	289	landHitState	0xa1e9a0	STUB-DEAD	log-only stub; ORIG 0xa1e9a0 real logic (140 c-lines); no live caller — port with feature cluster
+server_sync.go	295	mammonCoolPush	0xa309e0	STUB-DEAD	log-only stub; ORIG 0xa309e0 real logic (74 c-lines); no live caller — port with feature cluster
+server_sync.go	301	markLoadDirty	0xa2ca00	STUB-DEAD	log-only stub; ORIG 0xa2ca00 real logic (70 c-lines); no live caller — port with feature cluster
+server_sync.go	307	maybeSendChatChannelSet	0x96f680	STUB-DEAD	log-only stub; ORIG 0x96f680 real logic (93 c-lines); no live caller — port with feature cluster
+server_sync.go	313	mountApply	0xa7f620	STUB-DEAD	log-only stub; ORIG 0xa7f620 real logic (112 c-lines); no live caller — port with feature cluster
+server_sync.go	321	mountApplyAfterProgress	0xa7fa60	STUB-DEAD	log-only stub; ORIG 0xa7fa60 real logic (151 c-lines); no live caller — port with feature cluster
+server_sync.go	329	onAttribUp	0x94ebe0	DEFER-DEEP	ORIG 0x94ebe0 pseudo present (367 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	338	onDiscardEquipment	0x9d7080	DEFER-DEEP	ORIG 0x9d7080 pseudo present (304 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	347	onDoEmote	0xa7bec0	DEFER-DEEP	ORIG 0xa7bec0 pseudo present (189 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	356	onExchangeInv	0xa7a6e0	DEFER-DEEP	ORIG 0xa7a6e0 pseudo present (245 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	365	onExchangeInvEqu	0x9e2560	DEFER-DEEP	ORIG 0x9e2560 pseudo present (567 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	374	onFriendApply	0x9ec400	DEFER-DEEP	ORIG 0x9ec400 pseudo present (879 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	383	onSaveShortcut	0xa7d480	DEFER-DEEP	ORIG 0xa7d480 pseudo present (187 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	392	onShapeShift	0xb1fce0	DEFER-DEEP	ORIG 0xb1fce0 pseudo present (327 c-lines, partial); Go real impl (9 lines); not deep-read this round
+server_sync.go	402	onTeamApply	0xb4bb40	DEFER-DEEP	ORIG 0xb4bb40 pseudo present (166 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_sync.go	411	portProxyPush	0xa58140	STUB-DEAD	log-only stub; ORIG 0xa58140 real logic (139 c-lines); no live caller — port with feature cluster
+server_sync.go	419	ppRegenTick	0x9859c0	DEFER-DEEP	ORIG 0x9859c0 pseudo present (138 c-lines, partial); Go real impl (6 lines); not deep-read this round
+server_sync.go	426	progressEnd	0xa748e0	STUB-DEAD	log-only stub; ORIG 0xa748e0 real logic (116 c-lines); no live caller — port with feature cluster
+server_sync.go	441	pushAspectForce	0x947960	DEFER-DEEP	ORIG 0x947960 pseudo present (153 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	486	pushAtkRange	0x9ddf20	DEFER-DEEP	ORIG 0x9ddf20 pseudo present (120 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	497	pushAttribState	0x94f820	DEFER-DEEP	ORIG 0x94f820 pseudo present (175 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	508	pushCashTo	0xb5bb40	DEFER-DEEP	ORIG 0xb5bb40 pseudo present (106 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	519	pushCurveOnly	0x99f8a0	DEFER-DEEP	ORIG 0x99f8a0 pseudo present (313 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	530	pushEmote	0xa7c480	DEFER-DEEP	ORIG 0xa7c480 pseudo present (308 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	541	pushEquipDurAt	0x9d3880	DEFER-DEEP	ORIG 0x9d3880 pseudo present (103 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	552	pushFriendFunc	0x9eb220	DEFER-DEEP	ORIG 0x9eb220 pseudo present (98 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	563	pushHenshinTo	0xa1d4c0	DEFER-DEEP	ORIG 0xa1d4c0 pseudo present (116 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	574	pushItemDurUpdate	0x9d3560	DEFER-DEEP	ORIG 0x9d3560 pseudo present (106 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	585	pushLevelCurve	0x9a0320	DEFER-DEEP	ORIG 0x9a0320 pseudo present (172 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	599	pushLoad	0xa2bd40	DEFER-DEEP	ORIG 0xa2bd40 pseudo present (282 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	614	pushPP	0xb232a0	DEFER-DEEP	ORIG 0xb232a0 pseudo present (69 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	625	pushQiXingReliveQuest	0xb1a360	DEFER-DEEP	ORIG 0xb1a360 pseudo present (180 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	636	pushQuestList	0xa75540	DEFER-DEEP	ORIG 0xa75540 pseudo present (47 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	652	pushReviveVital	0xae71a0	DEFER-DEEP	ORIG 0xae71a0 pseudo present (52 c-lines, partial); Go real impl (11 lines); not deep-read this round
+server_sync.go	668	pushServerTime	0x95d440	SEM-MATCH-FLAGGED	ORIG 0x95d440 guard(sess,g_19d6be3)+worldGet(eid)+now-epoch(0xe7791f700)+BuildServerTime+chanWrap+rawSend; Go same shape (build+rawSend, worldclock epoch); g_19d7730 serverTimeBase mapping unverified
+server_sync.go	692	pushShapeshift	0xa81960	DEFER-DEEP	ORIG 0xa81960 pseudo present (119 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	703	pushShapeshiftPoked	0xb1d900	DEFER-DEEP	ORIG 0xb1d900 pseudo present (118 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	714	pushShapeshiftTo	0xa816e0	DEFER-DEEP	ORIG 0xa816e0 pseudo present (95 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	725	pushShopCash	0xafe280	DEFER-DEEP	ORIG 0xafe280 pseudo present (82 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	736	pushShortcut	0xa7dd80	DEFER-DEEP	ORIG 0xa7dd80 pseudo present (283 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	747	pushSitz	0xb00680	DEFER-DEEP	ORIG 0xb00680 pseudo present (51 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	758	pushSpeed	0xa822c0	DEFER-DEEP	ORIG 0xa822c0 pseudo present (95 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	769	pushStateAdd	0xb0d360	DEFER-DEEP	ORIG 0xb0d360 pseudo present (168 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	780	pushStateAddID	0xb0d8c0	DEFER-DEEP	ORIG 0xb0d8c0 pseudo present (134 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	791	pushSummonedBeast	0xa5baa0	DEFER-DEEP	ORIG 0xa5baa0 pseudo present (71 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	802	pushSwordCounters	0x9b9b80	DEFER-DEEP	ORIG 0x9b9b80 pseudo present (186 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	813	pushTeamAddLocked	0xb4a9c0	DEFER-DEEP	ORIG 0xb4a9c0 pseudo present (221 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	828	pushTeamVitalLocked	0xb48740	DEFER-DEEP	ORIG 0xb48740 pseudo present (142 c-lines, partial); Go real impl (11 lines); not deep-read this round
+server_sync.go	840	pushTradeFunc	0xb539e0	DEFER-DEEP	ORIG 0xb539e0 pseudo present (96 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	851	pushTradeGainTexts	0xb5be40	DEFER-DEEP	ORIG 0xb5be40 pseudo present (139 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	862	pushVehicle	0xa813a0	DEFER-DEEP	ORIG 0xa813a0 pseudo present (112 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	878	pushVital	0x985d80	SEM-UNCERTAIN	ORIG 0x985d80 = BuildAvatarPropUpdate(e+0x18 EID, hp u32) x1 via chanWrap+rawSendQuiet; Go = BuildEntityProperty 0x25(HW)+0x26(SP) x2 via rawSend. Packet-builder family mismatch needs protocol-parity (D19 keyspace) before patching
+server_sync.go	890	repushQuestProgress	0x9ab3e0	STUB-DEAD	log-only stub; ORIG 0x9ab3e0 real logic (127 c-lines); no live caller — port with feature cluster
+server_sync.go	896	repushStateIconsAfterSceneRebuild	0xb3d100	SEM-DIFF-FLAGGED	LIVE caller portalTeleport (server_space.go:754, world-entry). ORIG 0xb3d100 = mutex g_19d7788 + map g_197e518[EID]->state-id slice + typedslicecopy + sort.Slice(func1) + time.Now expiry repush; Go log-only. NOT patched: state-registry map g_197e518 unmapped (B1 corpus). Scene-rebuild state icons not repushed
+server_sync.go	902	repushTagged	0x987360	STUB-DEAD	log-only stub; ORIG 0x987360 real logic (55 c-lines); no live caller — port with feature cluster
+server_sync.go	908	repushTaggedEx	0x987560	STUB-DEAD	log-only stub; ORIG 0x987560 real logic (283 c-lines); no live caller — port with feature cluster
+server_sync.go	914	repushTaggedState	0x987460	STUB-DEAD	log-only stub; ORIG 0x987460 real logic (55 c-lines); no live caller — port with feature cluster
+server_sync.go	920	scheduleTempBossExpiry	0xa78c40	STUB-DEAD	log-only stub; ORIG 0xa78c40 real logic (47 c-lines); no live caller — port with feature cluster
+server_sync.go	926	schoolExpGate	0xaeca00	STUB-DEAD	log-only stub; ORIG 0xaeca00 real logic (35 c-lines); no live caller — port with feature cluster
+server_sync.go	932	sendAccountEntity	0x9628c0	DEFER-DEEP	ORIG 0x9628c0 pseudo present (48 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	943	sendChatChannelSet	0x96fb60	DEFER-DEEP	ORIG 0x96fb60 pseudo present (121 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	954	sendChatDisplayTo	0x954980	DEFER-DEEP	ORIG 0x954980 pseudo present (84 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	965	sendChatSweepAll	0x96b020	DEFER-DEEP	ORIG 0x96b020 pseudo present (371 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	976	sendChatToPlayer	0x987160	DEFER-DEEP	ORIG 0x987160 pseudo present (85 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	987	sendEquipInsert	0x9e1840	DEFER-DEEP	ORIG 0x9e1840 pseudo present (189 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	998	sendEquipRemove	0x9e1da0	DEFER-DEEP	ORIG 0x9e1da0 pseudo present (91 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1009	sendForcedPositionSelf	0x9898e0	DEFER-DEEP	ORIG 0x9898e0 pseudo present (125 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1020	sendResInsert	0xa22860	DEFER-DEEP	ORIG 0xa22860 pseudo present (135 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1031	sendResRemove	0xa23a80	DEFER-DEEP	ORIG 0xa23a80 pseudo present (102 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1042	sendTeamAsk	0xb4cfe0	DEFER-DEEP	ORIG 0xb4cfe0 pseudo present (74 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1053	setHenshin	0xa1daa0	STUB-DEAD	log-only stub; ORIG 0xa1daa0 real logic (213 c-lines); no live caller — port with feature cluster
+server_sync.go	1059	setSitz	0xaffac0	STUB-DEAD	log-only stub; ORIG 0xaffac0 real logic (256 c-lines); no live caller — port with feature cluster
+server_sync.go	1065	shortcutCounts	0xa7e600	STUB-DEAD	log-only stub; ORIG 0xa7e600 real logic (69 c-lines); no live caller — port with feature cluster
+server_sync.go	1071	soulPush	0xb1d380	STUB-DEAD	log-only stub; ORIG 0xb1d380 real logic (120 c-lines); no live caller — port with feature cluster
+server_sync.go	1079	soulPushEndTime	0xb1dd60	STUB-DEAD	log-only stub; ORIG 0xb1dd60 real logic (111 c-lines); no live caller — port with feature cluster
+server_sync.go	1087	soulPushSorb	0xb1e0a0	STUB-DEAD	log-only stub; ORIG 0xb1e0a0 real logic (66 c-lines); no live caller — port with feature cluster
+server_sync.go	1095	stateFxTick	0xb3e340	DEFER-DEEP	ORIG 0xb3e340 pseudo present (108 c-lines, partial); Go real impl (6 lines); not deep-read this round
+server_sync.go	1102	stoneBackCoolPush	0xb44d60	STUB-DEAD	log-only stub; ORIG 0xb44d60 real logic (72 c-lines); no live caller — port with feature cluster
+server_sync.go	1128	swingFaceRepush	0x9a4e60	STUB-DEAD	log-only stub; ORIG 0x9a4e60 real logic (64 c-lines); no live caller — port with feature cluster
+server_sync.go	1134	syncAppearanceOfEquip	0x947480	STUB-DEAD	log-only stub; ORIG 0x947480 real logic (177 c-lines); no live caller — port with feature cluster
+server_sync.go	1140	syncSignal	0xaff540	SEM-DIFF-FLAGGED	LIVE caller onSetSignal (server_login_g.go:615, C2S set-signal). ORIG 0xaff540 = signalBits(e+0x31c)+Sprintf log+repushTaggedState(e,1); Go log-only. NOT patched: repushTaggedState/Ex chain (0x987460/0x987560) is itself stub + env-gated debug tags {0x16,0x17,0x4b} — corpus-level port (B1). 屬性流 tagged-repush missing on signal-resync path
+server_sync.go	1146	tempBossExpireNow	0xa78da0	STUB-DEAD	log-only stub; ORIG 0xa78da0 real logic (108 c-lines); no live caller — port with feature cluster
+server_sync.go	1217	usePPRestoreItem	0xa73aa0	STUB-DEAD	log-only stub; ORIG 0xa73aa0 real logic (217 c-lines); no live caller — port with feature cluster
+server_sync.go	1261	wearEquipOnAttack	0x9e4b80	STUB-DEAD	log-only stub; ORIG 0x9e4b80 real logic (40 c-lines); no live caller — port with feature cluster
+server_sync.go	1269	wearEquipOnHit	0x9e4c40	STUB-DEAD	log-only stub; ORIG 0x9e4c40 real logic (77 c-lines); no live caller — port with feature cluster
+server_sync.go	1277	wearEquipParts	0x9e4e20	STUB-DEAD	log-only stub; ORIG 0x9e4e20 real logic (268 c-lines); no live caller — port with feature cluster
+server_sync.go	1285	ApplyCharOnline	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1293	ApplyTeamEvent	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1301	ApplyTeamRoster	0xb47160	STUB-DEAD	log-only stub; ORIG 0xb47160 real logic (290 c-lines); no live caller — port with feature cluster
+server_sync.go	1309	friendTPApply	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1317	pushTeamDBIDLocked	0xb4e5a0	DEFER-DEEP	ORIG 0xb4e5a0 pseudo present (72 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1328	pushTeamDeltaLocked	0xb49900	DEFER-DEEP	ORIG 0xb49900 pseudo present (516 c-lines, partial); Go real impl (10 lines); not deep-read this round
+server_sync.go	1339	resyncTeamPanelLocked	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1345	botChatIdlePool	0x999b60	STUB-DEAD	log-only stub; ORIG 0x999b60 real logic (221 c-lines); no live caller — port with feature cluster
+server_sync.go	1349	botChatLine	0x99ac00	STUB-DEAD	log-only stub; ORIG 0x99ac00 real logic (78 c-lines); no live caller — port with feature cluster
+server_sync.go	1353	botChatLinePool	0x99a120	STUB-DEAD	log-only stub; ORIG 0x99a120 real logic (140 c-lines); no live caller — port with feature cluster
+server_sync.go	1357	chatAudienceLog	0x9551e0	STUB-DEAD	log-only stub; ORIG 0x9551e0 real logic (56 c-lines); no live caller — port with feature cluster
+server_sync.go	1361	chatDisplayLogLine	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1365	chatScope_String	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1369	displayWeaponID	0x946b20	STUB-DEAD	log-only stub; ORIG 0x946b20 real logic (61 c-lines); no live caller — port with feature cluster
+server_sync.go	1373	npcYawForPush	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_sync.go	1377	skillDisplayName	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	21	gmKickHandler	0xa13c00	DEFER-DEEP	ORIG 0xa13c00 pseudo present (388 c-lines, partial); Go real impl (9 lines); not deep-read this round
+server_gm.go	33	gmOnlineCharsHandler	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	46	gmGiveHandler	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	59	gmSpawnHandler	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	69	gmNpcListHandler	0xa17740	DEFER-DEEP	ORIG 0xa17740 pseudo present (150 c-lines, partial); Go real impl (4 lines); not deep-read this round
+server_gm.go	74	gmNpcApplyHandler	0xa18100	DEFER-DEEP	ORIG 0xa18100 pseudo present (274 c-lines, partial); Go real impl (5 lines); not deep-read this round
+server_gm.go	97	gmGive	0x9ffbc0	DEFER-DEEP	ORIG 0x9ffbc0 pseudo present (277 c-lines, partial); Go real impl (20 lines); not deep-read this round
+server_gm.go	119	gmNpcRows	0xa14d20	DEFER-DEEP	ORIG 0xa14d20 pseudo present (328 c-lines, partial); Go real impl (42 lines); not deep-read this round
+server_gm.go	164	gmNpcApply	0xa15740	DEFER-DEEP	ORIG 0xa15740 pseudo present (385 c-lines, partial); Go real impl (32 lines); not deep-read this round
+server_gm.go	240	gmBotRows	0x997040	DEFER-DEEP	ORIG 0x997040 pseudo present (86 c-lines, partial); Go real impl (8 lines); not deep-read this round
+server_gm.go	249	gmBatchSpawned	0xb364a0	STUB-DEAD	log-only stub; ORIG 0xb364a0 real logic (705 c-lines); no live caller — port with feature cluster
+server_gm.go	328	gmDeleteSpawned	0xb33e00	STUB-DEAD	log-only stub; ORIG 0xb33e00 real logic (154 c-lines); no live caller — port with feature cluster
+server_gm.go	332	gmFindOnline	0x9ff260	DEFER-DEEP	ORIG 0x9ff260 pseudo present (127 c-lines, partial); Go real impl (7 lines); not deep-read this round
+server_gm.go	340	gmKickLocked	0xa13240	DEFER-DEEP	ORIG 0xa13240 pseudo present (268 c-lines, partial); Go real impl (5 lines); not deep-read this round
+server_gm.go	346	gmKickLocked_fm	0xb64880	DEFER-DEEP	ORIG 0xb64880 pseudo present (29 c-lines, partial); Go real impl (5 lines); not deep-read this round
+server_gm.go	352	gmNpcApplyHandler_fm	0xb64800	DEFER-DEEP	ORIG 0xb64800 pseudo present (30 c-lines, partial); Go real impl (4 lines); not deep-read this round
+server_gm.go	357	gmNpcListHandler_fm	0xb64700	DEFER-DEEP	ORIG 0xb64700 pseudo present (30 c-lines, partial); Go real impl (4 lines); not deep-read this round
+server_gm.go	362	gmNpcModelsHandler	0xa17b60	DEFER-DEEP	ORIG 0xa17b60 pseudo present (174 c-lines, partial); Go real impl (4 lines); not deep-read this round
+server_gm.go	367	gmNpcModelsHandler_fm	0xb64780	DEFER-DEEP	ORIG 0xb64780 pseudo present (30 c-lines, partial); Go real impl (4 lines); not deep-read this round
+server_gm.go	372	gmNpcRefresh	0xa17000	STUB-DEAD	log-only stub; ORIG 0xa17000 real logic (194 c-lines); no live caller — port with feature cluster
+server_gm.go	376	gmNpcRowOf	0xa16f40	STUB-DEAD	log-only stub; ORIG 0xa16f40 real logic (35 c-lines); no live caller — port with feature cluster
+server_gm.go	380	gmOnlineChars	0x9fe7c0	DEFER-DEEP	ORIG 0x9fe7c0 pseudo present (288 c-lines, partial); Go real impl (7 lines); not deep-read this round
+server_gm.go	388	gmOnlineNames	0x9fe620	DEFER-DEEP	ORIG 0x9fe620 pseudo present (86 c-lines, partial); Go real impl (7 lines); not deep-read this round
+server_gm.go	396	gmOnlineSkills	0xa110c0	DEFER-DEEP	ORIG 0xa110c0 pseudo present (281 c-lines, partial); Go real impl (7 lines); not deep-read this round
+server_gm.go	404	gmSetCharacter	0xa00560	STUB-DEAD	log-only stub; ORIG 0xa00560 real logic (744 c-lines); no live caller — port with feature cluster
+server_gm.go	408	gmSetSkillState	0xa119e0	STUB-DEAD	log-only stub; ORIG 0xa119e0 real logic (745 c-lines); no live caller — port with feature cluster
+server_gm.go	412	gmSetSpawnRoute	0xb35000	STUB-DEAD	log-only stub; ORIG 0xb35000 real logic (359 c-lines); no live caller — port with feature cluster
+server_gm.go	416	gmSetSpawnedPatrol	0xb337a0	STUB-DEAD	log-only stub; ORIG 0xb337a0 real logic (183 c-lines); no live caller — port with feature cluster
+server_gm.go	420	gmSetSpawnedPersist	0xb34360	STUB-DEAD	log-only stub; ORIG 0xb34360 real logic (139 c-lines); no live caller — port with feature cluster
+server_gm.go	424	gmSetSpawnedRest	0xb34840	STUB-DEAD	log-only stub; ORIG 0xb34840 real logic (234 c-lines); no live caller — port with feature cluster
+server_gm.go	428	gmSnapSpawnedY	0xb359c0	STUB-DEAD	log-only stub; ORIG 0xb359c0 real logic (376 c-lines); no live caller — port with feature cluster
+server_gm.go	432	gmSpawnMonsterAtYaw	0xb31c80	STUB-DEAD	log-only stub; ORIG 0xb31c80 real logic (245 c-lines); no live caller — port with feature cluster
+server_gm.go	436	gmSpawnMonsterExYaw	0xb32420	STUB-DEAD	log-only stub; ORIG 0xb32420 real logic (605 c-lines); no live caller — port with feature cluster
+server_gm.go	440	gmBotSchools	0x997260	STUB-DEAD	log-only stub; ORIG 0x997260 real logic (132 c-lines); no live caller — port with feature cluster
+server_gm.go	444	gmKickRowsBrief	0xa148c0	STUB-DEAD	log-only stub; ORIG 0xa148c0 real logic (89 c-lines); no live caller — port with feature cluster
+server_gm.go	592	gmNameMatch	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	596	gmParseDBID	0x9ff100	STUB-DEAD	log-only stub; ORIG 0x9ff100 real logic (67 c-lines); no live caller — port with feature cluster
+server_gm.go	600	gmSceneList	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	604	gmSkillCatalog	0xa10d80	STUB-DEAD	log-only stub; ORIG 0xa10d80 real logic (125 c-lines); no live caller — port with feature cluster
+server_gm.go	608	gmSpawnedRows	0xa01ea0	STUB-DEAD	log-only stub; ORIG 0xa01ea0 real logic (215 c-lines); no live caller — port with feature cluster
+server_gm.go	612	AoiPlanSmokeForTest	0x989ce0	TEST-RESCOPE	port test harness (log-only); ORIG 0x989ce0 partial counterpart exists; not wired into server behavior
+server_gm.go	616	AoiSlotIsCreateSmokeForTest	0x989d60	TEST-RESCOPE	port test harness (log-only); ORIG 0x989d60 partial counterpart exists; not wired into server behavior
+server_gm.go	620	AttackGateSmokeForTest	0x94ad20	TEST-RESCOPE	port test harness (log-only); ORIG 0x94ad20 partial counterpart exists; not wired into server behavior
+server_gm.go	624	BotSmokeForTest	0x997a00	TEST-RESCOPE	port test harness (log-only); ORIG 0x997a00 partial counterpart exists; not wired into server behavior
+server_gm.go	628	CharListDedupSmokeForTest	0xac2320	TEST-RESCOPE	port test harness (log-only); ORIG 0xac2320 partial counterpart exists; not wired into server behavior
+server_gm.go	632	ChatScopeSmokeForTest	0xac6280	TEST-RESCOPE	port test harness (log-only); ORIG 0xac6280 partial counterpart exists; not wired into server behavior
+server_gm.go	636	ChatSmokeForTest	0xac3940	TEST-RESCOPE	port test harness (log-only); ORIG 0xac3940 partial counterpart exists; not wired into server behavior
+server_gm.go	640	CombatRegenSmokeForTest	0x9a3bc0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9a3bc0 partial counterpart exists; not wired into server behavior
+server_gm.go	644	EnterResendOffSmokeForTest	0x987d20	TEST-RESCOPE	port test harness (log-only); ORIG 0x987d20 partial counterpart exists; not wired into server behavior
+server_gm.go	648	FormSmokeForTest	0x9ea760	TEST-RESCOPE	port test harness (log-only); ORIG 0x9ea760 partial counterpart exists; not wired into server behavior
+server_gm.go	652	GMMonCatalogFullForTest	0x9fcc80	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fcc80 partial counterpart exists; not wired into server behavior
+server_gm.go	656	GMUIBatchWiringForTest	0x9fc040	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fc040 partial counterpart exists; not wired into server behavior
+server_gm.go	660	GMUICharAdminWiringForTest	0x9fcfe0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fcfe0 partial counterpart exists; not wired into server behavior
+server_gm.go	664	GMUIMapEditorWiringForTest	0x9fb4c0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fb4c0 partial counterpart exists; not wired into server behavior
+server_gm.go	668	GMUINoticeWiringForTest	0x9fd8c0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fd8c0 partial counterpart exists; not wired into server behavior
+server_gm.go	672	GMUIPatrolWiringForTest	0x9fad00	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fad00 partial counterpart exists; not wired into server behavior
+server_gm.go	676	GMUIPlayerPosWiringForTest	0x9fb8e0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fb8e0 partial counterpart exists; not wired into server behavior
+server_gm.go	680	GMUIRestWiringForTest	0x9fb0c0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fb0c0 partial counterpart exists; not wired into server behavior
+server_gm.go	684	GMUIRouteWiringForTest	0x9fc680	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fc680 partial counterpart exists; not wired into server behavior
+server_gm.go	688	GMUISkillPageWiringForTest	0x9fd420	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fd420 partial counterpart exists; not wired into server behavior
+server_gm.go	692	GMUISpawnYawWiringForTest	0x9fbcc0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9fbcc0 partial counterpart exists; not wired into server behavior
+server_gm.go	696	KillCreditSmokeForTest	0xad3e40	TEST-RESCOPE	port test harness (log-only); ORIG 0xad3e40 partial counterpart exists; not wired into server behavior
+server_gm.go	700	LeaveHorseSmokeForTest	0xa80a20	TEST-RESCOPE	port test harness (log-only); ORIG 0xa80a20 partial counterpart exists; not wired into server behavior
+server_gm.go	704	LootAttrsSmokeForTest	0xa2dca0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa2dca0 partial counterpart exists; not wired into server behavior
+server_gm.go	708	NoticeSmokeForTest	0xac03c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xac03c0 partial counterpart exists; not wired into server behavior
+server_gm.go	712	NpcRepushSmokeForTest	0xad2300	TEST-RESCOPE	port test harness (log-only); ORIG 0xad2300 partial counterpart exists; not wired into server behavior
+server_gm.go	716	PetSmokeForTest	0xa60460	TEST-RESCOPE	port test harness (log-only); ORIG 0xa60460 partial counterpart exists; not wired into server behavior
+server_gm.go	720	R204SmokeForTest	0xb3a3e0	TEST-RESCOPE	port test harness (log-only); ORIG 0xb3a3e0 partial counterpart exists; not wired into server behavior
+server_gm.go	724	R205AggroSmokeForTest	0xa40340	TEST-RESCOPE	port test harness (log-only); ORIG 0xa40340 partial counterpart exists; not wired into server behavior
+server_gm.go	728	R205PatrolSmokeForTest	0xb39d00	TEST-RESCOPE	port test harness (log-only); ORIG 0xb39d00 partial counterpart exists; not wired into server behavior
+server_gm.go	732	R206SmokeForTest	0xa3fac0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa3fac0 partial counterpart exists; not wired into server behavior
+server_gm.go	736	R208SmokeForTest	0xb3b320	TEST-RESCOPE	port test harness (log-only); ORIG 0xb3b320 partial counterpart exists; not wired into server behavior
+server_gm.go	740	R209SmokeForTest	0x95d6c0	DEFER-DEEP	ORIG 0x95d6c0 pseudo present (438 c-lines, partial); Go real impl (3 lines); not deep-read this round
+server_gm.go	744	R210SmokeForTest	0x95e580	TEST-RESCOPE	port test harness (log-only); ORIG 0x95e580 partial counterpart exists; not wired into server behavior
+server_gm.go	748	R221SmokeForTest	0x9a14c0	TEST-RESCOPE	port test harness (log-only); ORIG 0x9a14c0 partial counterpart exists; not wired into server behavior
+server_gm.go	752	R222SmokeForTest	0xa82760	TEST-RESCOPE	port test harness (log-only); ORIG 0xa82760 partial counterpart exists; not wired into server behavior
+server_gm.go	756	R223SmokeForTest	0xa838c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa838c0 partial counterpart exists; not wired into server behavior
+server_gm.go	760	R225SmokeForTest	0xa84bc0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa84bc0 partial counterpart exists; not wired into server behavior
+server_gm.go	764	R226SmokeForTest	0xa85980	TEST-RESCOPE	port test harness (log-only); ORIG 0xa85980 partial counterpart exists; not wired into server behavior
+server_gm.go	768	R228SmokeForTest	0xa86480	TEST-RESCOPE	port test harness (log-only); ORIG 0xa86480 partial counterpart exists; not wired into server behavior
+server_gm.go	772	R230SmokeForTest	0xa87b60	TEST-RESCOPE	port test harness (log-only); ORIG 0xa87b60 partial counterpart exists; not wired into server behavior
+server_gm.go	776	R231SmokeForTest	0xa892a0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa892a0 partial counterpart exists; not wired into server behavior
+server_gm.go	780	R232SmokeForTest	0xa89f40	TEST-RESCOPE	port test harness (log-only); ORIG 0xa89f40 partial counterpart exists; not wired into server behavior
+server_gm.go	784	R234SmokeForTest	0xa8c100	TEST-RESCOPE	port test harness (log-only); ORIG 0xa8c100 partial counterpart exists; not wired into server behavior
+server_gm.go	788	R235SmokeForTest	0xa8ee80	TEST-RESCOPE	port test harness (log-only); ORIG 0xa8ee80 partial counterpart exists; not wired into server behavior
+server_gm.go	792	R237SmokeForTest	0xa904e0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa904e0 partial counterpart exists; not wired into server behavior
+server_gm.go	796	R239SmokeForTest	0xa938e0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa938e0 partial counterpart exists; not wired into server behavior
+server_gm.go	800	R240SmokeForTest	0xa9e780	TEST-RESCOPE	port test harness (log-only); ORIG 0xa9e780 partial counterpart exists; not wired into server behavior
+server_gm.go	804	R241SmokeForTest	0xa9f1c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xa9f1c0 partial counterpart exists; not wired into server behavior
+server_gm.go	808	R246SmokeForTest	0xa9fc60	DEFER-DEEP	ORIG 0xa9fc60 pseudo present (288 c-lines, partial); Go real impl (3 lines); not deep-read this round
+server_gm.go	812	R262SmokeForTest	0xaa1580	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa1580 partial counterpart exists; not wired into server behavior
+server_gm.go	816	R263SmokeForTest	0xaa2260	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa2260 partial counterpart exists; not wired into server behavior
+server_gm.go	820	R265SmokeForTest	0xaa3480	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa3480 partial counterpart exists; not wired into server behavior
+server_gm.go	824	R266SmokeForTest	0xaa4100	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa4100 partial counterpart exists; not wired into server behavior
+server_gm.go	828	R267SmokeForTest	0xaa47a0	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa47a0 partial counterpart exists; not wired into server behavior
+server_gm.go	832	R268SmokeForTest	0xaa7a40	TEST-RESCOPE	port test harness (log-only); ORIG 0xaa7a40 partial counterpart exists; not wired into server behavior
+server_gm.go	836	R269SmokeForTest	0xaaa520	TEST-RESCOPE	port test harness (log-only); ORIG 0xaaa520 partial counterpart exists; not wired into server behavior
+server_gm.go	840	R275SmokeForTest	0xaab7c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xaab7c0 partial counterpart exists; not wired into server behavior
+server_gm.go	844	R276SmokeForTest	0xaaba40	TEST-RESCOPE	port test harness (log-only); ORIG 0xaaba40 partial counterpart exists; not wired into server behavior
+server_gm.go	848	R278SmokeForTest	0xaac560	TEST-RESCOPE	port test harness (log-only); ORIG 0xaac560 partial counterpart exists; not wired into server behavior
+server_gm.go	852	R279SmokeForTest	0xaacc60	TEST-RESCOPE	port test harness (log-only); ORIG 0xaacc60 partial counterpart exists; not wired into server behavior
+server_gm.go	856	R284SmokeForTest	0xaacf80	TEST-RESCOPE	port test harness (log-only); ORIG 0xaacf80 partial counterpart exists; not wired into server behavior
+server_gm.go	860	R292CounterSmokeForTest	0x9bad00	TEST-RESCOPE	port test harness (log-only); ORIG 0x9bad00 partial counterpart exists; not wired into server behavior
+server_gm.go	864	R292SmokeForTest	0xaad240	TEST-RESCOPE	port test harness (log-only); ORIG 0xaad240 partial counterpart exists; not wired into server behavior
+server_gm.go	868	R293SkillCounterSmokeForTest	0x9ba980	TEST-RESCOPE	port test harness (log-only); ORIG 0x9ba980 partial counterpart exists; not wired into server behavior
+server_gm.go	872	R311SmokeForTest	0xaad6a0	TEST-RESCOPE	port test harness (log-only); ORIG 0xaad6a0 partial counterpart exists; not wired into server behavior
+server_gm.go	876	R312SmokeForTest	0xaaf3a0	TEST-RESCOPE	port test harness (log-only); ORIG 0xaaf3a0 partial counterpart exists; not wired into server behavior
+server_gm.go	880	R313SmokeForTest	0xab0f80	TEST-RESCOPE	port test harness (log-only); ORIG 0xab0f80 partial counterpart exists; not wired into server behavior
+server_gm.go	884	R355SmokeForTest	0xac8240	TEST-RESCOPE	port test harness (log-only); ORIG 0xac8240 partial counterpart exists; not wired into server behavior
+server_gm.go	888	R356SmokeForTest	0xacbec0	TEST-RESCOPE	port test harness (log-only); ORIG 0xacbec0 partial counterpart exists; not wired into server behavior
+server_gm.go	892	R357SmokeForTest	0xacd3c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xacd3c0 partial counterpart exists; not wired into server behavior
+server_gm.go	896	R358SmokeForTest	0xacfbe0	TEST-RESCOPE	port test harness (log-only); ORIG 0xacfbe0 partial counterpart exists; not wired into server behavior
+server_gm.go	900	R564TerrainProbeForTest	0xb52180	TEST-RESCOPE	port test harness (log-only); ORIG 0xb52180 partial counterpart exists; not wired into server behavior
+server_gm.go	904	R565LedgerProbeForTest	0xad5620	TEST-RESCOPE	port test harness (log-only); ORIG 0xad5620 partial counterpart exists; not wired into server behavior
+server_gm.go	908	R566HeightProbeForTest	0xad5aa0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad5aa0 partial counterpart exists; not wired into server behavior
+server_gm.go	912	R572YawProbeForTest	0xad61c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad61c0 partial counterpart exists; not wired into server behavior
+server_gm.go	916	R573WireYProbeForTest	0xad6940	TEST-RESCOPE	port test harness (log-only); ORIG 0xad6940 partial counterpart exists; not wired into server behavior
+server_gm.go	920	R574WireYawProbeForTest	0xad6f20	TEST-RESCOPE	port test harness (log-only); ORIG 0xad6f20 partial counterpart exists; not wired into server behavior
+server_gm.go	924	R575HitBasisProbeForTest	0xad7780	TEST-RESCOPE	port test harness (log-only); ORIG 0xad7780 partial counterpart exists; not wired into server behavior
+server_gm.go	928	R576BXProbeForTest	0xad8520	TEST-RESCOPE	port test harness (log-only); ORIG 0xad8520 partial counterpart exists; not wired into server behavior
+server_gm.go	932	R576DmgProbeForTest	0xad7ee0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad7ee0 partial counterpart exists; not wired into server behavior
+server_gm.go	936	R577CombatProbeForTest	0xad8ce0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad8ce0 partial counterpart exists; not wired into server behavior
+server_gm.go	940	R577HellProbeForTest	0xad96c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad96c0 partial counterpart exists; not wired into server behavior
+server_gm.go	944	R578ProbeForTest	0xad9fe0	TEST-RESCOPE	port test harness (log-only); ORIG 0xad9fe0 partial counterpart exists; not wired into server behavior
+server_gm.go	948	R579ProbeForTest	0xadafa0	TEST-RESCOPE	port test harness (log-only); ORIG 0xadafa0 partial counterpart exists; not wired into server behavior
+server_gm.go	952	R580ProbeForTest	0xadb140	TEST-RESCOPE	port test harness (log-only); ORIG 0xadb140 partial counterpart exists; not wired into server behavior
+server_gm.go	956	R581ProbeForTest	0xadb6c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xadb6c0 partial counterpart exists; not wired into server behavior
+server_gm.go	960	R663ForgetSmokeForTest	0xadc6c0	TEST-RESCOPE	port test harness (log-only); ORIG 0xadc6c0 partial counterpart exists; not wired into server behavior
+server_gm.go	964	RateMulSmokeForTest	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	968	RoleSaveSmokeForTest	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	972	SitCommandSmokeForTest	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	976	SitFaceLockSmokeForTest	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	980	SitSmokeForTest	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	984	SpawnedPatrolSmokeForTest	0xb39120	TEST-RESCOPE	port test harness (log-only); ORIG 0xb39120 partial counterpart exists; not wired into server behavior
+server_gm.go	988	SpawnedSmokeForTest	0xb38160	TEST-RESCOPE	port test harness (log-only); ORIG 0xb38160 partial counterpart exists; not wired into server behavior
+server_gm.go	992	SpawnedTickSmokeForTest	0xb38820	TEST-RESCOPE	port test harness (log-only); ORIG 0xb38820 partial counterpart exists; not wired into server behavior
+server_gm.go	996	TeamSmokeForTest	0xab6b60	TEST-RESCOPE	port test harness (log-only); ORIG 0xab6b60 partial counterpart exists; not wired into server behavior
+server_gm.go	1000	WeaponAliasSmokeForTest	0x946c40	TEST-RESCOPE	port test harness (log-only); ORIG 0x946c40 partial counterpart exists; not wired into server behavior
+server_gm.go	1004	gmUIPageSiblingOK	0x9fdd00	STUB-DEAD	log-only stub; ORIG 0x9fdd00 real logic (265 c-lines); no live caller — port with feature cluster
+server_gm.go	1008	newAdminSmokeServer	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	1012	r313SmokeSession	0xab2060	TEST-RESCOPE	port test harness (log-only); ORIG 0xab2060 partial counterpart exists; not wired into server behavior
+server_gm.go	1016	r353SmokeEntry	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
+server_gm.go	1020	r355SmokeEntry	-	NO-ORIG-GLUE	STUB(log-only) port-side helper, no server--*.c pseudo in corpus
