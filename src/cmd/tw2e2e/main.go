@@ -382,21 +382,21 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 		d.record(fmt.Sprintf("charlist contains seeded char %q", charName), nameSeen, "")
 	}
 
-	// ---- 5. create character over the wire (IE 0x03) -----------------------
+	// ---- 5. create character over the wire (IE 0xC2 raw key, D20 A1/A2) ----
 	if origMode {
 		// original server: char already seeded (id=9). Skip wire-create; the
 		// miniclient relies on the seeded char. Send select directly below.
 		d.record("orig: skip wire create (SeedChar id=9 pre-seeded)", true, "")
 	} else {
 		createBody := createCHARBody(newChar, 1, 1)
-		d.sendBase(iePacket(0x03, createBody))
+		d.sendBase(iePacket(0xC2, createBody))
 		cl2 := d.waitFor(func(f []byte) bool {
 			return isB8(f) && f[6] == 0x07 && strings.Contains(string(b8Body(f)), newChar)
 		}, "charlist#2 with created char")
 		if cl2 == nil {
-			d.record("create char IE 0x03 -> charlist refresh containing "+newChar, false, "not seen")
+			d.record("create char IE 0xC2 -> charlist refresh containing "+newChar, false, "not seen")
 		} else {
-			d.record("create char IE 0x03 -> charlist refresh containing "+newChar, true,
+			d.record("create char IE 0xC2 -> charlist refresh containing "+newChar, true,
 				fmt.Sprintf("count=%d", charListCount(b8Body(cl2))))
 		}
 	}
@@ -409,8 +409,11 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 		d.sendBase(selPKT)
 		d.record("orig select channelPacket 0xc3 sent", true, hexOf(selPKT))
 	} else {
+		// D20 A1/A2: raw wire select key is 0xC3 (ORIG bVar3==0xc3); the old
+		// miniclient IE 0x02 alias is now the avatarUpdate IE and mis-routed
+		// this select body into the avatar/move-stream path.
 		selBody := append([]byte{0x02, byte(len(charName))}, []byte(charName)...)
-		d.sendBase(iePacket(0x02, selBody))
+		d.sendBase(iePacket(0xC3, selBody))
 	}
 	// fresh window for the whole world-entry bundle (earlier steps may have
 	// consumed the shared deadline, e.g. a slow create-char in cluster mode)
