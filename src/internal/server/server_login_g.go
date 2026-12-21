@@ -607,7 +607,7 @@ func (s *Server) onSetSignal(sess *session.Session, body []byte) {
 	slog.Printf("onSetSignal: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal = u32at(body, 0)
-		s.syncSignal()
+		s.syncSignal(e)
 	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }

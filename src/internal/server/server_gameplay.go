@@ -2249,7 +2249,8 @@ func (s *Server) soulEndShift(sess *session.Session, e *aoiEntry, reason string)
 			s.pushCombatProps(e)
 		}
 	}
-	s.repushTaggedState()
+	// MERGE-W2 glue: c3r2 repushTaggedState gained (e, flag) — soul end is an owner-visible state change, flag=1 matches syncSignal 0xaff540 owner+AOI repush
+	s.repushTaggedState(e, 1)
 	if sess != nil {
 		s.soulPush(e)
 		s.soulPushEndTime(e)

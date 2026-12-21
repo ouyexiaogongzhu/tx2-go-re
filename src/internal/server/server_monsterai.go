@@ -358,9 +358,11 @@ func (s *Server) monsterHomeStep(m *monsterRec, now time.Time, dt float64) {
 	if r <= 0 {
 		r = 10
 	}
-	if r > 25 {
-		r = 25 // clampPatrolR @0xb2cf00 caps the patrol radius
-	}
+	// clampPatrolR @0xb2cf00: cap = config float (TW2_MON_PATROL_CAP_M,
+	// 0 = off), warn-log + cap; the hardcoded 25 is gone (ORIG has no
+	// fixed cap). The floor-10 above stays as the Go-side caller default
+	// (ORIG homeStep default-radius source unmapped, C3 ledger B1).
+	r = s.clampPatrolR(r)
 	if !w.HasTgt || now.After(w.RestAt) {
 		ang := rand.Float64() * 2 * math.Pi
 		rad := (0.3 + 0.7*rand.Float64()) * r
