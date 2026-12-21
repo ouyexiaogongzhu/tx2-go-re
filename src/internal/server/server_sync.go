@@ -910,11 +910,29 @@ func (s *Server) repushTaggedEx() {
 	_ = n
 	slog.Printf("repushTaggedEx: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).repushTaggedState
-func (s *Server) repushTaggedState() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("repushTaggedState: world=%d", n)
+// repushTaggedState — decompile-verified structure (tw2server 0x987460 ->
+// repushTaggedEx 0x987560): env-gated debug tag selection (default tags
+// {0x16,0x17,0x4b}, +0x2d appended) feeds aoiTaggedSkip, which builds the
+// tagged-props payload; the frame (BuildUpdateEntity, default ciID method)
+// goes to the owner when flag!=0 and to same-space AOI viewers within
+// radius via rawSendQuiet. B1 (C3 ledger): aoiTaggedSkip + the tag list are
+// unmapped corpus, so this port ships the TRANSPORT with an empty payload —
+// an update_entity refresh envelope — until the tagged-prop serializer is
+// mapped; wire-exact tagged payload deferred to B1.
+func (s *Server) repushTaggedState(e *aoiEntry, flag uint8) {
+	if e == nil {
+		return
+	}
+	pkt := protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, -1, 0, 0)
+	if flag != 0 && e.Sess != nil {
+		s.rawSend(e.Sess, pkt)
+	}
+	for _, o := range s.worldValues() {
+		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID || dist2(o.Pos, e.Pos) > 2500.0 {
+			continue
+		}
+		s.rawSendQuiet(o.Sess, pkt)
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).scheduleTempBossExpiry
 func (s *Server) scheduleTempBossExpiry() {
@@ -1136,11 +1154,15 @@ func (s *Server) syncAppearanceOfEquip() {
 	_ = n
 	slog.Printf("syncAppearanceOfEquip: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).syncSignal
-func (s *Server) syncSignal() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("syncSignal: world=%d", n)
+// syncSignal — decompile-verified (tw2server 0xaff540): signalBits(e+0x31c)
+// info-log, then repushTaggedState(e, 1) — a client signal resync must also
+// re-push the tagged property stream to the owner and AOI viewers.
+func (s *Server) syncSignal(e *aoiEntry) {
+	if e == nil {
+		return
+	}
+	slog.Printf("syncSignal: eid=%d signal=%d bits=%03b", e.EID, e.Signal, e.Signal)
+	s.repushTaggedState(e, 1)
 }
 // sig-inferred: tx2/internal/server.(*Server).tempBossExpireNow
 func (s *Server) tempBossExpireNow() {
