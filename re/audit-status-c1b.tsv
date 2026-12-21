@@ -1,0 +1,268 @@
+# audit-status-c1b.tsv — 軌C1b 語義審計帳本 (server_gameplay.go 後半, 260 residual entries, fn-name 排序對半分)
+# HEAD 8eeebaf (audit/c1b worktree). date=2026-12-21 agent=Hermes-c1b (r3)
+# method: ORIG pseudo (extract/decompiled/server--__*Server.<fn>.c) vs Go pair-read; grades same vocabulary as c4:
+#  SEM-MATCH / SEM-MATCH-FLAGGED / SEM-DIFF-FLAGGED(no patch: dependencies unported / downstream stubs / ABI ambiguous) /
+#  STUB-DEFERRED / REFACTORED(實現已移居他檔) / DEFER-CORPUS(no pseudo) ; slices: 167 no-pseudo, 93 pseudo-present all dispositioned
+# counts: DEFER-CORPUS=167, REFACTORED=3, SEM-MATCH=4, SEM-MATCH-FLAGGED=2, SEM-DIFF-FLAGGED=4, STUB-DEFERRED=80
+# NO src changes this round: SEM-DIFF candidates blocked by (a) unported C1a-half helpers, (b) downstream stubs (skillMasterQueryEntries), (c) missing store API (SaveCharacterQuestProgress), (d) partial-ABI ambiguity. No push.
+file	go_line	fn	orig_addr	status	note
+server_gameplay.go	3029	monsterUnregister		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3033	morphAttackDmgTypeOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3037	morphRangeWhy		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1073	mountProgressGate		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 8L)
+server_gameplay.go	1081	mountUp		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 8L)
+server_gameplay.go	1089	muteOwnerAttack	0xa629c0	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 5180B unread
+server_gameplay.go	3041	noteSkillFired		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1095	notifySkillFlash	0x9e6ea0	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 14707B unread
+server_gameplay.go	3045	npcClientTypeOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3049	npcFaceYawTo		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3053	npcJokeCands		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3057	npcJokePrune		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3061	npcPortOptText		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3065	npcSpaceList		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3069	npcTaggedProps		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 9L)
+server_gameplay.go	1101	onCancelSkill	0xb1b440	STUB-DEFERRED	dead code (no dispatch route): Go=log+BuildClientInterface(0x05) ack; ORIG 10752B unread — port together with onUseSkill family
+server_gameplay.go	1110	onKeepSkill	0xa252a0	STUB-DEFERRED	dead code (no dispatch route): Go=log+BuildClientInterface(0x05) ack; ORIG 13638B unread — port together with onUseSkill family
+server_gameplay.go	1119	onSkillMasterAnswer	0xb14d80	STUB-DEFERRED	dead code (no dispatch route): Go=log+BuildClientInterface(0x05) ack; ORIG 4503B unread — port together with onUseSkill family
+server_gameplay.go	0	onSkillMasterForgetAll	0xb132a0	REFACTORED	real port lives in server_forget.go:178 (zword @0xb132a0) — residual inventory entry stale; not in server_gameplay.go
+server_gameplay.go	0	onSkillMasterForgetOne	0xb12980	REFACTORED	real port lives in server_forget.go:206 (zword @0xb12980) — residual entry stale
+server_gameplay.go	1130	onSkillMasterStrengthen	0xb14f80	STUB-DEFERRED	dead code (no dispatch route): Go=log+BuildClientInterface(0x05) ack; ORIG 31466B unread — port together with onUseSkill family
+server_gameplay.go	1139	onSkillMasterUse	0xb14c20	STUB-DEFERRED	dead code (no dispatch route): Go=log+BuildClientInterface(0x05) ack; ORIG 3552B unread — port together with onUseSkill family
+server_gameplay.go	1148	onUseSkill	0xb16fa0	STUB-DEFERRED	LIVE caller. LIVE IE 0x0D dispatch (server_login.go:710). Go = log+SpeedAttackSent+++BuildClientInterface(0x05,{0}) ack (clientInterface(b801) frames in log/gate.log). ORIG 0xb16fa0 = 20-step chain: worldGet/deadActBlocked/cancelProgress/soulSkillUnlocked/skillEquipGate/qiXingGate/skillGate/faceTarget/LevelOf/consumeSkillSP/noteSkillFired/wearEquipOnAttack/rollSkillFlash/applySkillEffect/onQiXingHuanHun/notifySkillFlash/soulTryLearnNext — no skill logic at all in Go. TOP RISK of slice (pseudo 18911B)
+server_gameplay.go	3078	partyExpShare		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 27L)
+server_gameplay.go	1157	patrolDesc		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	248	persistRoleData		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 18L)
+server_gameplay.go	293	persistSouls	0xb234c0	SEM-MATCH-FLAGGED	store write matches (SaveCharacterMonsterSouls) but ORIG also runs soulSlotFix+soulSortByIndex+soulDigest normalization before save — Go saves raw list; slot/order not normalized
+server_gameplay.go	3105	petBuildTagged		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3109	petCountOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3113	petCreditEID		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3117	petModeOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3121	petOwnerSess		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3125	petPeersOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3129	petRecordByEID		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3133	petSetModeField		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3137	petSetTarget		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3141	petSnapshotAll		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3145	petTargetOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1163	pickRefAnchor	0x97a700	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 7018B unread
+server_gameplay.go	99	playerDie	0x9d21c0	SEM-DIFF-FLAGGED	SEM-DIFF list (deep-read 0x9d21c0 full): (1) ORIG halves PP (+0x150 = PP*50/100, clamp>=0) and zeroes SP (+0x160), vitals push carries PRE-death values — Go keeps both; (2) ORIG already-dead guard (entry+0x1d8!=0 return) absent in Go; (3) ORIG bot short-circuit (name starts "bot:" -> maxHPOfEntry revive + return) absent; (4) teardown cancelProgress/stopSwing/cancelPendingQiXingCast/clearSkillEffects/clearPlayerStateFx missing (all stubs in C1a half — blocked there); (5) durability penalty applyDurabilityPenalty(5/10)+pushItemDurUpdate loop missing; (6) killer pushCombatOff + 3x broadcastToViewersOfPlayer missing; (7) SaveCharacterDeath store write missing; (8) soul branch: ORIG returns WITHOUT dead flag/death msg — Go sets Dead+msg. No patch: depends on unported C1a-half helpers + store API
+server_gameplay.go	1169	playerEIDBySess		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	3149	ppRejectText		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1175	probePickPair	0x98a000	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 5020B unread
+server_gameplay.go	1181	progressBegin		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	1187	progressBroadcastPeers	0xa74ce0	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 7789B unread
+server_gameplay.go	1193	progressMoveInterrupt		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	3153	propIndexNames		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1199	pushCombatDodged	0x9ac3c0	STUB-DEFERRED	LIVE caller. live caller server_monsterai.go:519. Same family pattern; Go constant frame (pseudo 3247B)
+server_gameplay.go	1210	pushCombatDodgedBy	0x9ac4c0	STUB-DEFERRED	Go constant-frame stub vs ORIG 3251B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1221	pushCombatHit	0x9ac040	STUB-DEFERRED	Go constant-frame stub vs ORIG 3286B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1232	pushCombatHitBy	0x9ac280	STUB-DEFERRED	Go constant-frame stub vs ORIG 3290B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1243	pushCombatHitByState	0x9ac5c0	STUB-DEFERRED	Go constant-frame stub vs ORIG 6134B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1254	pushCombatHitByStateFrom	0x9ac900	STUB-DEFERRED	Go constant-frame stub vs ORIG 5777B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1265	pushCombatItemGain	0x9acd80	STUB-DEFERRED	LIVE caller. live caller server_corpse.go:186. Same family pattern; Go constant frame (pseudo 3285B)
+server_gameplay.go	1276	pushCombatKilled	0x9ac180	STUB-DEFERRED	Go constant-frame stub vs ORIG 3247B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1287	pushCombatMsg	0x9abe00	STUB-DEFERRED	Go constant-frame stub vs ORIG 3321B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1298	pushCombatNotice	0xae7be0	STUB-DEFERRED	LIVE caller. live caller server_forget.go:259 (real zword skill-forget port) — forget flow pushes wrong frame today (pseudo 4742B)
+server_gameplay.go	1309	pushCombatOff	0x9a6760	STUB-DEFERRED	LIVE caller. live caller server_login_g.go:257. ORIG spot-read pattern (family): real combat-state/target frames; Go constant BuildInCombatProp(wireEID,1,0,0) (pseudo 4309B)
+server_gameplay.go	1320	pushCombatOffForce	0x9a6960	STUB-DEFERRED	Go constant-frame stub vs ORIG 4702B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1331	pushCombatOffIdle	0x9a62c0	STUB-DEFERRED	LIVE caller. live caller server_sync.go:1237. Same family pattern; Go constant frame (pseudo 5111B)
+server_gameplay.go	1342	pushCombatOn	0x9a5ec0	STUB-DEFERRED	Go constant-frame stub vs ORIG 5416B (pair-read: combatStateOf/combatStatsOf + BuildEntityProperty/BuildTargetIDProp/BuildAvatarPropUpdate real prop frames; Go constant BuildInCombatProp(wireEID,1,0,0) wrong shape)
+server_gameplay.go	1353	pushCombatOnHitBy	0x9a6120	STUB-DEFERRED	Go constant-frame stub vs ORIG 3902B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	1364	pushCombatProps	0x9dcee0	STUB-DEFERRED	Go constant-frame stub vs ORIG 20625B (pair-read: combatStateOf/combatStatsOf + BuildEntityProperty/BuildTargetIDProp/BuildAvatarPropUpdate real prop frames; Go constant BuildInCombatProp(wireEID,1,0,0) wrong shape)
+server_gameplay.go	1375	pushCombatSkillSlip	0x9acba0	STUB-DEFERRED	Go constant-frame stub vs ORIG 4797B (family spot-read via pushCombatOn/pushCombatProps, pseudo unread)
+server_gameplay.go	156	pushDeathAliveFirst	0x9d3060	SEM-DIFF-FLAGGED	ORIG broadcasts alive-flag closure func1@0x9d2fe0 to ALL viewers (broadcastToViewersOfPlayer); Go rawSend to own session only. Also Go comment says tail args (1,1) but code passes (0,0,0) — internal inconsistency; no patch (ABI tail-arg ambiguity)
+server_gameplay.go	128	pushDeathMessage	0x9d3b00	SEM-MATCH	chat frame shape matches (guard sess, GBK template, BuildChatByID, rawSend); ORIG channel=global g_19d6b70 vs Go literal 2, killer-name template text approximated
+server_gameplay.go	144	pushDeathVitals	0x9d31a0	SEM-MATCH	ORIG pushes PP u16 @+0x150 (prop 0x27) + SP u32 @+0x160 (prop 0x26) 2 frames — matches Go; ORIG uses BuildAvatarPropUpdate vs Go BuildEntityProperty (D-track wire-verified 0xE7/0xE6)
+server_gameplay.go	1386	pushSkill	0xb048e0	STUB-DEFERRED	Go partial wire push BuildSkillsUpdate(wireEID,len(Skills),0,nil,0,0); ORIG 8530B unread — frame content not verified
+server_gameplay.go	0	pushSkillForget	0xb12000	REFACTORED	real port lives in server_forget.go (zword @0xb12000 per Go comment) — residual entry stale
+server_gameplay.go	1398	pushSkillMemoryHint	0xa25bc0	STUB-DEFERRED	Go partial wire push BuildSkillsUpdate(wireEID,len(Skills),0,nil,0,0); ORIG 4436B unread — frame content not verified
+server_gameplay.go	1409	qiXingGate		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 8L)
+server_gameplay.go	1417	questAbandonVerdict	0xa764e0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 4148B unread — port with skill/soul/stone systems
+server_gameplay.go	3157	questDropGate		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3161	questItemNeeded		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3165	questKillInc		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3169	questKillsDrop		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3173	questKillsFor		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3177	questKillsSeed		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3181	questKillsSnapshot		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3185	questNeedOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3189	questObjectivesMet		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3193	questProgressPayload		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3197	questRewardEquip		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3201	questSummonCountOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3729	r222QuestMonsterCount		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3733	r355FindItem		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3737	r577CombatClean		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3205	rateMulApplyDoc		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3209	rateMulLegacyPath		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3213	rateMulMigrateLegacy		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3217	rateMulPath		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3221	rateMulSaveKinds		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3225	recItemCount		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1425	registerSkillBuff	0xb10280	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 10648B unread
+server_gameplay.go	1431	registerSkillDot	0xb0e760	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 9073B unread
+server_gameplay.go	1437	registerSkillHoT	0xb0f840	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 6172B unread
+server_gameplay.go	1443	removeQuestSummons	0xa75b40	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 6096B unread
+server_gameplay.go	3229	resolveAppearance		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3233	reviveHPOfPct		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3237	roleCombatStats		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1449	roleSaveTick		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 7L)
+server_gameplay.go	22	roleToCharacter		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 31L)
+server_gameplay.go	3241	roleVitalsOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3245	rollEquipProps		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1456	rollSkillFlash	0x9e6440	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 18274B unread
+server_gameplay.go	1462	rotateCooldownOK	0x943100	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 2789B unread
+server_gameplay.go	266	saveQuestsNow	0xa76760	SEM-DIFF-FLAGGED	ORIG = roleSaveSkipReason gate + SaveCharacterQuests + questKillsSnapshot + SaveCharacterQuestProgress (2nd write) — Go only SaveCharacterQuests; SaveCharacterQuestProgress does not exist in Go store API; quest kill-counter progress silently dropped. No patch: store method must be added first
+server_gameplay.go	284	saveSkillData	0xb05140	SEM-MATCH-FLAGGED	SaveCharacterSkillData write matches; ORIG also skillMemoryText+concat log path (info only); OK semantically, log gap
+server_gameplay.go	275	saveSkills	0xb05080	SEM-MATCH	ORIG 36 lines = SaveCharacterSkills + err log; Go same shape + nil/store guards
+server_gameplay.go	1468	saveVehicle		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	1474	sceneMapWithPlayers	0xaea000	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 7664B unread
+server_gameplay.go	3249	sceneMonsterExistsAt		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1480	scheduleQiXingIntonateEnd		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	1486	scheduleSitRestoreWeapon	0xb003c0	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 2975B unread
+server_gameplay.go	1492	scheduleSkillEffectEnd	0xb08480	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 4495B unread
+server_gameplay.go	1498	sendSkillQuery	0xb14460	SEM-DIFF-FLAGGED	ORIG 0xb14460 sends BuildEntityClientMethod(0x80, eid, [tag,tag,pageid]+varlen+PyPickleIntListMap(skillMasterQueryEntries)) — Go sends BuildUpdateEntity(wireEID,nil,0x12): wrong frame shape. No patch: Go skillMasterQueryEntries is itself a stub returning nil
+server_gameplay.go	1509	setChasing		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 7L)
+server_gameplay.go	3253	setPlayerStateFxEx		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3257	setServedSpaces		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	0	settleForget		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 22L)
+server_gameplay.go	3261	shapeOfSoul		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3265	shopMoneyText		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1516	shopOpen		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 8L)
+server_gameplay.go	3269	shortcutPayload		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3273	sitzWeaponNote		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1524	skillAttackPower	0xb06900	STUB-DEFERRED	Go Signal++ counter stub; ORIG 3844B unread — port with skill/soul/stone systems
+server_gameplay.go	1532	skillAttackState	0xa1ef00	STUB-DEFERRED	Go Signal++ counter stub; ORIG 6989B unread — port with skill/soul/stone systems
+server_gameplay.go	3277	skillBuffHuanXinPct		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3281	skillBuffRealmOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3285	skillCastMSFor		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3289	skillDamageValue		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1540	skillEquipGate	0xb05f80	STUB-DEFERRED	Go Signal++ counter stub; ORIG 10111B unread — port with skill/soul/stone systems
+server_gameplay.go	1548	skillFxTarget	0xb0e480	STUB-DEFERRED	Go Signal++ counter stub; ORIG 3095B unread — port with skill/soul/stone systems
+server_gameplay.go	1556	skillGate	0x94a520	STUB-DEFERRED	Go Signal++ counter stub; ORIG 10794B unread — port with skill/soul/stone systems
+server_gameplay.go	3293	skillHasMightDamage		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3297	skillHealAmountFor		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3301	skillItemNameCN		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3305	skillMasterQueryEntries		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3309	skillMemoryText		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3313	skillPassiveAttackBonus		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1564	skillResolve	0xb08dc0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 7356B unread — port with skill/soul/stone systems
+server_gameplay.go	1572	skillResolveDamage	0xb0a000	STUB-DEFERRED	Go Signal++ counter stub; ORIG 35230B unread — port with skill/soul/stone systems
+server_gameplay.go	1580	skillResolveHeal	0xb0b780	STUB-DEFERRED	Go Signal++ counter stub; ORIG 13948B unread — port with skill/soul/stone systems
+server_gameplay.go	1588	skillResolveSelfDestruct	0xb093a0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 16019B unread — port with skill/soul/stone systems
+server_gameplay.go	1596	skillResolveState	0xb0c7c0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 12913B unread — port with skill/soul/stone systems
+server_gameplay.go	1604	skillResultPayloadFor	0xb0e5c0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 4284B unread — port with skill/soul/stone systems
+server_gameplay.go	3317	skillRollAtk		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3321	skillSinceMS		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3325	skillStatePayload		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3329	sortNpcCandsByDist		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1612	soulAbsorb	0xb1e280	STUB-DEFERRED	Go Signal++ counter stub; ORIG 36456B unread — port with skill/soul/stone systems
+server_gameplay.go	1620	soulBeginShift	0xb20f40	STUB-DEFERRED	Go Signal++ counter stub; ORIG 30434B unread — port with skill/soul/stone systems
+server_gameplay.go	1628	soulBeginShiftAfterProgress	0xb20820	STUB-DEFERRED	Go Signal++ counter stub; ORIG 5839B unread — port with skill/soul/stone systems
+server_gameplay.go	1636	soulConsumeOne	0xb1fa40	STUB-DEFERRED	Go Signal++ counter stub; ORIG 5282B unread — port with skill/soul/stone systems
+server_gameplay.go	3333	soulDigest		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1644	soulDropIfEmpty	0xb1bf60	STUB-DEFERRED	LIVE caller. live caller playerDie soul branch + in-file. ORIG = slice ops+persistSouls+soulPush+monsterdata_Get+soulSay; Go stub (pseudo 9207B)
+server_gameplay.go	1652	soulEndShift	0xb225c0	STUB-DEFERRED	LIVE caller. live caller playerDie soul branch. ORIG = pushShapeshift+persistSouls+soulPush+soulDropIfEmpty+broadcastShapeshift+pushCombatProps+repushTaggedState+soulPushEndTime; Go stub (pseudo 11519B)
+server_gameplay.go	1660	soulHunPunish	0xb1c440	STUB-DEFERRED	LIVE caller. live caller playerDie soul branch. ORIG = persistSouls+soulPush+monsterdata_Get+soulSay; Go Signal++ stub — soul punishment invisible (pseudo 7834B)
+server_gameplay.go	3337	soulInitialSkillIDs		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3341	soulMorphStats		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3345	soulPairHint		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3349	soulRndIntn		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1668	soulSay	0xb23200	STUB-DEFERRED	Go Signal++ counter stub; ORIG 2253B unread — port with skill/soul/stone systems
+server_gameplay.go	1676	soulShiftProgressGate	0xb20be0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 6378B unread — port with skill/soul/stone systems
+server_gameplay.go	1684	soulSkillUnlocked	0xb1ca40	STUB-DEFERRED	Go Signal++ counter stub; ORIG 3407B unread — port with skill/soul/stone systems
+server_gameplay.go	3353	soulSortByIndex		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1692	soulTick	0xb23fa0	STUB-DEFERRED	LIVE caller. live tick loop server_core.go:1004; Go iterates worldValues no-op + stats record (pseudo 3684B)
+server_gameplay.go	1699	soulTryLearnNext	0xb1cb80	STUB-DEFERRED	Go Signal++ counter stub; ORIG 11904B unread — port with skill/soul/stone systems
+server_gameplay.go	3357	soulsFromStore		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3361	soulsToStore		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3365	spawnedAdd		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3369	spawnedAutoY		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3373	spawnedCorpseSec		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3377	spawnedCount		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3381	spawnedCreateEntityPkt		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3385	spawnedGet		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3389	spawnedLastDel		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3741	spawnedLastDrop		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3393	spawnedLastGet		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3397	spawnedLastPrune		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3401	spawnedLastSet		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3405	spawnedLastSize		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3409	spawnedLiveBind		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3413	spawnedLiveCanonOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3417	spawnedLiveFor		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3421	spawnedLiveFree		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3425	spawnedLiveRebind		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3429	spawnedLiveUnbind		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3433	spawnedMarkDead		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3437	spawnedMarkDying		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3441	spawnedPatrolAdvance		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3445	spawnedPatrolPick		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3449	spawnedPatrolStep		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3453	spawnedPersistGlob		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3457	spawnedPersistMigrateLegacy		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3461	spawnedPersistReadFile		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3465	spawnedPersistRenumberLegacyDoc		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3469	spawnedPersistRenumberSpaces		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	3475	spawnedPersistSpaceOfFile		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 14L)
+server_gameplay.go	3489	spawnedPersistWriteFile		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3493	spawnedReassignEID		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3497	spawnedRemove		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3501	spawnedResetCombatRec		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3505	spawnedRespawnDelaySec		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3509	spawnedRespawnReset		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3513	spawnedRouteAdvance		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3517	spawnedSeenBindIfAbsent		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3745	spawnedSeenDrop		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3521	spawnedSeenForget		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3525	spawnedSeenLook		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3749	spawnedSeenSet		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3529	spawnedSeenSnapshotOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3533	spawnedSeenSweep		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3537	spawnedSeenTakeAllCanon		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3541	spawnedSeenTakeKey		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3545	spawnedSetAutoY		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3549	spawnedSetPatrol		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3553	spawnedSetPersist		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3557	spawnedSetRest		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3561	spawnedSnapshot		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3565	spawnedSyncCombatPos		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3753	spawnedTempPersistDirForTest		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 3L)
+server_gameplay.go	3569	spawnedWalkStep		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3573	spawnedWireY		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3577	spawnedYFor		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3581	stampItemCool		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1707	startForm		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	1713	startGuanQiMiao		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	3585	stateAddPayload		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1719	stoneBackAfterProgress	0xb46ae0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 5405B unread — port with skill/soul/stone systems
+server_gameplay.go	1727	stoneBackCoolClear	0xb44fe0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 4109B unread — port with skill/soul/stone systems
+server_gameplay.go	1735	stoneBackCoolRefund	0xb451e0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 6619B unread — port with skill/soul/stone systems
+server_gameplay.go	1743	stoneBackNow	0xb444a0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 12595B unread — port with skill/soul/stone systems
+server_gameplay.go	1751	stoneBackProgressGate	0xb46e20	STUB-DEFERRED	Go Signal++ counter stub; ORIG 6440B unread — port with skill/soul/stone systems
+server_gameplay.go	1759	stoneSeenBegin	0xaed140	STUB-DEFERRED	LIVE caller. live caller stoneTick (server_gameplay.go:1799); Go Signal++ stub vs ORIG 5424B (pseudo 5424B)
+server_gameplay.go	1767	stoneSeenClearLocked	0xb41340	STUB-DEFERRED	Go Signal++ counter stub; ORIG 3412B unread — port with skill/soul/stone systems
+server_gameplay.go	1775	stoneSeenCommit	0xaed460	STUB-DEFERRED	LIVE caller. live caller stoneTick (server_gameplay.go:1801); Go Signal++ stub vs ORIG 5892B (pseudo 5892B)
+server_gameplay.go	3589	swordCounterGainOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3593	swordCounterGuJianPowerPct		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3597	swordCountersOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1806	teamAskPeerLocked	0xb4cd00	STUB-DEFERRED	Go Signal++ counter stub; ORIG 6307B unread — port with skill/soul/stone systems
+server_gameplay.go	3601	teamFuncName		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	1816	teamOf	0xb4dd60	SEM-MATCH	ORIG = name-keyed mapaccess2 + teamSnapshot; Go teamOf->teamOfEntry (name idx map + linear scan) equivalent; note ORIG nil-solo contract kept
+server_gameplay.go	1824	teamPanelTick	0xb47c60	STUB-DEFERRED	LIVE caller. live tick loop server_core.go:1007; Go no-op; ORIG 19120B panel wire refresh unread (pseudo 19120B)
+server_gameplay.go	1831	teamPeerOf	0xb4dfc0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 4409B unread — port with skill/soul/stone systems
+server_gameplay.go	1839	teamRefreshWire	0xb4b060	STUB-DEFERRED	Go Signal++ counter stub; ORIG 2650B unread — port with skill/soul/stone systems
+server_gameplay.go	1847	teamRefreshWireLocked	0xb4b1a0	STUB-DEFERRED	Go Signal++ counter stub; ORIG 16692B unread — port with skill/soul/stone systems
+server_gameplay.go	1855	teamSnapshot	0xb48b60	STUB-DEFERRED	Go Signal++ counter stub; ORIG 2842B unread — port with skill/soul/stone systems
+server_gameplay.go	1863	tempBossRemoveNow	0xa79200	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 3322B unread
+server_gameplay.go	1869	tempBossSpawnOne	0xa77da0	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 14144B unread
+server_gameplay.go	3605	tradeFuncName		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	451	tradeTick		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 9L)
+server_gameplay.go	3609	tradeTradable		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	3613	trapCountOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	2198	tryPlayerCommand		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 9L)
+server_gameplay.go	2223	useRestoreItem		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 8L)
+server_gameplay.go	3617	vitalStampOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
+server_gameplay.go	3633	weaponAtkRangeOf		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 4L)
+server_gameplay.go	2231	wireTargetIDFor	0xb07420	STUB-DEFERRED	Go log-only worldLen stub (dead, no caller outside file); ORIG 3968B unread
+server_gameplay.go	2237	withinKillSight		DEFER-CORPUS	no pseudocode in extract/decompiled — B1 corpus gap (Go body 6L)
