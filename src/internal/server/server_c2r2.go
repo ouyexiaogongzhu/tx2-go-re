@@ -177,7 +177,7 @@ func (s *Server) removeMonsterEntity(m *monsterRec) {
 	if m == nil {
 		return
 	}
-	s.corpseDeliverLeftover(m)
+	s.corpseDeliverLeftover(m, "removeMonsterEntity")
 	s.npcAliasDropById(int(m.EID))
 	pkt := protocol.BuildLeaveAoIBatch([]uint32{uint32(m.EID)}, -1, 0, 0)
 	s.spawnedBroadcastRaw(pkt)
@@ -352,7 +352,7 @@ func (s *Server) spawnedCorpseRemoveNow(m *monsterRec) {
 	if m == nil {
 		return
 	}
-	s.corpseDeliverLeftover(m)
+	s.corpseDeliverLeftover(m, "spawnedCorpseRemoveNow")
 	s.spawnedLeaveNow(m)
 	s.scheduleSpawnedRespawn(m)
 }

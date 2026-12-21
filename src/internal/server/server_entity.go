@@ -143,61 +143,6 @@ func (s *Server) boatTick() {
 	}
 	s.tickStats.record("boatTick", time.Since(s.tickT0()))
 }
-// sig-inferred: tx2/internal/server.(*Server).boatTravelApplySameMap
-func (s *Server) boatTravelApplySameMap(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("boatTravelApplySameMap: eid=%d space=%d", e.EID, e.SpaceID)
-}
-// sig-inferred: tx2/internal/server.(*Server).broadcastCorpsePickable
-func (s *Server) broadcastCorpsePickable(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("broadcastCorpsePickable: eid=%d space=%d", e.EID, e.SpaceID)
-}
-
-// sig-inferred: tx2/internal/server.(*Server).checkBoats
-func (s *Server) checkBoats() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("checkBoats: world=%d", n)
-}
-// sig-inferred: tx2/internal/server.(*Server).corpseDeliverLeftover
-func (s *Server) corpseDeliverLeftover(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("corpseDeliverLeftover: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).corpseHangLoot
-func (s *Server) corpseHangLoot(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("corpseHangLoot: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).corpseLootOwner
-func (s *Server) corpseLootOwner(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("corpseLootOwner: eid=%d name=%s", m.EID, m.Name)
-}
-// sig-inferred: tx2/internal/server.(*Server).corpseLootVerdict
-func (s *Server) corpseLootVerdict(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	m.CombatOn = true
-	slog.Printf("corpseLootVerdict: eid=%d name=%s", m.EID, m.Name)
-}
 // sig-inferred: tx2/internal/server.(*Server).guideNpcPass
 func (s *Server) guideNpcPass(e *aoiEntry) {
 	if e == nil {
@@ -718,32 +663,7 @@ func (s *Server) petUnsummonAllOf(m *monsterRec) {
 	slog.Printf("petUnsummonAllOf: eid=%d name=%s", m.EID, m.Name)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).pushCorpseIsEmpty
-func (s *Server) pushCorpseIsEmpty(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	slog.Printf("pushCorpseIsEmpty: eid=%d pushed", e.EID)
-}
 // pushCorpsePickable: real port lives in server_corpse.go (G10).
-// sig-inferred: tx2/internal/server.(*Server).pushCorpseProtect
-func (s *Server) pushCorpseProtect(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	s.rawSend(e.Sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	slog.Printf("pushCorpseProtect: eid=%d pushed", e.EID)
-}
-
-
-
 // sig-inferred: tx2/internal/server.(*Server).pushTeamFunc
 func (s *Server) pushTeamFunc(e *aoiEntry) {
 	if e == nil {
@@ -757,13 +677,6 @@ func (s *Server) pushTeamFunc(e *aoiEntry) {
 }
 
 
-
-// sig-inferred: tx2/internal/server.(*Server).scheduleSpawnedCorpseRemove
-func (s *Server) scheduleSpawnedCorpseRemove() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("scheduleSpawnedCorpseRemove: world=%d", n)
-}
 
 // sig-inferred: tx2/internal/server.(*Server).skillCollectMonsters
 func (s *Server) skillCollectMonsters(e *aoiEntry) {
