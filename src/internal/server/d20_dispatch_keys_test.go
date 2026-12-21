@@ -257,3 +257,58 @@ func TestD20A6ChatRawKeys(t *testing.T) {
 		}
 	}
 }
+
+// TestD20A7A11RawKeyFamily: the remaining ORIG raw keys, wired per the
+// 9502c0 else-if chain. Stub handlers (item/consign/friend/team) all do
+// entry.Signal++ + 0x05 ack — assert Signal moves and logUnknownIe stays
+// silent; 0x09 is pinned via sess.ReqEntityUpdates; 0xc0 via onSaveShortcut
+// (Signal) + login continuation without panic.
+func TestD20A7A11RawKeyFamily(t *testing.T) {
+	st, err := store.New(nil, filepath.Join(t.TempDir(), "d20a.db"), "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	s := New(st, &logg.Logger{})
+	sess := session.New(&logg.Logger{}, 7)
+	e := d20WorldEntry(s, sess)
+
+	// A7: entity-refresh poll -> onReqEntityUpdate (0x9888c0).
+	before := sess.ReqEntityUpdates
+	s.dispatchIE(sess, &protocol.IE{ID: 0x09, Body: []byte{2, 0, 0}, Len: 3})
+	if sess.ReqEntityUpdates != before+1 {
+		t.Fatalf("raw 0x09 did not reach onReqEntityUpdate (ReqEntityUpdates %d->%d)",
+			before, sess.ReqEntityUpdates)
+	}
+
+	// A8/A9/A10 stub family: Signal must move on each key.
+	keys := []byte{
+		0x93, 0x94, 0x95, 0x99, 0x9a,             // item/exchange
+		0x9e, 0x9f, 0xa0, 0xd9, 0xda, 0xdf,       // consign
+		0xb1, 0xb3, 0xba, 0xb2, 0xb4, 0xbb,       // friend apply/accept
+		0xb5, 0xcc, 0xd0, 0xd4, 0xb9, 0xbc,       // friend reject/del/lead, team
+	}
+	for _, id := range keys {
+		sig := e.Signal
+		s.dispatchIE(sess, &protocol.IE{ID: id, Body: u32le(1), Len: 4})
+		if e.Signal != sig+1 {
+			t.Fatalf("IE 0x%02x did not reach its handler (Signal %d->%d)",
+				id, sig, e.Signal)
+		}
+		if s.unknownIeCount[id] != 0 {
+			t.Fatalf("IE 0x%02x fell through to logUnknownIe", id)
+		}
+	}
+
+	// A11: 0xc0 -> onSaveShortcut then onAccountLogin continuation
+	// (ORIG 0xa7d480 -> 0x9604c0 chain). Body: varlen token form.
+	sig := e.Signal
+	s.dispatchIE(sess, &protocol.IE{ID: 0xc0,
+		Body: append([]byte{4}, []byte("d200")...), Len: 5})
+	if e.Signal != sig+1 {
+		t.Fatalf("raw 0xc0 did not reach onSaveShortcut (Signal %d->%d)",
+			sig, e.Signal)
+	}
+	if s.unknownIeCount[0xc0] != 0 {
+		t.Fatalf("raw 0xc0 fell through to logUnknownIe")
+	}
+}

@@ -890,6 +890,90 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		// D20 A6 (ORIG bVar3==0x8e -> onWorldChatIE 0x96db40,
 		// baseapp.go:5364): 0 caller in the port until now.
 		s.onWorldChatIE(sess, ie.Body)
+	case 0x09:
+		// D20 A7 (ORIG bVar3==9 -> onReqEntityUpdate 0x9888c0):
+		// client entity-refresh poll; fell to logUnknownIe.
+		s.onReqEntityUpdate(sess, ie.Body)
+	case 0x93:
+		// D20 A8 (ORIG bVar3==0x93 -> onDiscardItem 0x9d64e0).
+		s.onDiscardItem(sess, ie.Body)
+	case 0x94:
+		// D20 A8 (ORIG bVar3==0x94 -> onDiscardEquipment 0x9d7080).
+		s.onDiscardEquipment(sess, ie.Body)
+	case 0x95:
+		// D20 A8 (ORIG bVar3==0x95 -> onUseCommonItem 0xb01a60).
+		s.onUseCommonItem(sess, ie.Body)
+	case 0x99:
+		// D20 A8 (ORIG bVar3==0x99 -> onExchangeInvEqu 0x9e2560).
+		s.onExchangeInvEqu(sess, ie.Body)
+	case 0x9a:
+		// D20 A8 (ORIG bVar3==0x9a -> onExchangeInv 0xa7a6e0).
+		s.onExchangeInv(sess, ie.Body)
+	case 0x9e:
+		// D20 A9 (ORIG bVar3==0x9e -> onConsignItem 0x9ae740).
+		s.onConsignItem(sess, ie.Body)
+	case 0x9f:
+		// D20 A9 (ORIG bVar3==0x9f -> onUnconsignItem 0x9b0a60).
+		s.onUnconsignItem(sess, ie.Body)
+	case 0xa0:
+		// D20 A9 (ORIG bVar3==0xa0 -> onReconsignItem 0x9b2f20).
+		s.onReconsignItem(sess, ie.Body)
+	case 0xd9:
+		// D20 A9 (ORIG bVar3==0xd9 -> onShowConsign 0x9b0720).
+		s.onShowConsign(sess, ie.Body)
+	case 0xda:
+		// D20 A9 (ORIG bVar3==0xda -> onModifyConsign 0x9b2000).
+		s.onModifyConsign(sess, ie.Body)
+	case 0xdf:
+		// D20 A9 (ORIG bVar3==0xdf -> onCloseConsign 0x9b4560).
+		s.onCloseConsign(sess, ie.Body)
+	case 0xb1:
+		// D20 A10 (ORIG bVar3==0xb1 -> onFriendApply 0x9ec400 mode=1).
+		s.onFriendApply(sess, ie.Body)
+	case 0xb3:
+		// D20 A10 (ORIG bVar3==0xb3 -> onFriendApply 0x9ec400 mode=2).
+		s.onFriendApply(sess, ie.Body)
+	case 0xba:
+		// D20 A10 (ORIG bVar3==0xba -> onFriendApply 0x9ec400 mode=3).
+		s.onFriendApply(sess, ie.Body)
+	case 0xb2:
+		// D20 A10 (ORIG bVar3==0xb2 -> onFriendAccept 0x9edd00 mode=1).
+		s.onFriendAccept(sess, ie.Body)
+	case 0xb4:
+		// D20 A10 (ORIG bVar3==0xb4 -> onFriendAccept 0x9edd00 mode=2).
+		s.onFriendAccept(sess, ie.Body)
+	case 0xbb:
+		// D20 A10 (ORIG bVar3==0xbb -> onFriendAccept 0x9edd00 mode=3).
+		s.onFriendAccept(sess, ie.Body)
+	case 0xb5:
+		// D20 A10 (ORIG bVar3==0xb5 -> onFriendReject 0x9efd20 mode=2).
+		s.onFriendReject(sess, ie.Body)
+	case 0xcc:
+		// D20 A10 (ORIG bVar3==0xcc -> onFriendReject 0x9efd20 mode=1).
+		s.onFriendReject(sess, ie.Body)
+	case 0xd0:
+		// D20 A10 (ORIG bVar3==0xd0 -> onFriendReject 0x9efd20 mode=3).
+		s.onFriendReject(sess, ie.Body)
+	case 0xd4:
+		// D20 A10 (ORIG bVar3==0xd4 -> onFriendDel 0x9f03e0).
+		s.onFriendDel(sess, ie.Body)
+	// 0xd7/0xd8 (ORIG onFriendTeleport 0x9f16a0, mode 0/1) intentionally
+	// NOT wired: the port has no teleport handler and the ORIG function
+	// name is unmapped in proto-surface-raw.json — wiring them to a guess
+	// would fabricate behavior. They stay in logUnknownIe (table B).
+	case 0xb9:
+		// D20 A10 (ORIG bVar3==0xb9 -> onFriendLeadBy 0x9f3ac0).
+		s.onFriendLeadBy(sess, ie.Body)
+	case 0xbc:
+		// D20 A10 (ORIG bVar3==0xbc -> onTeamApply 0xb4bb40).
+		s.onTeamApply(sess, ie.Body)
+	case 0xc0:
+		// D20 A11 (ORIG bVar3==0xc0 -> token check 0xaf7780 -> onSaveShortcut
+		// 0xa7d480 -> fall-through onAccountLogin 0x9604c0). The port's
+		// 0xC0 already carries the D18r2 varlen token -> onAccountLogin
+		// semantics; add the shortcut save before the login continuation.
+		s.onSaveShortcut(sess, ie.Body)
+		s.onAccountLogin(sess, ie.Body)
 	case 0xc6:
 		// D20 A6 (ORIG bVar3==0xc6 -> onChatChannelIE 0x96a820).
 		s.onChatChannelIE(sess, ie.Body)
