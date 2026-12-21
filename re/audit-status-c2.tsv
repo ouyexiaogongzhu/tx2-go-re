@@ -1,0 +1,303 @@
+# audit-status-c2.tsv — 軌C2 語義審計帳本 (server_entity.go 152 + server_helpers.go 143 residual entries)
+# HEAD 8ebdaa9 (audit/c2 worktree). date=2026-12-21 agent=Hermes-c2
+# method: ORIG pseudo (extract/decompiled/server--*.c, address-verified) vs Go pair-read; inventory joined by symbol via git 04bb5872 (residual_inventory.json line refs were stale vs current files).
+# grades: SEM-MATCH / SEM-MATCH-EQUIV / SEM-MATCH-FLAGGED / SEM-DIFF-FLAGGED / SEM-DIFF-FIXED(patched+slice test) / MISSING(Go stub, ORIG pseudo present) / DEFER-CORPUS(no pseudo to audit against) / MOVED(fn relocated to another server_*.go, owned by another track)
+# fixes this round: FoodVerdict.String + dakBidErr.String name tables (rodata-resolved), npcAliasDrop refcount port (0xa4ef80), onCorpseCancelUse 0x05 ack removed (0x9b5c80 log-only); slice tests server_entity_c2_test.go PASS; go build/vet/test ./... green.
+# TW2-RE-SWEEP: findings=5/5 via=contextforge kinds=proto/address/layout/behavior/key (pk-2b80d2e9 0x0C/0x23/0x25 alias, pk-46a09fc9/pk-a55fd3b9/pk-82284e25 createEntity builders, pk-e0b994e9/pk-9aade2be 0x08/0x09, pk-34519ccc D18r2, pk-5092bb14 C1b ledger); OLD-DIAL-REF: tx2_translate.py:688-724 b8/bc varlen wrapper（只取位元形）
+# note: residual_inventory.json (295 rows) is the audit scope; boatPush/boatTick/monHpBase/monApplyMonsterData were verified in earlier rounds and are NOT residual — their deep-read cross-refs live under boatPush 0x98d980 / spawnedEnsureCombatRec 0xb2dc60. FoodVerdict.String and memWatchTick each appear twice (inventory duplicates).
+# counts: DEFER-CORPUS=187,MISSING=78,MOVED=17,SEM-DIFF-FIXED=5,SEM-DIFF-FLAGGED=6,SEM-MATCH-EQUIV=1,SEM-MATCH-FLAGGED=1
+server_helpers.go	9	Server.memWatchTick	-	DEFER-CORPUS	behavior-inferred (heap watch 30s/1GB log); Go records tick only
+server_helpers.go	17	FoodVerdict.String	0x9e84e0	SEM-DIFF-FIXED	name table resolved from tw2server.exe rodata (0..10 + 未知(%d) default), ported this round; slice test TestFoodVerdictStringNameTable
+server_helpers.go	17	FoodVerdict.String	0x9e84e0	SEM-DIFF-FIXED	name table resolved from tw2server.exe rodata (0..10 + 未知(%d) default), ported this round; slice test TestFoodVerdictStringNameTable
+server_helpers.go	0	LoadTier.String	-	DEFER-CORPUS	no ORIG pseudo for LoadTier.String; ORIG likely a name table like FoodVerdict.String 0x9e84e0 — unresolvable this round
+server_helpers.go	0	PPVerdict.String	-	DEFER-CORPUS	no ORIG pseudo for PPVerdict.String; ORIG likely a name table like FoodVerdict.String 0x9e84e0 — unresolvable this round
+server_helpers.go	0	RestoreVerdict.String	-	DEFER-CORPUS	no ORIG pseudo for RestoreVerdict.String; ORIG likely a name table like FoodVerdict.String 0x9e84e0 — unresolvable this round
+server_helpers.go	0	chatScope.String	-	DEFER-CORPUS	no ORIG pseudo for chatScope.String; ORIG likely a name table like FoodVerdict.String 0x9e84e0 — unresolvable this round
+server_helpers.go	52	dakBidErr.String	0x9c3b60	SEM-DIFF-FIXED	name table resolved from rodata (0..4 + 未知 default), ported this round; slice test TestDakBidErrStringNameTable
+server_helpers.go	59	DiscardVerdict	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	63	NormalizeNotice	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	67	PlanRestore	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	71	R232StoneTagSpaceForTest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	75	R254BoatTagSpaceForTest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	79	RestoreVerdict_String	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	83	Server4Text	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	87	areaSpawnMsg	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	91	aspectSummary	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	95	attrStreamDesc	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	99	auraStillActive	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	103	beat	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	107	blobLens	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	111	boatSpaceList	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	115	bwRound3	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	119	cancelPendingQiXingCast	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	0	checkForgetOne	-	DEFER-CORPUS	symbol not found in current files
+server_helpers.go	124	checkKeep	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	128	clampToBounds	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	132	clearPlayerStateFx	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	136	countBoatLegs	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	140	dogOfEntry	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	144	dotStillActive	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	148	dpIDLabel	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	152	durLogText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	156	envIntCfg	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	160	envStrCfg	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	164	fb	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	168	flashFXArm	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	172	flashFXArms	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	176	formStateNames	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	180	gateCD	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	184	gateDist	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	188	gateFace	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	192	hellArrivalsText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	196	hellLastArrivalOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	200	hellPortalDef	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	204	hellStoneHit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	208	hexBody	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	212	hoTStillActive	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	216	init	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	220	isFacingTarget	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	224	keepTargetIdle	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	228	levelRefOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	232	logAspect	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	236	mapImageInfoOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	240	maxHorizSpan	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	244	maxSPOfEntry	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	248	maybeTypeNo	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	252	minTrigDist	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	256	moveSyncDesc	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	260	nearestPortalOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	264	noteSwingFired	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	268	parkFlashOnPendingCast	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	272	patrolRestSec	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	276	pendingQiXingStillActive	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	280	physiqueWithSchool	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	284	pickHellArrival	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	288	planMoveSync	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	292	playerAttackDmgTypeOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	296	portalPointHit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	300	portalStalePos	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	304	porterSchoolTarget	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	308	porterStoneTarget	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	312	porterTargetOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	316	porterXilingTarget	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	320	powerOf3	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	324	propText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	328	propValBrief	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	332	qiXingCastMS	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	336	quantileSplits	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	340	realmLabel	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	344	registerPendingQiXingCast	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	348	repairBlockReason	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	352	resolvePortalGeometry	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	356	restWindowCheck	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	360	restWindowDesc	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	364	restoreRejectText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	368	roleAttrOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	372	roleSaveShadow	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	376	roleSaveSkipReason	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	380	rowSummary	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	384	sceneMapOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	388	schoolFromPhysique	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	392	servedSpacesText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	396	shapeLookOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	400	signalBits	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	404	sortByDistTo	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	408	sortedSpaceKeys	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	412	speedAttackOfEntry	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	416	speedMoveOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	420	speedMoveOfEntry	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	424	spreadSegs	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	428	stacksHandler	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	432	stallLogDir	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	436	stateFxIDs	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	440	stateFxList	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	444	stateFxSweep	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	448	stateMagicIDs	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	452	staticBlocked	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	456	staticStatsPerSpace	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	460	stoneBackCoolText	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	464	stoneBackPortalDef	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	468	stoneBackTargetFor	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	472	stoneSnapStats	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	476	stoneSnapToList	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	480	stoneSpaceList	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	484	storyWindowMS	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	488	summonAttackVerdict	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	492	tagOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	496	tempBossAdopt	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	500	tempBossLiveCount	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	504	tickFnLabel	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	508	weaponAliasNote	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	512	weaponEffectOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	516	weaponNameOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	520	Banner	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	524	LooksLikeSaveShortcut	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	528	SceneListForTest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	532	SwingLoopsLenForTest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	536	defaultStoneSpawnOn	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	540	formStatesOfForTest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	544	r209Drain	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	548	r209PropU32	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	552	r209PropVal	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	556	r210HasAttackResult	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	560	r221Drain	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	564	r221HasProp	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	568	r237Future	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	572	r237Past	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	576	r263Drain	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	580	r266PktHasPropVal	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	584	r311TickRestCheck	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	588	r312RowKey	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_helpers.go	592	r575Avoid	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	19	Server.gmSpawnMonster	0xb31a80	SEM-MATCH-EQUIV	ORIG thin wrapper -> gmSpawnMonsterExYaw; Go fused impl inline (ExYaw stub remains server_gm.go:436) — behavior equivalent for default-yaw GM spawn
+server_entity.go	54	Server.registerMonster	-	DEFER-CORPUS	no pseudo; Go adds G12 registry lock (concurrency fix, not ORIG-derived)
+server_entity.go	67	Server.attackGateForMonster	0x94a120	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.attackGateForMonster.c present (6313B) — port deferred
+server_entity.go	73	Server.boatLandingFor	0x98ee00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatLandingFor.c present (10797B) — port deferred
+server_entity.go	111	Server.boatSeenBegin	0xaedd80	MISSING	ORIG tracedMutex + per-entry seen-set bookkeeping (s+0x370/0x378); Go stub — port needs Server seen-map fields outside allowed files
+server_entity.go	119	Server.boatSeenClearLocked	0x98cc00	MISSING	ORIG: seen-set lookup -> delete -> npcAliasDrop over inner alias set; Go stub (calls npcAliasDrop once) — needs seen-map field
+server_entity.go	127	Server.boatSeenCommit	0xaee0a0	MISSING	ORIG tracedMutex + seen-set merge + stale alias reclaim; Go stub — same field blocker
+server_entity.go	135	Server.boatSendStationMap	0x98e360	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatSendStationMap.c present (16299B) — port deferred
+server_entity.go	182	Server.boatTravelApplySameMap	0x98f680	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatTravelApplySameMap.c present (11554B) — port deferred
+server_entity.go	0	Server.botFindMonster	-	MOVED	fn relocated to server_botdeep.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	190	Server.broadcastCorpsePickable	0x9b9160	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.broadcastCorpsePickable.c present (4050B) — port deferred
+server_entity.go	198	Server.broadcastMonsterSp	0xa43740	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.broadcastMonsterSp.c present (6522B) — port deferred
+server_entity.go	206	Server.checkBoats	0x98ade0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.checkBoats.c present (42570B) — port deferred
+server_entity.go	212	Server.corpseDeliverLeftover	0x9b7100	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseDeliverLeftover.c present (26213B) — port deferred
+server_entity.go	220	Server.corpseHangLoot	0x9b4760	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseHangLoot.c present (11957B) — port deferred
+server_entity.go	228	Server.corpseLootOwner	0x9b82c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseLootOwner.c present (11368B) — port deferred
+server_entity.go	236	Server.corpseLootVerdict	0x9b8980	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseLootVerdict.c present (5987B) — port deferred
+server_entity.go	244	Server.guideNpcPass	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	252	Server.guideNpcPushEx	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	260	Server.mfAnchor	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	268	Server.mfRemove	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	276	Server.mfRemoveOldest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	284	Server.mfTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	0	Server.monsterAIStep	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	291	Server.monsterAIStepPet	0xa3b060	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAIStepPet.c present (7533B) — port deferred
+server_entity.go	0	Server.monsterAITick	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterAggroScan	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterAtkVertBlocked	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterAttackDamageOf	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	299	Server.monsterAttackDamageOnPet	0xa3b540	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackDamageOnPet.c present (2315B) — port deferred
+server_entity.go	307	Server.monsterAttackPet	0xa3b5c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackPet.c present (13248B) — port deferred
+server_entity.go	0	Server.monsterAttackPlayer	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	315	Server.monsterAttackRoll	0xa1f400	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackRoll.c present (6983B) — port deferred
+server_entity.go	0	Server.monsterCallHelp	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	323	Server.monsterCastSkill	0xa43c20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterCastSkill.c present (23012B) — port deferred
+server_entity.go	0	Server.monsterChase	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterCombatIdleTick	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	331	Server.monsterDamagePlayer	0xa44de0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterDamagePlayer.c present (4367B) — port deferred
+server_entity.go	0	Server.monsterFaceTo	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterFleeStep	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterHomeStep	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterIdleHealTick	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	0	Server.monsterLeashBack	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	339	Server.monsterNamedTargetPos	0xa39e20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterNamedTargetPos.c present (2174B) — port deferred
+server_entity.go	347	Server.monsterPush	0xa36220	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterPush.c present (17682B) — port deferred
+server_entity.go	355	Server.monsterReleaseHunters	0xa3f940	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterReleaseHunters.c present (3422B) — port deferred
+server_entity.go	363	Server.monsterSayTry	0xa52360	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSayTry.c present (10130B) — port deferred
+server_entity.go	371	Server.monsterSendCombat	0xa41280	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSendCombat.c present (3870B) — port deferred
+server_entity.go	379	Server.monsterShownEID	0xb072e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterShownEID.c present (2242B) — port deferred
+server_entity.go	387	Server.monsterSkillSettle	0xa45100	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSkillSettle.c present (8826B) — port deferred
+server_entity.go	395	Server.monsterSpendSp	0xa43600	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSpendSp.c present (3358B) — port deferred
+server_entity.go	403	Server.monsterTrySkill	0xa43040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterTrySkill.c present (9655B) — port deferred
+server_entity.go	411	Server.nearestMonster	0xb11da0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.nearestMonster.c present (5667B) — port deferred
+server_entity.go	417	Server.npcAliasBind	0xa4fb00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasBind.c present (4335B) — port deferred
+server_entity.go	425	Server.npcAliasDrop	0xa4ef80	SEM-DIFF-FIXED	refcount port this round: absent->no-op, refs<=1->zero slot, else refs-1; ORIG last-drop time stamp map elided (Server field outside allowed files); slice test TestNpcAliasDropRefcount
+server_entity.go	433	Server.npcAliasDrop_fm	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	441	Server.npcAliasFor	0xa4d380	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasFor.c present (3852B) — port deferred
+server_entity.go	452	Server.npcAliasHoldAt	0xa4ea40	SEM-DIFF-FLAGGED	ORIG RWMutex-guarded + unlockAllocAlias allocator + time.Now stamps + conditional space map; Go 0x2000+len allocator, unlocked, no stamps — golden d16/d18 pass so wire form accepted, allocator policy differs
+server_entity.go	470	Server.npcAliasInUse	0xa4f9c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasInUse.c present (2533B) — port deferred
+server_entity.go	478	Server.npcAliasRoomBudget	0xa4bec0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasRoomBudget.c present (5741B) — port deferred
+server_entity.go	486	Server.npcAliasWarnAllowed	0xa4e920	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasWarnAllowed.c present (2657B) — port deferred
+server_entity.go	494	Server.npcFaceAfterPush	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	502	Server.npcFaceNow	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	510	Server.npcFaceOnClick	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	518	Server.npcFaceSendYaw	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	526	Server.npcJokeTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	533	Server.npcOverrideBoot	0xa14b20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcOverrideBoot.c present (4543B) — port deferred
+server_entity.go	541	Server.npcPortOptions	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	549	Server.npcPush	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	557	Server.npcRefreshEID	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	565	Server.npcRepushDrop	0xa4fd00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcRepushDrop.c present (3272B) — port deferred
+server_entity.go	573	Server.npcRepushStats	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	581	Server.npcSeenBegin	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	589	Server.npcSeenCommit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	597	Server.npcSeenGet	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	605	Server.npcStatTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	612	Server.npcTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	619	Server.onBoatArrive	0x98fee0	SEM-DIFF-FLAGGED	ORIG: worldGet + pushCombatNotice x2 + boatLandingFor + SaveCharacterCash + boatTravelApplySameMap/portalGo; Go: log + clientInterface(0x05) ack only — real port = boat cluster (boatLandingFor 10.7KB + travel 11.5KB + portalGo), deferred
+server_entity.go	628	Server.onBoatUse	0x98e120	SEM-DIFF-FLAGGED	ORIG delegates boatSendStationMap (16KB pseudo); Go ack only — port deferred (needs station-map builder cluster)
+server_entity.go	637	Server.onCorpseCancelUse	0x9b5c80	SEM-DIFF-FIXED	ORIG log-only; removed the invented clientInterface(0x05) ack frame this round (no ORIG reply)
+server_entity.go	0	Server.onCorpseGetItem	-	MOVED	fn relocated to server_corpse.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	647	Server.onCorpseUse	0x9b5080	SEM-DIFF-FLAGGED	ORIG: hellOrderBlocked + cancelProgress + pushCorpseIsEmpty(eid,1) + corpseLootVerdict + pushCorpseIsEmpty(eid,0) + rawSend; Go ack only — real corpse port lives in server_corpse.go (G10); deferred
+server_entity.go	656	Server.onNpcPortAnswer	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	665	Server.onNpcPortProxyAnswer	0xa55dc0	SEM-DIFF-FLAGGED	ORIG: guards + onNpcPortAnswer delegation (onNpcPortAnswer pseudo is a corpus gap); Go ack only — deferred until onNpcPortAnswer port
+server_entity.go	674	Server.onNpcPortTownAnswer	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	683	Server.onNpcPortUse	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	695	Server.onQuestNpcTouchIE	0xa54200	SEM-MATCH-FLAGGED	ORIG: npcFaceOnClick + logs; Go delegates onNpcDialogC2S (G5 zword port — dialog flow works live); npcFaceOnClick elided (itself a stub, no pseudo)
+server_entity.go	699	Server.petAttack	0xa63800	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petAttack.c present (13245B) — port deferred
+server_entity.go	707	Server.petAttackDamage	0xa640e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petAttackDamage.c present (3630B) — port deferred
+server_entity.go	715	Server.petBroadcastPos	0xa5ffe0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petBroadcastPos.c present (6555B) — port deferred
+server_entity.go	723	Server.petCombatStep	0xa62fa0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petCombatStep.c present (11974B) — port deferred
+server_entity.go	731	Server.petDefendOnOwnerHit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	739	Server.petDefendOnOwnerTarget	0xa64440	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petDefendOnOwnerTarget.c present (5250B) — port deferred
+server_entity.go	747	Server.petDefendOnPetHit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	755	Server.petFollowStep	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	763	Server.petIsOwnerSess	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	771	Server.petLeashStep	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	779	Server.petMonsterTarget	0xa62840	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petMonsterTarget.c present (2854B) — port deferred
+server_entity.go	787	Server.petMoveTo	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	795	Server.petNearestMonster	0xa63620	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petNearestMonster.c present (4821B) — port deferred
+server_entity.go	803	Server.petOfSess	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	811	Server.petOwnerAttackMuted	0xa62c40	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petOwnerAttackMuted.c present (3550B) — port deferred
+server_entity.go	819	Server.petPushOwnProps	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	827	Server.petRegenTick	0xa5cd80	MISSING	ORIG 470L: global mutex + HP/SP/PP push x4 via chanWrap/rawSendQuiet + time math; Go is a worldValues skeleton loop
+server_entity.go	834	Server.petRemove	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	842	Server.petRemoveOldest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	850	Server.petSendSpawn	0xa598e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.petSendSpawn.c present (11530B) — port deferred
+server_entity.go	858	Server.petSmoothStep	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	866	Server.petSyncAoI	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	874	Server.petTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	881	Server.petUnsummonAllOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	889	Server.playerMonsterDist	0x9a78e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.playerMonsterDist.c present (2080B) — port deferred
+server_entity.go	895	Server.pushCorpseIsEmpty	0x9b4e20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushCorpseIsEmpty.c present (4590B) — port deferred
+server_entity.go	0	Server.pushCorpsePickable	-	MOVED	fn relocated to server_corpse.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
+server_entity.go	907	Server.pushCorpseProtect	0x9b8cc0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushCorpseProtect.c present (6277B) — port deferred
+server_entity.go	918	Server.pushMonsterCombatOff	0xa40f80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOff.c present (6240B) — port deferred
+server_entity.go	929	Server.pushMonsterCombatOn	0xa40c00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOn.c present (6716B) — port deferred
+server_entity.go	940	Server.pushMonsterMaxHp	0xa42740	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterMaxHp.c present (8491B) — port deferred
+server_entity.go	951	Server.pushTeamFunc	0xb4d260	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushTeamFunc.c present (5714B) — port deferred
+server_entity.go	962	Server.removeMonsterEntity	0x9aba80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.removeMonsterEntity.c present (6126B) — port deferred
+server_entity.go	968	Server.scheduleCorpseRemove	0x9ab780	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleCorpseRemove.c present (2725B) — port deferred
+server_entity.go	974	Server.scheduleMonsterLife	0x9ab900	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleMonsterLife.c present (2725B) — port deferred
+server_entity.go	980	Server.scheduleSpawnedCorpseRemove	0xb2f020	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleSpawnedCorpseRemove.c present (3659B) — port deferred
+server_entity.go	986	Server.scheduleSpawnedRespawn	0xb2f680	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleSpawnedRespawn.c present (2979B) — port deferred
+server_entity.go	992	Server.skillCollectMonsters	0xb06cc0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.skillCollectMonsters.c present (8150B) — port deferred
+server_entity.go	1000	Server.skillDamageMonster	0xb07560	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.skillDamageMonster.c present (8935B) — port deferred
+server_entity.go	1008	Server.spawnQuestMonsters	0xa35040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnQuestMonsters.c present (29214B) — port deferred
+server_entity.go	1014	Server.spawnedBroadcastRaw	0xb2e300	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedBroadcastRaw.c present (4391B) — port deferred
+server_entity.go	1022	Server.spawnedCorpseRemoveNow	0xb2f1e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedCorpseRemoveNow.c present (7225B) — port deferred
+server_entity.go	1030	Server.spawnedDespawnNow	0xb29d20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedDespawnNow.c present (2882B) — port deferred
+server_entity.go	1038	Server.spawnedEnsureCombatRec	0xb2dc60	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedEnsureCombatRec.c present (8862B) — port deferred
+server_entity.go	1046	Server.spawnedGroundFixTick	0xb2b1a0	MISSING	ORIG: RWMutex + z-compare ground fix + spawnedPushMoved; Go skeleton loop
+server_entity.go	1053	Server.spawnedLeaveNow	0xb29da0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedLeaveNow.c present (3297B) — port deferred
+server_entity.go	1061	Server.spawnedPatrolTick	0xb2b080	MISSING	ORIG: -> spawnedPushMoved per entry; Go skeleton loop
+server_entity.go	1068	Server.spawnedPreemptFarthest	0xb28460	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPreemptFarthest.c present (7996B) — port deferred
+server_entity.go	1076	Server.spawnedPushMoved	0xb2be00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushMoved.c present (9363B) — port deferred
+server_entity.go	1084	Server.spawnedPushTo	0xb2d040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushTo.c present (18337B) — port deferred
+server_entity.go	1092	Server.spawnedRespawnNow	0xb2f7c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedRespawnNow.c present (7164B) — port deferred
+server_entity.go	1100	Server.spawnedSmoothStep	0xa46c80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedSmoothStep.c present (8350B) — port deferred
+server_entity.go	1108	Server.spawnedTakeAndLeave	0xb28320	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedTakeAndLeave.c present (3629B) — port deferred
+server_entity.go	1116	Server.spawnedTick	0xb28920	MISSING	ORIG 550L: groundFix+unstick+takeAndLeave/pushTo/preemptFarthest spawn lifecycle; Go skeleton loop — port = whole spawned-* cluster
+server_entity.go	1123	Server.spawnedUnstickTick	0xb2b7c0	MISSING	ORIG 232L: RWMutex + float compare + spawnedPushMoved; Go skeleton loop
+server_entity.go	1130	Server.teamForget	0xb4d760	MISSING	ORIG: team-map lookup (s+0x140) + member removal + Info/Error verdict logs; Go stub log-only, signature mismatch (aoiEntry vs name strings) — needs team fields outside allowed files
+server_entity.go	1138	Server.traceNPCInteract	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1144	Server.trapRecipients	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1152	Server.trapRemove	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1160	Server.trapRemoveOldest	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1168	Server.trapScanOnce	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1176	Server.trapTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
+server_entity.go	1183	Server.trapVictims	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
+server_entity.go	1191	monsterRec.atkDmgType	-	DEFER-CORPUS	no pseudo; Kind==1->magical heuristic, unverified
+server_entity.go	1202	monsterRec.atkRangeOf	0xa46840	SEM-DIFF-FLAGGED	ORIG: nil->0; weapon-mode global gate ("weapon" literal) -> weaponAtkRangeOf(field_300..310); Go: AtkHi>AtkLo->AtkHi else 2.0 heuristic — needs weaponAtkRangeOf port

@@ -422,12 +422,23 @@ func (s *Server) npcAliasBind(e *aoiEntry) {
 	slog.Printf("npcAliasBind: eid=%d space=%d", e.EID, e.SpaceID)
 }
 // sig-inferred: tx2/internal/server.(*Server).npcAliasDrop
+// npcAliasDrop ported to ORIG 0xa4ef80: lookup the alias key in the refcount
+// map (absent ⇒ no-op), refs<=1 ⇒ zero the slot (the boatTick sweep frees
+// it), else refs-1. ORIG also stamps time.Now into a last-drop map
+// (s+0x2a0) under the s+0x1a0 RWMutex — telemetry only; elided here because
+// the Server field lives outside this file's scope.
 func (s *Server) npcAliasDrop(e *aoiEntry) {
 	if e == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("npcAliasDrop: eid=%d space=%d", e.EID, e.SpaceID)
+	key := int32(e.EID)
+	if refs, ok := s.npcAliasRefs[key]; ok {
+		if refs <= 1 {
+			s.npcAliasRefs[key] = 0
+		} else {
+			s.npcAliasRefs[key] = refs - 1
+		}
+	}
 }
 // sig-inferred: tx2/internal/server.(*Server).npcAliasDrop_fm
 func (s *Server) npcAliasDrop_fm(e *aoiEntry) {
@@ -634,13 +645,14 @@ func (s *Server) onBoatUse(sess *session.Session, body []byte) {
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCorpseCancelUse
+// SEM-DIFF fixed 2026-12-21 (C2): ORIG 0x9b5c80 is log-only — the invented
+// clientInterface(0x05) ack frame is removed (ORIG never replies here).
 func (s *Server) onCorpseCancelUse(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onCorpseCancelUse: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // onCorpseGetItem: real port lives in server_corpse.go (G10, @0x9b5e00).
 // sig-inferred: tx2/internal/server.(*Server).onCorpseUse
