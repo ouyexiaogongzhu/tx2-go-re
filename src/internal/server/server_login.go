@@ -878,6 +878,21 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		// ORIG baseapp.go:828-970: guide repair / dak spec income / corpus
 		// draw / set signal, eid-range routed (same [eid u32][args] body).
 		s.onIE86to89(sess, ie.ID, ie.Body)
+	case 0x8b:
+		// D20 A6 (ORIG bVar3==0x8b -> onChatChannelIE 0x96a820 with its
+		// channel-label pair): chat-channel IE on the raw key.
+		s.onChatChannelIE(sess, ie.Body)
+	case 0x8c:
+		// D20 A6 (ORIG bVar3==0x8c -> onChatIE 0x956000, baseapp.go:1609):
+		// the real client's chat IE. Miniclient 0x0C alias kept below.
+		s.onChatIE(sess, ie.Body)
+	case 0x8e:
+		// D20 A6 (ORIG bVar3==0x8e -> onWorldChatIE 0x96db40,
+		// baseapp.go:5364): 0 caller in the port until now.
+		s.onWorldChatIE(sess, ie.Body)
+	case 0xc6:
+		// D20 A6 (ORIG bVar3==0xc6 -> onChatChannelIE 0x96a820).
+		s.onChatChannelIE(sess, ie.Body)
 	case 0xbd:
 		// D20 A5 (ORIG bVar3==0xbd -> onC2SSubSlot 0xa7b3e0, r122.go:253):
 		// the secondary sub-op table, [sub u8][args...]. The 16-handler

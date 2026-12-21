@@ -7,6 +7,7 @@ package server
 import (
 	"encoding/binary"
 	"math"
+	"net"
 	"path/filepath"
 	"testing"
 
@@ -213,5 +214,46 @@ func TestD20A5SubSlotTable(t *testing.T) {
 	for _, sub := range []byte{0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x81, 0x82,
 		0x83, 0x85, 0x86, 0x88, 0x89, 0x8a, 0x8b, 0x7f, 0x84, 0x87, 0x90} {
 		d20sub(sub)
+	}
+}
+
+// d20CaptureLog was dropped: the server package's slog is a fixed stderr
+// logger. Chat routing is asserted via emitted frames instead (rawSend
+// writes to baseSock and bumps sess.AvatarUpdates per frame).
+
+// TestD20A6ChatRawKeys: ORIG raw chat keys 0x8c onChatIE (baseapp.go:1609),
+// 0x8b/0xc6 onChatChannelIE (baseapp.go:4968), 0x8e onWorldChatIE
+// (baseapp.go:5364). The port only answered the miniclient 0x0C alias —
+// every real-client chat line landed in logUnknownIe. Each handler emits a
+// chat-direct frame + 0x05 ack through baseSock; assert the frames flow and
+// the keys never reach logUnknownIe.
+func TestD20A6ChatRawKeys(t *testing.T) {
+	s := New(nil, nil)
+	cli, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: 0})
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer cli.Close()
+	srv, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: 0})
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer srv.Close()
+	s.baseSock = srv
+
+	sess := session.New(&logg.Logger{}, 6)
+	sess.BasePeer = cli.LocalAddr().(*net.UDPAddr)
+	d20WorldEntry(s, sess)
+
+	for _, id := range []byte{0x8c, 0x8b, 0xc6, 0x8e, 0x0C} {
+		before := sess.AvatarUpdates
+		s.dispatchIE(sess, &protocol.IE{ID: id, Body: []byte{3, 'a', 'b', 'c'}, Len: 4})
+		if sess.AvatarUpdates == before {
+			t.Fatalf("IE 0x%02x emitted no chat frames (AvatarUpdates %d->%d)",
+				id, before, sess.AvatarUpdates)
+		}
+		if s.unknownIeCount[id] != 0 {
+			t.Fatalf("IE 0x%02x fell through to logUnknownIe", id)
+		}
 	}
 }
