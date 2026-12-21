@@ -2276,10 +2276,100 @@ func (s *Server) teamOf(e *aoiEntry) *cluster.TeamSnapshot {
 	return s.teamOfEntry(e)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamPanelTick
+// ORIG team-panel data globals, not derivable from pseudo (c1r4
+// 行為中性 doctrine): g_19d6bed (bool — take the wire space from the
+// entry) and g_19d6cac (fixed wire space id). Defaults false/0 resolve
+// every wire space to 0, which never matches a real self space → the
+// panel never pushes (behavior-neutral, FLAGGED). The ORIG +0x168
+// mode==1 check zeroes the wire space when a cluster mode flag holds;
+// the port has no such flag yet and always uses the globals.
+var (
+	teamPanelSpaceFromEntry = false
+	teamPanelSpaceFixed     = uint32(0)
+)
+
+// teamPanelTick — decompile-verified (tw2server 0xb47c60): config.Team
+// gates (On / Max>0) → traced mutex → teamSnapshot → byName index of
+// world entries with a session → for each roster member, resolve the
+// peer wire space (globals above), display id (WireEID || EID, ORIG
+// +0x28 || +0x18), key the cache self|peer|disp and diff the
+// teamVitalFP map (ORIG entry +0x118) against vitalStampOf; changed
+// stamps go through pushTeamVitalLocked and count toward the log. ORIG
+// iterates a per-member 0x80-stride sub-list; the roster Members slice
+// approximates it (FLAGGED). The push body itself is the server_sync.go
+// stub (C3-r2 owns sync) — the ORIG signature carries (self, dispID,
+// stamp); reduced to the stub's (entry) call, payload wiring FLAGGED,
+// not silent: the diff/cache engine is the live part here.
 func (s *Server) teamPanelTick() {
+	cfg := config.Team()
+	if !cfg.On || cfg.Max <= 0 {
+		s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
+		return
+	}
+	s.mu.Lock()
+	snap := s.teamSnapshot()
+	if len(snap.members) == 0 {
+		// ORIG: empty roster → drop the cached panel.
+		s.teamVitalFP = nil
+		s.mu.Unlock()
+		s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
+		return
+	}
+	byName := map[string]*aoiEntry{}
 	for _, e := range s.worldValues() {
-		_ = e
+		if e == nil || e.Sess == nil {
+			continue
+		}
+		byName[e.Name] = e
+	}
+	panel := map[string]teamVitalStamp{}
+	sent := 0
+	for _, e := range byName {
+		idx, ok := snap.idx[e.Name]
+		if !ok || idx < 0 || idx >= len(snap.members) {
+			continue
+		}
+		selfSpace := teamPanelSpaceFixed
+		if teamPanelSpaceFromEntry {
+			selfSpace = e.SpaceID
+		}
+		for pidx, peer := range snap.members {
+			if pidx == idx || peer.Name == e.Name {
+				continue
+			}
+			pe, inWorld := byName[peer.Name]
+			if !inWorld || pe.EID == e.EID {
+				continue
+			}
+			wire := teamPanelSpaceFixed
+			if teamPanelSpaceFromEntry {
+				wire = pe.SpaceID
+			}
+			if wire != selfSpace {
+				continue
+			}
+			disp := pe.WireEID
+			if disp == 0 {
+				disp = pe.EID
+			}
+			if disp == 0 {
+				continue
+			}
+			key := fmt.Sprintf("%s|%s|%d", e.Name, peer.Name, disp)
+			stamp := vitalStampOf(pe)
+			panel[key] = stamp
+			if old, cached := s.teamVitalFP[key]; !cached || old != stamp {
+				// ORIG: pushTeamVitalLocked(self, disp, stamp) — the Go
+				// sync.go stub (C3-r2 domain) only takes the entry.
+				s.pushTeamVitalLocked(e)
+				sent++
+			}
+		}
+	}
+	s.teamVitalFP = panel
+	s.mu.Unlock()
+	if sent > 0 {
+		slog.Printf("teamPanelTick: pushed=%d members=%d", sent, len(snap.members))
 	}
 	s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
 }
@@ -2311,13 +2401,33 @@ func (s *Server) teamRefreshWireLocked(e *aoiEntry) {
 	slog.Printf("teamRefreshWireLocked: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamSnapshot
-func (s *Server) teamSnapshot(e *aoiEntry) {
-	if e == nil {
-		return
+// teamPanelSnapshot — mirrors the ORIG 0xb48b60 cached-roster read
+// (teamSnapshot): a teamMu-guarded view of the roster plus a name→index
+// map. ORIG caches one prebuilt snapshot at s+0xf0 under its roster
+// mutex; Go flattens s.team.teams per call (same data source, no cache
+// field). Duplicate names keep the first occurrence.
+type teamPanelSnapshot struct {
+	members []cluster.TeamPeer
+	idx     map[string]int
+}
+
+// teamSnapshot — decompile-verified structure (tw2server 0xb48b60):
+// roster read under the team mutex, member index built for the panel
+// diff loop.
+func (s *Server) teamSnapshot() *teamPanelSnapshot {
+	s.teamMu.RLock()
+	defer s.teamMu.RUnlock()
+	snap := &teamPanelSnapshot{idx: map[string]int{}}
+	for i := range s.team.teams {
+		for _, mem := range s.team.teams[i].Members {
+			if _, dup := snap.idx[mem.Name]; dup {
+				continue
+			}
+			snap.idx[mem.Name] = len(snap.members)
+			snap.members = append(snap.members, mem)
+		}
 	}
-	e.Signal++
-	slog.Printf("teamSnapshot: eid=%d space=%d", e.EID, e.SpaceID)
+	return snap
 }
 
 // sig-inferred: tx2/internal/server.(*Server).tempBossRemoveNow
@@ -4385,9 +4495,44 @@ func trapCountOf() int {
 	return 0
 }
 
-// sig-inferred free function
-func vitalStampOf() {
-	slog.Printf("vitalStampOf: called")
+// vitalStampOf — decompile-verified (tw2server 0xb47a80): build the
+// 0x28-byte panel vitals stamp for a peer entry. ORIG offsets (c1r4 map):
+// +0x94 SpaceID, +0x158 HP, +0x160 SP, +0x1d8 Dead. Semantics: alive →
+// effHP = HP<=0 ? maxHP : HP, effSP = SP<=0 ? maxSP : SP; dead → effHP =
+// 0 while effSP keeps the alive rule (ORIG asymmetry, followed); mode =
+// 1 alive / 2 dead-in-hell (SpaceID==0xe) / 0 dead elsewhere. maxHP/maxSP
+// come from combatStatsOf(0xa46540) in ORIG — that composite
+// (schoolFromPhysique+soulMorphStats+roleCombatStats+load) is an
+// independent ledger item; approximated with the config.Max*ForSchool
+// pair the port already uses elsewhere. FLAGGED.
+func vitalStampOf(e *aoiEntry) teamVitalStamp {
+	if e == nil {
+		return teamVitalStamp{}
+	}
+	mhp := config.MaxHPForSchool(e.School, max1(e.Level, 1))
+	msp := config.MaxSPForSchool(e.School, max1(e.Level, 1))
+	effHP, effSP := e.HP, e.SP
+	if effHP <= 0 {
+		effHP = mhp
+	}
+	if effSP <= 0 {
+		effSP = msp
+	}
+	mode := 1
+	if e.Dead {
+		effHP = 0
+		mode = 0
+		if e.SpaceID == 0xe {
+			mode = 2
+		}
+	}
+	if effHP > mhp {
+		effHP = mhp
+	}
+	if effSP > msp {
+		effSP = msp
+	}
+	return teamVitalStamp{Hp: effHP, Mhp: mhp, Sp: effSP, Msp: msp, Alive: mode}
 }
 
 // decompile-verified: tx2/internal/server.vitalsRegenDecision @ 0x9a3b03 region.

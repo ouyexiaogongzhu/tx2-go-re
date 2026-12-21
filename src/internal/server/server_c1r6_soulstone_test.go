@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"tx2/internal/cluster"
 	"tx2/internal/logg"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
@@ -292,5 +293,105 @@ func TestStoneTickSweepsStaleSeenNames(t *testing.T) {
 	s.stoneTick()
 	if _, still := s.stoneSeen["gone"]; !still {
 		t.Fatalf("no stone spaces → sweep must not run (ORIG returns before the sweep)")
+	}
+}
+
+// ---- 组C: teamPanelTick (0xb47c60) + teamSnapshot (0xb48b60) + vitalStampOf (0xb47a80) ----
+
+func TestVitalStampOfModes(t *testing.T) {
+	if vitalStampOf(nil) != (teamVitalStamp{}) {
+		t.Fatalf("nil entry must give the zero stamp")
+	}
+	alive := &aoiEntry{Name: "a", Level: 60, School: 0, HP: 100, SP: 50, SpaceID: 3}
+	st := vitalStampOf(alive)
+	if st.Alive != 1 {
+		t.Fatalf("alive mode = %d, want 1", st.Alive)
+	}
+	if st.Hp != 100 || st.Mhp <= 0 || st.Mhp < st.Hp {
+		t.Fatalf("alive hp fields wrong: %+v", st)
+	}
+	if st.Msp <= 0 || st.Msp < st.Sp {
+		t.Fatalf("alive sp fields wrong: %+v", st)
+	}
+	dead := &aoiEntry{Name: "d", Level: 60, HP: 100, SP: 50, Dead: true, SpaceID: 3}
+	if got := vitalStampOf(dead); got.Alive != 0 || got.Hp != 0 {
+		t.Fatalf("dead (non-hell) must be mode 0 with hp 0: %+v", got)
+	}
+	hell := &aoiEntry{Name: "h", Level: 60, HP: 100, SP: 50, Dead: true, SpaceID: 0xe}
+	if got := vitalStampOf(hell); got.Alive != 2 {
+		t.Fatalf("dead-in-hell must be mode 2: %+v", got)
+	}
+	zero := &aoiEntry{Name: "z", Level: 60, HP: 0, SP: 0, SpaceID: 3}
+	if got := vitalStampOf(zero); got.Hp != got.Mhp || got.Sp != got.Msp {
+		t.Fatalf("zero vitals must read as full (ORIG <=0 → max): %+v", got)
+	}
+}
+
+func TestTeamPanelTickDiffPushesOnce(t *testing.T) {
+	s := newC1r6Server()
+	s.team.teams = []cluster.TeamSnapshot{{
+		ID: 1,
+		Members: []cluster.TeamPeer{
+			{Name: "alpha", EID: 11},
+			{Name: "beta", EID: 12},
+		},
+	}}
+	s.world["alpha"] = &aoiEntry{Name: "alpha", Sess: &session.Session{Tag: "a"}, EID: 11, SpaceID: 9, Level: 60, HP: 500, SP: 200}
+	s.world["beta"] = &aoiEntry{Name: "beta", Sess: &session.Session{Tag: "b"}, EID: 12, SpaceID: 9, Level: 60, HP: 400, SP: 100}
+
+	oldFromEntry, oldFixed := teamPanelSpaceFromEntry, teamPanelSpaceFixed
+	teamPanelSpaceFromEntry, teamPanelSpaceFixed = true, uint32(0)
+	defer func() { teamPanelSpaceFromEntry, teamPanelSpaceFixed = oldFromEntry, oldFixed }()
+
+	buf := captureC1r6Logs(t)
+	s.teamPanelTick()
+	if n := strings.Count(buf.String(), "pushTeamVitalLocked"); n != 2 {
+		t.Fatalf("first tick should push both directions once each, got %d:\n%s", n, buf.String())
+	}
+	if len(s.teamVitalFP) != 2 {
+		t.Fatalf("cache keys = %d, want 2", len(s.teamVitalFP))
+	}
+
+	buf2 := captureC1r6Logs(t)
+	s.teamPanelTick()
+	if strings.Contains(buf2.String(), "pushTeamVitalLocked") {
+		t.Fatalf("unchanged vitals must not push again:\n%s", buf2.String())
+	}
+
+	// HP change → exactly one direction (beta's stamp) pushes.
+	s.world["beta"].HP = 111
+	buf3 := captureC1r6Logs(t)
+	s.teamPanelTick()
+	if n := strings.Count(buf3.String(), "pushTeamVitalLocked"); n != 1 {
+		t.Fatalf("changed beta stamp must push once (to alpha), got %d:\n%s", n, buf3.String())
+	}
+}
+
+func TestTeamPanelTickGatesAndEmptyRoster(t *testing.T) {
+	s := newC1r6Server()
+	s.world["solo"] = &aoiEntry{Name: "solo", Sess: &session.Session{Tag: "x"}, EID: 1, Level: 60, HP: 10, SP: 10}
+	buf := captureC1r6Logs(t)
+	s.teamPanelTick() // empty roster: no push, cache cleared (stays nil)
+	if strings.Contains(buf.String(), "pushTeamVitalLocked") {
+		t.Fatalf("empty roster must not push")
+	}
+	oldOn := teamPanelSpaceFromEntry
+	teamPanelSpaceFromEntry = true
+	defer func() { teamPanelSpaceFromEntry = oldOn }()
+	s.teamPanelTick()
+	if strings.Contains(buf.String(), "pushTeamVitalLocked") {
+		t.Fatalf("non-member entry must not push")
+	}
+}
+
+func TestTeamSnapshotBuildsIndex(t *testing.T) {
+	s := newC1r6Server()
+	s.team.teams = []cluster.TeamSnapshot{
+		{ID: 1, Members: []cluster.TeamPeer{{Name: "a"}, {Name: "b"}}},
+		{ID: 2, Members: []cluster.TeamPeer{{Name: "c"}}},
+	}
+	snap := s.teamSnapshot()
+	if len(snap.members) != 3 || snap.idx["c"] != 2 {
+		t.Fatalf("flatten/index wrong: %+v", snap)
 	}
 }
