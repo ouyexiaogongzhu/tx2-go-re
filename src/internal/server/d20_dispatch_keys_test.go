@@ -168,3 +168,50 @@ func TestD20A4CancelSkillFallback(t *testing.T) {
 		t.Fatalf("0x85 cancel fell through to logUnknownIe")
 	}
 }
+
+// TestD20A5SubSlotTable: ORIG 0xbd -> onC2SSubSlot 0xa7b3e0 (r122.go:253).
+// Pins the decompiled secondary table through dispatchIE with entry-state
+// observables; all 16 handler subs must route (no logUnknownIe) and not
+// panic.
+func TestD20A5SubSlotTable(t *testing.T) {
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 5)
+	e := d20WorldEntry(s, sess)
+
+	d20sub := func(sub byte, args ...byte) {
+		b := append([]byte{sub}, args...)
+		s.dispatchIE(sess, &protocol.IE{ID: 0xbd, Body: b, Len: len(b)})
+	}
+
+	// 0x78 sit / 0x79 stand: sit toggles e.Sitz.
+	d20sub(0x78)
+	if !e.Sitz {
+		t.Fatalf("0xbd sub 0x78 did not reach onSitDown (Sitz=false)")
+	}
+	// 0x80 shapeshift: e.Henshin = u32(args).
+	d20sub(0x80, 42, 0, 0, 0)
+	if e.Henshin != 42 {
+		t.Fatalf("0xbd sub 0x80 did not reach onShapeShift (Henshin=%d)", e.Henshin)
+	}
+	// 0x00-0x16 teamSub: e.Signal bumps.
+	sig := e.Signal
+	d20sub(0x03)
+	if e.Signal != sig+1 {
+		t.Fatalf("0xbd sub 0x03 did not reach onTeamSub (Signal %d->%d)", sig, e.Signal)
+	}
+	// 0x6a-0x75 tradeSub: port reads the sub at body[0].
+	sig = e.Signal
+	d20sub(0x6c)
+	if e.Signal != sig+1 {
+		t.Fatalf("0xbd sub 0x6c did not reach onTradeSub (Signal %d->%d)", sig, e.Signal)
+	}
+	if s.unknownIeCount[0xbd] != 0 {
+		t.Fatalf("0xbd family fell through to logUnknownIe")
+	}
+	// The whole decompiled sub space routes without panic; unassigned subs
+	// (0x7f/0x84/0x87/>0x8b) hit the unknown-sub log, not a handler.
+	for _, sub := range []byte{0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x81, 0x82,
+		0x83, 0x85, 0x86, 0x88, 0x89, 0x8a, 0x8b, 0x7f, 0x84, 0x87, 0x90} {
+		d20sub(sub)
+	}
+}
