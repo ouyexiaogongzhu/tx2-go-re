@@ -238,10 +238,13 @@ func resolveRoot() string {
 }
 
 // walkUpForData walks up from start looking for a data directory.
+// ORIG 0x51c260: 12 iterations of os.Stat(filepath.Join(dir, "data"(g_cd1502,4),
+// "schema.sql"(g_cd6d6a,10))); found -> return dir; else filepath.Dir and stop
+// at root. The previous "data dir" check missed the schema.sql filename.
 func walkUpForData(start string) (string, bool) {
 	dir := start
 	for i := 0; i < 12; i++ {
-		if st, err := os.Stat(filepath.Join(dir, "data")); err == nil && st.IsDir() {
+		if _, err := os.Stat(filepath.Join(dir, "data", "schema.sql")); err == nil {
 			return dir, true
 		}
 		parent := filepath.Dir(dir)
@@ -457,30 +460,45 @@ func DBAddr() string {
 
 // ValidateListenIP validates an IP for bind/listen use. Empty is allowed
 // (means all interfaces); loopback and private ranges are allowed.
-func ValidateListenIP(ip string) (string, error) {
+// ORIG 0x51de80 (complete, 69 lines): TrimSpace(value); "" -> nil;
+// net.SplitHostPort (err -> use original string); host allowlist
+// {"", "127.0.0.1", "0.0.0.0", "::", "[::]"} -> nil; else
+// fmt.Errorf(g_d25b85, args=key,value,"127.0.0.1").
+func ValidateListenIP(key, ip string) error {
 	ip = strings.TrimSpace(ip)
 	if ip == "" {
-		return "", nil
+		return nil
 	}
-	parsed := net.ParseIP(ip)
-	if parsed == nil {
-		return "", fmt.Errorf("invalid listen IP: %q", ip)
+	host, _, err := net.SplitHostPort(ip)
+	if err != nil {
+		host = ip
 	}
-	return parsed.String(), nil
+	switch host {
+	case "", "127.0.0.1", "0.0.0.0", "::", "[::]":
+		return nil
+	}
+	return fmt.Errorf("%s = %q：监听 IP 禁止修改（R657，只允许 %s 或 0.0.0.0 通配）", key, ip, "127.0.0.1")
 }
 
 // ValidateExternalIP validates the externally advertised IP. It must be a
 // literal IP (no hostname) and must not be unspecified or loopback.
-func ValidateExternalIP(ip string) (string, error) {
+// ORIG 0x51dce0 (complete, 65 lines): TrimSpace(value); "" or "127.0.0.1" -> nil;
+// net.SplitHostPort (err -> use original string); host "" or "127.0.0.1" -> nil;
+// else fmt.Errorf(g_d3c456, args=key,value,"127.0.0.1"). The previous
+// ParseIP-based "reject loopback/unspecified" logic had inverted polarity.
+func ValidateExternalIP(key, ip string) error {
 	ip = strings.TrimSpace(ip)
-	parsed := net.ParseIP(ip)
-	if parsed == nil {
-		return "", fmt.Errorf("invalid external IP: %q", ip)
+	if ip == "" || ip == "127.0.0.1" {
+		return nil
 	}
-	if parsed.IsUnspecified() || parsed.IsLoopback() {
-		return "", fmt.Errorf("external IP must not be %s", parsed.String())
+	host, _, err := net.SplitHostPort(ip)
+	if err != nil {
+		host = ip
 	}
-	return parsed.String(), nil
+	if host == "" || host == "127.0.0.1" {
+		return nil
+	}
+	return fmt.Errorf("%s = %q：IP 已内置为 %s，禁止修改（R657）；请删掉该配置/参数（端口仍可改）", key, ip, "127.0.0.1")
 }
 
 // ---------------------------------------------------------------------------
@@ -816,16 +834,28 @@ func DakIncomeRemainDays(now time.Time) int {
 }
 
 // DakIntervalName names an income interval index.
-func DakIntervalName(interval int) string {
-	switch interval {
-	case 0:
-		return "daily"
+// ORIG 0x524180: switch 1..6, default fmt g_cdc238 (0xe=14) = "未知时段%d".
+// Names read from the PE blob (string ptrs in pseudo; lens from adjacency):
+//   1 0xcd9307(24) 上午时段上架成功   2 0xcd931f(24) 下午时段下江南界
+//   3 0xcd9787(24) 晚上时段普攻出手   4 0xcdac54(13) 公共时段1
+//   5 0xcdac61(13) 公共时段2          6 0xcdac6e(13) 公共时段3
+// The previous daily/weekly/monthly names were invented.
+func DakIntervalName(n int) string {
+	switch n {
 	case 1:
-		return "weekly"
+		return "上午时段上架成功"
 	case 2:
-		return "monthly"
+		return "下午时段下江南界"
+	case 3:
+		return "晚上时段普攻出手"
+	case 4:
+		return "公共时段1"
+	case 5:
+		return "公共时段2"
+	case 6:
+		return "公共时段3"
 	default:
-		return "interval" + strconv.Itoa(interval)
+		return fmt.Sprintf("未知时段%d", n)
 	}
 }
 
@@ -893,11 +923,15 @@ var animAliases = map[string]string{
 	"dead":  "action_dead",
 }
 
-func animAlias(name string) string {
-	if a, ok := animAliases[name]; ok {
-		return a
+// ORIG 0x524ac0 (complete, 25 lines): TW2_AOI_ANIM (0xc=12) -> TrimSpace+ToLower;
+// "1"/"true"/"yes"/"on" -> true; everything else (incl. unset, "no") -> false.
+// The previous alias-name mapping table was invented glue.
+func animAlias() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("TW2_AOI_ANIM"))) {
+	case "1", "true", "yes", "on":
+		return true
 	}
-	return name
+	return false
 }
 
 func rideLookFromEnv() int { return EnvInt("TW2_RIDE_LOOK", 0) }
@@ -1031,26 +1065,32 @@ func parsePos3(s string) ([3]float64, bool) {
 // ---------------------------------------------------------------------------
 
 // NormalizeAggroMode canonicalizes a monster aggro mode string.
+// ORIG 0x5247e0 (complete, 29 lines): TrimSpace+ToLower; "" -> default
+// g_cd40db = "trigger" (7B, boundary inferred from adjacent "tx2-106");
+// len==4: "hard"(0x64726168) -> default, "star"(0x72617473) -> default,
+// other 4-char -> passthrough; any other non-empty length -> passthrough.
+// The previous off/mark/all/pet switch was invented.
 func NormalizeAggroMode(s string) string {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "", "off", "0", "none":
-		return "off"
-	case "mark", "1", "marked":
-		return "mark"
-	case "all", "2", "aura":
-		return "all"
-	case "pet", "3":
-		return "pet"
-	default:
-		return "off"
+	v := strings.ToLower(strings.TrimSpace(s))
+	if v == "" || v == "hard" || v == "star" {
+		return "trigger"
 	}
+	return v
 }
 
 // ---------------------------------------------------------------------------
 // attribute system (sig-inferred; 6 base attrs: STR CON DEX IQ VIT POW)
 // ---------------------------------------------------------------------------
 
+// ORIG 0x51cf00 (complete, 30 lines): TW2_AOI_ANCHOR_NOROUND (0x16=22)
+// TrimSpace == "1" -> return the value unrounded (pseudo returns the raw
+// double; converted at the Go int boundary). Non-env branch is math.Floor
+// in ORIG pseudo; the +0.5 half-up bias is not visible there (Floor operand
+// degraded to a global byte in pseudo) and is kept from the existing port.
 func BWRoundF(f float64) int {
+	if strings.TrimSpace(os.Getenv("TW2_AOI_ANCHOR_NOROUND")) == "1" {
+		return int(f)
+	}
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0
 	}
@@ -1315,21 +1355,11 @@ func AttributeBufFinal(base [6]int, add [6]int, level int) [6]int {
 
 func ProbeAttributeBuf(level int) [6]int { return AttributeBufForLevel(level) }
 
-func AttrAddText(add [6]int) string {
-	names := [6]string{"STR", "CON", "DEX", "IQ", "VIT", "POW"}
-	var b strings.Builder
-	for i, v := range add {
-		if v == 0 {
-			continue
-		}
-		if b.Len() > 0 {
-			b.WriteByte(' ')
-		}
-		b.WriteString(names[i])
-		b.WriteByte('+')
-		b.WriteString(strconv.Itoa(v))
-	}
-	return b.String()
+// ORIG 0x51ef00: single Sprintf with fixed format g_d08f5a (0x2b=43 bytes,
+// read from the PE blob): "[力+%d 体+%d 魂+%d 念+%d 敏+%d 疾+%d]" — all six
+// slots always printed, no zero-skip. Label order == attr slot order.
+func AttrAddText(str, con, dex, iq, vit, pow int) string {
+	return fmt.Sprintf("[力+%d 体+%d 魂+%d 念+%d 敏+%d 疾+%d]", str, con, dex, iq, vit, pow)
 }
 
 func AttrAddCost(attr, cur int) int {
@@ -1574,12 +1604,16 @@ func ReduceDamage(def, atk int) int {
 	return red
 }
 
-func MoveSpeed(agi int) float64 {
-	s := 5.0 + float64(agi)*0.02
-	if s > 12.0 {
-		s = 12.0
+// ORIG 0x5212e0 (complete pseudo, 22 lines): TW2_MOVE_SPEED (0xe=14) -> TrimSpace;
+// empty -> 0x14a=330; Atoi err or >0xffff -> 330; else the parsed value.
+// The previous "agi-scaled formula" was invented glue (no ORIG basis).
+func MoveSpeed() int {
+	if v := strings.TrimSpace(os.Getenv("TW2_MOVE_SPEED")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 0xffff {
+			return n
+		}
 	}
-	return s
+	return 330
 }
 
 // AttackSpeed mirrors config.AttackSpeed @0x5213e0 (complete 22-line pseudo):
@@ -1600,12 +1634,16 @@ func AttackSpeed() int {
 	return n
 }
 
-func RideMoveSpeed(base float64) float64 {
-	s := base * 1.6
-	if s > 15.0 {
-		s = 15.0
+// ORIG 0x521360 (complete pseudo): TW2_RIDE_SPEED (0xe=14) -> TrimSpace;
+// empty -> 0x1ef=495; Atoi err or >0xffff -> 495; else the parsed value.
+// The previous "base*1.6 cap 15" formula was invented glue.
+func RideMoveSpeed() int {
+	if v := strings.TrimSpace(os.Getenv("TW2_RIDE_SPEED")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 0xffff {
+			return n
+		}
 	}
-	return s
+	return 495
 }
 
 func RideAttrTripleLoaded() bool { return EnvBool("TW2_RIDE_ATTR_LOADED", true) }
@@ -1634,12 +1672,17 @@ func SchoolNameOf(school int) string {
 	return schoolNames[school]
 }
 
-func WeaponAliasAll() []string {
-	return []string{"sword", "blade", "spear", "staff", "bow", "dart", " fist", "axe"}
+// ORIG 0x51c8c0 (complete, 14 lines): returns EnvBool("TW2_WEAPON_ALIAS_ALL").
+// ORIG EnvBool default bool is invisible (arguments inferred); false chosen.
+// The previous hardcoded alias list was invented.
+func WeaponAliasAll() bool {
+	return EnvBool("TW2_WEAPON_ALIAS_ALL", false)
 }
 
-func WeaponAliasQuiver() []string {
-	return []string{"arrow", "bolt"}
+// ORIG 0x51c880 (complete, 14 lines): returns EnvNotOff("TW2_WEAPON_ALIAS").
+// The previous hardcoded ["arrow","bolt"] list was invented.
+func WeaponAliasQuiver() bool {
+	return EnvNotOff("TW2_WEAPON_ALIAS")
 }
 
 // Team reads the team configuration from env into a TeamCfgT (recovered
