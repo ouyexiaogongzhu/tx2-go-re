@@ -794,6 +794,11 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		s.onCreateCharacter(sess, ie.Body)
 	case 0xC3:
 		s.onSelectCharacter(sess, ie.Body)
+	case 0xc4:
+		// PARITY-3 (ORIG bVar3==0xc4 -> onDisconnect 0x96a3a0, decomp
+		// onBaseAppPacketLocked__9502c0.c:571-573; client disconnect
+		// notice, server--__*Server.onDisconnect.c).
+		s.onDisconnectIE(sess, ie.Body)
 	// D20 A1 (ORIG bVar3==2 -> onAvatarUpdate 0x958580, baseapp.go:1948):
 	// raw wire 0x02 is the avatar/move-stream IE. The old miniclient
 	// onSelectCharacter alias mis-routed real-client 20B avatar frames into
@@ -994,10 +999,15 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 	case 0xd4:
 		// D20 A10 (ORIG bVar3==0xd4 -> onFriendDel 0x9f03e0).
 		s.onFriendDel(sess, ie.Body)
-	// 0xd7/0xd8 (ORIG onFriendTeleport 0x9f16a0, mode 0/1) intentionally
-	// NOT wired: the port has no teleport handler and the ORIG function
-	// name is unmapped in proto-surface-raw.json — wiring them to a guess
-	// would fabricate behavior. They stay in logUnknownIe (table B).
+	case 0xd7:
+		// PARITY-3 (ORIG bVar3==0xd7 -> friendTeleportAct 0x9f16a0 mode=0,
+		// decomp onBaseAppPacketLocked__9502c0.c:927-931;
+		// server--__*Server.friendTeleportAct.c).
+		s.onFriendTeleport(sess, ie.Body, 0)
+	case 0xd8:
+		// PARITY-3 (ORIG bVar3==0xd8 -> friendTeleportAct 0x9f16a0 mode=1,
+		// decomp onBaseAppPacketLocked__9502c0.c:933-938).
+		s.onFriendTeleport(sess, ie.Body, 1)
 	case 0xb9:
 		// D20 A10 (ORIG bVar3==0xb9 -> onFriendLeadBy 0x9f3ac0).
 		s.onFriendLeadBy(sess, ie.Body)
