@@ -2104,37 +2104,115 @@ func (s *Server) stoneBackProgressGate(e *aoiEntry) {
 	slog.Printf("stoneBackProgressGate: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenBegin
-func (s *Server) stoneSeenBegin(e *aoiEntry) {
-	if e == nil {
-		return
+// stoneSeenBegin — decompile-verified (tw2server 0xaed140): under the
+// traced mutex ensure s.stoneSeen[key] exists (empty inner map created on
+// first sight) and return a COPY of the inner map for the caller to diff
+// against; empty key → nil (ORIG returns the zero map).
+func (s *Server) stoneSeenBegin(key string) map[int32]int32 {
+	if len(key) == 0 {
+		return nil
 	}
-	e.Signal++
-	slog.Printf("stoneSeenBegin: eid=%d space=%d", e.EID, e.SpaceID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner := s.stoneSeen[key]
+	if inner == nil {
+		inner = make(map[int32]int32)
+		s.stoneSeen[key] = inner
+	}
+	out := make(map[int32]int32, len(inner))
+	for k, v := range inner {
+		out[k] = v
+	}
+	return out
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenClearLocked
-func (s *Server) stoneSeenClearLocked(e *aoiEntry) {
-	if e == nil {
-		return
+// stoneSeenCommit — decompile-verified (tw2server 0xaed460): apply the
+// caller's seen-delta under the traced mutex — remove-set deleted first,
+// then add-map assigned — and report whether anything was applied. Nil
+// delta (both maps empty), empty key, or unknown/absent key → false.
+func (s *Server) stoneSeenCommit(key string, add map[int32]int32, remove map[int32]struct{}) bool {
+	if len(add) == 0 && len(remove) == 0 {
+		return false
 	}
-	e.Signal++
-	slog.Printf("stoneSeenClearLocked: eid=%d space=%d", e.EID, e.SpaceID)
+	if len(key) == 0 {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.stoneSeen[key]
+	if !ok || inner == nil {
+		return false
+	}
+	for k := range remove {
+		delete(inner, k)
+	}
+	for k, v := range add {
+		inner[k] = v
+	}
+	return true
 }
 
-// sig-inferred: tx2/internal/server.(*Server).stoneSeenCommit
-func (s *Server) stoneSeenCommit(e *aoiEntry) {
-	if e == nil {
+// stoneSeenClearLocked — decompile-verified (tw2server 0xb41340): caller
+// holds the traced mutex (Locked suffix); unknown key is a no-op,
+// otherwise the inner map is deleted and every mapped alias id dropped
+// (ORIG npcAliasDrop per key while still under the mutex — the alias
+// state carries its own lock in ORIG; Go keeps the plain-map style of
+// npcAliasHoldAt).
+func (s *Server) stoneSeenClearLocked(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.stoneSeen[key]
+	if !ok {
 		return
 	}
-	e.Signal++
-	slog.Printf("stoneSeenCommit: eid=%d space=%d", e.EID, e.SpaceID)
+	delete(s.stoneSeen, key)
+	for alias := range inner {
+		s.npcAliasDropID(alias)
+	}
 }
 
-// stoneTick — decompile-verified (tw2server 0xb44d36 family): iterate
-// stonedata.Spaces() × worldValues; for entries in a stone space,
-// stoneSeenBegin → stonePush → stoneSeenCommit, mirroring boatTick.
+// npcAliasDropID — decompile-verified (tw2server 0xa4ef80): release one
+// npcAliasRefs reference of an alias id; the final release zeroes the ref
+// count and stamps npcAliasLastSeen (the reclaim sweep input, ORIG time
+// map at s+0x2a0). Unknown id → no-op. The same-named Go stub takes an
+// *aoiEntry and lives in server_entity.go (C2-r3 domain, not re-judged
+// here) — this alias-id form backs the stoneSeen family (ORIG
+// stoneSeenClearLocked/stoneTick call it); FLAGGED for merge with the
+// entity-track port.
+func (s *Server) npcAliasDropID(alias int32) {
+	if alias == 0 {
+		return
+	}
+	refs, ok := s.npcAliasRefs[alias]
+	if !ok {
+		return
+	}
+	if refs <= 1 {
+		s.npcAliasRefs[alias] = 0
+	} else {
+		s.npcAliasRefs[alias] = refs - 1
+	}
+	s.npcAliasLastSeen[alias] = time.Now()
+}
+
+// stoneTick — decompile-verified (tw2server 0xb41480): gated by the ORIG
+// stone-enable global (g_19d87c0 → stoneTickEnabled, default on = the
+// pre-c1r6 skeleton ran unconditionally); per world entry with an
+// entered session: names set → stoneSeenBegin snapshot → per-stone
+// push/leave diff → stoneSeenCommit; then a stale-name sweep under the
+// traced mutex dropping every alias of entries no longer in the world
+// (ORIG collects ids under the mutex, drops after unlock). The per-stone
+// middle section needs stoneSpaceList entries with coords plus the ORIG
+// see/leave range² globals (g_19d87c8/g_19d87d0) — Go stonedata carries
+// no stone coords/names yet, so the delta stays empty and the push
+// skeleton is kept from the previous verified sketch. FLAGGED(c1r6).
+var stoneTickEnabled = true
+
 func (s *Server) stoneTick() {
+	if !stoneTickEnabled {
+		s.tickStats.record("stoneTick", time.Since(s.tickT0()))
+		return
+	}
 	spaces := stonedata.Spaces()
 	if len(spaces) == 0 {
 		s.tickStats.record("stoneTick", time.Since(s.tickT0()))
@@ -2144,13 +2222,36 @@ func (s *Server) stoneTick() {
 	for _, sp := range spaces {
 		stoneSpaces[sp] = true
 	}
+	names := map[string]bool{}
 	for _, e := range s.worldValues() {
-		if e == nil || e.Sess == nil || !stoneSpaces[e.SpaceID] {
+		if e == nil || e.Sess == nil {
 			continue
 		}
-		s.stoneSeenBegin(e)
+		names[e.Name] = true
+		if !stoneSpaces[e.SpaceID] {
+			continue
+		}
+		// ORIG delta fill (add=stoneID+0x200000→alias on enter, remove+
+		// sendLeaveAoI+npcAliasDrop on leave-range) awaits stonedata
+		// coords; commit with an empty delta is the honest no-op.
+		_ = s.stoneSeenBegin(e.Name)
 		s.stonePush(e)
-		s.stoneSeenCommit(e)
+		s.stoneSeenCommit(e.Name, nil, nil)
+	}
+	var dropped []int32
+	s.mu.Lock()
+	for key, inner := range s.stoneSeen {
+		if names[key] {
+			continue
+		}
+		for alias := range inner {
+			dropped = append(dropped, alias)
+		}
+		delete(s.stoneSeen, key)
+	}
+	s.mu.Unlock()
+	for _, alias := range dropped {
+		s.npcAliasDropID(alias)
 	}
 	s.tickStats.record("stoneTick", time.Since(s.tickT0()))
 }

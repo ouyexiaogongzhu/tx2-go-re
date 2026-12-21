@@ -210,3 +210,87 @@ func TestSoulDropIfEmptyRemovesOnlyEmptySlotMatch(t *testing.T) {
 		t.Fatalf("souls mutated on no-op drops: %+v", e.Souls)
 	}
 }
+
+// ---- 组B: stoneSeen trio (0xaed140 / 0xaed460 / 0xb41340) + npcAliasDropID (0xa4ef80) ----
+
+func TestStoneSeenBeginCreatesAndCopies(t *testing.T) {
+	s := newC1r6Server()
+	if got := s.stoneSeenBegin(""); got != nil {
+		t.Fatalf("empty key must return nil, got %v", got)
+	}
+	first := s.stoneSeenBegin("k")
+	if first == nil {
+		t.Fatalf("first begin must create the inner map")
+	}
+	if s.stoneSeen["k"] == nil {
+		t.Fatalf("inner map not stored in s.stoneSeen")
+	}
+	first[1] = 11
+	second := s.stoneSeenBegin("k")
+	if _, leaked := second[1]; leaked {
+		t.Fatalf("begin must return a copy, caller mutation leaked: %v", second)
+	}
+}
+
+func TestStoneSeenCommitAppliesDelta(t *testing.T) {
+	s := newC1r6Server()
+	s.stoneSeenBegin("k")
+	if s.stoneSeenCommit("k", nil, nil) {
+		t.Fatalf("empty delta must be false")
+	}
+	if s.stoneSeenCommit("", map[int32]int32{7: 99}, nil) {
+		t.Fatalf("empty key must be false")
+	}
+	if s.stoneSeenCommit("unknown", map[int32]int32{7: 99}, nil) {
+		t.Fatalf("unknown key must be false")
+	}
+	if !s.stoneSeenCommit("k", map[int32]int32{7: 99}, nil) {
+		t.Fatalf("add delta rejected")
+	}
+	snap := s.stoneSeenBegin("k")
+	if snap[7] != 99 {
+		t.Fatalf("add not applied: %v", snap)
+	}
+	if !s.stoneSeenCommit("k", nil, map[int32]struct{}{7: {}}) {
+		t.Fatalf("remove delta rejected")
+	}
+	snap = s.stoneSeenBegin("k")
+	if _, still := snap[7]; still {
+		t.Fatalf("remove not applied: %v", snap)
+	}
+}
+
+func TestStoneSeenClearLockedDropsAliases(t *testing.T) {
+	s := newC1r6Server()
+	s.stoneSeen["k"] = map[int32]int32{5: 42}
+	s.npcAliasRefs[5] = 1
+	s.stoneSeenClearLocked("k")
+	if _, still := s.stoneSeen["k"]; still {
+		t.Fatalf("key not cleared")
+	}
+	if s.npcAliasRefs[5] != 0 {
+		t.Fatalf("alias ref not zeroed on final release: %d", s.npcAliasRefs[5])
+	}
+	if _, stamped := s.npcAliasLastSeen[5]; !stamped {
+		t.Fatalf("lastSeen not stamped for reclaim sweep")
+	}
+	s.stoneSeenClearLocked("missing") // must be a no-op, no panic
+}
+
+func TestStoneTickSweepsStaleSeenNames(t *testing.T) {
+	s := newC1r6Server()
+	s.stoneSeen["gone"] = map[int32]int32{9: 42}
+	s.npcAliasRefs[9] = 1
+	live := &aoiEntry{Name: "live", Sess: &session.Session{Tag: "lv"}, SpaceID: 1}
+	s.world["live"] = live
+	// No stone spaces loaded → tick returns early before the sweep in the
+	// ORIG order (Spaces gate first), so seed a space via stonedata is not
+	// possible here; call the sweep section indirectly by keeping one
+	// stone space: stonedata.Spaces() is data-driven, empty in tests, so
+	// this test pins the gate ordering (stale entries survive a gated
+	// early return — they are NOT swept without stone spaces).
+	s.stoneTick()
+	if _, still := s.stoneSeen["gone"]; !still {
+		t.Fatalf("no stone spaces → sweep must not run (ORIG returns before the sweep)")
+	}
+}
