@@ -1,0 +1,21 @@
+# shared-types-adoption.tsv — 共享檔反修已判 PASS/WARN 草稿帳本（fix/shared-types 2026-12-21）
+# 規則：唔直接改 /tmp/qwen-full/*.go 草稿；本帳本列「草稿→要改咩」，畀 WARN 回路段／合併期用。
+# draft 路徑基底：/tmp/qwen-full/；權威簽名出處：re/shared/internal/{cluster,config}/（branch fix/shared-types）
+# 欄位：draft<TAB>verdict<TAB>group<TAB>required_change<TAB>authority_anchor
+cluster--writeTeamSnapshot.go	WARN	D	TeamPeer type 未定義→改用共享 cluster.TeamPeer（Payload/Stamp/Counters[10]uint32/IDs[3]uint64）；勿自定義 writeTeamPeer，loop 呼叫位維持 writeTeamPeer(b,&peers[i]) 2-arg（已同 ORIG）	writeTeamPeer 2-arg ORIG @0x4daa00；snapshot @0x4dbc80
+config--DakDayStart.go	PASS	N	補 package/import 行；DakDayStart 大寫維持；簽名 (t time.Time) time.Time 已權威（勿改收三值）	DakDayStart @0x523440（3-reg in，Time 3-reg 回傳）
+config--DakLastSettledAnchorOf.go	PASS	D2	DakBidSettled 呼叫 2-arg→改 3-arg (idx int, anchor, now time.Time)；DakRoundAnchorOf 轉發維持 (idx uint64, now) 4-reg 形	DakBidSettled @0x523b40（7-reg）；DakLastSettledAnchorOf @0x5242c0（4-reg）
+config--DakRoundAnchorDaysAgo.go	WARN	C	2-arg (t,daysAgo)→3-arg (idx uint64, now time.Time, daysAgo int)；DakRoundAnchorOf(idx,now) 轉發；AddDate(0,0,-daysAgo) 標注維持	DakRoundAnchorDaysAgo @0x5236a0（5-reg）；DakRunAt @0x523d80 呼叫位佐證
+config--EnvInt.go	PASS	E/F/G	EnvInt(key,def) 2-arg 維持唯一；TestEnvInt 只留本稿一份（config--glob..func24 稿等其餘 TestEnvInt 刪）；勿加 v<0 檢查（ORIG 無）	EnvInt @0x51c5c0；glob..func27 @0x524900（0x1e=key len 誤讀案）
+config--EnvIntSeqMin.go	WARN	A	envWarn 呼叫形改共享 envWarn(msg, args...)（45B msg＋convTstring×3 對應變參）；勿自定義 envWarn；分隔符硬編 "," 補無標注佔位	envWarn @0x51cb20（5-reg＝msg+slice）
+config--applyAoiRadius.go	WARN	K	內嵌 envSet 定義刪，改呼共享 envSet(name string) bool；env 名字串 len 反推標注維持；NaN 邊界反轉（JA unordered→default branch）另入五軸修路段	envSet @0x528860
+config--envOr.go	PASS	L	小寫 envOr 維持唯一定義；本稿即共享檔 envOr 收編源；glob..func32 稿 config.EnvOr 呼叫改 envOr	envOr @0x524880
+config--envSet.go	PASS	K	envSet(name string) bool 簽名已權威；收編進共享檔；補 package/import 行；與 master src envSet(key,val) setter 同名異形——merge 期 master 版改名（註記 master config_impl.go:50）	envSet @0x528860
+config--glob..func1.go	WARN	A	envWarn 呼叫位改共享 envWarn(msg)（unknown-warn 3 args 自創→ORIG 1 string arg）；placeholder 11/12B 差異標注維持	envWarn @0x51cb20；glob..func1 @0x51e040
+config--glob..func17.go	WARN	A	envWarn 呼叫位改 envWarn(msg, arg...)（去 fmt.Sprintf 包裝，ORIG format+convTstring 直傳變參）	envWarn @0x51cb20；glob..func17 @0x51d8e0 附近枚舉全對
+config--glob..func18.go	WARN	A	envWarn 共享形 envWarn(msg, floatArg)（ORIG 1 動態 arg）；key 常數 g_ce83f0(21B) 傳參化標注維持	envWarn @0x51cb20
+config--glob..func24.go	WARN	E/F	envInt 自定義刪→改呼共享 EnvInt(key,def)；TestEnvInt 重定義刪（唯一歸 config--EnvInt.go 稿）；envWarn 共享形（ORIG 76B、1 string arg）	EnvInt @0x51c5c0；glob..func24 @0x524440 附近
+config--glob..func36.go	WARN	A+M	config.EnvWarn→共享 envWarn(msg)（小寫唯一定義；exported EnvWarn 作廢）；msg 166B 誠實佔位維持	envWarn @0x51cb20；glob..func36 @0x525680
+config--glob..func38.go	WARN	A	envWarn(msg) 共享形（勿採 envWarn.func1 (mu,key,def) 稿簽名）；placeholder 15/13B 差異標注維持	envWarn @0x51cb20；envWarn.func1 @0x51cd20＝defer Unlock 閉包
+config--AttributeBufFinal.go	WARN	J	AttrBaseFinal 2-arg 呼叫維持（ORIG (rax,rbx)）；定義用共享 AttrBaseFinal(lv,id)[6]uint16；13 slots＋u16 LE 直寫維持	AttrBaseFinal @0x51f060；AttrBaseForLevel @0x51eb20
+config--DerivedStatsForAttrWithEquip.go	WARN	H/I	uint32 參數→Attr（=uint32 alias，語義零改動）；DerivedStats/EquipBonus 型別定義權留本稿（review 已驗 9 scalar＋2 平行 array）	Attr alias 統一；DerivedStatsForAttrWithEquip @0x520040
