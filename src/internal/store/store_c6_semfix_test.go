@@ -125,7 +125,10 @@ func TestCountActCodesBatchGate(t *testing.T) {
 	}
 }
 
-// ORIG 0x784aa0 login paths: ErrNoPasswordSent / ErrWrongPassword / provision.
+// ORIG 0x784aa0 login paths. Accepted default (TW2_PWD_ENFORCE unset):
+// self-provision/reset + allow (gate4 5cf2c1c real-client accepted
+// behavior). Strict reject semantics (ErrNoPasswordSent / ErrWrongPassword)
+// are opt-in with TW2_PWD_ENFORCE=1.
 func TestLoginORIGPaths(t *testing.T) {
 	s := newC6Store(t)
 	// unknown account -> provision
@@ -133,22 +136,34 @@ func TestLoginORIGPaths(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("fresh login: ok=%v err=%v", ok, err)
 	}
-	// known + empty segment -> ErrNoPasswordSent
-	if _, err := s.Login("freshacct", ""); err != ErrNoPasswordSent {
-		t.Fatalf("empty segment err=%v want ErrNoPasswordSent", err)
+	// accepted default: empty segment -> provision + allow
+	if ok, err := s.Login("freshacct", ""); err != nil || !ok {
+		t.Fatalf("default empty segment: ok=%v err=%v", ok, err)
 	}
-	// wrong digest -> ErrWrongPassword
-	if _, err := s.Login("freshacct", ClientPwdDigest("other")); err != ErrWrongPassword {
-		t.Fatalf("bad digest err=%v want ErrWrongPassword", err)
+	// accepted default: wrong digest -> reset to presented digest + allow
+	if ok, err := s.Login("freshacct", ClientPwdDigest("other")); err != nil || !ok {
+		t.Fatalf("default bad digest: ok=%v err=%v", ok, err)
 	}
 	// right digest -> pass
 	if ok, err := s.Login("freshacct", ClientPwdDigest("pw")); err != nil || !ok {
 		t.Fatalf("good digest: ok=%v err=%v", ok, err)
 	}
-	// emergency mode TW2_PWD_ENFORCE=0 lets empty segment through
-	os.Setenv("TW2_PWD_ENFORCE", "0")
+	// strict opt-in TW2_PWD_ENFORCE=1 -> C6 reject semantics
+	os.Setenv("TW2_PWD_ENFORCE", "1")
 	defer os.Unsetenv("TW2_PWD_ENFORCE")
-	if ok, err := s.Login("freshacct", ""); err != nil || !ok {
-		t.Fatalf("enforce=0: ok=%v err=%v", ok, err)
+	if _, err := s.Login("freshacct", ""); err != ErrNoPasswordSent {
+		t.Fatalf("enforce=1 empty segment err=%v want ErrNoPasswordSent", err)
+	}
+	if _, err := s.Login("freshacct", ClientPwdDigest("other")); err != ErrWrongPassword {
+		t.Fatalf("enforce=1 bad digest err=%v want ErrWrongPassword", err)
+	}
+	if ok, err := s.Login("freshacct", ClientPwdDigest("pw")); err != nil || !ok {
+		t.Fatalf("enforce=1 good digest: ok=%v err=%v", ok, err)
+	}
+	os.Unsetenv("TW2_PWD_ENFORCE")
+	// default again: after the enforce-mode failures above the stored
+	// digest is still ClientPwdDigest("pw"); a bad digest resets + allows
+	if ok, err := s.Login("freshacct", ClientPwdDigest("zzz")); err != nil || !ok {
+		t.Fatalf("default after enforce: ok=%v err=%v", ok, err)
 	}
 }

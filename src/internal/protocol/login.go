@@ -191,7 +191,7 @@ func BuildLoginReply(reqID uint32, status uint32, ip string, port uint32, sessio
 	}
 
 	var body []byte
-	if nameLen != 1 {
+	if nameLenClamped != 1 {
 		s := []byte(name)
 		body = make([]byte, len(s)+1)
 		l := len(s)
@@ -224,6 +224,18 @@ func BuildLoginReply(reqID uint32, status uint32, ip string, port uint32, sessio
 	}
 
 	// 11-byte a4ff envelope header + body + 9-byte tail (golden #000).
+	// header[10] is the ORIG login STATUS byte (miniclient onLoginReply
+	// 0x875ea0: [0xa]==1 -> success, parse the 20B fixed block; [0xa]!=1 ->
+	// error, client renders its login-fail string table entry [#]). ORIG
+	// never puts nameLen here: its reject callers pass a status code
+	// (sendLoginFail passes config.EnvInt("TW2_LOGIN_FAIL_STATUS", 254),
+	// string "TW2_LOGIN_FAIL_STATUS" verified in the PE .rdata blob at VA
+	// 0xce846e, default 0xfe). Putting nameLen here made the real client
+	// show the table[12] message on bad password.
+	// Clamp >= 1 per ORIG (negative arg -> 1); status==1 -> fixed block.
+	if status < 1 {
+		status = 1
+	}
 	out := make([]byte, 11+len(body)+9)
 	out[0] = 0xa4
 	out[1] = 0xff
@@ -235,7 +247,7 @@ func BuildLoginReply(reqID uint32, status uint32, ip string, port uint32, sessio
 	out[7] = byte(reqID >> 8)
 	out[8] = byte(reqID >> 16)
 	out[9] = byte(reqID >> 24)
-	out[10] = byte(nameLenClamped)
+	out[10] = byte(status & 0xff)
 	copy(out[11:], body)
 	t := 11 + len(body)
 	// tail1 u32 LE = 1, tail2 u32 LE = 1, byte 0x01 (golden #000 [31:40]).
