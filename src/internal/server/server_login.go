@@ -688,10 +688,28 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 	switch ie.ID {
 	case 0x01:
 		s.onAccountLogin(sess, ie.Body)
-	case 0x02:
-		s.onSelectCharacter(sess, ie.Body)
-	case 0x03:
+	// D20 A1/A2 raw keys (ORIG bVar3==0xc2/0xc3, baseapp.go:3753/4220):
+	// create/select on their real wire ids; the b8-channel wrapped forms
+	// are intercepted earlier in onB8Channel, this serves the raw
+	// ParseBaseAppPacket path (miniclient/e2e/probes).
+	case 0xC2:
 		s.onCreateCharacter(sess, ie.Body)
+	case 0xC3:
+		s.onSelectCharacter(sess, ie.Body)
+	// D20 A1 (ORIG bVar3==2 -> onAvatarUpdate 0x958580, baseapp.go:1948):
+	// raw wire 0x02 is the avatar/move-stream IE. The old miniclient
+	// onSelectCharacter alias mis-routed real-client 20B avatar frames into
+	// the select path (ParseSelectCharacter truncation -> blank-name
+	// fallback re-sent the world-entry burst / sendLoginFail spam). Real
+	// selects ride the raw 0xC3 / channel kind 0xC3 below and in
+	// onB8Channel/onChannelPacket, so the 0x02 key is RE-KEYED (audit §6.1:
+	// 兩個 case 重 key), not dual-keyed.
+	case 0x02:
+		s.onAvatarUpdate(sess, ie.Body)
+	// D20 A2 (ORIG bVar3==3 -> onPoseUpdate 0x9578e0, baseapp.go:1850):
+	// same conflict teardown for the pose IE (was onCreateCharacter).
+	case 0x03:
+		s.onPoseUpdate(sess, ie.Body)
 	case 0x07:
 		// ORIG map-1.log orv4 @12:07:10.418Z: the client reports its entity
 		// table via IE id=0x07 ([eid u16][fam u16] per record) and expects
