@@ -118,10 +118,11 @@ func (b *dakBidBook) addFee(key bidKey, fee int64) {
 // 低置信（decompile 5 word），先帶 idx/phase。
 func (b *dakBidBook) dakBidRows(now time.Time) []dakBidRow {
 	rows := make([]dakBidRow, 0, 3) // ORIG makeslice(&g_c983a0, 0, 3)
-	day := config.DakDayStart(now, 0)
+	day := config.DakDayStart(now, 0).Unix()
+	// master pruneLocked（server_dak.go:256）自帶 b.mu.Lock，唔可以持鎖入去（會死鎖）
+	b.pruneLocked(day)
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.pruneLocked(day.Unix()) // ORIG 鎖內 pruneLocked
 	for i := 1; i <= 3; i++ { // ORIG 3 個 window（stride 0x20）
 		w := config.DakPhaseWindowOf(i)
 		phase := config.DakBidPhase(w.Start, w.End, now)

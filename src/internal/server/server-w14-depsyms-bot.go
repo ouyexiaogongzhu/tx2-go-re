@@ -27,22 +27,12 @@ func (s *Server) botValues() []*Bot { return g_bots }
 // botFallbackHome（pool 稿，posX/posY→x/y 統一）：揀同 team 最舊嘅 bot，返佢座標＋offset。
 // ORIG g_19d6bed/g_19d6cac/g_100f200 全域未還原，用 env 接住，確認後改回 Server 欄位。
 func (s *Server) botFallbackHome(selfID uint64, team uint32) (float64, float64) {
-	perBot := config.EnvInt("TW2_BOT_HOME_USE_PER_BOT", 0) != 0
-	defTeam := uint32(config.EnvInt("TW2_BOT_HOME_DEFAULT_TEAM", 0))
+	// ORIG 語義：直接以 homeTeam 匹配，揀 createdAt 最舊嗰個（稿語義，無 per-bot env 開關）。
 	off := config.EnvFloat("TW2_BOT_HOME_OFFSET", 0)
 
 	var best *Bot
 	for _, b := range s.botValues() {
-		if b == nil {
-			continue
-		}
-		h := uint32(0)
-		if selfID != 0 && perBot {
-			h = b.homeTeam
-		} else if selfID != 0 {
-			h = defTeam
-		}
-		if team != h {
+		if b == nil || b.homeTeam != team {
 			continue
 		}
 		if best == nil || b.createdAt.Before(best.createdAt) {

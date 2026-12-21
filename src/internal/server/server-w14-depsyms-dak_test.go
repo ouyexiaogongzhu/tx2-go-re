@@ -1,6 +1,8 @@
 package server
 
 import (
+	"time"
+
 	"testing"
 
 	"tx2/internal/config"
@@ -36,12 +38,15 @@ func TestDakBidRowsThreeWindows(t *testing.T) {
 }
 
 func TestCorpusLockedSkipsUnsettledAndCurrentWinner(t *testing.T) {
+	// settledAt 要係「已過當日 phase-1 窗口尾」先算 settled（DakBidSettled 語義）；
+	// 當日 23:59 minute=1439 一定過 window end。
+	settled := time.Date(time.Now().Year(), time.Now().Month(), time.Now().Day(), 23, 59, 0, 0, time.Local).Unix()
 	b := &dakBidBook{
 		corpuses: map[int64]map[int64]dakBidRecord{
 			7: {
-				1: {corpusID: 7, bidID: 11, settledAt: 0}, // 未結算（<=0）→ 跳過
-				2: {corpusID: 7, bidID: 12, settledAt: 2}, // 贏家 = wantWinner → 跳過
-				3: {corpusID: 7, bidID: 13, settledAt: 3}, // 保留
+				1: {corpusID: 7, bidID: 11, settledAt: 0},      // 未結算（<=0）→ 跳過
+				2: {corpusID: 7, bidID: 12, settledAt: settled}, // 贏家 = wantWinner → 跳過
+				3: {corpusID: 7, bidID: 13, settledAt: settled}, // 保留
 			},
 		},
 		winners: map[int64]string{12: "winner-2"},
