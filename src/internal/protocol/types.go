@@ -110,6 +110,7 @@ type LoginRequest struct {
     PwdDigest  string // task9: client password digest (md5 hex) after account\0 in the login tail
     Error      string
     Tail       []uint8
+    tailOff    int // ORIG field_88：tail 喺 wire body 起始偏移（W14 dep-syms，TailSegments 用）
     ErrCode    int // +0x78 recovered from ParseLoginRequest pseudocode
 }
 

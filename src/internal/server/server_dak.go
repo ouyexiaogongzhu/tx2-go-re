@@ -99,6 +99,13 @@ func (s *Server) dakLoadOnce() {
 		return
 	}
 	dakLoaded = true
+	// W14 dep-syms：ORIG dakBidBook 直連 store；Go 側 store 喺 Server 上，經 hook 注入。
+	dakPersistHook = func(k bidKey) error {
+		if s.Store == nil {
+			return nil
+		}
+		return s.Store.DakPersistBid(store.DakBidRec{Outset: k.runAt}) // shortcut: bidKey→DakBidRec 欄位對映未還原
+	}
 	if s.Store == nil {
 		return
 	}

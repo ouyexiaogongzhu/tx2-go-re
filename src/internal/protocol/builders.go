@@ -8,12 +8,4 @@ func BuildTargetIDProp(entityID uint32, data []byte, flags uint64, a6, a7 uint64
 	return BuildEntityProperty(entityID, 0x10, data, flags, a6, a7)
 }
 
-// TailSegments returns the tail segments of a LoginRequest.
-func (s *LoginRequest) TailSegments() []byte {
-	if len(s.Tail) == 0 {
-		return nil
-	}
-	result := make([]byte, len(s.Tail))
-	copy(result, s.Tail)
-	return result
-}
+// TailSegments：真身搬咗入 w14-tailsegments.go（ORIG 形 []string，真缺漏）。
