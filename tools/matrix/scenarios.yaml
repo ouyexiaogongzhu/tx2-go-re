@@ -1,0 +1,65 @@
+# B5 matrix runner — 12 login→charlist→world regression scenarios.
+# status: implemented | todo
+version: 1
+
+defaults:
+  target: "127.0.0.1:32200"
+  account: matrix_user
+  password: matrix_pw
+  char_name: "甲乙"
+  request_id: 63691
+  session_key: 0x51e55101
+
+scenarios:
+  - id: auth-ok
+    name: "帳密正確→charlist"
+    status: implemented
+  - id: auth-bad-pwd
+    name: "密碼錯→login-failed"
+    status: todo
+    steps: [] # TODO: gate_login_a1 → expect a4ff fail status TW2_LOGIN_FAIL_STATUS
+  - id: auth-new-account
+    name: "新帳號→自動建列→charlist"
+    status: todo
+    steps: [] # TODO: fresh account a1 → charlist 0x82 without bad-password
+  - id: charlist-idle
+    name: "charlist 後 5 分鐘無操作"
+    status: todo
+    steps: [] # TODO: charlist then idle 300s without select
+  - id: select-happy
+    name: "選角→world entry bundle"
+    status: todo
+    steps: [] # TODO: C3 select → loginStatus 6 + world burst predicates
+  - id: select-repeat
+    name: "同 session 0.3s 內 5 次 c3（重複防護）"
+    status: implemented
+    params:
+      repeat_count: 5
+      repeat_window_ms: 300
+      inter_send_ms: 50
+  - id: select-nonexist
+    name: "選唔存在 char id"
+    status: todo
+    steps: [] # TODO: C3 bogus name → login fail / no world entry
+  - id: disconnect-charlist
+    name: "charlist 階段斷線"
+    status: todo
+    steps: [] # TODO: drop UDP after charlist
+  - id: disconnect-world
+    name: "world 階段斷線"
+    status: todo
+    steps: [] # TODO: drop after select; assert avatar teardown timing
+  - id: reconnect-same-acct
+    name: "同帳號重登（舊 session 處置）"
+    status: todo
+    steps: [] # TODO: double a1 same account → old session dropped
+  - id: gm-create-account
+    name: "GM op=create 建戶"
+    status: todo
+    steps: [] # TODO: GM console create → login without salt churn
+  - id: idle-session-sweep
+    name: "idle→sweep（生產 900s；矩陣用縮短 idle）"
+    status: implemented
+    params:
+      idle_ms: 400
+      wait_after_login_ms: 500
