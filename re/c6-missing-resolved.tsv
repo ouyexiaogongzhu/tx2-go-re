@@ -1,0 +1,120 @@
+store	tx2/internal/store.(*Db).All.func1	FOLD-PARENT	tx2/internal/store.(*Db).All
+store	tx2/internal/store.(*Db).Get.func1	FOLD-PARENT	tx2/internal/store.(*Db).Get
+store	tx2/internal/store.(*Db).InsertCharacter.func1	FOLD-PARENT	tx2/internal/store.(*Db).InsertCharacter
+store	tx2/internal/store.(*Db).Migrate.func1	FOLD-PARENT	tx2/internal/store.(*Db).Migrate
+store	tx2/internal/store.(*Db).Open	FOUND-ELSEWHERE	src/internal/store/store_impl.go:908;src/internal/remotedb/wire.go:718
+store	tx2/internal/store.(*Db).ReplaceActCodes.func1	FOLD-PARENT	tx2/internal/store.(*Db).ReplaceActCodes
+store	tx2/internal/store.(*Db).Run.func1	FOLD-PARENT	tx2/internal/store.(*Db).Run
+store	tx2/internal/store.(*Db).SaveShortcutMirror.func1	FOLD-PARENT	tx2/internal/store.(*Db).SaveShortcutMirror
+store	tx2/internal/store.(*Db).SetAccountActCode.func1	FOLD-PARENT	tx2/internal/store.(*Db).SetAccountActCode
+store	tx2/internal/store.(*Db).SetAccountPassword.func1	FOLD-PARENT	tx2/internal/store.(*Db).SetAccountPassword
+store	tx2/internal/store.(*Db).Tx.func1	FOLD-PARENT	tx2/internal/store.(*Db).Tx
+store	tx2/internal/store.(*Db).UpsertAccountPassword.func1	FOLD-PARENT	tx2/internal/store.(*Db).UpsertAccountPassword
+store	tx2/internal/store.(*Db).queryConsigns.func1	FOLD-PARENT	tx2/internal/store.(*Db).queryConsigns
+store	tx2/internal/store.(*Db).queryMapsLocked.func1	FOLD-PARENT	tx2/internal/store.(*Db).queryMapsLocked
+store	tx2/internal/store.(*Db).queryStringsLocked.func1	FOLD-PARENT	tx2/internal/store.(*Db).queryStringsLocked
+store	tx2/internal/store.(*Db).tableInfo.func1	FOLD-PARENT	tx2/internal/store.(*Db).tableInfo
+store	tx2/internal/store.SkillData.StateOf	FOUND-ELSEWHERE	src/internal/store/store_impl.go:531
+store	tx2/internal/store.SkillState.Normalized	FOUND-ELSEWHERE	src/internal/store/store_impl.go:540
+store	tx2/internal/store.SkillState.PowerOf	FOUND-ELSEWHERE	src/internal/store/store_impl.go:555
+store	tx2/internal/store.(*Store).MigrateAccountKey.func1	FOLD-PARENT	tx2/internal/store.(*Store).MigrateAccountKey
+store	tx2/internal/store.(*Store).MigrateSpaceNumbering.func1	FOLD-PARENT	tx2/internal/store.(*Store).MigrateSpaceNumbering
+store	tx2/internal/store.(*Store).importLegacyJSONOnce.func1	FOLD-PARENT	tx2/internal/store.(*Store).importLegacyJSONOnce
+store	tx2/internal/store.TypeExpr.String	FOUND-ELSEWHERE	src/cmd/tw2cluster/phase.go:23;src/internal/server/server_helpers.go:17;src/internal/server/server_helpers.go:24
+store	tx2/internal/store.glob..func1	FOLD-PARENT	tx2/internal/store.glob_
+itemdata	tx2/internal/itemdata.EquipPool.func1	FOLD-PARENT	tx2/internal/itemdata.EquipPool
+itemdata	tx2/internal/itemdata.EquipPool.func2	FOLD-PARENT	tx2/internal/itemdata.EquipPool
+itemdata	tx2/internal/itemdata.buildCatalog.func1.1	TRULY-MISSING	
+itemdata	tx2/internal/itemdata.buildCatalog.func1	FOLD-PARENT	tx2/internal/itemdata.buildCatalog
+itemdata	tx2/internal/itemdata.buildLevelRefs.func1.1	TRULY-MISSING	
+itemdata	tx2/internal/itemdata.buildLevelRefs.func1.2	TRULY-MISSING	
+itemdata	tx2/internal/itemdata.buildLevelRefs.func1	FOLD-PARENT	tx2/internal/itemdata.buildLevelRefs
+itemdata	tx2/internal/itemdata.buildLevelRefs.func2	FOLD-PARENT	tx2/internal/itemdata.buildLevelRefs
+itemdata	tx2/internal/itemdata.buildLevelRefs.func3	FOLD-PARENT	tx2/internal/itemdata.buildLevelRefs
+itemdata	tx2/internal/itemdata.buildLevelRefs.func4	FOLD-PARENT	tx2/internal/itemdata.buildLevelRefs
+itemdata	tx2/internal/itemdata.equipsAscending.func1.1	TRULY-MISSING	
+itemdata	tx2/internal/itemdata.equipsAscending.func1	FOLD-PARENT	tx2/internal/itemdata.equipsAscending
+team	tx2/internal/team.Team.Spaces	FOUND-ELSEWHERE	src/internal/dakdata/stubs.go:85;src/internal/stonedata/stubs.go:86;src/internal/guidenpc/stubs.go:269
+team	tx2/internal/team.Team.Spaces.func1	TRULY-MISSING	
+team	tx2/internal/team.(*Registry).Accept.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Accept
+team	tx2/internal/team.(*Registry).AppliesOf.func1	FOLD-PARENT	tx2/internal/team.(*Registry).AppliesOf
+team	tx2/internal/team.(*Registry).ApplyCount.func1	FOLD-PARENT	tx2/internal/team.(*Registry).ApplyCount
+team	tx2/internal/team.(*Registry).CancelApply.func1	FOLD-PARENT	tx2/internal/team.(*Registry).CancelApply
+team	tx2/internal/team.(*Registry).Disband.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Disband
+team	tx2/internal/team.(*Registry).Exit.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Exit
+team	tx2/internal/team.(*Registry).Forget.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Forget
+team	tx2/internal/team.(*Registry).Invite.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Invite
+team	tx2/internal/team.(*Registry).Kick.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Kick
+team	tx2/internal/team.(*Registry).PickApply.func1	FOLD-PARENT	tx2/internal/team.(*Registry).PickApply
+team	tx2/internal/team.(*Registry).Profile.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Profile
+team	tx2/internal/team.(*Registry).RejectAsk.func1	FOLD-PARENT	tx2/internal/team.(*Registry).RejectAsk
+team	tx2/internal/team.(*Registry).Rename.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Rename
+team	tx2/internal/team.(*Registry).Report.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Report
+team	tx2/internal/team.(*Registry).Retreat.func1	FOLD-PARENT	tx2/internal/team.(*Registry).Retreat
+team	tx2/internal/team.(*Registry).RosterOf.func1	FOLD-PARENT	tx2/internal/team.(*Registry).RosterOf
+team	tx2/internal/team.(*Registry).RosterOf.func2	FOLD-PARENT	tx2/internal/team.(*Registry).RosterOf
+team	tx2/internal/team.(*Registry).SetAssign.func1	FOLD-PARENT	tx2/internal/team.(*Registry).SetAssign
+team	tx2/internal/team.(*Registry).TeamOf.func1	FOLD-PARENT	tx2/internal/team.(*Registry).TeamOf
+team	tx2/internal/team.dedupSpaces.func1	FOLD-PARENT	tx2/internal/team.dedupSpaces
+remotedb	tx2/internal/remotedb.NewServer.func1	FOLD-PARENT	tx2/internal/remotedb.NewServer
+remotedb	tx2/internal/remotedb.(*Server).Close.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).Close
+remotedb	tx2/internal/remotedb.(*Server).Listen.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).Listen
+remotedb	tx2/internal/remotedb.(*Server).Owner.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).Owner
+remotedb	tx2/internal/remotedb.(*Server).acceptLoop.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).acceptLoop
+remotedb	tx2/internal/remotedb.(*Server).acceptLoop.func2	FOLD-PARENT	tx2/internal/remotedb.(*Server).acceptLoop
+remotedb	tx2/internal/remotedb.(*Server).flushLoop.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).flushLoop
+remotedb	tx2/internal/remotedb.(*Server).flushLoop.func2	FOLD-PARENT	tx2/internal/remotedb.(*Server).flushLoop
+remotedb	tx2/internal/remotedb.(*Server).flushWrites.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).flushWrites
+remotedb	tx2/internal/remotedb.(*Server).query	TRULY-MISSING	
+remotedb	tx2/internal/remotedb.(*Server).query.func1	TRULY-MISSING	
+remotedb	tx2/internal/remotedb.(*Server).serve.func1	FOLD-PARENT	tx2/internal/remotedb.(*Server).serve
+remotedb	tx2/internal/remotedb.(*Server).serve.func2	FOLD-PARENT	tx2/internal/remotedb.(*Server).serve
+remotedb	tx2/internal/remotedb.init.0	TRULY-MISSING	
+remotedb	tx2/internal/remotedb.init	FOUND-ELSEWHERE	src/internal/protocol/methodids.go:182;src/internal/monsterdata/stubs.go:19;src/internal/skilldata/stubs.go:33
+remotedb	tx2/internal/remotedb.(*tTx).Commit.func1	FOLD-PARENT	tx2/internal/remotedb.(*tTx).Commit
+remotedb	tx2/internal/remotedb.(*tTx).Rollback.func1	FOLD-PARENT	tx2/internal/remotedb.(*tTx).Rollback
+remotedb	tx2/internal/remotedb.(*writeBuffer).accept.func1	FOLD-PARENT	tx2/internal/remotedb.(*writeBuffer).accept
+remotedb	tx2/internal/remotedb.(*writeBuffer).empty.func1	FOLD-PARENT	tx2/internal/remotedb.(*writeBuffer).empty
+remotedb	tx2/internal/remotedb.(*writeBuffer).pending.func1	FOLD-PARENT	tx2/internal/remotedb.(*writeBuffer).pending
+remotedb	tx2/internal/remotedb.(*writeBuffer).restore.func1	FOLD-PARENT	tx2/internal/remotedb.(*writeBuffer).restore
+remotedb	tx2/internal/remotedb.(*writeBuffer).take.func1	FOLD-PARENT	tx2/internal/remotedb.(*writeBuffer).take
+guidenpc	tx2/internal/guidenpc.Catalog.func1.1	TRULY-MISSING	
+guidenpc	tx2/internal/guidenpc.Catalog.func1	FOLD-PARENT	tx2/internal/guidenpc.Catalog
+guidenpc	tx2/internal/guidenpc.DirOf.func1	FOLD-PARENT	tx2/internal/guidenpc.DirOf
+guidenpc	tx2/internal/guidenpc.InertOverrides.func1	FOLD-PARENT	tx2/internal/guidenpc.InertOverrides
+guidenpc	tx2/internal/guidenpc.LoadOverrides.func1	FOLD-PARENT	tx2/internal/guidenpc.LoadOverrides
+guidenpc	tx2/internal/guidenpc.ModelCandidates.func1	FOLD-PARENT	tx2/internal/guidenpc.ModelCandidates
+guidenpc	tx2/internal/guidenpc.OverrideOf.func1	FOLD-PARENT	tx2/internal/guidenpc.OverrideOf
+guidenpc	tx2/internal/guidenpc.Overrides.func1	FOLD-PARENT	tx2/internal/guidenpc.Overrides
+guidenpc	tx2/internal/guidenpc.load.func1	FOLD-PARENT	tx2/internal/guidenpc.load
+guidenpc	tx2/internal/guidenpc.load.func2	FOLD-PARENT	tx2/internal/guidenpc.load
+aoi	tx2/internal/aoi.(*Space).Add.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Add
+aoi	tx2/internal/aoi.(*Space).Len.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Len
+aoi	tx2/internal/aoi.(*Space).Move.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Move
+aoi	tx2/internal/aoi.(*Space).ObserversOf.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).ObserversOf
+aoi	tx2/internal/aoi.(*Space).Remove.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Remove
+aoi	tx2/internal/aoi.(*Space).SetForced.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).SetForced
+aoi	tx2/internal/aoi.(*Space).Stats.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Stats
+aoi	tx2/internal/aoi.(*Space).Tick.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).Tick
+aoi	tx2/internal/aoi.(*Space).VisibleOf.func1	FOLD-PARENT	tx2/internal/aoi.(*Space).VisibleOf
+aoi	tx2/internal/aoi.sortByOrder.func1	FOLD-PARENT	tx2/internal/aoi.sortByOrder
+aoi	tx2/internal/aoi.sortedSeen.func1	FOLD-PARENT	tx2/internal/aoi.sortedSeen
+skilldata	tx2/internal/skilldata.Apper	TRULY-MISSING	
+skilldata	tx2/internal/skilldata.NameCN	FOUND-ELSEWHERE	src/internal/itemdata/catalog.go:402
+skilldata	tx2/internal/skilldata.StateOf	FOUND-ELSEWHERE	src/internal/store/store_impl.go:531
+skilldata	tx2/internal/skilldata.load.func1	FOLD-PARENT	tx2/internal/skilldata.load
+skilldata	tx2/internal/skilldata.loadFormSet.func1	FOLD-PARENT	tx2/internal/skilldata.loadFormSet
+skilldata	tx2/internal/skilldata.loadMutex.func1	FOLD-PARENT	tx2/internal/skilldata.loadMutex
+skilldata	tx2/internal/skilldata.loadPetBeast.func1	FOLD-PARENT	tx2/internal/skilldata.loadPetBeast
+skilldata	tx2/internal/skilldata.loadSoul.func1	FOLD-PARENT	tx2/internal/skilldata.loadSoul
+skilldata	tx2/internal/skilldata.loadStates.func1	FOLD-PARENT	tx2/internal/skilldata.loadStates
+proxy	tx2/internal/proxy.(*Manager).BindClient.func1	FOLD-PARENT	tx2/internal/proxy.(*Manager).BindClient
+proxy	tx2/internal/proxy.(*Manager).Listen	FOUND-ELSEWHERE	src/internal/cluster/impl.go:1372;src/internal/remotedb/wire.go:360;src/internal/proxy/impl.go:20
+proxy	tx2/internal/proxy.(*Manager).Listen.func1	TRULY-MISSING	
+proxy	tx2/internal/proxy.(*Manager).Listen.func2	TRULY-MISSING	
+proxy	tx2/internal/proxy.(*Manager).NewTunnel.func1	FOLD-PARENT	tx2/internal/proxy.(*Manager).NewTunnel
+proxy	tx2/internal/proxy.(*Manager).NewTunnel.func2	FOLD-PARENT	tx2/internal/proxy.(*Manager).NewTunnel
+proxy	tx2/internal/proxy.(*Manager).TunnelByTag.func1	FOLD-PARENT	tx2/internal/proxy.(*Manager).TunnelByTag
+proxy	tx2/internal/proxy.(*Manager).sweepLoop.func1	FOLD-PARENT	tx2/internal/proxy.(*Manager).sweepLoop
+proxy	tx2/internal/proxy.(*Tunnel).Client.func1	FOLD-PARENT	tx2/internal/proxy.(*Tunnel).Client
+actcode	tx2/internal/actcode.init.0	TRULY-MISSING	

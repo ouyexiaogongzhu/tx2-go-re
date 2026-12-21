@@ -1,0 +1,86 @@
+tag	waveA-status	addr	orig	waveA-go_sr	recheck	evidence
+-	MATCHED	0x7d9580	tx2/internal/aoi.(*Space).leaveLocked	/repo/src/internal/team/stubs.go:274	RECONFIRMED-IMPL	src/internal/aoi/space.go:234;src/internal/team/stubs.go:274
+A4	MISSING	0x9d0980	tx2/internal/server.(*dakBidBook).corpusAmounts	-	STILL-MISSING	no Go func corpusAmounts
+A4	MISSING	0x9c65a0	tx2/internal/server.(*dakBidBook).corpusLocked	-	STILL-MISSING	no Go func corpusLocked
+A4	MISSING	0x9c4340	tx2/internal/server.(*dakBidBook).dropBidLocked	-	STILL-MISSING	no Go func dropBidLocked
+A4	MISSING	0x9c4160	tx2/internal/server.(*dakBidBook).dropEscrowLocked	-	STILL-MISSING	no Go func dropEscrowLocked
+A4	MISSING	0x9d0ee0	tx2/internal/server.(*dakBidBook).incomeCells	-	STILL-MISSING	no Go func incomeCells
+A4	MISSING	0x9c7940	tx2/internal/server.(*dakBidBook).incomeCellsForIntervalLocked	-	STILL-MISSING	no Go func incomeCellsForIntervalLocked
+A4	MISSING	0x9c6b80	tx2/internal/server.(*dakBidBook).incomeLocked	-	STILL-MISSING	no Go func incomeLocked
+A4	MISSING	0x9c3be0	tx2/internal/server.(*dakBidBook).persistBidLocked	-	STILL-MISSING	no Go func persistBidLocked
+A4	MISSING	0x9c3ee0	tx2/internal/server.(*dakBidBook).persistEscrowLocked	-	STILL-MISSING	no Go func persistEscrowLocked
+A4	MISSING	0x9c6940	tx2/internal/server.(*dakBidBook).takeCorpusLocked	-	STILL-MISSING	no Go func takeCorpusLocked
+A4	MISSING	0x9c7240	tx2/internal/server.(*dakBidBook).takeIncomeLocked	-	STILL-MISSING	no Go func takeIncomeLocked
+A4	MISSING	0x9d1480	tx2/internal/server.(*dakBidBook).takeSpecIncome	-	NOW-IMPLEMENTED	src/internal/server/server_dak.go:363
+A4	MISSING	0x9c74e0	tx2/internal/server.(*dakBidBook).takeSpecIncomeLocked	-	STILL-MISSING	no Go func takeSpecIncomeLocked
+A2	MISSING	0xa1e740	tx2/internal/server.attackRoll.missPermille	-	RECONFIRMED-ADAPTED	server_gameplay.go attackRoll_missPermille(forced,dodge) — ORIG-faithful form, no caller (Wave A A2)
+-	MATCHED	0x81d220	tx2/internal/session.(*Session).Expired	/repo/src/internal/session/stubs.go:26	STUB-CONFIRMED	/repo/src/internal/session/stubs.go:26
+-	MATCHED	0x7dde20	tx2/internal/dakdata.AllNums	/repo/src/internal/stonedata/stubs.go:73	RECONFIRMED-IMPL	src/internal/dakdata/stubs.go:72;src/internal/stonedata/stubs.go:73
+-	MATCHED	0x7ddc00	tx2/internal/dakdata.ByNum	/repo/src/internal/stonedata/stubs.go:64	RECONFIRMED-IMPL	src/internal/itemtips/stubs.go:66;src/internal/dakdata/stubs.go:63
+-	MATCHED	0x7de320	tx2/internal/dakdata.PathsDst	/repo/src/internal/dakdata/stubs.go:130	RECONFIRMED-IMPL	src/internal/dakdata/stubs.go:130
+-	MATCHED	0x7de1a0	tx2/internal/dakdata.PathsFor	/repo/src/internal/dakdata/stubs.go:145	RECONFIRMED-IMPL	src/internal/dakdata/stubs.go:145
+-	MATCHED	0x7ddb80	tx2/internal/dakdata.Spaces	/repo/src/internal/npcdata/stubs.go:129	RECONFIRMED-IMPL	src/internal/dakdata/stubs.go:85;src/internal/stonedata/stubs.go:86
+-	MATCHED	0x7e3320	tx2/internal/guidenpc.OfSpace	/repo/src/internal/guidenpc/stubs.go:262	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:262
+-	MATCHED	0x7e3a40	tx2/internal/guidenpc.ShopOf	/repo/src/internal/guidenpc/stubs.go:281	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:281
+-	MATCHED	0x7eb4a0	tx2/internal/looks.BirthplaceByClientSpaceNo	/repo/src/internal/looks/stubs.go:96	RECONFIRMED-IMPL	src/internal/looks/stubs.go:96
+-	MATCHED	0x7ee7c0	tx2/internal/mercury.BuildPacket	/repo/src/internal/mercury/stubs.go:33	RECONFIRMED-IMPL	src/internal/mercury/stubs.go:33
+-	MATCHED	0x7ee040	tx2/internal/npcdata.BySpawnID	/repo/src/internal/npcdata/stubs.go:120	RECONFIRMED-IMPL	src/internal/npcdata/stubs.go:120
+-	MATCHED	0x81c780	tx2/internal/questdata.FixedSpawns	/repo/src/internal/questdata/stubs.go:329	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:337
+-	MATCHED	0x81c000	tx2/internal/questdata.SpawnMonsters	/repo/src/internal/questdata/stubs.go:336	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:344
+A3	MISSING	0x81ea20	tx2/internal/skilldata.ParseMight	-	NOW-IMPLEMENTED	src/internal/skilldata/proofing.go:27
+-	MATCHED	0x7dc580	tx2/internal/boatdata.ByCity	/repo/src/internal/boatdata/stubs.go:99	RECONFIRMED-IMPL	src/internal/boatdata/stubs.go:99
+-	MATCHED	0x7dcc80	tx2/internal/boatdata.FrontOf	/repo/src/internal/boatdata/stubs.go:114	RECONFIRMED-IMPL	src/internal/boatdata/stubs.go:114
+-	MATCHED	0x7dc960	tx2/internal/boatdata.Reachable	/repo/src/internal/boatdata/stubs.go:150	RECONFIRMED-IMPL	src/internal/boatdata/stubs.go:150
+-	MATCHED	0x7dc720	tx2/internal/boatdata.Traffic	/repo/src/internal/boatdata/stubs.go:162	RECONFIRMED-IMPL	src/internal/boatdata/stubs.go:162
+-	MATCHED	0x7dbae0	tx2/internal/boatdata.load	/repo/src/internal/npcdata/stubs.go:21	RECONFIRMED-IMPL	src/internal/boatdata/stubs.go:20;src/internal/monsterdata/stubs.go:21
+-	MATCHED	0x7e3420	tx2/internal/guidenpc.ByPlaceID	/repo/src/internal/guidenpc/stubs.go:254	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:254
+-	MATCHED	0x7e02e0	tx2/internal/guidenpc.Catalog	/repo/src/internal/guidenpc/stubs.go:235	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:235
+-	MATCHED	0x7e04a0	tx2/internal/guidenpc.ModelOfTypeNo	/repo/src/internal/guidenpc/stubs.go:334	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:334
+-	MATCHED	0x7e3540	tx2/internal/guidenpc.TeleporterOf	/repo/src/internal/guidenpc/stubs.go:422	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:422
+-	MATCHED	0x7e54c0	tx2/internal/guidenpc.applyOverrideTo	/repo/src/internal/guidenpc/stubs.go:176	RECONFIRMED-IMPL	src/internal/guidenpc/stubs.go:176
+-	MATCHED	0x82ada0	tx2/internal/itemrepair.ApplySimple	/repo/src/internal/itemrepair/stubs.go:100	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:144
+-	MATCHED	0x82ae40	tx2/internal/itemrepair.CalcRpr	/repo/src/internal/itemrepair/stubs.go:5	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:13
+-	MATCHED	0x82a9a0	tx2/internal/itemrepair.CanRepair	/repo/src/internal/itemrepair/stubs.go:70	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:114
+-	MATCHED	0x82aa60	tx2/internal/itemrepair.CanResume	/repo/src/internal/itemrepair/stubs.go:78	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:122
+-	MATCHED	0x82a8a0	tx2/internal/itemrepair.EndureLabel	/repo/src/internal/itemrepair/stubs.go:21	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:36
+-	MATCHED	0x82a800	tx2/internal/itemrepair.EndurePercent	/repo/src/internal/itemrepair/stubs.go:17	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:25
+-	MATCHED	0x82af00	tx2/internal/itemrepair.Fix	/repo/src/internal/itemrepair/stubs.go:84	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:128
+-	MATCHED	0x82a760	tx2/internal/itemrepair.MaxOf	/repo/src/internal/itemrepair/stubs.go:38	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:61
+-	MATCHED	0x82abe0	tx2/internal/itemrepair.RepairCostGems	/repo/src/internal/itemrepair/stubs.go:58	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:102
+-	MATCHED	0x82ab20	tx2/internal/itemrepair.gemFactor	/repo/src/internal/itemrepair/stubs.go:47	RECONFIRMED-IMPL	src/internal/itemrepair/stubs.go:78
+-	MATCHED	0x578560	tx2/internal/leveldata.Normalize	/repo/src/internal/leveldata/stubs.go:68	RECONFIRMED-IMPL	src/internal/actcode/manager.go:178;src/internal/store/store_impl.go:515
+-	MATCHED	0x578660	tx2/internal/leveldata.ToLocal	/repo/src/internal/leveldata/stubs.go:84	RECONFIRMED-IMPL	src/internal/leveldata/stubs.go:84
+-	MATCHED	0x7eb3a0	tx2/internal/looks.PhysiqueFromCreate	/repo/src/internal/looks/stubs.go:110	RECONFIRMED-IMPL	src/internal/looks/stubs.go:110
+-	MATCHED	0x7ec680	tx2/internal/monsterdata.ProtoSkills	/repo/src/internal/monsterdata/stubs.go:151	RECONFIRMED-IMPL	src/internal/monsterdata/stubs.go:151
+-	MATCHED	0x7ec620	tx2/internal/monsterdata.loadDocSkills	/repo/src/internal/monsterdata/stubs.go:63	RECONFIRMED-IMPL	src/internal/monsterdata/stubs.go:63
+-	MATCHED	0x7ec380	tx2/internal/monsterdata.loadProtoSkills	/repo/src/internal/monsterdata/stubs.go:87	RECONFIRMED-IMPL	src/internal/monsterdata/stubs.go:87
+-	MATCHED	0x8206e0	tx2/internal/namefilter.Check	/repo/src/internal/namefilter/stubs.go:53	RECONFIRMED-IMPL	src/internal/namefilter/stubs.go:53
+-	MATCHED	0x7ed3e0	tx2/internal/npcdata.loadInto	/repo/src/internal/npcdata/stubs.go:64	RECONFIRMED-IMPL	src/internal/npcdata/stubs.go:64
+-	MATCHED	0x7edc60	tx2/internal/npcdata.validateEntity	/repo/src/internal/npcdata/stubs.go:110	RECONFIRMED-IMPL	src/internal/npcdata/stubs.go:110
+-	MATCHED	0x81b5c0	tx2/internal/questdata.BonusExp	/repo/src/internal/questdata/stubs.go:287	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:287
+-	MATCHED	0x81bbc0	tx2/internal/questdata.BonusItems	/repo/src/internal/questdata/stubs.go:301	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:303
+-	MATCHED	0x81b340	tx2/internal/questdata.BonusMoney	/repo/src/internal/questdata/stubs.go:294	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:294
+-	MATCHED	0x81bb80	tx2/internal/questdata.GainItems	/repo/src/internal/questdata/stubs.go:308	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:312
+-	MATCHED	0x81cca0	tx2/internal/questdata.HenshinFromList	/repo/src/internal/questdata/stubs.go:265	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:265
+-	MATCHED	0x81cac0	tx2/internal/questdata.HenshinOf	/repo/src/internal/questdata/stubs.go:246	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:246
+-	MATCHED	0x81cc00	tx2/internal/questdata.HenshinQuestName	/repo/src/internal/questdata/stubs.go:236	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:236
+-	MATCHED	0x81cb60	tx2/internal/questdata.HenshinTimeLimitOf	/repo/src/internal/questdata/stubs.go:277	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:277
+-	MATCHED	0x81bc00	tx2/internal/questdata.NeedItems	/repo/src/internal/questdata/stubs.go:311	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:319
+-	MATCHED	0x81baa0	tx2/internal/questdata.questItems	/repo/src/internal/questdata/stubs.go:196	RECONFIRMED-IMPL	src/internal/questdata/stubs.go:196
+-	MATCHED	0x76c060	tx2/internal/randprop.Roll	/repo/src/internal/randprop/stubs.go:9	RECONFIRMED-IMPL	src/internal/randprop/stubs.go:9
+-	MATCHED	0x81e740	tx2/internal/skilldata.FormStateIDs	/repo/src/internal/skilldata/stubs.go:277	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:277
+-	MATCHED	0x81e360	tx2/internal/skilldata.FormStateOf	/repo/src/internal/skilldata/stubs.go:290	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:290
+-	MATCHED	0x81e6e0	tx2/internal/skilldata.IsFormState	/repo/src/internal/skilldata/stubs.go:270	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:270
+-	MATCHED	0x81dea0	tx2/internal/skilldata.LevelOf	/repo/src/internal/skilldata/stubs.go:246	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:246
+-	MATCHED	0x81d3e0	tx2/internal/skilldata.MagicFieldFidOf	/repo/src/internal/skilldata/stubs.go:316	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:316
+-	MATCHED	0x81fee0	tx2/internal/skilldata.MagicIDOf	/repo/src/internal/skilldata/stubs.go:303	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:303
+A3	MISSING	0x81e8c0	tx2/internal/skilldata.PetNOOf	-	NOW-IMPLEMENTED	src/internal/skilldata/proofing.go:69
+-	MATCHED	0x81e680	tx2/internal/skilldata.loadFormSet	/repo/src/internal/skilldata/stubs.go:105	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:105
+-	MATCHED	0x81fe80	tx2/internal/skilldata.loadMutex	/repo/src/internal/skilldata/stubs.go:35	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:35
+-	MATCHED	0x81d7a0	tx2/internal/skilldata.loadPetBeast	/repo/src/internal/skilldata/stubs.go:194	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:194
+-	MATCHED	0x81dd00	tx2/internal/skilldata.loadSoul	/repo/src/internal/skilldata/stubs.go:163	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:163
+-	MATCHED	0x81f520	tx2/internal/skilldata.loadStates	/repo/src/internal/skilldata/stubs.go:132	RECONFIRMED-IMPL	src/internal/skilldata/stubs.go:132
+-	MATCHED	0x7663c0	tx2/internal/textenc.DecodeGBK	/repo/src/internal/textenc/stubs.go:11	RECONFIRMED-IMPL	src/internal/textenc/stubs.go:11
+-	MATCHED	0x766620	tx2/internal/textenc.EncodeGBK	/repo/src/internal/textenc/stubs.go:25	RECONFIRMED-IMPL	src/internal/textenc/stubs.go:25
+-	MATCHED	0x766520	tx2/internal/textenc.decodeWith	/repo/src/internal/textenc/stubs.go:46	RECONFIRMED-IMPL	src/internal/textenc/stubs.go:46
+-	MATCHED	0x7668a0	tx2/internal/textenc.encodeBestEffort	/repo/src/internal/textenc/stubs.go:38	RECONFIRMED-IMPL	src/internal/textenc/stubs.go:38
