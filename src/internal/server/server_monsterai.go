@@ -30,6 +30,7 @@ package server
 // every live player within the AoI radius (the binary's spawnedPushMoved path).
 
 import (
+	"encoding/binary"
 	"sort"
 	"fmt"
 	"math"
@@ -635,3 +636,314 @@ func (s *Server) loadNavGrid() {
 		slog.Printf("navgrid: load returned nil (no data/nav)")
 	}
 }
+
+// ---------------------------------------------------------------------------
+// C2-r2 ledger port — monster combat family (ORIG pseudo, server--*.c).
+// ---------------------------------------------------------------------------
+
+// monsterSpendSp @0xa43b40 — maxSp: Lv>0 → clamp(100000, 200*Lv+100) else
+// 100; spend n from Sp, report the new (Sp, Msp).
+func (s *Server) monsterSpendSp(m *monsterRec, n int) (bool, uint32, uint32) {
+	if m == nil || n <= 0 {
+		return false, 0, 0
+	}
+	maxSp := 100
+	if m.Lv > 0 {
+		maxSp = 200*m.Lv + 100
+		if maxSp > 100000 {
+			maxSp = 100000
+		}
+	}
+	if m.Msp == 0 {
+		m.Msp = uint32(maxSp)
+	}
+	if int(m.Sp) < n {
+		return false, m.Sp, m.Msp
+	}
+	m.Sp -= uint32(n)
+	return true, m.Sp, m.Msp
+}
+
+// monsterAttackDamageOnPet @0xa3b540 — atkRangeOf → sort (lo,hi); hi<=lo →
+// max(lo,1); else roll [lo,hi], final clamp ≥1.
+func (s *Server) monsterAttackDamageOnPet(m *monsterRec) int {
+	if m == nil {
+		return 1
+	}
+	lo, hi := m.AtkLo, m.AtkHi
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	var dmg int
+	if hi <= lo {
+		dmg = lo
+	} else {
+		dmg = lo + rand.Intn(hi-lo+1)
+	}
+	if dmg < 1 {
+		dmg = 1
+	}
+	return dmg
+}
+
+// monsterAttackRoll @0xa1f400 — damage roll for the attack (dmg-type gate
+// resolves to the AtkLo..AtkHi band here).
+func (s *Server) monsterAttackRoll(m *monsterRec, targetEID int32) int {
+	return s.monsterAttackDamageOnPet(m)
+}
+
+// monsterShownEID @0xa43800 — nil → 0; unspawned or unbound seen map → EID
+// (Go has no spawnedSeen remap for monsters yet, so the shown EID is the
+// record EID — ORIG fallback branch).
+func (s *Server) monsterShownEID(m *monsterRec) int32 {
+	if m == nil {
+		return 0
+	}
+	return m.EID
+}
+
+// monsterNamedTargetPos @0xa39e20 — resolve a named target eid to a position:
+// pet EID range 0x700000..0x70ffff (pet registry is gameplay-owned), players
+// via entryByPlayerEID.
+func (s *Server) monsterNamedTargetPos(eid int32) ([3]float64, bool) {
+	if eid >= 0x700000 && eid <= 0x70ffff {
+		// pet lookup owned by the gameplay track (petRecordByEID stub)
+		return [3]float64{}, false
+	}
+	if e := s.entryByPlayerEID(int(eid)); e != nil {
+		return e.Pos, true
+	}
+	return [3]float64{}, false
+}
+
+// monsterSendCombat @0xa43600 func1 — broadcast the in-combat flag as
+// BuildEntityProperty(eid, 0, flag, 1, 1, 0, 0) to same-space viewers.
+func (s *Server) monsterSendCombat(m *monsterRec) {
+	if m == nil {
+		return
+	}
+	flag := byte(0)
+	if m.CombatOn {
+		flag = 1
+	}
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, []byte{flag}, 1, 1, 0)
+	for _, o := range s.worldValues() {
+		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
+			continue
+		}
+		s.rawSendQuiet(o.Sess, pkt)
+	}
+}
+
+// monsterReleaseHunters @0xa3f940 — snapshot the aggro map, pushCombatOff +
+// stopSwing every live hunter, clear aggro, return the hunter count.
+func (s *Server) monsterReleaseHunters(m *monsterRec) int {
+	if m == nil {
+		return 0
+	}
+	hunters := make([]int32, 0, len(m.Aggro))
+	for eid := range m.Aggro {
+		hunters = append(hunters, eid)
+	}
+	for _, eid := range hunters {
+		if e := s.entryByPlayerEID(int(eid)); e != nil && !e.Dead {
+			s.pushCombatOff(e)
+			s.stopSwing(uint32(eid))
+		}
+	}
+	m.Aggro = map[int32]float64{}
+	return len(hunters)
+}
+
+// broadcastMonsterSp @0xa43740 — SP prop frame through spawnedBroadcastRaw.
+func (s *Server) broadcastMonsterSp(m *monsterRec) {
+	if m == nil {
+		return
+	}
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], m.Sp)
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 0, 0, 0)
+	s.spawnedBroadcastRaw(pkt)
+}
+
+// pushMonsterCombatOn @0xa3ef00 — idempotent combat-on (+0xa5/+0xa8), then
+// broadcast the combat prop.
+func (s *Server) pushMonsterCombatOn(m *monsterRec) {
+	if m == nil || m.CombatOn {
+		return
+	}
+	m.CombatOn = true
+	m.CombatAt = time.Now()
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], 1)
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	s.spawnedBroadcastRaw(pkt)
+	slog.Printf("pushMonsterCombatOn eid=%d %s", m.EID, m.Name)
+}
+
+// pushMonsterCombatOff @0xa3ef80 — combat-off broadcast.
+func (s *Server) pushMonsterCombatOff(m *monsterRec) {
+	if m == nil || !m.CombatOn {
+		return
+	}
+	m.CombatOn = false
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], 0)
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	s.spawnedBroadcastRaw(pkt)
+	slog.Printf("pushMonsterCombatOff eid=%d %s", m.EID, m.Name)
+}
+
+// pushMonsterMaxHp @0xa3f000 — broadcast the max-HP prop (0x12 prop shape
+// from the existing stub).
+func (s *Server) pushMonsterMaxHp(m *monsterRec) {
+	if m == nil {
+		return
+	}
+	var b [4]byte
+	binary.LittleEndian.PutUint32(b[:], m.Mhp)
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0x12, b[:], 0, 0, 0)
+	s.spawnedBroadcastRaw(pkt)
+}
+
+// monsterDamagePlayer @0xa44de0 — HP floor/max logic: dead entry revives at
+// max first; god-mode caps at current HP; otherwise cap = min(dmg, HP-1)
+// (never lethal through this path); wear + combat-on-hit + death handoff.
+func (s *Server) monsterDamagePlayer(m *monsterRec, e *aoiEntry, dmg int) int {
+	if e == nil {
+		return 0
+	}
+	god := config.EnvInt("TW2_GOD_MODE", 0) != 0
+	hp := e.HP
+	if hp < 1 {
+		hp = max1(e.Level*100, 1) // maxHPOfEntry fallback (gameplay stub)
+	}
+	if hp <= 1 && god {
+		return 0
+	}
+	cap := dmg
+	if cap < 1 {
+		cap = 1
+	}
+	if god {
+		if cap > hp {
+			cap = hp
+		}
+	} else if cap > hp-1 {
+		cap = hp - 1
+	}
+	if cap < 0 {
+		cap = 0
+	}
+	e.HP = hp - cap
+	if m != nil && m.Name != "" {
+		s.wearEquipOnHit(e)
+	}
+	if e.HP > 0 {
+		s.pushCombatOnHitBy(e)
+		s.pushVital(e)
+	} else {
+		e.HP = 0
+		s.pushVital(e)
+		s.playerDie(e, nil)
+	}
+	return cap
+}
+
+// monsterSkillSettle @0xa44200 — settle a skill hit onto the player target.
+func (s *Server) monsterSkillSettle(m *monsterRec, e *aoiEntry, dmg int) int {
+	return s.monsterDamagePlayer(m, e, dmg)
+}
+
+// monsterSayTry @0xa3f9c0 — worldValues sweep; say line to in-range viewers
+// via BuildMonsterSay (sayID keyed by the record).
+func (s *Server) monsterSayTry(m *monsterRec) bool {
+	if m == nil {
+		return false
+	}
+	if !s.npcAliasWarnAllowed() {
+		return false
+	}
+	pkt := protocol.BuildMonsterSay(uint32(m.EID), uint16(m.MonsterNo&0xffff), 0, 0)
+	n := 0
+	for _, o := range s.worldValues() {
+		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
+			continue
+		}
+		if dist2(o.Pos, m.Pos) > s.aoiR2 {
+			continue
+		}
+		s.rawSendQuiet(o.Sess, pkt)
+		n++
+	}
+	return n > 0
+}
+
+// monsterTrySkill @0xa44a00 — ProtoSkills gate then cast.
+func (s *Server) monsterTrySkill(m *monsterRec) bool {
+	if m == nil || m.Dead || !time.Now().After(m.SkillNextAt) {
+		return false
+	}
+	if _, ok := monsterdata.ProtoSkills(m.SkillIdx); !ok {
+		return false
+	}
+	return s.monsterCastSkill(m, int32(m.TargetEID), m.SkillIdx)
+}
+
+// monsterCastSkill @0xa43c20 — SP spend → broadcast SP → attack roll →
+// settle onto the player target → HP-after-hit broadcast → say.
+func (s *Server) monsterCastSkill(m *monsterRec, targetEID int32, skillID int) bool {
+	if m == nil || m.Dead {
+		return false
+	}
+	ok, sp, msp := s.monsterSpendSp(m, 10)
+	if !ok {
+		return false
+	}
+	_ = sp
+	_ = msp
+	s.broadcastMonsterSp(m)
+	dmg := s.monsterAttackRoll(m, targetEID)
+	if e := s.entryByPlayerEID(int(targetEID)); e != nil {
+		dealt := s.monsterSkillSettle(m, e, dmg)
+		s.broadcastPlayerHpAfterHit(e, e.HP, max1(e.Level*100, 1))
+		slog.Printf("monsterCastSkill eid=%d skill=%d target=%d dealt=%d", m.EID, skillID, targetEID, dealt)
+	}
+	s.monsterSayTry(m)
+	m.SkillNextAt = time.Now().Add(time.Duration(config.EnvInt("TW2_MON_SKILL_CD_MS", 6000)) * time.Millisecond)
+	return true
+}
+
+// monsterPush @0xa36220 — spawn-in push: alias hold, enterAoI, create with
+// tagged props, avatar props, then arm the life timer.
+func (s *Server) monsterPush(m *monsterRec) {
+	if m == nil {
+		return
+	}
+	we := s.monsterWorldEntry(m)
+	if we == nil {
+		we = &aoiEntry{
+			Key: worldKey(int(m.EID), m.SpaceOf()), EID: int(m.EID), WireEID: int(m.EID),
+			Name: m.Name, SpaceID: m.SpaceOf(), Pos: m.Pos, Home: m.Pos,
+			Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
+		}
+		s.worldSet(we.Key, we)
+		if s.grid != nil {
+			s.grid.noteCreated(we)
+		}
+	}
+	alias := s.npcAliasHoldAt(we)
+	s.spawnedEnsureCombatRec(m)
+	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID), nil, 0, 0, 0)
+	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
+		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
+		[3]float64{0, 0, 0}, props, -1, 0, 0)
+	avatar := protocol.BuildAvatarPropUpdate(uint32(we.WireEID), 158, []byte{byte(max1(m.Lv, 1) & 0xff)}, 0, 0, 0)
+	enter := protocol.BuildEnterAoI(uint32(we.WireEID), 0, 0, 0)
+	s.spawnedBroadcastRaw(enter)
+	s.spawnedBroadcastRaw(create)
+	s.spawnedBroadcastRaw(avatar)
+	slog.Printf("monsterPush eid=%d alias=%d pos=%s", m.EID, alias, posStr(m.Pos))
+	s.scheduleMonsterLife(m, "spawn-life")
+}
+

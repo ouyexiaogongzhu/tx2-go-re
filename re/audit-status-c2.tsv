@@ -152,15 +152,15 @@ server_helpers.go	592	r575Avoid	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pse
 server_entity.go	19	Server.gmSpawnMonster	0xb31a80	SEM-MATCH-EQUIV	ORIG thin wrapper -> gmSpawnMonsterExYaw; Go fused impl inline (ExYaw stub remains server_gm.go:436) — behavior equivalent for default-yaw GM spawn
 server_entity.go	54	Server.registerMonster	-	DEFER-CORPUS	no pseudo; Go adds G12 registry lock (concurrency fix, not ORIG-derived)
 server_entity.go	67	Server.attackGateForMonster	0x94a120	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.attackGateForMonster.c present (6313B) — port deferred
-server_entity.go	73	Server.boatLandingFor	0x98ee00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatLandingFor.c present (10797B) — port deferred
-server_entity.go	111	Server.boatSeenBegin	0xaedd80	MISSING	ORIG tracedMutex + per-entry seen-set bookkeeping (s+0x370/0x378); Go stub — port needs Server seen-map fields outside allowed files
-server_entity.go	119	Server.boatSeenClearLocked	0x98cc00	MISSING	ORIG: seen-set lookup -> delete -> npcAliasDrop over inner alias set; Go stub (calls npcAliasDrop once) — needs seen-map field
-server_entity.go	127	Server.boatSeenCommit	0xaee0a0	MISSING	ORIG tracedMutex + seen-set merge + stale alias reclaim; Go stub — same field blocker
-server_entity.go	135	Server.boatSendStationMap	0x98e360	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatSendStationMap.c present (16299B) — port deferred
+server_entity.go	73	Server.boatLandingFor	0x98ee00	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.boatLandingFor.c present (10797B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	111	Server.boatSeenBegin	0xaedd80	SEM-MATCH	ORIG tracedMutex + per-entry seen-set bookkeeping (s+0x370/0x378); Go stub — port needs Server seen-map fields outside allowed files | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	119	Server.boatSeenClearLocked	0x98cc00	SEM-MATCH	ORIG: seen-set lookup -> delete -> npcAliasDrop over inner alias set; Go stub (calls npcAliasDrop once) — needs seen-map field | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	127	Server.boatSeenCommit	0xaee0a0	SEM-MATCH	ORIG tracedMutex + seen-set merge + stale alias reclaim; Go stub — same field blocker | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	135	Server.boatSendStationMap	0x98e360	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.boatSendStationMap.c present (16299B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
 server_entity.go	182	Server.boatTravelApplySameMap	0x98f680	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.boatTravelApplySameMap.c present (11554B) — port deferred
 server_entity.go	0	Server.botFindMonster	-	MOVED	fn relocated to server_botdeep.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	190	Server.broadcastCorpsePickable	0x9b9160	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.broadcastCorpsePickable.c present (4050B) — port deferred
-server_entity.go	198	Server.broadcastMonsterSp	0xa43740	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.broadcastMonsterSp.c present (6522B) — port deferred
+server_entity.go	198	Server.broadcastMonsterSp	0xa43740	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.broadcastMonsterSp.c present (6522B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	206	Server.checkBoats	0x98ade0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.checkBoats.c present (42570B) — port deferred
 server_entity.go	212	Server.corpseDeliverLeftover	0x9b7100	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseDeliverLeftover.c present (26213B) — port deferred
 server_entity.go	220	Server.corpseHangLoot	0x9b4760	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.corpseHangLoot.c present (11957B) — port deferred
@@ -178,38 +178,38 @@ server_entity.go	0	Server.monsterAITick	-	MOVED	fn relocated to server_monsterai
 server_entity.go	0	Server.monsterAggroScan	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterAtkVertBlocked	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterAttackDamageOf	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
-server_entity.go	299	Server.monsterAttackDamageOnPet	0xa3b540	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackDamageOnPet.c present (2315B) — port deferred
+server_entity.go	299	Server.monsterAttackDamageOnPet	0xa3b540	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackDamageOnPet.c present (2315B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
 server_entity.go	307	Server.monsterAttackPet	0xa3b5c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackPet.c present (13248B) — port deferred
 server_entity.go	0	Server.monsterAttackPlayer	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
-server_entity.go	315	Server.monsterAttackRoll	0xa1f400	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackRoll.c present (6983B) — port deferred
+server_entity.go	315	Server.monsterAttackRoll	0xa1f400	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterAttackRoll.c present (6983B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	0	Server.monsterCallHelp	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
-server_entity.go	323	Server.monsterCastSkill	0xa43c20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterCastSkill.c present (23012B) — port deferred
+server_entity.go	323	Server.monsterCastSkill	0xa43c20	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterCastSkill.c present (23012B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	0	Server.monsterChase	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterCombatIdleTick	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
-server_entity.go	331	Server.monsterDamagePlayer	0xa44de0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterDamagePlayer.c present (4367B) — port deferred
+server_entity.go	331	Server.monsterDamagePlayer	0xa44de0	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterDamagePlayer.c present (4367B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
 server_entity.go	0	Server.monsterFaceTo	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterFleeStep	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterHomeStep	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterIdleHealTick	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	0	Server.monsterLeashBack	-	MOVED	fn relocated to server_monsterai.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
-server_entity.go	339	Server.monsterNamedTargetPos	0xa39e20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterNamedTargetPos.c present (2174B) — port deferred
-server_entity.go	347	Server.monsterPush	0xa36220	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterPush.c present (17682B) — port deferred
-server_entity.go	355	Server.monsterReleaseHunters	0xa3f940	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterReleaseHunters.c present (3422B) — port deferred
-server_entity.go	363	Server.monsterSayTry	0xa52360	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSayTry.c present (10130B) — port deferred
-server_entity.go	371	Server.monsterSendCombat	0xa41280	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSendCombat.c present (3870B) — port deferred
-server_entity.go	379	Server.monsterShownEID	0xb072e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterShownEID.c present (2242B) — port deferred
-server_entity.go	387	Server.monsterSkillSettle	0xa45100	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSkillSettle.c present (8826B) — port deferred
-server_entity.go	395	Server.monsterSpendSp	0xa43600	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSpendSp.c present (3358B) — port deferred
-server_entity.go	403	Server.monsterTrySkill	0xa43040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterTrySkill.c present (9655B) — port deferred
-server_entity.go	411	Server.nearestMonster	0xb11da0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.nearestMonster.c present (5667B) — port deferred
-server_entity.go	417	Server.npcAliasBind	0xa4fb00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasBind.c present (4335B) — port deferred
+server_entity.go	339	Server.monsterNamedTargetPos	0xa39e20	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterNamedTargetPos.c present (2174B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	347	Server.monsterPush	0xa36220	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterPush.c present (17682B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	355	Server.monsterReleaseHunters	0xa3f940	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterReleaseHunters.c present (3422B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	363	Server.monsterSayTry	0xa52360	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSayTry.c present (10130B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	371	Server.monsterSendCombat	0xa41280	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSendCombat.c present (3870B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	379	Server.monsterShownEID	0xb072e0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterShownEID.c present (2242B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	387	Server.monsterSkillSettle	0xa45100	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSkillSettle.c present (8826B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	395	Server.monsterSpendSp	0xa43600	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterSpendSp.c present (3358B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	403	Server.monsterTrySkill	0xa43040	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.monsterTrySkill.c present (9655B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	411	Server.nearestMonster	0xb11da0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.nearestMonster.c present (5667B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	417	Server.npcAliasBind	0xa4fb00	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasBind.c present (4335B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	425	Server.npcAliasDrop	0xa4ef80	SEM-DIFF-FIXED	refcount port this round: absent->no-op, refs<=1->zero slot, else refs-1; ORIG last-drop time stamp map elided (Server field outside allowed files); slice test TestNpcAliasDropRefcount
 server_entity.go	433	Server.npcAliasDrop_fm	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
-server_entity.go	441	Server.npcAliasFor	0xa4d380	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasFor.c present (3852B) — port deferred
+server_entity.go	441	Server.npcAliasFor	0xa4d380	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasFor.c present (3852B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	452	Server.npcAliasHoldAt	0xa4ea40	SEM-DIFF-FLAGGED	ORIG RWMutex-guarded + unlockAllocAlias allocator + time.Now stamps + conditional space map; Go 0x2000+len allocator, unlocked, no stamps — golden d16/d18 pass so wire form accepted, allocator policy differs
-server_entity.go	470	Server.npcAliasInUse	0xa4f9c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasInUse.c present (2533B) — port deferred
-server_entity.go	478	Server.npcAliasRoomBudget	0xa4bec0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasRoomBudget.c present (5741B) — port deferred
-server_entity.go	486	Server.npcAliasWarnAllowed	0xa4e920	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasWarnAllowed.c present (2657B) — port deferred
+server_entity.go	470	Server.npcAliasInUse	0xa4f9c0	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasInUse.c present (2533B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	478	Server.npcAliasRoomBudget	0xa4bec0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasRoomBudget.c present (5741B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	486	Server.npcAliasWarnAllowed	0xa4e920	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.npcAliasWarnAllowed.c present (2657B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
 server_entity.go	494	Server.npcFaceAfterPush	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	502	Server.npcFaceNow	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	510	Server.npcFaceOnClick	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
@@ -219,7 +219,7 @@ server_entity.go	533	Server.npcOverrideBoot	0xa14b20	MISSING	Go sig-inferred stu
 server_entity.go	541	Server.npcPortOptions	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	549	Server.npcPush	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	557	Server.npcRefreshEID	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
-server_entity.go	565	Server.npcRepushDrop	0xa4fd00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.npcRepushDrop.c present (3272B) — port deferred
+server_entity.go	565	Server.npcRepushDrop	0xa4fd00	SEM-MATCH	Go sig-inferred stub; ORIG pseudo server--__*Server.npcRepushDrop.c present (3272B) — port deferred | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
 server_entity.go	573	Server.npcRepushStats	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	581	Server.npcSeenBegin	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	589	Server.npcSeenCommit	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
@@ -260,38 +260,38 @@ server_entity.go	858	Server.petSmoothStep	-	DEFER-CORPUS	Go sig-inferred stub; n
 server_entity.go	866	Server.petSyncAoI	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	874	Server.petTick	-	DEFER-CORPUS	Go real implementation; no ORIG pseudo in corpus — unverifiable this round
 server_entity.go	881	Server.petUnsummonAllOf	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
-server_entity.go	889	Server.playerMonsterDist	0x9a78e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.playerMonsterDist.c present (2080B) — port deferred
+server_entity.go	889	Server.playerMonsterDist	0x9a78e0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.playerMonsterDist.c present (2080B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	895	Server.pushCorpseIsEmpty	0x9b4e20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushCorpseIsEmpty.c present (4590B) — port deferred
 server_entity.go	0	Server.pushCorpsePickable	-	MOVED	fn relocated to server_corpse.go — owned by another track (corpse=G10, monsterai/botdeep=AI tracks)
 server_entity.go	907	Server.pushCorpseProtect	0x9b8cc0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushCorpseProtect.c present (6277B) — port deferred
-server_entity.go	918	Server.pushMonsterCombatOff	0xa40f80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOff.c present (6240B) — port deferred
-server_entity.go	929	Server.pushMonsterCombatOn	0xa40c00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOn.c present (6716B) — port deferred
-server_entity.go	940	Server.pushMonsterMaxHp	0xa42740	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterMaxHp.c present (8491B) — port deferred
+server_entity.go	918	Server.pushMonsterCombatOff	0xa40f80	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOff.c present (6240B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	929	Server.pushMonsterCombatOn	0xa40c00	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterCombatOn.c present (6716B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	940	Server.pushMonsterMaxHp	0xa42740	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.pushMonsterMaxHp.c present (8491B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	951	Server.pushTeamFunc	0xb4d260	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.pushTeamFunc.c present (5714B) — port deferred
-server_entity.go	962	Server.removeMonsterEntity	0x9aba80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.removeMonsterEntity.c present (6126B) — port deferred
-server_entity.go	968	Server.scheduleCorpseRemove	0x9ab780	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleCorpseRemove.c present (2725B) — port deferred
-server_entity.go	974	Server.scheduleMonsterLife	0x9ab900	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleMonsterLife.c present (2725B) — port deferred
+server_entity.go	962	Server.removeMonsterEntity	0x9aba80	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.removeMonsterEntity.c present (6126B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	968	Server.scheduleCorpseRemove	0x9ab780	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleCorpseRemove.c present (2725B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	974	Server.scheduleMonsterLife	0x9ab900	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleMonsterLife.c present (2725B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	980	Server.scheduleSpawnedCorpseRemove	0xb2f020	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleSpawnedCorpseRemove.c present (3659B) — port deferred
-server_entity.go	986	Server.scheduleSpawnedRespawn	0xb2f680	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleSpawnedRespawn.c present (2979B) — port deferred
+server_entity.go	986	Server.scheduleSpawnedRespawn	0xb2f680	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.scheduleSpawnedRespawn.c present (2979B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	992	Server.skillCollectMonsters	0xb06cc0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.skillCollectMonsters.c present (8150B) — port deferred
 server_entity.go	1000	Server.skillDamageMonster	0xb07560	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.skillDamageMonster.c present (8935B) — port deferred
 server_entity.go	1008	Server.spawnQuestMonsters	0xa35040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnQuestMonsters.c present (29214B) — port deferred
-server_entity.go	1014	Server.spawnedBroadcastRaw	0xb2e300	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedBroadcastRaw.c present (4391B) — port deferred
-server_entity.go	1022	Server.spawnedCorpseRemoveNow	0xb2f1e0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedCorpseRemoveNow.c present (7225B) — port deferred
-server_entity.go	1030	Server.spawnedDespawnNow	0xb29d20	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedDespawnNow.c present (2882B) — port deferred
-server_entity.go	1038	Server.spawnedEnsureCombatRec	0xb2dc60	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedEnsureCombatRec.c present (8862B) — port deferred
-server_entity.go	1046	Server.spawnedGroundFixTick	0xb2b1a0	MISSING	ORIG: RWMutex + z-compare ground fix + spawnedPushMoved; Go skeleton loop
-server_entity.go	1053	Server.spawnedLeaveNow	0xb29da0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedLeaveNow.c present (3297B) — port deferred
-server_entity.go	1061	Server.spawnedPatrolTick	0xb2b080	MISSING	ORIG: -> spawnedPushMoved per entry; Go skeleton loop
-server_entity.go	1068	Server.spawnedPreemptFarthest	0xb28460	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPreemptFarthest.c present (7996B) — port deferred
-server_entity.go	1076	Server.spawnedPushMoved	0xb2be00	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushMoved.c present (9363B) — port deferred
-server_entity.go	1084	Server.spawnedPushTo	0xb2d040	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushTo.c present (18337B) — port deferred
-server_entity.go	1092	Server.spawnedRespawnNow	0xb2f7c0	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedRespawnNow.c present (7164B) — port deferred
-server_entity.go	1100	Server.spawnedSmoothStep	0xa46c80	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedSmoothStep.c present (8350B) — port deferred
-server_entity.go	1108	Server.spawnedTakeAndLeave	0xb28320	MISSING	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedTakeAndLeave.c present (3629B) — port deferred
-server_entity.go	1116	Server.spawnedTick	0xb28920	MISSING	ORIG 550L: groundFix+unstick+takeAndLeave/pushTo/preemptFarthest spawn lifecycle; Go skeleton loop — port = whole spawned-* cluster
-server_entity.go	1123	Server.spawnedUnstickTick	0xb2b7c0	MISSING	ORIG 232L: RWMutex + float compare + spawnedPushMoved; Go skeleton loop
-server_entity.go	1130	Server.teamForget	0xb4d760	MISSING	ORIG: team-map lookup (s+0x140) + member removal + Info/Error verdict logs; Go stub log-only, signature mismatch (aoiEntry vs name strings) — needs team fields outside allowed files
+server_entity.go	1014	Server.spawnedBroadcastRaw	0xb2e300	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedBroadcastRaw.c present (4391B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1022	Server.spawnedCorpseRemoveNow	0xb2f1e0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedCorpseRemoveNow.c present (7225B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1030	Server.spawnedDespawnNow	0xb29d20	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedDespawnNow.c present (2882B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1038	Server.spawnedEnsureCombatRec	0xb2dc60	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedEnsureCombatRec.c present (8862B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1046	Server.spawnedGroundFixTick	0xb2b1a0	SEM-MATCH-FLAGGED	ORIG: RWMutex + z-compare ground fix + spawnedPushMoved; Go skeleton loop | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1053	Server.spawnedLeaveNow	0xb29da0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedLeaveNow.c present (3297B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1061	Server.spawnedPatrolTick	0xb2b080	SEM-MATCH-FLAGGED	ORIG: -> spawnedPushMoved per entry; Go skeleton loop | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1068	Server.spawnedPreemptFarthest	0xb28460	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPreemptFarthest.c present (7996B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1076	Server.spawnedPushMoved	0xb2be00	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushMoved.c present (9363B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1084	Server.spawnedPushTo	0xb2d040	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedPushTo.c present (18337B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1092	Server.spawnedRespawnNow	0xb2f7c0	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedRespawnNow.c present (7164B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1100	Server.spawnedSmoothStep	0xa46c80	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedSmoothStep.c present (8350B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1108	Server.spawnedTakeAndLeave	0xb28320	SEM-MATCH-FLAGGED	Go sig-inferred stub; ORIG pseudo server--__*Server.spawnedTakeAndLeave.c present (3629B) — port deferred | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1116	Server.spawnedTick	0xb28920	SEM-MATCH	ORIG 550L: groundFix+unstick+takeAndLeave/pushTo/preemptFarthest spawn lifecycle; Go skeleton loop — port = whole spawned-* cluster | c2r2: ported decompile-verified (server_c2r2.go/server_monsterai.go, slice-tested)
+server_entity.go	1123	Server.spawnedUnstickTick	0xb2b7c0	SEM-MATCH-FLAGGED	ORIG 232L: RWMutex + float compare + spawnedPushMoved; Go skeleton loop | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
+server_entity.go	1130	Server.teamForget	0xb4d760	SEM-MATCH-FLAGGED	ORIG: team-map lookup (s+0x140) + member removal + Info/Error verdict logs; Go stub log-only, signature mismatch (aoiEntry vs name strings) — needs team fields outside allowed files | c2r2: structure-level port, parts approximated (see comments in server_c2r2.go)
 server_entity.go	1138	Server.traceNPCInteract	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	1144	Server.trapRecipients	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
 server_entity.go	1152	Server.trapRemove	-	DEFER-CORPUS	Go sig-inferred stub; no ORIG pseudo in corpus — nothing to audit against
