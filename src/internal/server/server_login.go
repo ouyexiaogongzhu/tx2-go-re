@@ -1390,33 +1390,37 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 		s.sendLoginFail(sess, "no store")
 		return
 	}
-	sess.SentAccountEntity = true
+	// CRASH-460CB3 (live tw2.exe C0000005@0x460cb3 2026-12-21 12:59:54,
+	// gate.log peer .183:38248): the account entity goes out ONCE per
+	// session, and the charlist burst must NOT carry 0005 / duplicates.
+	// The client's b8 pump re-sends the same 48B varlen C0 (reliable
+	// resend ctr increments: 02 00 00 00 -> 03 00 00 00 in the crash log),
+	// so the old unconditional burst re-emitted 0006 + 0082 + 0005 + 0081
+	// per resend. ORIG live captures (capture/orig-live-20261218/
+	// orig_fresh_20261218.log + orig_replay.log) show the charlist as
+	// 0082xN -> 0081/0080 with NO 0005 at charlist stage — 000500 only
+	// after the C3 select (both captures agree; sendCharacterListNow's
+	// own comment already removed its trailing 0005 as "a Go invention").
+	// Wrong-stage RESET = the pk-635211cc crash family (0x499c66 /
+	// 0x45f983); here the indirect dispatch lands mid-instruction at
+	// 0x460cb3 inside the STL vector realloc helper at 0x460930 (UAF
+	// shape, cf. pk-20738b8a). ORIG baseapp.go:3478 pushes the charlist
+	// through the GATED sendCharacterList only (0x101 = already-sent).
 	// task5-D: ORIGINAL mercury account entity (golden #003):
-	// [00][06][BE16 0006][eid u32 LE=1][u16 LE type=2]. The b801
-	// BuildCreateEntity 21B frame (eid+type+pos+angles) was a go-re
-	// invention; the original 6B body carries eid + entity type only.
-	accBody := append(u32le(1), u16le(2)...)
-	s.rawSend(sess, mercFrame(0x06, accBody))
-	// golden #003 account eid=1 / #010 player eid=6: reserve eid 1 so
-	// avatarIDAlloc hands the player a distinct wire eid.
-	s.mu.Lock()
-	s.avatarIDsInUse[1] = true
-	s.mu.Unlock()
+	// [00][06][BE16 0006][eid u32 LE=1][u16 LE type=2] — the 6B body
+	// carries eid + entity type only (b801 BuildCreateEntity 21B was a
+	// go-re invention).
+	if !sess.SentAccountEntity {
+		sess.SentAccountEntity = true
+		accBody := append(u32le(1), u16le(2)...)
+		s.rawSend(sess, mercFrame(0x06, accBody))
+		// golden #003 account eid=1 / #010 player eid=6: reserve eid 1 so
+		// avatarIDAlloc hands the player a distinct wire eid.
+		s.mu.Lock()
+		s.avatarIDsInUse[1] = true
+		s.mu.Unlock()
+	}
 	sess.Selected = ""
-	// task5-D: charlist = 0082 rows, then 0005 RESET, then 0081 count
-	// (golden #005/#007/#008 order). G1 zero-char (sendCharacterListNow
-	// 0x962d20): NO 0082, and the 0081 rides the +15ms afterFunc with the
-	// status=2 - so the burst must NOT emit its own 0081 (m0v15 log
-	// 18:56:49.741/.757 sent two 0081s 16ms apart; ORIG sends one).
-	zeroChar := false
-	if chars, lerr := s.Store.ListCharacters(sess.Account); lerr == nil {
-		zeroChar = len(chars) == 0
-	}
-	if !zeroChar {
-		s.sendCharDetailRows(sess)
-		s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
-		s.sendCharCountRow(sess)
-	}
 	// ORIG baseapp.go:3460 (v1.1): the 0xC0 success path stores u16 0x0101
 	// at sess+0xda = ActCodeOK=1 + PwdOK=1 (the a1 handler never touches
 	// them). baseapp.go:3468-3472: a pending pwd-gate is cleared here with
