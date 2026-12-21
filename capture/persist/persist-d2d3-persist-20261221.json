@@ -1,0 +1,1241 @@
+{
+ "db": "/home/vincent/rea-work/tx2-go-re-d2d3/data/tw2-d2d3-golden.db",
+ "captured": "2026-12-21T12:28:10",
+ "tables": {
+  "accounts": {
+   "cols": [
+    "account",
+    "credential",
+    "password",
+    "createdAt",
+    "actCode"
+   ],
+   "rows": [
+    [
+     "v",
+     "",
+     "pbkdf2-sha256$100000$qyYd7QcWt+I3G5rg8miFCQ$rnyiuf3lq0z0S7lCepk9SIoGIyaUIOEWfj4lPGxLe2M",
+     "2026-12-21T12:23:55+08:00",
+     "49PBLRASFVWQQ92N"
+    ],
+    [
+     "persistdemo",
+     "pbkdf2-sha256$100000$5Vld2qXL4d8xkZwijNvKEg$dJcP2kcq4823oAZ5e12Qp9vXI/MQCUUYQ9j9uGHgVr8",
+     "pbkdf2-sha256$100000$5Vld2qXL4d8xkZwijNvKEg$dJcP2kcq4823oAZ5e12Qp9vXI/MQCUUYQ9j9uGHgVr8",
+     "2026-12-21T04:25:15Z",
+     null
+    ]
+   ]
+  },
+  "characters": {
+   "cols": [
+    "id",
+    "account",
+    "slot",
+    "name",
+    "nameHex",
+    "level",
+    "appearance",
+    "physique",
+    "birthplace",
+    "birthBP",
+    "avatarDbid",
+    "createdAt",
+    "dead",
+    "posX",
+    "posY",
+    "posZ",
+    "yawB",
+    "spaceID",
+    "cash",
+    "exp",
+    "pp",
+    "school",
+    "vehicleID",
+    "hp",
+    "sp",
+    "attribPoint",
+    "attribSpent",
+    "stoneBackAt",
+    "savedAt",
+    "quests",
+    "questFlags",
+    "inventory",
+    "questProgress",
+    "equipment",
+    "skills",
+    "shortcut",
+    "attribAdd",
+    "stoneRebind",
+    "skillData",
+    "monsterSouls",
+    "friendList"
+   ],
+   "rows": [
+    [
+     1,
+     "v",
+     1,
+     "ProbeChar",
+     "50726f626543686172",
+     1,
+     "30313233343536373839303132333435363738393031323334",
+     "00010100803f000000",
+     1,
+     1,
+     1,
+     "2026-12-21T12:23:55.415Z",
+     0,
+     {
+      "$float": "0.0"
+     },
+     {
+      "$float": "0.0"
+     },
+     {
+      "$float": "0.0"
+     },
+     0,
+     1,
+     0,
+     0,
+     null,
+     0,
+     null,
+     92,
+     240,
+     null,
+     null,
+     null,
+     "2026-12-21T12:26:30.400Z",
+     "[2,7]",
+     "null",
+     "[{\"page\":0,\"pos\":0,\"id\":4995,\"cnt\":1},{\"page\":0,\"pos\":1,\"id\":1001,\"cnt\":2},{\"page\":0,\"pos\":2,\"id\":7007,\"cnt\":1}]",
+     "{\"2\":{\"3001\":3}}",
+     "[{\"part\":1,\"id\":2197,\"cnt\":1},{\"part\":3,\"id\":2198,\"cnt\":1},{\"part\":0,\"id\":2196,\"cnt\":1},{\"part\":5,\"id\":1089,\"cnt\":1,\"dur\":326,\"wearMilli\":100}]",
+     "[202,210,215,217,214,207,206,205,204,203,201,200,211,209,208,216,213,212]",
+     null,
+     null,
+     null,
+     "{\"memory\":[[[0,0],[0,0]],[[0,0],[0,0]],[[0,0],[0,0]],[[0,0],[0,0]],[[0,0],[0,0]],[[0,0],[0,0]]],\"states\":null}",
+     "{\"list\":null}",
+     "{\"list\":null}"
+    ]
+   ]
+  },
+  "tbl_Academe": {
+   "cols": [
+    "id",
+    "ratio"
+   ],
+   "rows": []
+  },
+  "tbl_AcademeMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_AcademeMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Account": {
+   "cols": [
+    "id",
+    "playerName",
+    "password",
+    "characters",
+    "valid",
+    "guide"
+   ],
+   "rows": []
+  },
+  "tbl_Alchemist": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Armory": {
+   "cols": [
+    "id",
+    "products"
+   ],
+   "rows": []
+  },
+  "tbl_ArmoryMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ArmoryMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ArrestBoard": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ArrestStub": {
+   "cols": [
+    "id",
+    "playerName"
+   ],
+   "rows": []
+  },
+  "tbl_AttendTent": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_AttendTentMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Avatar": {
+   "cols": [
+    "id",
+    "userGroup",
+    "petName",
+    "petOption",
+    "aspect",
+    "physique",
+    "cash",
+    "spaceNo",
+    "stone",
+    "equipment",
+    "inv",
+    "booth",
+    "mart",
+    "tradeMark",
+    "clan",
+    "foe",
+    "quarryRole",
+    "isAlive",
+    "attrib",
+    "hp",
+    "sp",
+    "pp",
+    "exp",
+    "attrib_point",
+    "pk_flag",
+    "pk_crazy_cooldown",
+    "pk_flag_time",
+    "pk_prison_time",
+    "monster_souls",
+    "real_skills",
+    "sskills",
+    "sspoint",
+    "quests",
+    "questFlag",
+    "questData",
+    "schoolQuestFlag",
+    "schoolQuest",
+    "randomSchoolQuest",
+    "schoolQuestTurn",
+    "schoolQuestDouble",
+    "lastDoubleTime",
+    "nextSchoolQuestTime",
+    "schoolQuestData",
+    "bigRingQuest",
+    "bigRQTurn",
+    "bigRingQuestTime",
+    "bigRQTimes",
+    "ringQuestHistory",
+    "ringQuestTurn",
+    "ringQuestFlag",
+    "ringQuest",
+    "randomRingQuest",
+    "ringQuestData",
+    "ringQuestDouble",
+    "ringQDAvailable",
+    "nextRingQuestTime",
+    "teamRQTotalBonus",
+    "teamMonsterMark",
+    "teamRQMember",
+    "skillMemory",
+    "wsCoolDown",
+    "henshin",
+    "itemCoolDown",
+    "playerName",
+    "accountDBID",
+    "accountRole",
+    "shortcut",
+    "atlas",
+    "atlas2",
+    "online",
+    "friends",
+    "barrel",
+    "cask",
+    "petExtra",
+    "petCustom",
+    "bidRecord",
+    "formulas"
+   ],
+   "rows": []
+  },
+  "tbl_Bait": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Bank": {
+   "cols": [
+    "id",
+    "ratio"
+   ],
+   "rows": []
+  },
+  "tbl_BankMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BankMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Barrack": {
+   "cols": [
+    "id",
+    "cntGuard",
+    "dayGuard"
+   ],
+   "rows": []
+  },
+  "tbl_BarrackMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BarrackMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BaseStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Begetter": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Bird": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BizStub": {
+   "cols": [
+    "id",
+    "playerName"
+   ],
+   "rows": []
+  },
+  "tbl_Boatyard": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Boss": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BossManager": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BoutPole": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_BuildingPoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Captor": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Channel": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_City": {
+   "cols": [
+    "id",
+    "playerName",
+    "cityNo",
+    "cityStamp",
+    "hpRate",
+    "costRate",
+    "delayRate",
+    "maxGrade",
+    "grounds",
+    "clanName",
+    "clanDBID",
+    "preClanName",
+    "preClanDBID"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine2": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine3": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine4": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine5": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine6": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine7": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityEngine8": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityFlag": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityGate": {
+   "cols": [
+    "id",
+    "gateStatus"
+   ],
+   "rows": []
+  },
+  "tbl_CityGuard": {
+   "cols": [
+    "id",
+    "playerName",
+    "spaceNo",
+    "roleName",
+    "petName",
+    "cityNo",
+    "clanName",
+    "clanDBID",
+    "guardSort",
+    "guardLevel",
+    "roadID",
+    "liveTime",
+    "deductTime"
+   ],
+   "rows": []
+  },
+  "tbl_CityPortal": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CitySentinel": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CitySoldier": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior2": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior3": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior4": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior5": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior6": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior7": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_CityWarrior8": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Clairvoyant": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Clan": {
+   "cols": [
+    "id",
+    "playerName",
+    "tenet",
+    "bulletin",
+    "dossier",
+    "logo",
+    "stamp",
+    "fisc",
+    "fisk",
+    "limit",
+    "scale",
+    "execution",
+    "armament",
+    "cStatus",
+    "dayCheck",
+    "crisesOfMember",
+    "crisesOfFisc",
+    "crisesOfActive",
+    "crisesOfKing",
+    "crisesOfDisband",
+    "atDisband",
+    "immortal",
+    "kingName",
+    "members",
+    "citys",
+    "techs"
+   ],
+   "rows": []
+  },
+  "tbl_ClanATM": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ClanCreator": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ClanSatrap": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ClanStub": {
+   "cols": [
+    "id",
+    "playerName",
+    "founders",
+    "sponsors",
+    "rels",
+    "warfares",
+    "battles"
+   ],
+   "rows": []
+  },
+  "tbl_Custos": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Dak": {
+   "cols": [
+    "id",
+    "playerName",
+    "spaceNo",
+    "typeNo",
+    "estabTime",
+    "roleName",
+    "petName",
+    "records",
+    "inClose"
+   ],
+   "rows": []
+  },
+  "tbl_Dawdler": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_DefyTent": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_DefyTentMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Demiurge": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_DepotHouse": {
+   "cols": [
+    "id",
+    "depot"
+   ],
+   "rows": []
+  },
+  "tbl_DepotMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_DepotMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Doraemon": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_EquMakingNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_EttendTent": {
+   "cols": [
+    "id",
+    "playerName",
+    "spaceNo",
+    "roleName",
+    "petName",
+    "cityNo",
+    "holderName",
+    "holderDBID",
+    "alreadyEttend"
+   ],
+   "rows": []
+  },
+  "tbl_ExitPoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Fish": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Flock": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_GateMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_GateWatcher": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_GemMakingNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Hall": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_HallMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_HallMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Host": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_House": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_HouseMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_HouseMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_InlayMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_InlayMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_InlayShop": {
+   "cols": [
+    "id",
+    "ratio"
+   ],
+   "rows": []
+  },
+  "tbl_ItemExchanger": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ItemStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Jailer": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Jailor": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_KillPoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Kobold": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Lightning": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MachineTool": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MagicField": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Mammon": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Mentor": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MinePoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MineStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MngStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Monster": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_MsgStub": {
+   "cols": [
+    "id",
+    "playerName",
+    "notes"
+   ],
+   "rows": []
+  },
+  "tbl_PlaceHolder": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_PlayerPackage": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Probe": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Puppet": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QIExchanger": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QMCreator": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QuestBox": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QuestNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QuestObject": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_QueueStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RQMUNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RankStub": {
+   "cols": [
+    "id",
+    "playerName",
+    "score",
+    "speed"
+   ],
+   "rows": []
+  },
+  "tbl_Relic": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RelivePoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ReliveWare": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RingQuestBox": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RingQuestNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RoadSign": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_RollStub": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SQMonsterCreator": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SchoolQuestBox": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SchoolQuestNpc": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SecondSkillMaster": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Shoppe": {
+   "cols": [
+    "id",
+    "products",
+    "ratio",
+    "store",
+    "stock"
+   ],
+   "rows": []
+  },
+  "tbl_ShoppeMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_ShoppeMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Shortcut": {
+   "cols": [
+    "dbid",
+    "name",
+    "seq",
+    "val",
+    "ival",
+    "savedAt"
+   ],
+   "rows": []
+  },
+  "tbl_SkillMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SkillMaster": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SkillMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SkillSchool": {
+   "cols": [
+    "id",
+    "extra"
+   ],
+   "rows": []
+  },
+  "tbl_Space": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpaceMarker": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpanPoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpanTrap": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpanWare": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpawnBoss": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SpawnPoint": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Stone": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SummonedBeast": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SwiftHorse": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_SystemTrader": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Temple": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_TempleMan": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_TempleMng": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Thunder": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Tinker": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Trap": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_Turnkey": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  },
+  "tbl_WeatherSystem": {
+   "cols": [
+    "id"
+   ],
+   "rows": []
+  }
+ },
+ "name": "d2d3-persist-20261221",
+ "kind": "persist-golden",
+ "table_globs": [
+  "tbl_*",
+  "characters",
+  "accounts"
+ ]
+}
