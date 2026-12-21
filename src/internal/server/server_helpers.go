@@ -537,14 +537,32 @@ func roleAttrOf() {
 	slog.Printf("roleAttrOf: called")
 }
 
-// sig-inferred free function
+// sig-inferred free function. D1 note (w4-d1-20261221): ORIG roleSaveShadow
+// (@0xae9300) snapshots the slice domains so persistRoleData can save outside
+// the world lock; the Go tick loop is single-goroutine and saves run
+// synchronously, so the shadow is not on the D1 save path (documented
+// deviation, body intentionally untouched).
 func roleSaveShadow() {
 	slog.Printf("roleSaveShadow: called")
 }
 
-// sig-inferred free function
-func roleSaveSkipReason() {
-	slog.Printf("roleSaveSkipReason: called")
+// D1 (w4-d1-20261221): ORIG roleSaveSkipReason (pseudo
+// server--roleSaveSkipReason.c; entry gate of persistRoleData @0xae7f40).
+// Returns "" = proceed with the save; non-empty = skip reason that
+// persistRoleData logs and bails on. ORIG: nil entry -> skip; nil session
+// side -> skip; role id (entry+0xd0 == Sess.CharDBID in Go) > 0 -> proceed;
+// else skip with a reason carrying the id.
+func roleSaveSkipReason(e *aoiEntry) string {
+	if e == nil {
+		return "entry=nil"
+	}
+	if e.Sess == nil {
+		return "session=nil"
+	}
+	if e.Sess.CharDBID > 0 {
+		return ""
+	}
+	return fmt.Sprintf("charDBID=%d", e.Sess.CharDBID)
 }
 
 // sig-inferred free function

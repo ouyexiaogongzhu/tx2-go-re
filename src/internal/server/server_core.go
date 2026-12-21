@@ -555,9 +555,14 @@ func (s *Server) onDisconnect(sess *session.Session) {
 	}
 	slog.Printf("disconnect %s account=%q selected=%q", sess.Tag, sess.Account, sess.Selected)
 	if e := s.entryOfSession(sess); e != nil {
-		s.aoiLeave(e)
+		// D1 (w4-d1-20261221): ORIG keeps the avatar in-world after
+		// disconnect and c0LogoutTick tears it down after the
+		// TW2_C0_LOGOUT_MS grace (ORIG logout stamp +0xad0; sweep does
+		// teamForget + aoiLeave). Role data is persisted immediately here
+		// (the durable-save point); only the world teardown moves to the
+		// sweep via Sess.C0LogoutAt.
 		s.persistRoleData(e)
-		s.freeEntry(e)
+		sess.C0LogoutAt = time.Now()
 	}
 }
 
