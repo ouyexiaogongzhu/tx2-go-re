@@ -1,0 +1,2 @@
+c1b	roleToCharacter		22
+c1b	tradeTick		451

@@ -2,6 +2,8 @@ package server
 
 import (
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -13,6 +15,7 @@ func (s *Server) memWatchTick() {
 	s.tickStats.record("memWatchTick", time.Since(s.tickT0()))
 	_ = ms
 }
+
 // sig-inferred: tx2/internal/server.(*FoodVerdict).String
 func (v *FoodVerdict) String() string {
 	if v == nil {
@@ -20,6 +23,7 @@ func (v *FoodVerdict) String() string {
 	}
 	return fmt.Sprintf("FoodVerdict(%d)", int(*v))
 }
+
 // sig-inferred: tx2/internal/server.(*LoadTier).String
 func (v *LoadTier) String() string {
 	if v == nil {
@@ -27,6 +31,7 @@ func (v *LoadTier) String() string {
 	}
 	return fmt.Sprintf("LoadTier(%d)", int(*v))
 }
+
 // sig-inferred: tx2/internal/server.(*PPVerdict).String
 func (v *PPVerdict) String() string {
 	if v == nil {
@@ -34,6 +39,7 @@ func (v *PPVerdict) String() string {
 	}
 	return fmt.Sprintf("PPVerdict(%d)", int(*v))
 }
+
 // sig-inferred: tx2/internal/server.(*RestoreVerdict).String
 func (v *RestoreVerdict) String() string {
 	if v == nil {
@@ -41,6 +47,7 @@ func (v *RestoreVerdict) String() string {
 	}
 	return fmt.Sprintf("RestoreVerdict(%d)", int(*v))
 }
+
 // sig-inferred: tx2/internal/server.(*chatScope).String
 func (v *chatScope) String() string {
 	if v == nil {
@@ -48,6 +55,7 @@ func (v *chatScope) String() string {
 	}
 	return fmt.Sprintf("chatScope(%d)", int(*v))
 }
+
 // sig-inferred: tx2/internal/server.(*dakBidErr).String
 func (v *dakBidErr) String() string {
 	if v == nil {
@@ -55,539 +63,709 @@ func (v *dakBidErr) String() string {
 	}
 	return fmt.Sprintf("dakBidErr(%d)", int(*v))
 }
+
 // sig-inferred free function
 func DiscardVerdict() {
 	slog.Printf("DiscardVerdict: called")
 }
+
 // sig-inferred free function
 func NormalizeNotice() {
 	slog.Printf("NormalizeNotice: called")
 }
+
 // sig-inferred free function
 func PlanRestore() {
 	slog.Printf("PlanRestore: called")
 }
+
 // sig-inferred free function
 func R232StoneTagSpaceForTest() string {
 	return "ok: R232StoneTagSpaceForTest"
 }
+
 // sig-inferred free function
 func R254BoatTagSpaceForTest() string {
 	return "ok: R254BoatTagSpaceForTest"
 }
+
 // sig-inferred free function
 func RestoreVerdict_String() string {
 	return ""
 }
+
 // sig-inferred free function
 func Server4Text() string {
 	return ""
 }
+
 // sig-inferred free function
 func areaSpawnMsg() int {
 	return 0
 }
+
 // sig-inferred free function
 func aspectSummary() int {
 	return 0
 }
+
 // sig-inferred free function
 func attrStreamDesc() string {
 	return ""
 }
+
 // sig-inferred free function
 func auraStillActive() {
 	slog.Printf("auraStillActive: called")
 }
+
 // sig-inferred free function
 func beat() {
 	slog.Printf("beat: called")
 }
+
 // sig-inferred free function
 func blobLens() int {
 	return 0
 }
+
 // sig-inferred free function
 func boatSpaceList() []string {
 	return nil
 }
+
 // sig-inferred free function
 func bwRound3() {
 	slog.Printf("bwRound3: called")
 }
+
 // sig-inferred free function
-func cancelPendingQiXingCast() bool {
-	return false
+// decompile-verified: tx2/internal/server.cancelPendingQiXingCast @ 0xb16a70
+// (pseudo 2279B): package-global mutex g_19d76e0 + map g_197e478 eid->chan;
+// close + delete the pending QiXing intonate chan, true when one was pending.
+var (
+	qixingCastMu    sync.Mutex
+	qixingCastChans = map[uint32]chan struct{}{}
+)
+
+func cancelPendingQiXingCast(eid uint32) bool {
+	qixingCastMu.Lock()
+	defer qixingCastMu.Unlock()
+	ch, ok := qixingCastChans[eid]
+	if !ok {
+		return false
+	}
+	close(ch)
+	delete(qixingCastChans, eid)
+	return true
 }
+
 // checkForgetOne: ported to server_forget.go (matrix slot validation).
 // sig-inferred free function
 func checkKeep() {
 	slog.Printf("checkKeep: called")
 }
+
 // sig-inferred free function
 func clampToBounds() {
 	slog.Printf("clampToBounds: called")
 }
+
 // sig-inferred free function
-func clearPlayerStateFx() {
-	slog.Printf("clearPlayerStateFx: called")
+// decompile-verified: tx2/internal/server.clearPlayerStateFx @ 0xb3cc40
+// (pseudo 1279B): package-global mutex g_19d7788 + map g_197e518 eid->stateFx
+// rec; delete the entry's player-state fx record. Writers (setPlayerStateFxEx)
+// are still stubs — the map is the registry shape the binary uses.
+var (
+	playerStateFxMu    sync.Mutex
+	playerStateFxByEid = map[uint32]struct{}{}
+)
+
+func clearPlayerStateFx(eid uint32) {
+	playerStateFxMu.Lock()
+	delete(playerStateFxByEid, eid)
+	playerStateFxMu.Unlock()
 }
+
 // sig-inferred free function
 func countBoatLegs() int {
 	return 0
 }
+
 // sig-inferred free function
 func dogOfEntry() {
 	slog.Printf("dogOfEntry: called")
 }
+
 // sig-inferred free function
 func dotStillActive() {
 	slog.Printf("dotStillActive: called")
 }
+
 // sig-inferred free function
 func dpIDLabel() string {
 	return ""
 }
+
 // sig-inferred free function
-func durLogText() string {
-	return ""
+// decompile-verified shape: tx2/internal/server.durLogText (playerDie tail log
+// arg) — text of the death durability changes.
+func durLogText(changes []durChange) string {
+	if len(changes) == 0 {
+		return "none"
+	}
+	parts := make([]string, 0, len(changes))
+	for _, ch := range changes {
+		parts = append(parts, fmt.Sprintf("slot%d #%d dur->%d", ch.Slot, ch.ID, ch.NewDur))
+	}
+	return strings.Join(parts, ",")
 }
+
 // sig-inferred free function
 func envIntCfg() {
 	slog.Printf("envIntCfg: called")
 }
+
 // sig-inferred free function
 func envStrCfg() {
 	slog.Printf("envStrCfg: called")
 }
+
 // sig-inferred free function
 func fb() {
 	slog.Printf("fb: called")
 }
+
 // sig-inferred free function
 func flashFXArm() {
 	slog.Printf("flashFXArm: called")
 }
+
 // sig-inferred free function
 func flashFXArms() int {
 	return 0
 }
+
 // sig-inferred free function
 func formStateNames() int {
 	return 0
 }
+
 // sig-inferred free function
 func gateCD() {
 	slog.Printf("gateCD: called")
 }
+
 // sig-inferred free function
 func gateDist() {
 	slog.Printf("gateDist: called")
 }
+
 // sig-inferred free function
 func gateFace() {
 	slog.Printf("gateFace: called")
 }
+
 // sig-inferred free function
 func hellArrivalsText() string {
 	return ""
 }
+
 // sig-inferred free function
 func hellLastArrivalOf() {
 	slog.Printf("hellLastArrivalOf: called")
 }
+
 // sig-inferred free function
 func hellPortalDef() {
 	slog.Printf("hellPortalDef: called")
 }
+
 // sig-inferred free function
 func hellStoneHit() {
 	slog.Printf("hellStoneHit: called")
 }
+
 // sig-inferred free function
 func hexBody() {
 	slog.Printf("hexBody: called")
 }
+
 // sig-inferred free function
 func hoTStillActive() {
 	slog.Printf("hoTStillActive: called")
 }
+
 // sig-inferred free function
 func init() {
 	slog.Printf("init: called")
 }
+
 // sig-inferred free function
 func isFacingTarget() bool {
 	return false
 }
+
 // sig-inferred free function
 func keepTargetIdle() {
 	slog.Printf("keepTargetIdle: called")
 }
+
 // sig-inferred free function
 func levelRefOf() int {
 	return 0
 }
+
 // sig-inferred free function
 func logAspect() {
 	slog.Printf("logAspect: called")
 }
+
 // sig-inferred free function
 func mapImageInfoOf() {
 	slog.Printf("mapImageInfoOf: called")
 }
+
 // sig-inferred free function
 func maxHorizSpan() {
 	slog.Printf("maxHorizSpan: called")
 }
+
 // sig-inferred free function
 func maxSPOfEntry() {
 	slog.Printf("maxSPOfEntry: called")
 }
+
 // sig-inferred free function
 func maybeTypeNo() {
 	slog.Printf("maybeTypeNo: called")
 }
+
 // sig-inferred free function
 func minTrigDist() {
 	slog.Printf("minTrigDist: called")
 }
+
 // sig-inferred free function
 func moveSyncDesc() string {
 	return ""
 }
+
 // sig-inferred free function
 func nearestPortalOf() {
 	slog.Printf("nearestPortalOf: called")
 }
+
 // sig-inferred free function
 func noteSwingFired() string {
 	return ""
 }
+
 // sig-inferred free function
 func parkFlashOnPendingCast() {
 	slog.Printf("parkFlashOnPendingCast: called")
 }
+
 // sig-inferred free function
 func patrolRestSec() int {
 	return 0
 }
+
 // sig-inferred free function
 func pendingQiXingStillActive() {
 	slog.Printf("pendingQiXingStillActive: called")
 }
+
 // sig-inferred free function
 func physiqueWithSchool() {
 	slog.Printf("physiqueWithSchool: called")
 }
+
 // sig-inferred free function
 func pickHellArrival() {
 	slog.Printf("pickHellArrival: called")
 }
+
 // sig-inferred free function
 func planMoveSync() {
 	slog.Printf("planMoveSync: called")
 }
+
 // sig-inferred free function
 func playerAttackDmgTypeOf() {
 	slog.Printf("playerAttackDmgTypeOf: called")
 }
+
 // sig-inferred free function
 func portalPointHit() {
 	slog.Printf("portalPointHit: called")
 }
+
 // sig-inferred free function
 func portalStalePos() {
 	slog.Printf("portalStalePos: called")
 }
+
 // sig-inferred free function
 func porterSchoolTarget() {
 	slog.Printf("porterSchoolTarget: called")
 }
+
 // sig-inferred free function
 func porterStoneTarget() {
 	slog.Printf("porterStoneTarget: called")
 }
+
 // sig-inferred free function
 func porterTargetOf() {
 	slog.Printf("porterTargetOf: called")
 }
+
 // sig-inferred free function
 func porterXilingTarget() {
 	slog.Printf("porterXilingTarget: called")
 }
+
 // sig-inferred free function
 func powerOf3() {
 	slog.Printf("powerOf3: called")
 }
+
 // sig-inferred free function
 func propText() string {
 	return ""
 }
+
 // sig-inferred free function
 func propValBrief() string {
 	return ""
 }
+
 // sig-inferred free function
 func qiXingCastMS() int {
 	return 0
 }
+
 // sig-inferred free function
 func quantileSplits() {
 	slog.Printf("quantileSplits: called")
 }
+
 // sig-inferred free function
 func realmLabel() string {
 	return ""
 }
+
 // sig-inferred free function
 func registerPendingQiXingCast() {
 	slog.Printf("registerPendingQiXingCast: called")
 }
+
 // sig-inferred free function
 func repairBlockReason() {
 	slog.Printf("repairBlockReason: called")
 }
+
 // sig-inferred free function
 func resolvePortalGeometry() {
 	slog.Printf("resolvePortalGeometry: called")
 }
+
 // sig-inferred free function
 func restWindowCheck() {
 	slog.Printf("restWindowCheck: called")
 }
+
 // sig-inferred free function
 func restWindowDesc() string {
 	return ""
 }
+
 // sig-inferred free function
 func restoreRejectText() string {
 	return ""
 }
+
 // sig-inferred free function
 func roleAttrOf() {
 	slog.Printf("roleAttrOf: called")
 }
+
 // sig-inferred free function
 func roleSaveShadow() {
 	slog.Printf("roleSaveShadow: called")
 }
+
 // sig-inferred free function
 func roleSaveSkipReason() {
 	slog.Printf("roleSaveSkipReason: called")
 }
+
 // sig-inferred free function
 func rowSummary() int {
 	return 0
 }
+
 // sig-inferred free function
 func sceneMapOf() {
 	slog.Printf("sceneMapOf: called")
 }
+
 // sig-inferred free function
 func schoolFromPhysique() {
 	slog.Printf("schoolFromPhysique: called")
 }
+
 // sig-inferred free function
 func servedSpacesText() []string {
 	return nil
 }
+
 // sig-inferred free function
 func shapeLookOf() {
 	slog.Printf("shapeLookOf: called")
 }
+
 // sig-inferred free function
 func signalBits() {
 	slog.Printf("signalBits: called")
 }
+
 // sig-inferred free function
 func sortByDistTo() {
 	slog.Printf("sortByDistTo: called")
 }
+
 // sig-inferred free function
 func sortedSpaceKeys() []string {
 	return nil
 }
+
 // sig-inferred free function
 func speedAttackOfEntry() {
 	slog.Printf("speedAttackOfEntry: called")
 }
+
 // sig-inferred free function
 func speedMoveOf() {
 	slog.Printf("speedMoveOf: called")
 }
+
 // sig-inferred free function
 func speedMoveOfEntry() {
 	slog.Printf("speedMoveOfEntry: called")
 }
+
 // sig-inferred free function
 func spreadSegs() {
 	slog.Printf("spreadSegs: called")
 }
+
 // sig-inferred free function
 func stacksHandler() {
 	slog.Printf("stacksHandler: called")
 }
+
 // sig-inferred free function
 func stallLogDir() []string {
 	return nil
 }
+
 // sig-inferred free function
 func stateFxIDs() []string {
 	return nil
 }
+
 // sig-inferred free function
 func stateFxList() []string {
 	return nil
 }
+
 // sig-inferred free function
 func stateFxSweep() {
 	slog.Printf("stateFxSweep: called")
 }
+
 // sig-inferred free function
 func stateMagicIDs() []string {
 	return nil
 }
+
 // sig-inferred free function
 func staticBlocked() {
 	slog.Printf("staticBlocked: called")
 }
+
 // sig-inferred free function
 func staticStatsPerSpace() {
 	slog.Printf("staticStatsPerSpace: called")
 }
+
 // sig-inferred free function
 func stoneBackCoolText() string {
 	return ""
 }
+
 // sig-inferred free function
 func stoneBackPortalDef() {
 	slog.Printf("stoneBackPortalDef: called")
 }
+
 // sig-inferred free function
 func stoneBackTargetFor() {
 	slog.Printf("stoneBackTargetFor: called")
 }
+
 // sig-inferred free function
 func stoneSnapStats() {
 	slog.Printf("stoneSnapStats: called")
 }
+
 // sig-inferred free function
 func stoneSnapToList() []string {
 	return nil
 }
+
 // sig-inferred free function
 func stoneSpaceList() []string {
 	return nil
 }
+
 // sig-inferred free function
 func storyWindowMS() int {
 	return 0
 }
+
 // sig-inferred free function
 func summonAttackVerdict() int {
 	return 0
 }
+
 // sig-inferred free function
 func tagOf() {
 	slog.Printf("tagOf: called")
 }
+
 // sig-inferred free function
 func tempBossAdopt() {
 	slog.Printf("tempBossAdopt: called")
 }
+
 // sig-inferred free function
 func tempBossLiveCount() int {
 	return 0
 }
+
 // sig-inferred free function
 func tickFnLabel() string {
 	return ""
 }
+
 // sig-inferred free function
 func weaponAliasNote() string {
 	return ""
 }
+
 // sig-inferred free function
 func weaponEffectOf() {
 	slog.Printf("weaponEffectOf: called")
 }
+
 // sig-inferred free function
 func weaponNameOf() string {
 	return ""
 }
+
 // sig-inferred free function
 func Banner() {
 	slog.Printf("Banner: called")
 }
+
 // sig-inferred free function
 func LooksLikeSaveShortcut() {
 	slog.Printf("LooksLikeSaveShortcut: called")
 }
+
 // sig-inferred free function
 func SceneListForTest() string {
 	return "ok: SceneListForTest"
 }
+
 // sig-inferred free function
 func SwingLoopsLenForTest() string {
 	return "ok: SwingLoopsLenForTest"
 }
+
 // sig-inferred free function
 func defaultStoneSpawnOn() {
 	slog.Printf("defaultStoneSpawnOn: called")
 }
+
 // sig-inferred free function
 func formStatesOfForTest() string {
 	return "ok: formStatesOfForTest"
 }
+
 // sig-inferred free function
 func r209Drain() {
 	slog.Printf("r209Drain: called")
 }
+
 // sig-inferred free function
 func r209PropU32() {
 	slog.Printf("r209PropU32: called")
 }
+
 // sig-inferred free function
 func r209PropVal() {
 	slog.Printf("r209PropVal: called")
 }
+
 // sig-inferred free function
 func r210HasAttackResult() {
 	slog.Printf("r210HasAttackResult: called")
 }
+
 // sig-inferred free function
 func r221Drain() {
 	slog.Printf("r221Drain: called")
 }
+
 // sig-inferred free function
 func r221HasProp() {
 	slog.Printf("r221HasProp: called")
 }
+
 // sig-inferred free function
 func r237Future() {
 	slog.Printf("r237Future: called")
 }
+
 // sig-inferred free function
 func r237Past() {
 	slog.Printf("r237Past: called")
 }
+
 // sig-inferred free function
 func r263Drain() {
 	slog.Printf("r263Drain: called")
 }
+
 // sig-inferred free function
 func r266PktHasPropVal() {
 	slog.Printf("r266PktHasPropVal: called")
 }
+
 // sig-inferred free function
 func r311TickRestCheck() {
 	slog.Printf("r311TickRestCheck: called")
 }
+
 // sig-inferred free function
 func r312RowKey() {
 	slog.Printf("r312RowKey: called")
 }
+
 // sig-inferred free function
 func r575Avoid() {
 	slog.Printf("r575Avoid: called")

@@ -1,0 +1,317 @@
+# audit-status-c1r5.tsv — C1 round 5: playerDie unlock chain + DEFER-CORPUS re-judge queue (server_gameplay.go focus)
+# HEAD 5cf2c1c (audit/c1r5 worktree). date=2026-12-21 agent=Hermes-c1r5. CF key w3-c1r5-20261221
+# method: ORIG pseudo (extract/decompiled 4,341 files after gapfill r1 pk-107e73e8) vs Go pair-read; unlock-chain funcs ported with slice tests (server_gameplay_c1r5_test.go, 10 tests green; TestDispatchParity failure = master baseline)
+# grades: SEM-MATCH / SEM-DIFF(note+patch) / REFACTORED(stub or DEFER-CORPUS -> real port this round) / STUB-DEFERRED / DEFER-REJUDGE(pseudo present, queued) / DEFER-CORPUS(no pseudo) / NEW-GLUE
+# counts: DEFER-CORPUS=2, DEFER-REJUDGE=296, NEW-GLUE=1, REFACTORED=6, SEM-DIFF=3, SEM-MATCH=1, STUB-DEFERRED=1
+# unlock chain ported: playerDie/applyDurabilityPenalty/cancelProgress/stoneBackCoolRefund/saveQuestsNow/sendSkillQuery/progressEnd/pushItemDurUpdate/stopSwing/cancelPendingQiXingCast/clearPlayerStateFx/durLogText (+pushDeathVitals re-sig, clearSkillEffects re-sig, roleToCharacter anchor)
+file	go_line	fn	orig_addr	status	note
+server_gameplay.go	2608	ApplyAttribUp	0x94e4c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2613	AspectFromEquip	0x946580	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2618	AspectFromEquipHex	0x947100	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2623	AspectFromEquipWith	0x946620	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2629	AtkMultiplierOf	0x948660	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2637	ChaAtkMultiplier	0x99f1c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2646	DodgeMultiplierOf	0xa41ca0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4291	EquipClear	0x9de8a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2682	EquipGateVerdict	0x9e2020	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4296	EquipSet	0x9de280	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2687	EquipSetInst	0x9de300	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2692	ExchangeInvEqu	0x9deda0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2697	ExchangeInvP	0xa79820	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2710	ExtractShortcutPayload	0xa7d080	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4301	HardAtkBoundary	0x9a7ae0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2728	InvAlloc	0xa218c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4306	InvClear	0x9deb60	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2733	InvConsume	0xa22280	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4311	InvPut	0x9deac0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2738	InvPutInst	0x9de5c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2743	LoadOf	0xa2b5c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2748	LoadOfCharacter	0xa2b720	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_ratemul.go	66	LoadRateMul	0xade9a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2760	LoadTierOfEntry	0xa2b860	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2773	ParseAttribUp	0x94e100	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2778	ParseDiscardEquipment	0x9d5da0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2783	ParseDiscardItem	0x9d59e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2788	ParseDoEmote	0xa7b800	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2793	ParseExchangeInv	0xa793a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2798	ParseExchangeInvEqu	0x9e03a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2803	ParseSetSignal	0xafea80	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2808	ParseUseCommonItem	0xb01720	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4316	PinAtkMul	0x9487e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4321	PinChaAtkMul	0x99f440	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4326	PinDodgeMul	0xa41fc0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4336	PinRateMul	0xadd020	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2818	PlanPPRestore	0xa735e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2823	RateMulMetaInfo	0xadf580	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2899	SetAllMultipliers	0xaddb80	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4346	SetChaAtkMul	0x99f5c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4351	SetMonAtkMul	0x948980	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4356	SetMonMultipliers	0xadd700	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4361	SetMonMultipliersKinds	0xadd940	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4366	SetRateMultipliers	0xadd200	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4371	SetSignalBit	0xafed80	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2909	addWithEquip	0xa65380	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2927	applyDurabilityPenalty	0x9d1cc0	REFACTORED	c1r5: pseudo 5359B (gapfill r1) ported — loss=dur*pct/100 min1, floor-at-1 (ORIG g_19d6b94 env-gated break NOT ported), input slice copied, changed-slot list for pushItemDurUpdate; pct param single (ORIG 5/10 split unverified); equipDurStateOf still stub (EquipSlot.Dur direct)
+server_gameplay.go	2964	atkGatePure	0x949560	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2979	atkSinceMS	0x949aa0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2984	atkVertOK	0x948120	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3008	attribPointOf	0x965fe0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3013	bonusOfItem	0x9e4480	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	839	c0LogoutTick	0x9848e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3078	callerSite	0xa48540	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	854	cancelProgress	0xa75080	REFACTORED	c1r5: pseudo 97L ported — future-deadline guard, token++ (+0x1a0), anchor clear (+0x1c0), tail progressEnd(false,reason) + stoneBackCoolRefund(oldToken); ORIG concatstring2 log folded into slog
+server_gameplay.go	873	chanWrap	0x978500	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	899	clearSkillEffects	0xb10b00	STUB-DEFERRED	c1r5: signature (e *aoiEntry) for playerDie teardown; ORIG 0xb10b00 four mutex+map registries — Go effect scheduler stub has no writers, registries not built
+server_gameplay.go	952	consumeItems	0xa23520	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	961	consumeOneUseItem	0xb04520	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	65	creditEntry	0xa29c40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	988	creditTag	0xa29ce0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	997	creditWhy	0xa29d80	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1006	deadActBlocked	0xa1ccc0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1013	dismount	0xa80c40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1047	enabledStaticRadii	0x9dbac0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3148	equipAttribOf	0xa64fa0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3153	equipBonusOf	0x9e47a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3158	equipBrief	0x9949e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3178	equipInfoOf	0x9e14e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3183	equipJSON	0x9e4040	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3193	equipSatisfies	0xb05b40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3198	equipStatOn	0xa64840	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3203	flashExpOf	0x9e62c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3208	flashRollN	0x9daae0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3213	flashRollUnit	0x9e8480	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3243	friendTPCoolLeft	0x9f5220	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1153	grantItemResult	0xa22d00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1162	grantItems	0xa230e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3248	guideShopOf	0xafa140	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3258	hellLastArrivalSet	0xa1ae80	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1171	hellOrderBlocked	0xa1d040	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1180	hellReturnNow	0xa1a8e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1189	hellReturnTick	0xa1c980	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3273	hpMulSnapshot	0xadd480	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3280	inCombatOf	0x9a39c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3288	invPagesOf	0x9b7f60	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3293	isEquipItem	0x9de200	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3298	isGuideEIDBody	0xa18920	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3303	isTrapSkill	0xb5cec0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3308	itemCoolRemain	0xae49c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3313	itemInfoOf	0xa22660	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3318	killExpCap	0xa25e40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3323	loadCarriedOf	0xa2b420	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3328	mapImageIndexLoad	0xaea4a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3333	markCombatHit	0x9a4120	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3338	matchSitCommand	0xaff6e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3343	maxHPOfEntry	0x9d3d00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3348	maxLoadWithEquip	0x9e4a60	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3353	mentorDialogText	0xa31b40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3358	mentorJoinGate	0xa31880	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1229	mentorTryJoin	0xa33140	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3363	mfCountOf	0xa2ff00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3368	mindTechniqueStateOf	0xb3bea0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3373	monsterAggroAdd	0xa37600	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3378	monsterAggroClear	0xa377e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3383	monsterAggroDrop	0xa37720	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3388	monsterAggroOn	0x9433a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3393	monsterAggroRadiusOf	0xa380a0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3398	monsterAggroSnapshot	0xa37aa0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3403	monsterAtkBase	0xa3d020	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3408	monsterAtkMulDamage	0x948a20	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3413	monsterAtkOfFor	0xa3cd60	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3423	monsterAttrAtLevel	0xa3c3c0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3428	monsterCTypeOf	0xa52ea0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3433	monsterCallHelpAllowed	0xa39160	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3438	monsterColorLabel	0xa37e00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3443	monsterColorName	0xa37d00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3448	monsterCombatOf	0xa3c600	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4391	monsterDefOfFor	0xa3d160	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3453	monsterDerivedOf	0xa1e7e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3458	monsterEID	0xa34fc0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3463	monsterGet	0x9a2280	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3468	monsterHpMulMax	0xa42160	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3473	monsterIsAggressive	0xa37f60	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3478	monsterLeashRadiusOf	0xa39f00	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3483	monsterLiveEIDFor	0xb07380	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3488	monsterMaxHP	0xa36da0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3493	monsterPickTarget	0xa37880	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3498	monsterPosNear	0xa36f40	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3503	monsterRegister	0x9a2080	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3508	monsterSayDue	0xa52f20	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3513	monsterSayForget	0xa53160	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3518	monsterSayPool	0xa52920	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3523	monsterSkillPick	0xa42cc0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3533	monsterUnregister	0x9a23e0	DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3538	morphAttackDmgTypeOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3543	morphRangeWhy		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1238	mountProgressGate		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1247	mountUp		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3548	noteSkillFired		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3553	npcClientTypeOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3558	npcFaceYawTo		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3563	npcJokeCands		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3568	npcJokePrune		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3573	npcPortOptText		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3578	npcSpaceList		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3583	npcTaggedProps		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3593	partyExpShare		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1332	patrolDesc		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	301	persistRoleData		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3621	petBuildTagged		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3626	petCountOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3631	petCreditEID		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3636	petModeOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3641	petOwnerSess		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3646	petPeersOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3651	petRecordByEID		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3656	petSetModeField		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3661	petSetTarget		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3666	petSnapshotAll		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3671	petTargetOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	118	playerDie	0x9d21c0	SEM-DIFF	c1r5 PATCHED (pseudo 328L): all 8 c1b diffs fixed — PP halve+SP zero w/ pre-death vitals args, already-dead guard, bot: short-circuit, teardown five, applyDurabilityPenalty+pushItemDurUpdate, killer pushCombatOff, SaveCharacterDeath, soul branch returns WITHOUT Dead/msg. NOT ported (flagged): 3 constant-blob broadcastToViewersOfPlayer frames (g_dc0ce0/8/f0 undecoded), repushTaggedEx env-variant, env gates g_19d6b8d/8e/8f/90/91 names unrecovered
+server_gameplay.go	1346	playerEIDBySess		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3676	ppRejectText		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1360	progressBegin		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1374	progressMoveInterrupt		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3681	propIndexNames		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	192	pushDeathVitals	0x9d31a0	SEM-MATCH	c1r5: signature (e,pp,sp) carries PRE-death values per ORIG playerDie arg order; prop 0x27/0x26 wire 0xE7/0xE6 unchanged (D-track verified)
+server_gameplay.go	1610	qiXingGate		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3686	questDropGate		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3691	questItemNeeded		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3696	questKillInc		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3701	questKillsDrop		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3706	questKillsFor		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3711	questKillsSeed		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3716	questKillsSnapshot		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3721	questNeedOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3726	questObjectivesMet		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3731	questProgressPayload		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3736	questRewardEquip		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3741	questSummonCountOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4396	r222QuestMonsterCount		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4401	r355FindItem		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4406	r577CombatClean		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3746	rateMulApplyDoc		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3751	rateMulLegacyPath		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3756	rateMulMigrateLegacy		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3761	rateMulPath		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3766	rateMulSaveKinds		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3771	recItemCount		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3776	resolveAppearance		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3781	reviveHPOfPct		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3786	roleCombatStats		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1656	roleSaveTick		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	22	roleToCharacter		DEFER-CORPUS	still no pseudo (gapfill r1 miss; see c1r5-still-missing.txt); c1r5 anchor patch: carries QuestProgress into store.Character (nil-preserving)
+server_gameplay.go	3791	roleVitalsOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3796	rollEquipProps		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	327	saveQuestsNow	0xa76760	SEM-DIFF	c1r5 PATCHED (pseudo 122L): SaveCharacterQuests + QuestProgress 2nd write via SaveCharacterQuestProgress (store facade delegate added c1r5); empty runtime snapshot does NOT clobber stored progress; ORIG roleSaveSkipReason gate still stub
+server_gameplay.go	1678	saveVehicle		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3801	sceneMonsterExistsAt		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1692	scheduleQiXingIntonateEnd		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1722	sendSkillQuery	0xb14460	SEM-DIFF	c1r5 PATCHED (pseudo 12148B): frame now BuildEntityClientMethod(0xffffff80, eid, [0,0,0]+varlen+PyPickleIntListMap) replacing wrong BuildUpdateEntity 0x12; empty pickle map (skillMasterQueryEntries still stub); ORIG pageid/tag byte + u24 varlen + b2 unresolved — pushed 0 / u32-style varlen fallback, FLAGGED
+server_gameplay.go	1744	setChasing		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3806	setPlayerStateFxEx		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3811	setServedSpaces		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	0	settleForget		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3816	shapeOfSoul		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3821	shopMoneyText		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1752	shopOpen		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3826	shortcutPayload		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3831	sitzWeaponNote		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3836	skillBuffHuanXinPct		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3841	skillBuffRealmOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3846	skillCastMSFor		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3851	skillDamageValue		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3856	skillHasMightDamage		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3861	skillHealAmountFor		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3866	skillItemNameCN		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3871	skillMasterQueryEntries		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3876	skillMemoryText		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3881	skillPassiveAttackBonus		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3886	skillRollAtk		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3891	skillSinceMS		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3896	skillStatePayload		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3901	sortNpcCandsByDist		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3906	soulDigest		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3911	soulInitialSkillIDs		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3916	soulMorphStats		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3921	soulPairHint		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3926	soulRndIntn		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3931	soulSortByIndex		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3936	soulsFromStore		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3941	soulsToStore		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3946	spawnedAdd		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3951	spawnedAutoY		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3956	spawnedCorpseSec		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3961	spawnedCount		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3966	spawnedCreateEntityPkt		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3971	spawnedGet		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3976	spawnedLastDel		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4411	spawnedLastDrop		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3981	spawnedLastGet		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3986	spawnedLastPrune		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3991	spawnedLastSet		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	3996	spawnedLastSize		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4001	spawnedLiveBind		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4006	spawnedLiveCanonOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4011	spawnedLiveFor		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4016	spawnedLiveFree		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4021	spawnedLiveRebind		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4026	spawnedLiveUnbind		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4031	spawnedMarkDead		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4036	spawnedMarkDying		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4041	spawnedPatrolAdvance		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4046	spawnedPatrolPick		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4051	spawnedPatrolStep		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4056	spawnedPersistGlob		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4061	spawnedPersistMigrateLegacy		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4066	spawnedPersistReadFile		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4071	spawnedPersistRenumberLegacyDoc		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4076	spawnedPersistRenumberSpaces		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4083	spawnedPersistSpaceOfFile		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4098	spawnedPersistWriteFile		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4103	spawnedReassignEID		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4108	spawnedRemove		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4113	spawnedResetCombatRec		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4118	spawnedRespawnDelaySec		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4123	spawnedRespawnReset		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4128	spawnedRouteAdvance		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4133	spawnedSeenBindIfAbsent		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4416	spawnedSeenDrop		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4138	spawnedSeenForget		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4143	spawnedSeenLook		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4421	spawnedSeenSet		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4148	spawnedSeenSnapshotOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4153	spawnedSeenSweep		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4158	spawnedSeenTakeAllCanon		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4163	spawnedSeenTakeKey		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4168	spawnedSetAutoY		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4173	spawnedSetPatrol		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4178	spawnedSetPersist		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4183	spawnedSetRest		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4188	spawnedSnapshot		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4193	spawnedSyncCombatPos		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4426	spawnedTempPersistDirForTest		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4198	spawnedWalkStep		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4203	spawnedWireY		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4208	spawnedYFor		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4213	stampItemCool		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1967	startForm		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	1974	startGuanQiMiao		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4218	stateAddPayload		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2004	stoneBackCoolRefund	0xb451e0	REFACTORED	c1r5: pseudo 106L ported — held-flag gate + optional token match, StoneBackAt restore from prev, SaveCharacterStoneBackAt, tail stoneBackCoolClear; ORIG env gate g_19d6bf4 not ported
+server_gameplay.go	4223	swordCounterGainOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4228	swordCounterGuJianPowerPct		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4233	swordCountersOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4238	teamFuncName		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4243	tradeFuncName		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	527	tradeTick		DEFER-CORPUS	still no pseudo (gapfill r1 miss; see c1r5-still-missing.txt); queued for next gapfill
+server_gameplay.go	4248	tradeTradable		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4253	trapCountOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2508	tryPlayerCommand		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2535	useRestoreItem		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4258	vitalStampOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	4276	weaponAtkRangeOf		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_gameplay.go	2551	withinKillSight		DEFER-REJUDGE	pseudo present since gapfill r1 (pk-107e73e8, 4341-file corpus); queued c1r6 deep-read
+server_core.go	?	stopSwing	0x9a4fa0	REFACTORED	c1r5: pseudo ported — global mutex+map eid->cancel-chan, close+delete; call sites server_space.go updated (eid arg)
+server_helpers.go	?	cancelPendingQiXingCast	0xb16a70	REFACTORED	c1r5: pseudo 2279B ported — package mutex+map eid->intonate chan, close+delete, true-if-pending; writers (QiXing cast start) still absent
+server_helpers.go	?	clearPlayerStateFx	0xb3cc40	REFACTORED	c1r5: pseudo 1279B ported as registry delete; fx writers (setPlayerStateFxEx) still stub — registry shape only
+server_helpers.go	?	durLogText		NEW-GLUE	c1r5: playerDie tail log arg (durability change text); Go-side helper, no 1:1 ORIG fn

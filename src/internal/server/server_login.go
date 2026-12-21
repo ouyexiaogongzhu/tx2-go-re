@@ -1056,7 +1056,7 @@ func isQuestNpcEID82(body []byte) bool {
 	if e < 0 || len(body) != 4 {
 		return false
 	}
-	if (e & 0xFFFFFF) >= 0x100000 && (e & 0xFFFFFF) <= 0x1FFFFF {
+	if (e&0xFFFFFF) >= 0x100000 && (e&0xFFFFFF) <= 0x1FFFFF {
 		return true
 	}
 	return e < 0x100000 // go-re small-eid quest npc
@@ -1718,7 +1718,8 @@ func (s *Server) selectCharacter(sess *session.Session, name string) {
 		AttribAdd: c.AttribAdd, AttribSpent: c.AttribSpent,
 		StoneRebind: c.StoneRebind, StoneBackAt: c.StoneBackAt,
 		Quests: c.Quests, QuestFlags: c.QuestFlags,
-		EnteredAt: time.Now(), Dead: c.Dead,
+		QuestProgress: c.QuestProgress,
+		EnteredAt:     time.Now(), Dead: c.Dead,
 	}
 	if e.HP <= 0 {
 		e.HP = config.MaxHPForSchool(c.School, max1(c.Level, 1))
@@ -1906,7 +1907,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, u16le(0)...)
 	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
-	emit(2510, mercFrame(0x08, todBody)) // D11 pace: ORIG +2.51s
+	emit(2510, mercFrame(0x08, todBody))              // D11 pace: ORIG +2.51s
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2433,13 +2434,15 @@ func (s *Server) chanMethodFrame(sess *session.Session, msgID byte, body []byte)
 
 // sendOrigWorldAttrPush is the D6 post-manifest own-attr timeline, kinds and
 // order byte-matched to orig-burst orv4 (map-1.log 12:07:11.429-14.434):
-//   t=1s:   0x8C server_time, then c3 mhp / c4 msp / e5 hp / e6 sp (u32),
-//           e4 attrib (13×u16), cb phy_magic ([n u32][n×u16]), cc
-//           hit_avoid_cri ([n u32][n×u16]), da maxLoad (u32), e9
-//           attrib_point (u16), c7 atk_range (f32);
-//   t=4s:   R642 load pair d9 currLoad / da maxLoad (u16) + c9 speed tier
-//           ([3 u32][330,48,0 u16]) then the same attr block, 0x8C last;
-//   t=10/20s: 0x8C first, attr block.
+//
+//	t=1s:   0x8C server_time, then c3 mhp / c4 msp / e5 hp / e6 sp (u32),
+//	        e4 attrib (13×u16), cb phy_magic ([n u32][n×u16]), cc
+//	        hit_avoid_cri ([n u32][n×u16]), da maxLoad (u32), e9
+//	        attrib_point (u16), c7 atk_range (f32);
+//	t=4s:   R642 load pair d9 currLoad / da maxLoad (u16) + c9 speed tier
+//	        ([3 u32][330,48,0 u16]) then the same attr block, 0x8C last;
+//	t=10/20s: 0x8C first, attr block.
+//
 // Values come from Go config/store exactly as ORIG derives them from its
 // own (lv1 probe: mhp=92 msp=240 base attrs [6×6] match ORIG byte-for-byte).
 func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
