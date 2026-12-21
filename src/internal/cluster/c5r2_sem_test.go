@@ -16,13 +16,15 @@ func TestProbeFireAndForgetC5R2(t *testing.T) {
 	defer server.Close()
 	n := &Node{conn: client}
 	n.id = 5
-	seq, err := n.Probe(7)
-	if err != nil {
-		t.Fatal(err)
+	type res struct {
+		seq uint32
+		err error
 	}
-	if seq != 1 {
-		t.Fatalf("seq=%d want 1", seq)
-	}
+	ch := make(chan res, 1)
+	go func() {
+		seq, err := n.Probe(7)
+		ch <- res{seq, err}
+	}()
 	var hdr [4]byte
 	if _, err := server.Read(hdr[:]); err != nil {
 		t.Fatal(err)
@@ -30,6 +32,13 @@ func TestProbeFireAndForgetC5R2(t *testing.T) {
 	body := make([]byte, 13)
 	if _, err := server.Read(body); err != nil {
 		t.Fatal(err)
+	}
+	r := <-ch
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if r.seq != 1 {
+		t.Fatalf("seq=%d want 1", r.seq)
 	}
 	if body[0] != TypeProbe {
 		t.Fatalf("type=%x want 0x33", body[0])
