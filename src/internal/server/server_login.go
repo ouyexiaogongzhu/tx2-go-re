@@ -2397,16 +2397,15 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		for _, np := range batch {
 			o := np.o
 			weid := uint32(o.WireEID) | np.fam<<16
-			variant := uint32(0x0200+(o.WireEID%0x1c0)) << 16
+			// ORIG parity (live capture world-entry-orig-vs-go-20261222: ORIG
+			// 156/156 0x0A frames carry u20 hi16 = 0x0200 constant, tail-blob
+			// second group always [02][00]). The weid%0x1c0 formula was a Go
+			// invention; nonzero index bytes make the client look up an empty
+			// table -> assert write-NULL C0000005 @0x7F1558 (pk-b04ea584,
+			// pk-2c48f861). StormU20 stays as the per-entity override.
+			variant := uint32(0x0200) << 16
 			if o.StormU20 != 0 {
-				// D10: ORIG per-entity variant id from the capture.
 				variant = o.StormU20
-			} else if np.fam == 0x20 || np.fam == 0x40 {
-				// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant regardless of
-				// weid (origF fr28 fam0x40 weid1, fr31/40/45/51/57 fam0x20
-				// weid1-5 all hi16=0x0200). The weid%0x1c0 formula was a Go
-				// invention that gave 0x0201 for weid=1.
-				variant = 0x0200 << 16
 			}
 			var runs []byte
 			switch np.fam {
@@ -2429,10 +2428,15 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				// ORIG fr28 fam 0x40 = shape B [06][blob6][01][00] (aoi_storm.go
 				// header: shape B is for families 0x20/0x40). Go used shape A here.
 				runs = protocol.ChanAvRunB(stormBlob(o, 6))
-			default: // 0x21 NPC: shape C [N1=6][look6][01][N2=8][phys8][02][X][00]
+			default: // 0x21 NPC: shape C [N1][bl roleName][01][N2][bl petName][02][X][00]
+				// ORIG tag2 u16 = npcdata spawn-table typeNo (golden map-1
+				// 0x7a frames 90/90 match, e.g. 庄秋娘@流云渡 typeNo=3); statics
+				// StormRuns replays it verbatim. Fallback X=0 = the ORIG
+				// monster-storm value (156/156 [02][00], pk-2c48f861) — never
+				// invent nonzero bytes (pk-b04ea584 client 0x4c1e10).
 				look := stormBlob(o, 6)
 				phys := stormBlob(o, 8)
-				runs = protocol.ChanAvRunC(6, look, 8, phys, byte(0x02+(o.WireEID%6)))
+				runs = protocol.ChanAvRunC(6, look, 8, phys, 0)
 			}
 			if len(o.StormRuns) > 0 {
 				// D10: ORIG 0x0a run region replayed verbatim — real GBK
@@ -2965,10 +2969,15 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 		*specialCtr++
 	}
 	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
-	variant := uint32(0x0200+(uint32(o.WireEID)%0x1c0)) << 16
-	if fam == 0x20 || fam == 0x40 {
-		// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant (origF fr28/fr31).
-		variant = 0x0200 << 16
+	// u20 hi16 = per-entity variant: statics replays ORIG values (0x0366/
+	// 0x036A ... golden map-1 446/446), t10 ORIG storm used the 0x0200
+	// constant (origF fr28/fr31). The 0x0200+(WireEID%0x1c0) formula was a
+	// Go invention; nonzero index bytes crash the client (empty table
+	// 0x4c1e10, C0000005 @0x7F1558, pk-b04ea584). StormU20 = per-entity
+	// override.
+	variant := uint32(0x0200) << 16
+	if o.StormU20 != 0 {
+		variant = o.StormU20
 	}
 	stormBlob := func(n int) []byte {
 		out := make([]byte, n)
@@ -3000,8 +3009,8 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 		runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(4))
 	case 0x40:
 		runs = protocol.ChanAvRunB(stormBlob(6))
-	default: // 0x21 NPC: shape C
-		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), byte(0x02+(uint32(o.WireEID)%6)))
+	default: // 0x21 NPC: shape C — X = spawn typeNo via StormRuns; fallback 0
+		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), 0)
 	}
 	s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, u6,
 		[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
