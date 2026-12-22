@@ -2311,8 +2311,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// Player self frames (origF fr022-023). D11 pace: ORIG +2.74s / +2.89s.
 	selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
 		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{0, 0, 0})
-	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq()) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+		[3]float32{0, 0, 0}, sess.B8EchoTail)
+	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
 	emit(2740, selfPos)
 	emit(2890, selfEd)
 
@@ -2393,7 +2393,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				aByte = byte(0x0a + specialCtr)
 				specialCtr++
 			}
-			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
+			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
 		}
 		for _, np := range batch {
 			o := np.o
@@ -2446,7 +2446,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			}
 			avFrames = append(avFrames, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-				variant, runs, uint16(nextSeq())))
+				variant, runs, nextSeq(), sess.B8EchoTail))
 		}
 	}
 	for i := range attrFrames {
@@ -2471,7 +2471,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		weid := uint32(o.WireEID) | np.fam<<16
 		moverFrames = append(moverFrames, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-			[3]float32{0, 0, float32(o.Yaw)}))
+			[3]float32{0, 0, float32(o.Yaw)}, sess.B8EchoTail))
 	}
 	for i := range moverFrames {
 		atMs := 3300
@@ -2969,7 +2969,7 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 		aByte = byte(0x0a + *specialCtr)
 		*specialCtr++
 	}
-	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
+	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
 	// u20 hi16 = per-entity variant: statics replays ORIG values (0x0366/
 	// 0x036A ... golden map-1 446/446), t10 ORIG storm used the 0x0200
 	// constant (origF fr28/fr31). The 0x0200+(WireEID%0x1c0) formula was a
@@ -3015,7 +3015,7 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 	}
 	s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, u6,
 		[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-		variant, runs, uint16(nextSeq())))
+		variant, runs, nextSeq(), sess.B8EchoTail))
 }
 
 // ew2ccpProps: pk-5567ee94 _ccp_props = [1,45] + 02 00... (shapeshift dataID45=(0,0))

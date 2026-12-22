@@ -15,21 +15,29 @@ package protocol
 //
 // 0x33 detailedPosition (44B frame / 37B payload):
 //   [u32 LE eid][f32 x][f32 y][f32 z][f32 hx][f32 hy][f32 hz]
-//   [u32 LE seq][u24 000000][u8 01][u8 01]
+//   [u32 LE seq][u32 LE X = client uplink tail echo (B8EchoTail)][u8 01]
 //
 // 0xed shapeshift (30B frame / 23B payload, player world-entry, static):
 //   [00][0c][u16 LE 02][u32 LE 00000000][u16 LE 0002][u32 LE 0]
-//   [u16 LE 0000][u16 LE 0005][u32 LE 0][u8 01][u8 01]
+//   [u16 LE 0000][u16 LE 0005][u32 LE 0][u32 LE X = client uplink
+//   tail echo][u8 01]  (body[18:22] = echo, crash-43e12f fix)
 //
 // 0x0c attr row (21B frame / 14B payload):
-//   [u32 LE tag(eid)][u8 a][u16 LE seq][u16 LE x][u16 LE y][u8 00][u8 01][u8 01]
+//   [u32 LE tag(eid)][u8 a][u32 LE seq][u32 LE X = client uplink tail
+//   echo][u8 01]
 //   a = 0x0a+i for appearance-carrying NPC rows (families 0x20/0x30/0x40),
-//   0x00 for monster rows (0x11/0x21). x/y = 0 on entry (seq carries the
-//   channel counter; the old "x generation" reading was the seq high byte).
+//   0x00 for monster rows (0x11/0x21). The old [u16 seq][u16 x][u16 y][00]
+//   reading mis-parsed the trailer: golden-session-1222 (1,164 frames)
+//   shows seq is the full u32 channel counter (210..18464, high byte 0
+//   only because counters stay < 65536) and bytes[16:20] are the X echo
+//   u32 (203/213/13853...), never 0x01000000. origF t10 matched the old
+//   shape only because that harness client's uplink tail was literally
+//   00 00 00 01 (ORIG echoes it verbatim — crash-43e12f).
 //
 // 0x0a avatarUpdate (variable frame; body = 24 fixed + runs + seq + tail8):
 //   [00][b1 = bodylen-11][u32 LE eid][u16 LE u6][f32 x][f32 y][f32 z]
-//   [u32 LE u20][00][runs...][u16 LE seq][00 00 00 00 00 01 01]
+//   [u32 LE u20][00][runs...][u32 LE seq][u32 LE X = client uplink tail
+//   echo][01]  (9B trailer, crash-43e12f fix)
 //   runs shape A (eid families 0x11/0x21/0x30):
 //     [u16 LE rid][u8 01][u8 N][blob N][u8 02][u8 00]
 //   runs shape B (eid families 0x20/0x40):
@@ -40,8 +48,10 @@ package protocol
 
 // BuildChanDetailedPosition builds the ORIG 9c01/0x33 detailedPosition frame
 // (44B). eid = wire entity id; pos/heading f32 triples; seq = session channel
-// frame counter (u32, no wrap in practice).
-func BuildChanDetailedPosition(key, eid, seq uint32, pos, heading [3]float32) []byte {
+// frame counter (u32, no wrap in practice); echo = client uplink tail echo
+// (sess.B8EchoTail) — chanWrap@0x978500 writes [seq][X=obj+0x60][01] on every
+// 9c01 frame. Hardcoding 00 00 00 01 here was crash-43e12f (pk-1fae9de2).
+func BuildChanDetailedPosition(key, eid, seq uint32, pos, heading [3]float32, echo [4]byte) []byte {
 	out := make([]byte, 0, 44)
 	out = append(out, 0x9c, 0x01)
 	out = append(out, le32(key)...)
@@ -54,7 +64,7 @@ func BuildChanDetailedPosition(key, eid, seq uint32, pos, heading [3]float32) []
 		out = append(out, f32bits(heading[i])...)
 	}
 	out = append(out, le32(seq)...)
-	out = append(out, 0x00, 0x00, 0x00, 0x01, 0x01)
+	out = append(out, echo[0], echo[1], echo[2], echo[3], 0x01)
 	return out
 }
 
@@ -63,7 +73,7 @@ func BuildChanDetailedPosition(key, eid, seq uint32, pos, heading [3]float32) []
 var chanShapeshiftBody = []byte{
 	0x00, 0x0c, 0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
 	0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x01, 0x01,
+	0x00, 0x00, 0x01,
 }
 
 // BuildChanShapeshift builds the ORIG 9c01/0xed shapeshift frame (30B),
@@ -72,13 +82,16 @@ var chanShapeshiftBody = []byte{
 // seq): origF fr023 carries seq=5 because 5 channel frames (3x 9801 auth +
 // 1x 9c01 create-ack + the player 0x33) precede it. Go used to bake the
 // constant 05 00 00 00 — wrong whenever the session channel base != 0.
-func BuildChanShapeshift(key uint32, seq uint32) []byte {
+// body[18:22] (trailer X) is the client uplink tail echo (sess.B8EchoTail),
+// NOT the baked 00 00 00 01 — crash-43e12f (pk-1fae9de2).
+func BuildChanShapeshift(key uint32, seq uint32, echo [4]byte) []byte {
 	body := make([]byte, len(chanShapeshiftBody))
 	copy(body, chanShapeshiftBody)
 	body[14] = byte(seq)
 	body[15] = byte(seq >> 8)
 	body[16] = byte(seq >> 16)
 	body[17] = byte(seq >> 24)
+	copy(body[18:22], echo[:])
 	out := make([]byte, 0, 30)
 	out = append(out, 0x9c, 0x01)
 	out = append(out, le32(key)...)
@@ -89,25 +102,26 @@ func BuildChanShapeshift(key uint32, seq uint32) []byte {
 
 // BuildChanAttrRow builds the ORIG 9c01/0x0c attr row frame (21B). tag =
 // wire eid; a = attr group byte (0x0a+i appearance NPCs, 0 monsters);
-// seq = channel counter u8; x = refresh generation (0 on entry).
-func BuildChanAttrRow(key, tag uint32, a byte, seq uint16, x, y uint16) []byte {
+// seq = full u32 channel counter; echo = client uplink tail echo
+// (sess.B8EchoTail) — golden-session-1222 layout [tag][a][seq u32][X u32][01]
+// verified frame-by-frame (crash-43e12f; old [u16 seq][x][y] reading baked
+// 0x01000000 into the X slot).
+func BuildChanAttrRow(key, tag uint32, a byte, seq uint32, echo [4]byte) []byte {
 	out := make([]byte, 0, 21)
 	out = append(out, 0x9c, 0x01)
 	out = append(out, le32(key)...)
 	out = append(out, 0x0c)
 	out = append(out, le32(tag)...)
 	out = append(out, a)
-	out = append(out, le16(seq)...)
-	out = append(out, le16(x)...)
-	out = append(out, le16(y)...)
-	out = append(out, 0x00, 0x01, 0x01)
+	out = append(out, le32(seq)...)
+	out = append(out, echo[0], echo[1], echo[2], echo[3], 0x01)
 	return out
 }
 
 // BuildChanAvatarUpdate builds the ORIG 9c01/0x0a avatarUpdate frame
 // (variable length). runs is the raw run region (shape A/B above) appended
 // verbatim between the leading 00 marker and the seq byte.
-func BuildChanAvatarUpdate(key, eid uint32, u6 uint16, pos [3]float32, u20 uint32, runs []byte, seq uint16) []byte {
+func BuildChanAvatarUpdate(key, eid uint32, u6 uint16, pos [3]float32, u20 uint32, runs []byte, seq uint32, echo [4]byte) []byte {
 	body := make([]byte, 0, 32+len(runs))
 	body = append(body, 0x00)
 	b1Idx := len(body)
@@ -120,8 +134,8 @@ func BuildChanAvatarUpdate(key, eid uint32, u6 uint16, pos [3]float32, u20 uint3
 	body = append(body, le32(u20)...)
 	body = append(body, 0x00)
 	body = append(body, runs...)
-	body = append(body, le16(seq)...)
-	body = append(body, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01)
+	body = append(body, le32(seq)...)
+	body = append(body, echo[0], echo[1], echo[2], echo[3], 0x01)
 	body[b1Idx] = byte(len(body) - 11)
 	out := make([]byte, 0, 7+len(body))
 	out = append(out, 0x9c, 0x01)
