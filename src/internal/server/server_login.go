@@ -2203,7 +2203,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	emitFn(1170, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
-	emit(1380, mercFrame(0x06, baseBody))
+	emit(208, mercFrame(0x06, baseBody))
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
 	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
@@ -2229,7 +2229,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	sdBody = append(sdBody, u16le(0x3f80)...)
 	sdBody = append(sdBody, []byte("universes/eg/jn")...)
-	emit(1380, mercFrame(0x08, sdBody)) // D11 pace: ORIG +1.38s
+	emit(208, mercFrame(0x08, sdBody)) // D12r1: golden-1222 real client +208ms (probe_d11 synthetic pacing superseded)
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
@@ -2242,7 +2242,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, u16le(0)...)
 	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
-	emit(2510, mercFrame(0x08, todBody))              // D11 pace: ORIG +2.51s
+	emit(208, mercFrame(0x08, todBody)) // D12r1: golden same-ms as 0006/93B
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2275,10 +2275,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
-	emit(2720, mercFrame(0x07, cellBody)) // D11 pace: ORIG +2.72s
+	emit(222, mercFrame(0x07, cellBody)) // D12r1: golden +14ms after 0006
 
 	// 0080 loginStatus flag=6 (golden #014). D11 pace: ORIG +2.74s.
-	emit(2740, mercLoginStatus(1, 6))
+	emit(222, mercLoginStatus(1, 6)) // D12r1: SINGLE flag6, golden bundle-end +222ms
 
 	// D11 REMOVED 0009 spaceViewport + 0x0D enterAoIThruViewport (D7/D8).
 	// ORIG ground truth: neither frame appears in the 51s live probe nor
@@ -3648,6 +3648,30 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	if s.c3DedupeSuppress(sess, found.ID) {
 		return
 	}
+	if found.Name == sess.Selected || found.ID == sess.C3AcceptedID {
+		// D16 (session :38998, 2026-12-22): D14 keyed on sess.Selected, but the
+		// client's reliable b8 pump RESENDS the 48B varlen C0 during loading
+		// (resend ctr increments 02->03) and every resend routes to
+		// onAccountLogin, which wipes sess.Selected (ORIG 0xC0 charlist-stage
+		// parity) every ~60ms. Result: C3 #1 sets Selected, the next C0
+		// keepalive clears it, repeats sail past D14; once the entry bundle
+		// completes (PreEntryDone=true) a late repeat lands in the T10 switch
+		// branch and fires 3x(e5,e6,9801) trios -> e5 handler
+		// vector<int>::insert corruption -> C0000005 @0x460CB3 (session
+		// :38998, trios @19:02:43.505, client dead by 19:02:45.016). D16 keys
+		// the guard on the accepted char DB id, which no path clears during a
+		// session; same-char repeats stay silent across the whole entry.
+		// D14 (session :60120, 2026-12-22): the same-char repeat guard must
+		// hold on the COLD path too, not just the in-world T10 branch.
+		// With PreEntryDone=false the 6 repeat C3s (0.53s apart, loading
+		// retries) each re-ran the full cold entry - every repeat re-sent
+		// the 0005 RESET mid-loading, churning the client loading FSM so
+		// progress never passed ~30% and the client gave up (disconnect).
+		// ORIG/golden-1222 parity: one C3 per entry; same-char repeats are
+		// silence. A real re-select sends a DIFFERENT name and still passes.
+		slog.Printf("selectCharacter(0xC3): account=%q name=%q same-char repeat -> silence (D14)", sess.Account, nameB)
+		return
+	}
 	s.Log.Infof("selectCharacter(0xC3): account=%q name=%q id=%d level=%d -> loginReply(6) + world entry", sess.Account, nameB, found.ID, found.Level)
 	chKey := sess.ChannelKey
 	if chKey == 0 {
@@ -3698,18 +3722,32 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 		}
 		s.worldMu.Unlock()
 		sess.Selected = found.Name
+		sess.C3AcceptedID = found.ID
 		return
 	}
 	// Cold select (relogin with existing chars, never created this session):
-	// ORIG live (2026-12-18 VM capture): the 9c01 name ack (sent by
-	// onB8Channel) is followed by a 0005 RESET entities frame, THEN the
-	// world entry. REPLY_ENTER first (client realEnter() -> loading page),
-	// then RESET + the full world-entry bundle through selectCharacter.
-	s.rawSend(sess, loginReplyFrame(1, 6, nil))
+	// ORIG golden-1222 (real client, same-map select, t=361.532): C3 ack ->
+	// bare 0005 RESET only; NO 0080 flag6 at select. flag6 rides the bundle
+	// END (0007+flag6 at +222ms). The old immediate flag6 here plus the
+	// paced bundle-end flag6 = double 0080 flag6 -> client loading FSM reset
+	// mid-entry -> 0x460CB3 crash 0.34s after the 2nd flag6 (session 35459,
+	// 06.648 + 09.394). D12r1 (2026-12-22).
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
 	// autoEnterAfterCreate skips its create-ack-paced (+1.17s) duplicate.
 	sess.ColdEntryResetSent = true
+	// D13 (0x460CB3 crash session :53496, 2026-12-22): set Selected NOW.
+	// The cold path previously left Selected empty until the paced entry
+	// finished, so the client ~0.56s repeat C3s (loading-state retries;
+	// real client sends ONE C3 in golden-1222) sailed past the
+	// found.Name == sess.Selected keepalive guard into the T10 switch
+	// branch -> 4x 3(e5 n=3+i 31B, e6 n=6+2i, 9801) trios DURING loading
+	// -> client e5 handler builds its entry vector from the inflated
+	// count -> vector<int>::insert corruption -> C0000005 @0x460CB3.
+	// ORIG parity: same-char repeats are keepalive = silence; a real
+	// re-select while in world sends a DIFFERENT name and still passes.
+	sess.Selected = found.Name
+	sess.C3AcceptedID = found.ID
 	s.selectCharacterFromC3Wrap(sess, found.Name)
 }
 

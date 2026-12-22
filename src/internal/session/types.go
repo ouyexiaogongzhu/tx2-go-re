@@ -19,6 +19,7 @@ type Session struct {
     Account    string
     PwdDigest  string // md5-hex client digest from a1/base.login (0xC0 re-ensure)
     Selected   string
+    C3AcceptedID int64 // D16: wipe-proof same-char dedupe key (0xC0-token keepalive wipes Selected every ~60ms)
     ServerSeq  uint32
     LastAckedClientSeq int64
     CreatedAt  time.Time
