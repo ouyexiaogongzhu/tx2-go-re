@@ -1459,6 +1459,9 @@ func (s *Server) vitalsRegenTick() {
 		if e == nil || e.Sess == nil || !e.RoleLoaded {
 			continue
 		}
+		if s.sessDead(e.Sess) {
+			continue // dead client: stop the 0xA4 25B pushLoad leak (audit #2)
+		}
 		s.pushLoad(e)
 		if !vitalsRegenDecision(e) {
 			s.pushCombatOffIdle(e)

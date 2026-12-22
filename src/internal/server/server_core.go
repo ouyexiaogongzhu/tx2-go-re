@@ -565,6 +565,27 @@ func (s *Server) sweepSessions() {
 	}
 }
 
+// sessDead — dead-client guard (parity-audit 2026-12-22, deviation #2):
+// the golden-1222 real client's max uplink silence is 4.14s (frames.json
+// phase1/phase2 uplink gaps). A session with no uplink for
+// TW2_DEAD_CLIENT_SEC (default 30s) is a crashed client; server tickers
+// must stop writing to it instead of leaking 26B/25B/10B frames until the
+// 900s idle sweep (gate.log session :60120 kept ticking 18:46→18:59 after
+// the client died).
+func (s *Server) sessDead(sess *session.Session) bool {
+	if sess == nil {
+		return true
+	}
+	deadSec := config.EnvInt("TW2_DEAD_CLIENT_SEC", 30)
+	if deadSec <= 0 {
+		return false
+	}
+	if sess.LastSeen.IsZero() {
+		return false // fresh/test-built session: no timestamp yet, not dead
+	}
+	return time.Since(sess.LastSeen) > time.Duration(deadSec)*time.Second
+}
+
 func (s *Server) onDisconnect(sess *session.Session) {
 	if sess == nil {
 		return
