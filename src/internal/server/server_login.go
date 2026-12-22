@@ -2194,16 +2194,30 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// on C3 select, comment 1618-1619); replaying it here produced the
 	// double-0005 divergence (gate.log 57430 vs 57624). Judgment-path fix
 	// only: cold entries skip this paced duplicate, create keeps D11.
+	// golden-1222 audit (2026-12-22): release pacing re-anchor. Golden real
+	// client (frames.json phase1, C3 @t=361.34): 0005 +0.19s, 0006/0008
+	// +0.40s, 0007/0080 flag6 +0.414s — the whole bundle ends +0.41s after
+	// the select. The pre-audit code appended the +1170ms log step FIRST in
+	// the unsorted steps list, so the sequential release goroutine slept
+	// until +1.17s before sending 0006..flag6 — measured 放行 +1.21s
+	// (gate.log :60120, C3 @18:46:30.392 → flag6 @31.599), which re-triggers
+	// the client's dup-C3 retry pump. Two fixes: (a) steps are stable-sorted
+	// by .at before release; (b) the create-path 0005 stays at +1170ms and
+	// the bundle rides resetAt+golden gaps (208/222ms after the RESET),
+	// preserving ORIG 0005→0006 order on BOTH paths (golden gaps frames.json
+	// 361.532→361.740→361.754).
+	resetAt := 1170
 	if sess.ColdEntryResetSent {
 		sess.ColdEntryResetSent = false
+		resetAt = 0 // cold C3 select: immediate RESET already sent at select (B9)
 		s.Log.Infof("B9: cold C3 select — skipping paced 0005 duplicate (immediate RESET already sent at select)")
 	} else {
 		emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
 	}
-	emitFn(1170, func() {
+	emitFn(resetAt+208, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
-	emit(208, mercFrame(0x06, baseBody))
+	emit(resetAt+208, mercFrame(0x06, baseBody))
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
 	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
@@ -2229,7 +2243,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	sdBody = append(sdBody, u16le(0x3f80)...)
 	sdBody = append(sdBody, []byte("universes/eg/jn")...)
-	emit(208, mercFrame(0x08, sdBody)) // D12r1: golden-1222 real client +208ms (probe_d11 synthetic pacing superseded)
+	emit(resetAt+208, mercFrame(0x08, sdBody)) // golden-1222: 0005→0008 gap 208ms (frames.json 361.532→361.740)
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
@@ -2242,7 +2256,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, u16le(0)...)
 	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
-	emit(208, mercFrame(0x08, todBody)) // D12r1: golden same-ms as 0006/93B
+	emit(resetAt+208, mercFrame(0x08, todBody)) // golden-1222: same-ms as 0006/93B (frames.json 361.740)
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2275,10 +2289,12 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
-	emit(222, mercFrame(0x07, cellBody)) // D12r1: golden +14ms after 0006
+	emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
 
-	// 0080 loginStatus flag=6 (golden #014). D11 pace: ORIG +2.74s.
-	emit(222, mercLoginStatus(1, 6)) // D12r1: SINGLE flag6, golden bundle-end +222ms
+	// 0080 loginStatus flag=6 (golden #014). golden-1222 real client:
+	// bundle-end +222ms after 0005 (frames.json 361.754) → 放行 +0.41s
+	// after C3 — kills the dup-C3 retry pump (deviation #1).
+	emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
 
 	// D11 REMOVED 0009 spaceViewport + 0x0D enterAoIThruViewport (D7/D8).
 	// ORIG ground truth: neither frame appears in the 51s live probe nor
@@ -2313,8 +2329,12 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
 		[3]float32{0, 0, 0}, sess.B8EchoTail)
 	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
-	emit(2740, selfPos)
-	emit(2890, selfEd)
+	// golden-1222 audit (2026-12-22): ORIG streams the player self frames
+	// right after the bundle — frames.json phase1: first 3302 detailedPosition
+	// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
+	// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
+	emit(415, selfPos)
+	emit(565, selfEd)
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
@@ -2357,20 +2377,23 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		return npcs[i].o.WireEID < npcs[j].o.WireEID
 	})
 
+	// golden-1222 audit (2026-12-22): ORIG 0x0A frames are variable-length
+	// (frames.json phase1 storm lens 48/50/51/53/55/57/59/61/62/63/64/65/67)
+	// — the run blobs carry the real GBK name with its true length, never a
+	// fixed-width pattern pad. The pre-audit fallback zero-filled to the
+	// cap (byte(0xd3+i)), which collapsed every StormRuns-miss row to the
+	// uniform 61B shape (gate.log :60120: 142 frames all 61B) — deviation
+	// #3 length half. Emit only the real bytes (capped at the ORIG fallback
+	// width, never invented).
 	stormBlob := func(o *aoiEntry, n int) []byte {
-		out := make([]byte, n)
 		src := []byte(o.Name)
 		if b, err := hexBytes(o.AppearanceHex); err == nil && len(b) > 0 {
 			src = b
 		}
-		for i := range out {
-			if i < len(src) {
-				out[i] = src[i]
-			} else {
-				out[i] = byte(0xd3 + i)
-			}
+		if len(src) > n {
+			src = src[:n]
 		}
-		return out
+		return src
 	}
 
 	// 0x0c attr rows + 0x0a avatarUpdates, batched 4 entities at a time
@@ -2437,7 +2460,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				// invent nonzero bytes (pk-b04ea584 client 0x4c1e10).
 				look := stormBlob(o, 6)
 				phys := stormBlob(o, 8)
-				runs = protocol.ChanAvRunC(6, look, 8, phys, 0)
+				// audit #3: variable-length blobs — lengths follow the real bytes
+				runs = protocol.ChanAvRunC(len(look), look, len(phys), phys, 0)
 			}
 			if len(o.StormRuns) > 0 {
 				// D10: ORIG 0x0a run region replayed verbatim — real GBK
@@ -2449,10 +2473,15 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				variant, runs, nextSeq(), sess.B8EchoTail))
 		}
 	}
+	// golden-1222 audit (2026-12-22): ORIG storm = 223 pairs over
+	// +0.645s..+2.156s after C3 (frames.json first 0x0A 361.985, last
+	// 363.496) — the pre-audit +3120ms(+1480ms) schedule streamed the same
+	// pairs ~2.5s late (measured Go storm 3.129..4.597, gate.log :60120) —
+	// deviation #3 timing half.
 	for i := range attrFrames {
-		atMs := 3120
+		atMs := 645
 		if i > 0 {
-			atMs += i * 1480 / len(attrFrames)
+			atMs += i * 1511 / len(attrFrames)
 		}
 		emit(atMs, attrFrames[i], avFrames[i])
 	}
@@ -2473,55 +2502,36 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
 			[3]float32{0, 0, float32(o.Yaw)}, sess.B8EchoTail))
 	}
+	// golden-1222 audit (2026-12-22): ORIG mover sweep rides +0.645s..+1.70s
+	// (frames.json 3302 movers interleaved with the storm), not +3.3..+6.5s.
 	for i := range moverFrames {
-		atMs := 3300
+		atMs := 700
 		if i > 0 {
-			atMs += i * 3200 / len(moverFrames)
+			atMs += i * 1000 / len(moverFrames)
 		}
 		emit(atMs, moverFrames[i])
 	}
 
 	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
 
-	// ORIG origF fr679-686: post-storm entity-create notification burst —
-	// 9801 kind=0x90, e7(n=1), e5(n=1), e6(n=2), 9801 kind=0x94, e5(n=2),
-	// e6(n=4), 9801 kind=0x97. entID = the frame own 0-based channel seq
-	// (fr680-685: ent==chanseq 657..662 byte-exact). The create-burst e5/e6
-	// carry a 4-byte name field [00 00 00 01] (fr681: ...92020000 00000001 01).
-	// D11 pace: ORIG live shows the post-storm block ~+6.55s (storm ends
-	// ~+4.6s; first live e5/e6 pair +6.55s); the 9801 keepalive itself
-	// rides a 5s cadence from +1.06s (first emit below).
-	// D12 live-capture alignment (probe_d11_frames.jsonl, create-ack base):
-	// ORIG sends ONE 9801 at +6.05s and ONE e5/e6 26B pair at +6.55s
-	// (en=1, tail=GBK name+01) — and NOTHING else until the +11.55s pair.
-	// The D11 3-round burst here (extra 9801s, a chanEntFrame7 e7 24B and
-	// a second en=2/4 pair) is REMOVED: ORIG has no e7 before +31.54s and
-	// no double pair. 9801 kind = counter mod 256; e5/e6/e7 entID = the
-	// full u32 counter.
+	// golden-1222 audit (2026-12-22): maintenance re-anchor + ctr order.
+	// ORIG real client (frames.json phase1, rel C3=361.34): 9801 keepalive
+	// +3.136/+8.134/+13.135 (5s cadence), e5/e6 26B pairs +3.21/+3.37/
+	// +6.37/+8.21/..., d9/da/c9 load tier +6.122, e7 +13.204. The
+	// pre-audit schedule (9801 @1060/6050/11050/17050, pair @6550, d9
+	// @19000, e7 @31540) came from the probe_d11 synthetic epoch and is
+	// 1.5-2.5x late everywhere. Emit order = new time order so the single
+	// per-session channel counter (B801ChanCtr, ORIG 0x876780 contiguous)
+	// stays monotonic on the wire once steps are sorted.
 	name4 := []byte(e.Name)
 	if len(name4) > 4 {
 		name4 = name4[len(name4)-4:]
 	}
-	emit(6050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	emit(3136, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, name4))
+	emit(3210, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, name4))
 	sess.B801ChanCtr++
-	emit(6550, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, name4))
-	sess.B801ChanCtr++
-
-	// D11: ORIG live maintenance (probe 2026-12-21, 51s) — 9801 keepalive
-	// every 5s from +1.06s; d9/da/c9 load tier ONCE at +19.0s; e7 once at
-	// +31.5s; e5/e6 26B pairs every 5s from +6.55s with the client's GBK
-	// name tail. ORIG sent NO real 0x8C server_time in the whole window
-	// (the two 0x8C-looking hits were 15B acks whose counter byte was 0x8c).
-	emit(1060, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	// ORIG 9801 keepalive live cadence: +1.06, +6.05, +11.05, +17.05 then
-	// every 10s (+27.04, +37.05, +47.05). The +27.05s tier rides its own
-	// 10s goroutine below (D12; D11 had it inside the +31.5s-gated ticker).
-	emit(11050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	emit(17050, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	emit(3210, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, name4))
 	sess.B801ChanCtr++
 
 	// d9/da/c9 load tier (byte-exact from the live capture):
@@ -2530,12 +2540,21 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// entID = own channel counter; echo = client's latest b801 inner tail
 	// (sess.B8EchoTail — ORIG echoes it verbatim).
 	d9Echo := sess.B8EchoTail
-	emit(19000,
+	emit(6120,
 		chanEntLoad(chKey, 0xd9, []byte{0x02, 0x00, 0x00, 0x00, 0x00, 0x00}, nextSeq(), d9Echo),
 		chanEntLoad(chKey, 0xda, []byte{0x02, 0x00, 0x00, 0x00, 0x78, 0x00}, nextSeq(), d9Echo),
 		chanEntLoad(chKey, 0xc9, []byte{0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x4a, 0x01, 0x30, 0x00, 0x00, 0x00}, nextSeq(), d9Echo))
+	// second e5/e6 pair (+6370; golden +6.371)
+	emit(6370, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, name4))
+	sess.B801ChanCtr++
+	emit(6370, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, name4))
+	sess.B801ChanCtr++
+	emit(8134, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
+	emit(13135, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+	sess.B801ChanCtr++
 	// e7 entity-count (live: [00 06][02 00 00 00][01 00], entID=ctr)
-	emitFn(31540, func() {
+	emitFn(13200, func() {
 		s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
 	})
 
@@ -2546,6 +2565,14 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// goroutine releases them on the ORIG live schedule. After the last
 	// step it keeps the ORIG maintenance cadence (9801 + e5/e6 name-echo
 	// pair every 5s) until the session leaves the world.
+	// golden-1222 audit (2026-12-22): steps are stable-sorted by offset —
+	// the pre-audit list had the +1170ms log step first, so the sequential
+	// release slept +1.17s before the +208ms bundle (deviation #1 root
+	// cause). Dead-client guard: once the client stops uplinking for
+	// sessDead() (TW2_DEAD_CLIENT_SEC, default 30s; golden max uplink
+	// silence 4.14s) the schedule is abandoned — a crashed client must not
+	// keep receiving the bundle (deviation #2).
+	sort.SliceStable(steps, func(i, j int) bool { return steps[i].at < steps[j].at })
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
@@ -2562,20 +2589,26 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
 				return
 			}
+			if s.sessDead(sess) {
+				s.Log.Infof("entry pace aborted: dead client %s (no uplink >30s)", sess.Tag)
+				return
+			}
 			st.fn()
 		}
 	}(e.SpaceID)
 
-	// D12 live-capture maintenance goroutines (probe_d11_frames.jsonl):
-	// e5/e6 26B pairs every 5s from +11.55s with a continuous en sequence
-	// (ORIG: +6.55 en=1 [paced above], +11.55 en=2, +16.55 en=3, ... tail
-	// =GBK name+01); the D11 ticker only started after the +31.5s e7 step,
-	// which left a 30s pair gap ORIG does not have and restarted en at 1.
-	// 9801 every 10s from +27.05s (live: +17.05, +27.04, +37.05, +47.05).
+	// golden-1222 audit (2026-12-22) maintenance tickers: e5/e6 26B pairs
+	// 5s cadence (golden long-run: +13.20/+20.5/…/+28.2/+33.2 — ticker
+	// anchored +8.21s so the first fire lands +13.21s); 9801 keepalive 5s
+	// cadence (golden +3.14/+8.13/+13.14 then 5s: 524.5/529.5/534.5 in the
+	// same session) — the pre-audit 10s ticker from +27.05s is gone. Both
+	// stop on the dead-client guard (deviation #2: gate.log session :60120
+	// kept ticking 26B@5s/10B@10s/25B@2.5s from 18:46 to 18:59 after the
+	// client died).
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
-		wait := entryAt.Add(11550 * time.Millisecond).Sub(time.Now())
+		wait := entryAt.Add(8210 * time.Millisecond).Sub(time.Now())
 		if wait > 0 {
 			select {
 			case <-s.stopCh:
@@ -2585,7 +2618,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		}
 		t5 := time.NewTicker(5 * time.Second)
 		defer t5.Stop()
-		en := uint32(1)
+		en := uint32(2)
 		for {
 			select {
 			case <-s.stopCh:
@@ -2596,6 +2629,9 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
 				return
 			}
+			if s.sessDead(sess) {
+				return // dead client: stop the e5/e6 pair leak (audit #2)
+			}
 			en++
 			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe5, en, sess.B801ChanCtr, name4))
 			s.chanSeqSend(sess, chanEntFrame(chKey, 0xe6, 2*en, sess.B801ChanCtr, name4))
@@ -2604,7 +2640,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
-		wait := entryAt.Add(27050 * time.Millisecond).Sub(time.Now())
+		wait := entryAt.Add(18135 * time.Millisecond).Sub(time.Now())
 		if wait > 0 {
 			select {
 			case <-s.stopCh:
@@ -2612,17 +2648,20 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			case <-time.After(wait):
 			}
 		}
-		t10 := time.NewTicker(10 * time.Second)
-		defer t10.Stop()
+		t9801 := time.NewTicker(5 * time.Second)
+		defer t9801.Stop()
 		for {
 			select {
 			case <-s.stopCh:
 				return
-			case <-t10.C:
+			case <-t9801.C:
 			}
 			ee := s.entryOfSession(sess)
 			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
 				return
+			}
+			if s.sessDead(sess) {
+				return // dead client: stop the 9801 keepalive leak (audit #2)
 			}
 			s.chanSeqSend(sess, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
 		}
@@ -2648,9 +2687,9 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// after entry; the orv4 t+1s/t+4s schedule came from the older burst
 	// capture, not the live one. sendOrigWorldAttrPush is kept below as
 	// byte-shape reference but is now UNUSED (log-only). The ORIG attr
-	// timeline lives entirely in the paced goroutine above: e5/e6 26B
-	// pairs +6.55s every 5s, d9/da/c9 once +19.0s, e7 once +31.5s,
-	// 9801 every 5s.
+	// byte-shape reference but is now UNUSED (log-only). The ORIG attr timeline lives entirely in the paced goroutine
+	// above: e5/e6 26B pairs +3.21s then 5s cadence, d9/da/c9 once +6.12s,
+	// e7 once +13.2s, 9801 +3.14s then 5s cadence (golden-1222 anchors).
 	slog.Printf("entryRepush: eid=%d D12 subtracted (ORIG sends no 0x8C/attr block post-entry)", e.EID)
 }
 
@@ -2980,20 +3019,18 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 	if o.StormU20 != 0 {
 		variant = o.StormU20
 	}
+	// audit #3 (golden-1222): same variable-length rule as the storm builder
+	// — real bytes only, never pattern-pad (never invent nonzero bytes,
+	// pk-b04ea584).
 	stormBlob := func(n int) []byte {
-		out := make([]byte, n)
 		src := []byte(o.Name)
 		if b, err := hexBytes(o.AppearanceHex); err == nil && len(b) > 0 {
 			src = b
 		}
-		for i := range out {
-			if i < len(src) {
-				out[i] = src[i]
-			} else {
-				out[i] = byte(0xd3 + i)
-			}
+		if len(src) > n {
+			src = src[:n]
 		}
-		return out
+		return src
 	}
 	var runs []byte
 	switch fam {
@@ -3011,7 +3048,9 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 	case 0x40:
 		runs = protocol.ChanAvRunB(stormBlob(6))
 	default: // 0x21 NPC: shape C — X = spawn typeNo via StormRuns; fallback 0
-		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), 0)
+		look := stormBlob(6)
+		phys := stormBlob(8)
+		runs = protocol.ChanAvRunC(len(look), look, len(phys), phys, 0)
 	}
 	s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, u6,
 		[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
