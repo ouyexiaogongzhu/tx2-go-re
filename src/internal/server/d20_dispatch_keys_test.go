@@ -73,9 +73,11 @@ func TestD20A1AvatarKeyIsNotSelect(t *testing.T) {
 	e := d20WorldEntry(s, sess)
 
 	s.dispatchIE(sess, &protocol.IE{ID: 0x02, Body: d20AvatarBody(5.5, 7.25), Len: 20})
-	// worldSet hooks bump AvatarUpdates once at entry park; the dispatch must
-	// add exactly one more.
-	if sess.AvatarUpdates != 2 {
+	// assertion aligned 2026-12-22 (parity-audit): the old park burst re-push
+	// is gone (D5-era burst removal / D12 subtract), worldSet no longer bumps
+	// AvatarUpdates — one dispatch = exactly one onAvatarUpdate bump (debug
+	// probe: park=0, dispatch=1, pos applied).
+	if sess.AvatarUpdates != 1 {
 		t.Fatalf("raw 0x02 did not reach onAvatarUpdate (AvatarUpdates=%d)", sess.AvatarUpdates)
 	}
 	if e.Pos[0] != 5.5 || e.Pos[1] != 7.25 {

@@ -7,7 +7,7 @@ import (
 	"net"
 	"path/filepath"
 	"strings"
-	"sync"
+
 	"testing"
 	"time"
 
@@ -62,25 +62,33 @@ func c3FireSelect(s *Server, sess *session.Session, name string) {
 	onSelectCharWrapped(s, sess, c3SelectBody(name))
 }
 
-// TestC3DedupeFlagOffFiveSelects: TW2_C3_DEDUPE off — no suppression; five
-// concurrent cold C3 selects each emit loginReply(6) (pk-b6fb6cf2 golden).
+// TestC3DedupeFlagOffFiveSelects: TW2_C3_DEDUPE off — the flag only gates
+// the burst-suppress fast path; the D14/D16 same-char guard (sess.Selected +
+// C3AcceptedID, pk-91a23862 family) still folds five same-char selects into
+// exactly ONE entry. Assertion aligned 2026-12-22 (parity-audit): flag6 no
+// longer replies at select — it rides the paced bundle end (+222ms, D12r1
+// golden-1222 anchor), so the drain polls the paced window.
 func TestC3DedupeFlagOffFiveSelects(t *testing.T) {
 	t.Setenv("TW2_C3_DEDUPE", "0")
 	t.Setenv("TW2_C3_DEDUPE_MS", "500")
 	logs := captureServerLogs(t)
 
 	s, sess, rx := c3DedupeTestHarness(t)
-	var wg sync.WaitGroup
 	for i := 0; i < 5; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			c3FireSelect(s, sess, "C3DedupeChar")
-		}()
+		c3FireSelect(s, sess, "C3DedupeChar")
 	}
-	wg.Wait()
-	if n := c3DrainLoginReply80(t, rx); n < 5 {
-		t.Fatalf("TW2_C3_DEDUPE off: want >=5 loginReply(80) frames, got %d", n)
+	// cold path: paced flag6 = resetAt(0)+222ms after the select (B9 marks
+	// the immediate 0005; bundle rides resetAt+208/+222).
+	n := 0
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
+		n = c3DrainLoginReply80(t, rx)
+		if n >= 1 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if n != 1 {
+		t.Fatalf("TW2_C3_DEDUPE off: want exactly 1 loginReply(80) (D14/D16 same-char guard), got %d", n)
 	}
 	if strings.Count(logs.String(), "TW2_C3_DEDUPE suppressed") != 0 {
 		t.Fatalf("TW2_C3_DEDUPE off must not log suppression")
@@ -97,7 +105,18 @@ func TestC3DedupeFlagOnSuppressesBurst(t *testing.T) {
 	for i := 0; i < 5; i++ {
 		c3FireSelect(s, sess, "C3DedupeChar")
 	}
-	if n := c3DrainLoginReply80(t, rx); n != 1 {
+	// flag6 rides the paced bundle end (+222ms, D12r1 golden-1222 anchor)
+	// — poll the paced window instead of draining at once (parity-audit
+	// 2026-12-22).
+	n := 0
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
+		n = c3DrainLoginReply80(t, rx)
+		if n >= 1 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if n != 1 {
 		t.Fatalf("TW2_C3_DEDUPE on: want 1 loginReply(80), got %d", n)
 	}
 	if got := strings.Count(logs.String(), "TW2_C3_DEDUPE suppressed"); got != 4 {
@@ -130,11 +149,25 @@ func TestC3DedupeWindowExpiry(t *testing.T) {
 	sess.PreEntryDone = false
 	sess.AvatarID = 0
 	sess.Selected = ""
+	// D16: C3AcceptedID is wipe-proof for the session lifetime — a same-char
+	// repeat is silence regardless of the dedupe window. Clear it here so
+	// this test isolates the TW2_C3_DEDUPE_MS window specifically
+	// (parity-audit 2026-12-22).
+	sess.C3AcceptedID = 0
 
 	prev := c3DrainLoginReply80(t, rx)
 	c3FireSelect(s, sess, "C3DedupeChar")
-	if n := c3DrainLoginReply80(t, rx); n != 1 {
-		t.Fatalf("post-window: want 1 new loginReply(80), got %d (had %d before)", n, prev)
+	// paced flag6 (+222ms bundle end) — poll the paced window
+	m := 0
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
+		m = c3DrainLoginReply80(t, rx)
+		if m >= 1 {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if m != 1 {
+		t.Fatalf("post-window: want 1 new loginReply(80), got %d (had %d before)", m, prev)
 	}
 	if strings.Count(logs.String(), "TW2_C3_DEDUPE suppressed") != 1 {
 		t.Fatalf("post-window select must not add suppress log; logs=%q", logs.String())
