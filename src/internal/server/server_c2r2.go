@@ -387,8 +387,10 @@ func (s *Server) spawnedBroadcastRaw(pkt []byte) {
 }
 
 // spawnedPushTo @0xb2d040 — per-viewer spawn push: hold alias, enterAoI,
-// ensure combat rec, tagged props full, create + detailed position +
-// avatar prop (boatPush-shaped, monster builders).
+// ensure combat rec, tagged props full, create + avatar prop (boatPush-shaped,
+// monster builders). DetailedPosition dropped (fix/crash-460cb3-detailedpos,
+// pk-df05c962): ORIG golden capture has the class 0 times and the
+// [0x00][0x00]+40B shape crashed tw2.exe at 0x460CB3.
 func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
 	if m == nil {
 		return
@@ -404,9 +406,6 @@ func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
 	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
 		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
 		[3]float64{0, 0, 0}, props, -1, 0, 0)
-	pos := protocol.BuildDetailedPosition(uint32(we.WireEID),
-		[3]float32{float32(m.Pos[0]), float32(m.Pos[1]), float32(m.Pos[2])},
-		[3]float32{0, 0, 0}, [3]float32{0, 0, 0}, 0, 0)
 	for _, v := range viewers {
 		if v == nil || v.Sess == nil || v.Dead || v.SpaceID != we.SpaceID {
 			continue
@@ -416,7 +415,6 @@ func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
 		}
 		s.rawSend(v.Sess, enter)
 		s.rawSend(v.Sess, create)
-		s.rawSendQuiet(v.Sess, pos)
 	}
 	slog.Printf("spawnedPushTo eid=%d alias=%d viewers=%d", m.EID, alias, len(viewers))
 }

@@ -19,6 +19,7 @@ import (
 	"tx2/internal/session"
 	"tx2/internal/store"
 	"tx2/internal/textenc"
+	"tx2/internal/worldclock"
 )
 
 // ---------------------------------------------------------------- login channel
@@ -3036,12 +3037,37 @@ func viewportPkt13(e *aoiEntry) []byte {
 }
 
 // sendWorldTimeForSpace mirrors binary sendWorldTimeForSpace (tw2server
-// 0x965880; the old 0x965fc0 cite was an interior offset): BuildSpaceDataTod
-// (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
+// 0x965880 decomp): before the TOD spaceData it sends
+//   CI(2, [1B mode], 1,1) — worldclock mode knob (ORIG g_19d8308), then
+//   CI(4, [u32 gameSec], 4,4) — game time (ORIG g_19d8338 or rate*elapsed;
+//   skipped with a log when 0),
+// then BuildSpaceDataTod (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
 // raw-sent to the selecting session right after spaceData.
+// ORIG gates the pair on two knobs (g_19d8300/g_19d8320; both off → log and
+// return) — mapped here to TW2_TOD and TW2_SERVER_TIME. The golden capture
+// has ids 2/4 zero times because that session ran with the knobs off; the
+// frames themselves are decomp-verified ORIG behavior, not Go inventions.
 func (s *Server) sendWorldTimeForSpace(sess *session.Session, space uint32) {
 	if sess == nil {
 		return
+	}
+	todOn := config.EnvBool("TW2_TOD", false)
+	if !todOn && !config.ServerTimeEnabled() {
+		slog.Printf("worldclock: both knobs off — skip CI(2)/CI(4) for space %d", space)
+	} else {
+		mode := byte(0)
+		if todOn {
+			mode = 1
+		}
+		s.rawSend(sess, protocol.BuildClientInterfaceFixed(2, []byte{mode}, 1, 1, 0, 0))
+		gameSec := uint32(worldclock.NowMS() / 1000)
+		if gameSec == 0 {
+			slog.Printf("worldclock: game time 0 — skip CI(4) for space %d", space)
+		} else {
+			var tb [4]byte
+			binary.LittleEndian.PutUint32(tb[:], gameSec)
+			s.rawSend(sess, protocol.BuildClientInterfaceFixed(4, tb[:], 4, 4, 0, 0))
+		}
 	}
 	s.rawSend(sess, protocol.BuildSpaceDataTod(space, 0, 0, 0, 0, 0, 0, 0))
 }
@@ -3144,26 +3170,17 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 	}
 }
 
-// aoiBroadcastPos sends the mover's DetailedPosition to itself and every
-// same-space entry within AoI range (dist2 <= 2500, mirrors aoiEnter).
+// aoiBroadcastPos: NO-OP since fix/crash-460cb3-detailedpos. ORIG aoiSyncPos
+// (tw2server 0x97c100 decomp) sends DetailedPosition only as the
+// avupBuild==nil fallback, and the ORIG golden capture (72,054 frames,
+// capture/golden-session-1222/analysis/frames.json, scanned programmatically)
+// contains this frame class 0 times (id 0x00: 0, id 0x33: 0). The previous
+// body — BuildDetailedPosition(a5=0) → [0x00][0x00]+40B frame on every move —
+// was the C0000005@0x460CB3 crash root (pk-df05c962: client lenBE16 parse
+// dislocation → 0x46xxxx entity-vector realloc flush). Position propagation
+// rides the existing aoiEnter/createEntity path until avup is ported.
 func (s *Server) aoiBroadcastPos(e *aoiEntry) {
-	if e == nil || e.Sess == nil {
-		return
-	}
-	pkt := protocol.BuildDetailedPosition(uint32(e.WireEID),
-		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{float32(e.Yaw), float32(e.Pitch), 0},
-		[3]float32{0, 0, 0}, 0, 0)
-	s.rawSend(e.Sess, pkt)
-	for _, o := range s.worldValues() {
-		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID {
-			continue
-		}
-		if dist2(o.Pos, e.Pos) > s.aoiR2 {
-			continue
-		}
-		s.rawSend(o.Sess, pkt)
-	}
+	_ = e
 }
 
 // taggedBodyOf builds the createEntity payload for an aoiEntry: player entries

@@ -107,16 +107,13 @@ func (s *Server) aoiSyncTick() {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiSyncPos
+// NO-OP since fix/crash-460cb3-detailedpos: ORIG aoiSyncPos (0x97c100) sends
+// DetailedPosition only when the avup frame builder returns nil, and the ORIG
+// golden capture has this class 0 times (frames.json: 0x00→0, 0x33→0).
+// The old body emitted [0x00][0x00]+40B every tick — C0000005@0x460CB3 root
+// (pk-df05c962).
 func (s *Server) aoiSyncPos(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	// detailedPosition (client_interface.hpp:182)
-	pkt := protocol.BuildDetailedPosition(uint32(e.WireEID),
-		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{float32(e.Yaw), float32(e.Pitch), 0},
-		[3]float32{0, 0, 0}, 0, 0)
-	s.rawSend(e.Sess, pkt)
+	_ = e
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiUpdatePos

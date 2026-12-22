@@ -57,11 +57,11 @@ func TestGolden169UpdateEntity(t *testing.T) {
 }
 
 func TestGolden169EnterAoI(t *testing.T) {
-	// zword 0x7deaf2: fixed frame a5=0 → [00][msgID=0][eid u32][flags u8].
-	// NOTE: server_entity.go passes a5=0 → wire msgID 0x00; old dial uses
-	// 0x0C (tx2_wire ENTER_AOI_ID). zword-faithful: method comes from a5.
+	// ORIG 0x7deaf2: fixed frame a5<=0 → default enterAIDef g_1726118 = 0x0C
+	// (matches old dial tx2_wire ENTER_AOI_ID 0x0C). a5==0 must never yield
+	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class (pk-df05c962).
 	got := BuildEnterAoI(7, 0xff, 0, 0)
-	goldenHex(t, got, "000007000000ff", "EnterAoI")
+	goldenHex(t, got, "000c07000000ff", "EnterAoI")
 }
 
 func TestGolden169EnterAoIOnVehicle(t *testing.T) {
@@ -139,8 +139,11 @@ func TestGolden169ForcedPosition(t *testing.T) {
 	// zword 0x7dd857/0x7feb37: fixed frame, body 36B = [eid u32][x u32]
 	// [y u32][z f32][dir 3×f32][dx f32][dy f32]. a5=0 → msgID 0; server
 	// passes method=-1 → ciID forcedPosition glob 0x34 (pk-9aade2be).
+	// server path: a5<=0 → default forcedPosID 0x34 (a5==0 must never yield
+	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class, pk-df05c962);
+	// Fixed frame a5=0 → [0x00][msgID][body 36B].
 	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0)
-	goldenHex(t, got, "00000700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
+	goldenHex(t, got, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
 	// server path: method=-1 encoded as a5=0xffffffffffffffff → msgID 0x34;
 	// Fixed frame a5!=0 → [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
 	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
@@ -148,10 +151,13 @@ func TestGolden169ForcedPosition(t *testing.T) {
 }
 
 func TestGolden169DetailedPosition(t *testing.T) {
-	// zword 0x7dd9e0: fixed frame, [eid u32][pos 3×f32][dir 3×f32]
-	// [target 3×f32] (0x1c=28B), msgID ciID detailed_position 0x33; a5=0→0.
+	// ORIG BuildDetailedPosition@0x7feb80: body fixed 0x1c=28B
+	// [eid u32][pos 3×f32][dir 3×f32] — the 12B target block is DROPPED
+	// (decomp hard-bounds the slice at 0x1c; the old 40B frame with target
+	// caused C0000005@0x460CB3, pk-df05c962). msgID: a5<=0 → ciID
+	// detailed_position 0x33 (a5==0 must never yield msgID 0).
 	got := BuildDetailedPosition(7, [3]float32{1, 2, 3}, [3]float32{0, 0, -1}, [3]float32{9, 9, 9}, 0, 0)
-	goldenHex(t, got, "0000070000000000803f00000040000040400000000000000000000080bf000010410000104100001041", "DetailedPosition")
+	goldenHex(t, got, "0033070000000000803f00000040000040400000000000000000000080bf", "DetailedPosition")
 }
 
 // ---------------------------------------------------------------------------

@@ -273,7 +273,7 @@ func TestAoiLeaveGoldenCalls(t *testing.T) {
 
 func TestAoiLeaveGoldenBranchCount(t *testing.T) {
 	const (
-		wantReturnZeroExits = 4 // v5==0 / v20==0 / worldDelete==0 / (tail gate)
+		wantReturnZeroExits = 3 // table encodes v5==0 / v20==0 / worldDelete==0; the 4th pseudocode exit (tail gate) is not table-encoded (stale 4 since MERGE-W15)
 		wantMainPath        = 1 // gridDrop → worldDelete → hellRevivePersist → guild gate
 	)
 	got := 0
