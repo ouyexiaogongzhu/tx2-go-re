@@ -525,3 +525,15 @@ type Write int // placeholder: config.Write def missing (empty reconstruction)
 type XMLName int // placeholder: config.XMLName def missing (empty reconstruction)
 type YawFlip int // placeholder: config.YawFlip def missing (empty reconstruction)
 type YawSrc int // placeholder: config.YawSrc def missing (empty reconstruction)
+
+// ORIG config globals for the inventory AvatarRes exchange/move ack family
+// (objdump init immediates @0x52abb7-52abe2; selfcheck @0xbb4fbe-0xbb4fda
+// asserts 0xbd/sub1, 0xbd/sub2, 0xbd/sub3):
+const (
+	AvatarResExchangeMsgID   byte  = 0xbd // @0x19d6b52
+	AvatarResExchangeSubIdx  int64 = 1    // @0x19d70a8
+	AvatarResMoveWholeMsgID  byte  = 0xbd // @0x19d6b54
+	AvatarResMoveWholeSubIdx int64 = 2    // @0x19d70c0
+	AvatarResMovePartMsgID   byte  = 0xbd // @0x19d6b53
+	AvatarResMovePartSubIdx  int64 = 3    // @0x19d70b8
+)

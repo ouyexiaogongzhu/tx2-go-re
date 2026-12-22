@@ -26,6 +26,8 @@ package protocol
 import (
 	"encoding/hex"
 	"testing"
+
+	"tx2/internal/randprop"
 )
 
 func goldenHex(t *testing.T, got []byte, want string, what string) {
@@ -55,11 +57,11 @@ func TestGolden169UpdateEntity(t *testing.T) {
 }
 
 func TestGolden169EnterAoI(t *testing.T) {
-	// zword 0x7deaf2: fixed frame a5=0 → [00][msgID=0][eid u32][flags u8].
-	// NOTE: server_entity.go passes a5=0 → wire msgID 0x00; old dial uses
-	// 0x0C (tx2_wire ENTER_AOI_ID). zword-faithful: method comes from a5.
+	// ORIG 0x7deaf2: fixed frame a5<=0 → default enterAIDef g_1726118 = 0x0C
+	// (matches old dial tx2_wire ENTER_AOI_ID 0x0C). a5==0 must never yield
+	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class (pk-df05c962).
 	got := BuildEnterAoI(7, 0xff, 0, 0)
-	goldenHex(t, got, "000007000000ff", "EnterAoI")
+	goldenHex(t, got, "000c07000000ff", "EnterAoI")
 }
 
 func TestGolden169EnterAoIOnVehicle(t *testing.T) {
@@ -137,8 +139,11 @@ func TestGolden169ForcedPosition(t *testing.T) {
 	// zword 0x7dd857/0x7feb37: fixed frame, body 36B = [eid u32][x u32]
 	// [y u32][z f32][dir 3×f32][dx f32][dy f32]. a5=0 → msgID 0; server
 	// passes method=-1 → ciID forcedPosition glob 0x34 (pk-9aade2be).
+	// server path: a5<=0 → default forcedPosID 0x34 (a5==0 must never yield
+	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class, pk-df05c962);
+	// Fixed frame a5=0 → [0x00][msgID][body 36B].
 	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0)
-	goldenHex(t, got, "00000700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
+	goldenHex(t, got, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
 	// server path: method=-1 encoded as a5=0xffffffffffffffff → msgID 0x34;
 	// Fixed frame a5!=0 → [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
 	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
@@ -146,10 +151,13 @@ func TestGolden169ForcedPosition(t *testing.T) {
 }
 
 func TestGolden169DetailedPosition(t *testing.T) {
-	// zword 0x7dd9e0: fixed frame, [eid u32][pos 3×f32][dir 3×f32]
-	// [target 3×f32] (0x1c=28B), msgID ciID detailed_position 0x33; a5=0→0.
+	// ORIG BuildDetailedPosition@0x7feb80: body fixed 0x1c=28B
+	// [eid u32][pos 3×f32][dir 3×f32] — the 12B target block is DROPPED
+	// (decomp hard-bounds the slice at 0x1c; the old 40B frame with target
+	// caused C0000005@0x460CB3, pk-df05c962). msgID: a5<=0 → ciID
+	// detailed_position 0x33 (a5==0 must never yield msgID 0).
 	got := BuildDetailedPosition(7, [3]float32{1, 2, 3}, [3]float32{0, 0, -1}, [3]float32{9, 9, 9}, 0, 0)
-	goldenHex(t, got, "0000070000000000803f00000040000040400000000000000000000080bf000010410000104100001041", "DetailedPosition")
+	goldenHex(t, got, "0033070000000000803f00000040000040400000000000000000000080bf", "DetailedPosition")
 }
 
 // ---------------------------------------------------------------------------
@@ -220,12 +228,32 @@ func TestGolden169OnMonsterKill(t *testing.T) {
 }
 
 func TestGolden169MonsterShowItem(t *testing.T) {
-	// zword 0x7edd01: ShowItemArgs blob [itemCount u8][len u32][item]…,
-	// entity method 0x6a.
-	args := BuildShowItemArgs([][]byte{{1, 2, 3}, {4, 5}})
-	goldenHex(t, args, "0203000000010203020000000405", "ShowItemArgs")
-	got := BuildMonsterShowItem(7, args, 0, 0)
-	goldenHex(t, got, "b801000000006a001207000000020300000001020302000000040500000000", "MonsterShowItem")
+	// ORIG objdump 2026-12-22: BuildShowItemArgs @0x80f260 =
+	// packedShort(@0x7eeda0) over PyPickleLootItemList(@0x80ef40);
+	// BuildMonsterShowItem @0x80f2e0 = entClientMethod(config.LootShowItemMsgID
+	// = 0x8b, eid, args) — msgID @0x19d6bb5 movzbl @80f315, NOT constant 0x6a.
+	// pickle item: 63 "Item\nItem\n" 28 4a(id) 4a(count) 7452 7d U(name)
+	// binint(value) 73 62; list: 8002 5d 28 items e 2e (no 0x71).
+	items := []LootItemRef{{ID: 1, Count: 2, Props: []randprop.Prop{{Name: "us", Value: 42}}}}
+	args := BuildShowItemArgs(items)
+	goldenHex(t, args, "2780025d28634974656d0a4974656d0a284a010000004a0200000074527d550275734b2a7362652e", "ShowItemArgs")
+	got := BuildMonsterShowItem(7, items, 0, 0)
+	goldenHex(t, got, "b801000000008b002c070000002780025d28634974656d0a4974656d0a284a010000004a0200000074527d550275734b2a7362652e00000000", "MonsterShowItem")
+}
+
+func TestGolden169PackedShort4B(t *testing.T) {
+	// ORIG packedShort @0x7eeda0 (objdump): len < 0xff → 1-byte length;
+	// else [0xFF][u32 LE full 4 bytes]. The old bwPackedInt dropped the
+	// top length byte (0xFF + 3 bytes) — frames short by 1 byte.
+	data := make([]byte, 300)
+	for i := range data {
+		data[i] = byte(i & 0x7f)
+	}
+	got := packedShort(data)
+	want := append([]byte{0xff, 0x2c, 0x01, 0x00, 0x00}, data...)
+	if hex.EncodeToString(got) != hex.EncodeToString(want) {
+		t.Fatalf("packedShort 4B form: got %d bytes, want %d", len(got), len(want))
+	}
 }
 
 func TestGolden169MonsterRemoveItem(t *testing.T) {
@@ -434,10 +462,12 @@ func TestGolden169NpcDialog(t *testing.T) {
 
 func TestGolden169NpcDialog2(t *testing.T) {
 	// entClientMethod 0x50, body [itemCount u8][npcID u32]
-	// [PyPickleLootItemList]. loot dict: 8002 7d71 28 5500 4da10f 4b01 4b00
-	// 7573652e ("use.").
+	// [PyPickleLootItemList]. ORIG objdump 2026-12-22 pickleLootItemObject
+	// @0x80e860: c "Item\nItem\n" ( 4a(id) 4a(count) 7452 — no attrs (star=0,
+	// no rows) → early return @80eb43, no dict tail; list @0x80ef40: 8002 5d 28
+	// item e 2e (no 0x71).
 	got := BuildNpcDialog2(7, 0x1005, []LootItemRef{{ID: 4001, Count: 1}}, 0, 0)
-	goldenHex(t, got, "b801000000005000210510000007010510000080025d712880027d712855004da10f4b014b007573652e00000000", "NpcDialog2")
+	goldenHex(t, got, "b801000000005000280510000007010510000080025d28634974656d0a4974656d0a284aa10f00004a010000007452652e00000000", "NpcDialog2")
 }
 
 func TestGolden169DakStationOffer(t *testing.T) {

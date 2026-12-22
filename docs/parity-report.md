@@ -395,3 +395,20 @@ Probe（probe_orig_replay，acct v，single-session LAN-IP）：
 - 有密碼（credential 還原）：enableEnt +0ms 無 charlist，server log
   ★R195 口令門檻…**整組扣住**…兜底 400ms → +400ms ★R195 門檻兜底整組照發 →
   +405ms 收 0082x2/0081/0080(2)。ORIG field_dc pending 行為對拍成立。
+
+## Run 2026-12-22 — fix/crash-43e12f-trailer-x（crash-43e12f 通道幀 trailer X 修復後重跑）
+
+| metric | 前次（docs 記錄） | 本次 |
+|---|---|---|
+| parity metric | 0.8723（2508/2875） | **0.8744**（2514/2875，無退步） |
+| matched | 2508 | 2514 |
+| HOT gaps | 56 | 56 |
+
+- 判定：**PASS**（0.8744 ≥ 前次 0.8723；無退步）。2026-12-18 原始基線 0.9952（2260/2271）係
+  map DB 重指數前嘅分母（unique zword 2271），而家分母 2875，同 tool 但 baseline 唔可直接比；
+  以同分母前次 0.8723 為 regression 參照。
+- 本次改動：aoi_storm.go 四個 9c01 通道 builder trailer X u32 改為參數（sess.B8EchoTail
+  客戶端 uplink tail 回顯）、BuildChanAttrRow/BuildChanAvatarUpdate seq 升 u32、
+  server_login.go 七個呼叫點補參；protocol 測試全綠＋新增 crash43e12f_trailer_x_test.go
+  回歸閘。full go test ./src/... 僅剩兩項 branch 既有問題（TestCheckBoatsLoopBodyGolden、
+  TestNPCGoldenTickIdempotent ORIG-live hang），與本 diff 無關（pk-abcdc6c1 stash 驗證在案）。

@@ -293,17 +293,38 @@ func PyPickleSkillPairs(pairs []SkillHitPair) []byte {
 	return out
 }
 
-// pickleLootItemObject encodes one loot item as a dict: \x80\x02}q(
-// U(name) K(id) ... u with 's' segment markers. Recovered at 0x7f2xxx:
-// rows of [string][int] pairs terminated 's' then final 'b' STOP-ish.
+// pickleLootItemObject encodes one loot item as the ORIG cPickle Item
+// reduce + dict build. objdump tw2106serverc v1.1 pickleLootItemObject
+// @0x80e860: 63 "Item\nItem\n" 28 (MARK @80e97d) | 4a u32le(id) @80e9c6 |
+// 4a u32le(count) @80ea4c | 74 52 (TUPLE REDUCE @80eac0/80eb05) |
+// pyItemAttrPairs(star, stats, -1,-1,-1) @80eb3a — star>0 emits first row
+// ("star",star) @80e4f7, key "star" @cd1756 (objdump .rdata "e2sse3star…"),
+// durability rows skipped (args -1) | rows empty → return with NO dict tail
+// (@80eb43 je 80eba9 → ret @80ebd0) | else 7d (EMPTY_DICT @80eba1) + per row
+// U(key) @80ec81 + binint(val) (4b ≤0xff @80ed04 / 4d ≤0xffff @80ed35 /
+// 4a @80ed6c) + 73 (SETITEM @80ee7a) + 62 (BUILD @80eed1).
 func pickleLootItemObject(it LootItemRef) []byte {
-	out := []byte{0x80, 0x02, 0x7d, 0x71, 0x28}
-	out = append(out, pickleStr(it.NameSafe())...)
-	out = append(out, pickleIntBytes(uint32(it.ID))...)
-	out = append(out, pickleIntBytes(uint32(it.Count))...)
-	out = append(out, pickleIntBytes(uint32(it.Star))...)
-	out = append(out, 0x75)
-	out = append(out, 0x73) // 's' segment marker seen in decompile
+	out := []byte("cItem\nItem\n(")
+	out = append(out, 0x4a)
+	out = append(out, le32(uint32(it.ID))...)
+	out = append(out, 0x4a)
+	out = append(out, le32(uint32(it.Count))...)
+	out = append(out, 0x74, 0x52)
+	if it.Star <= 0 && len(it.Props) == 0 {
+		return out
+	}
+	out = append(out, 0x7d)
+	if it.Star > 0 {
+		out = append(out, pickleStr("star")...)
+		out = append(out, pickleIntBytes(uint32(it.Star))...)
+		out = append(out, 0x73)
+	}
+	for _, p := range it.Props {
+		out = append(out, pickleStr(p.Name)...)
+		out = append(out, pickleIntBytes(uint32(p.Value))...)
+		out = append(out, 0x73)
+	}
+	out = append(out, 0x62)
 	return out
 }
 
@@ -315,10 +336,14 @@ func (l LootItemRef) NameSafe() string {
 	return ""
 }
 
-// PyPickleLootItemList encodes []LootItemRef as \x80\x02]q( objects... e.
-// Recovered at 0x7f2xxx: per item pickleLootItemObject, final 'e' '.'.
+// PyPickleLootItemList encodes []LootItemRef as the ORIG proto-2 list:
+// objdump PyPickleLootItemList @0x80ef40: 80 02 (movw $0x280 @80efcc) + 5d
+// (@80effd) + empty → 2e (@80f084) | else 28 (@80f045) + per item
+// pickleLootItemObject (@80f131) + 65 (@80f20e) + 2e (STOP). No 0x71 — the
+// old [80 02 5d 71] prefix was an invented byte (0x7f2xxx "recovered"
+// address does not exist in the ORIG symbol table).
 func PyPickleLootItemList(items []LootItemRef) []byte {
-	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	out := []byte{0x80, 0x02, 0x5d}
 	if len(items) == 0 {
 		return append(out, 0x2e)
 	}

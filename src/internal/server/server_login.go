@@ -19,6 +19,7 @@ import (
 	"tx2/internal/session"
 	"tx2/internal/store"
 	"tx2/internal/textenc"
+	"tx2/internal/worldclock"
 )
 
 // ---------------------------------------------------------------- login channel
@@ -2310,8 +2311,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// Player self frames (origF fr022-023). D11 pace: ORIG +2.74s / +2.89s.
 	selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
 		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{0, 0, 0})
-	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq()) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+		[3]float32{0, 0, 0}, sess.B8EchoTail)
+	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
 	emit(2740, selfPos)
 	emit(2890, selfEd)
 
@@ -2392,21 +2393,20 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				aByte = byte(0x0a + specialCtr)
 				specialCtr++
 			}
-			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
+			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
 		}
 		for _, np := range batch {
 			o := np.o
 			weid := uint32(o.WireEID) | np.fam<<16
-			variant := uint32(0x0200+(o.WireEID%0x1c0)) << 16
+			// ORIG parity (live capture world-entry-orig-vs-go-20261222: ORIG
+			// 156/156 0x0A frames carry u20 hi16 = 0x0200 constant, tail-blob
+			// second group always [02][00]). The weid%0x1c0 formula was a Go
+			// invention; nonzero index bytes make the client look up an empty
+			// table -> assert write-NULL C0000005 @0x7F1558 (pk-b04ea584,
+			// pk-2c48f861). StormU20 stays as the per-entity override.
+			variant := uint32(0x0200) << 16
 			if o.StormU20 != 0 {
-				// D10: ORIG per-entity variant id from the capture.
 				variant = o.StormU20
-			} else if np.fam == 0x20 || np.fam == 0x40 {
-				// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant regardless of
-				// weid (origF fr28 fam0x40 weid1, fr31/40/45/51/57 fam0x20
-				// weid1-5 all hi16=0x0200). The weid%0x1c0 formula was a Go
-				// invention that gave 0x0201 for weid=1.
-				variant = 0x0200 << 16
 			}
 			var runs []byte
 			switch np.fam {
@@ -2429,10 +2429,15 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				// ORIG fr28 fam 0x40 = shape B [06][blob6][01][00] (aoi_storm.go
 				// header: shape B is for families 0x20/0x40). Go used shape A here.
 				runs = protocol.ChanAvRunB(stormBlob(o, 6))
-			default: // 0x21 NPC: shape C [N1=6][look6][01][N2=8][phys8][02][X][00]
+			default: // 0x21 NPC: shape C [N1][bl roleName][01][N2][bl petName][02][X][00]
+				// ORIG tag2 u16 = npcdata spawn-table typeNo (golden map-1
+				// 0x7a frames 90/90 match, e.g. 庄秋娘@流云渡 typeNo=3); statics
+				// StormRuns replays it verbatim. Fallback X=0 = the ORIG
+				// monster-storm value (156/156 [02][00], pk-2c48f861) — never
+				// invent nonzero bytes (pk-b04ea584 client 0x4c1e10).
 				look := stormBlob(o, 6)
 				phys := stormBlob(o, 8)
-				runs = protocol.ChanAvRunC(6, look, 8, phys, byte(0x02+(o.WireEID%6)))
+				runs = protocol.ChanAvRunC(6, look, 8, phys, 0)
 			}
 			if len(o.StormRuns) > 0 {
 				// D10: ORIG 0x0a run region replayed verbatim — real GBK
@@ -2441,7 +2446,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			}
 			avFrames = append(avFrames, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
 				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-				variant, runs, uint16(nextSeq())))
+				variant, runs, nextSeq(), sess.B8EchoTail))
 		}
 	}
 	for i := range attrFrames {
@@ -2466,7 +2471,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		weid := uint32(o.WireEID) | np.fam<<16
 		moverFrames = append(moverFrames, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
 			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-			[3]float32{0, 0, float32(o.Yaw)}))
+			[3]float32{0, 0, float32(o.Yaw)}, sess.B8EchoTail))
 	}
 	for i := range moverFrames {
 		atMs := 3300
@@ -2964,11 +2969,16 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 		aByte = byte(0x0a + *specialCtr)
 		*specialCtr++
 	}
-	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, uint16(nextSeq()), 0, 0))
-	variant := uint32(0x0200+(uint32(o.WireEID)%0x1c0)) << 16
-	if fam == 0x20 || fam == 0x40 {
-		// ORIG fam 0x20/0x40: u20 hi16 = 0x0200 constant (origF fr28/fr31).
-		variant = 0x0200 << 16
+	s.rawSend(sess, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
+	// u20 hi16 = per-entity variant: statics replays ORIG values (0x0366/
+	// 0x036A ... golden map-1 446/446), t10 ORIG storm used the 0x0200
+	// constant (origF fr28/fr31). The 0x0200+(WireEID%0x1c0) formula was a
+	// Go invention; nonzero index bytes crash the client (empty table
+	// 0x4c1e10, C0000005 @0x7F1558, pk-b04ea584). StormU20 = per-entity
+	// override.
+	variant := uint32(0x0200) << 16
+	if o.StormU20 != 0 {
+		variant = o.StormU20
 	}
 	stormBlob := func(n int) []byte {
 		out := make([]byte, n)
@@ -3000,12 +3010,12 @@ func (s *Server) sendEntityChannelIntro(sess *session.Session, o *aoiEntry, chKe
 		runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(4))
 	case 0x40:
 		runs = protocol.ChanAvRunB(stormBlob(6))
-	default: // 0x21 NPC: shape C
-		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), byte(0x02+(uint32(o.WireEID)%6)))
+	default: // 0x21 NPC: shape C — X = spawn typeNo via StormRuns; fallback 0
+		runs = protocol.ChanAvRunC(6, stormBlob(6), 8, stormBlob(8), 0)
 	}
 	s.rawSend(sess, protocol.BuildChanAvatarUpdate(chKey, weid, u6,
 		[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-		variant, runs, uint16(nextSeq())))
+		variant, runs, nextSeq(), sess.B8EchoTail))
 }
 
 // ew2ccpProps: pk-5567ee94 _ccp_props = [1,45] + 02 00... (shapeshift dataID45=(0,0))
@@ -3027,12 +3037,37 @@ func viewportPkt13(e *aoiEntry) []byte {
 }
 
 // sendWorldTimeForSpace mirrors binary sendWorldTimeForSpace (tw2server
-// 0x965880; the old 0x965fc0 cite was an interior offset): BuildSpaceDataTod
-// (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
+// 0x965880 decomp): before the TOD spaceData it sends
+//   CI(2, [1B mode], 1,1) — worldclock mode knob (ORIG g_19d8308), then
+//   CI(4, [u32 gameSec], 4,4) — game time (ORIG g_19d8338 or rate*elapsed;
+//   skipped with a log when 0),
+// then BuildSpaceDataTod (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
 // raw-sent to the selecting session right after spaceData.
+// ORIG gates the pair on two knobs (g_19d8300/g_19d8320; both off → log and
+// return) — mapped here to TW2_TOD and TW2_SERVER_TIME. The golden capture
+// has ids 2/4 zero times because that session ran with the knobs off; the
+// frames themselves are decomp-verified ORIG behavior, not Go inventions.
 func (s *Server) sendWorldTimeForSpace(sess *session.Session, space uint32) {
 	if sess == nil {
 		return
+	}
+	todOn := config.EnvBool("TW2_TOD", false)
+	if !todOn && !config.ServerTimeEnabled() {
+		slog.Printf("worldclock: both knobs off — skip CI(2)/CI(4) for space %d", space)
+	} else {
+		mode := byte(0)
+		if todOn {
+			mode = 1
+		}
+		s.rawSend(sess, protocol.BuildClientInterfaceFixed(2, []byte{mode}, 1, 1, 0, 0))
+		gameSec := uint32(worldclock.NowMS() / 1000)
+		if gameSec == 0 {
+			slog.Printf("worldclock: game time 0 — skip CI(4) for space %d", space)
+		} else {
+			var tb [4]byte
+			binary.LittleEndian.PutUint32(tb[:], gameSec)
+			s.rawSend(sess, protocol.BuildClientInterfaceFixed(4, tb[:], 4, 4, 0, 0))
+		}
 	}
 	s.rawSend(sess, protocol.BuildSpaceDataTod(space, 0, 0, 0, 0, 0, 0, 0))
 }
@@ -3135,26 +3170,17 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 	}
 }
 
-// aoiBroadcastPos sends the mover's DetailedPosition to itself and every
-// same-space entry within AoI range (dist2 <= 2500, mirrors aoiEnter).
+// aoiBroadcastPos: NO-OP since fix/crash-460cb3-detailedpos. ORIG aoiSyncPos
+// (tw2server 0x97c100 decomp) sends DetailedPosition only as the
+// avupBuild==nil fallback, and the ORIG golden capture (72,054 frames,
+// capture/golden-session-1222/analysis/frames.json, scanned programmatically)
+// contains this frame class 0 times (id 0x00: 0, id 0x33: 0). The previous
+// body — BuildDetailedPosition(a5=0) → [0x00][0x00]+40B frame on every move —
+// was the C0000005@0x460CB3 crash root (pk-df05c962: client lenBE16 parse
+// dislocation → 0x46xxxx entity-vector realloc flush). Position propagation
+// rides the existing aoiEnter/createEntity path until avup is ported.
 func (s *Server) aoiBroadcastPos(e *aoiEntry) {
-	if e == nil || e.Sess == nil {
-		return
-	}
-	pkt := protocol.BuildDetailedPosition(uint32(e.WireEID),
-		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{float32(e.Yaw), float32(e.Pitch), 0},
-		[3]float32{0, 0, 0}, 0, 0)
-	s.rawSend(e.Sess, pkt)
-	for _, o := range s.worldValues() {
-		if o == e || o.Sess == nil || o.SpaceID != e.SpaceID {
-			continue
-		}
-		if dist2(o.Pos, e.Pos) > s.aoiR2 {
-			continue
-		}
-		s.rawSend(o.Sess, pkt)
-	}
+	_ = e
 }
 
 // taggedBodyOf builds the createEntity payload for an aoiEntry: player entries

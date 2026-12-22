@@ -577,9 +577,14 @@ func (s *Server) monsterAttackDamageOf(m *monsterRec) int {
 	return int(d)
 }
 
-// monsterSyncPos mirrors the monster position onto its world aoiEntry and
-// broadcasts DetailedPosition to every live player within the AoI radius
-// (binary spawnedPushMoved @0xb28f40 path).
+// monsterSyncPos mirrors the monster position onto its world aoiEntry.
+// DetailedPosition downlink REMOVED (fix/crash-460cb3-detailedpos,
+// pk-df05c962): ORIG aoiSyncPos (0x97c100) sends this class only as the
+// avupBuild==nil fallback and the ORIG golden capture has it 0 times
+// (frames.json: 0x00→0, 0x33→0); the [0x00][0x00]+40B shape crashed
+// tw2.exe at 0x460CB3 (client lenBE16 parse dislocation → 0x46xxxx
+// entity-vector realloc flush). Viewers get movement via aoiEnter/
+// createEntity paths.
 func (s *Server) monsterSyncPos(m *monsterRec, now time.Time) {
 	we := s.monsterWorldEntry(m)
 	if we == nil {
@@ -589,19 +594,6 @@ func (s *Server) monsterSyncPos(m *monsterRec, now time.Time) {
 	we.LastPosSent = m.Pos
 	we.HasLastPos = true
 	we.LastPosSentAt = now
-	pkt := protocol.BuildDetailedPosition(uint32(we.WireEID),
-		[3]float32{float32(m.Pos[0]), float32(m.Pos[1]), float32(m.Pos[2])},
-		[3]float32{float32(we.Yaw), float32(we.Pitch), 0},
-		[3]float32{0, 0, 0}, 0, 0)
-	for _, o := range s.worldValues() {
-		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != we.SpaceID {
-			continue
-		}
-		if dist2(o.Pos, m.Pos) > s.aoiR2 {
-			continue
-		}
-		s.rawSend(o.Sess, pkt)
-	}
 }
 
 // monsterWorldEntry finds the monster's world aoiEntry (created at spawn).

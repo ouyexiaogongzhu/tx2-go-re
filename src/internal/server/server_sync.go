@@ -39,16 +39,61 @@ func (s *Server) broadcastPlayerHpAfterHit(e *aoiEntry, hp, mhp int) {
 		u32le(uint32(hp)), 0, 0, 0))
 }
 
-// sig-inferred: tx2/internal/server.(*Server).sendInvMoveAck
+// ORIG sendInvMoveAck @0xa7af20 (objdump tw2106serverc v1.1, 2026-12-22).
+// Args (self, sess, entry, fromPage, fromPos, num, toPage, toPos, kind);
+// kind=r11 selects the config msgID+SubIdx pair (NOT an invented method id,
+// NOT a fixed entity 1):
+//   kind 1 AvatarResExchange  0x19d6b52 + SubIdx 0x19d70a8 (=0xbd / 1, init @0x52abb7,
+//        selfcheck @0xbb4fbe asserts)
+//   kind 2 AvatarResMoveWhole 0x19d6b54 + SubIdx 0x19d70c0 (=0xbd / 2, init @0x52abc9)
+//   else AvatarResMovePart    0x19d6b53 + SubIdx 0x19d70b8 (=0xbd / 3, init @0x52abdb)
+// entry nil → return (@0xa7af49); eid = entry+0x18 (@0xa7b0c7 mov 0x18(%rcx),%rbx).
+// Body kind1/2 6B [00][fromPage][fromPos][00][toPage][toPos] (@0xa7afa7
+// movl $0,0x4b + movw $0,0x4f + dil/sil/r9b/r10b at +1/+2/+4/+5); kind3 7B
+// [00][fromPage][fromPos][num][00][toPage][toPos] (@0xa7b05c movl zeroes +
+// dil/sil/r8b/r9b/r10b at +1/+2/+3/+5/+6).
+// Frame = protocol.BuildEntityClientMethodSub(msgID, eid, subIdx, body,0,0,0)
+// (@0xa7b0e0: eax=msgID, rbx=eid, rcx=subIdx, rdi/rsi/r8=body, r9=r10=0).
+// The wrapper keeps the give-item call sites (gm/dak/quest/dialog) on the
+// kind-2 whole-slot move with from=to=slot; the old hard-coded method 0x1A /
+// entity 1 / [u16 page][u16 pos][u32 id][u16 count] body had no ORIG basis.
 func (s *Server) sendInvMoveAck(sess *session.Session, slot store.InvSlot) {
 	if sess == nil {
 		return
 	}
-	body := append(u16le(uint16(slot.Page)), u16le(uint16(slot.Pos))...)
-	body = append(body, u32le(uint32(slot.ID))...)
-	body = append(body, u16le(uint16(slot.Count))...)
-	s.rawSend(sess, protocol.BuildEntityClientMethod(0x1A, 1, body, 0, 0, 0))
+	e := s.entryOfSession(sess)
+	if e == nil {
+		return
+	}
+	s.sendInvMoveAckKind(sess, e, invMoveKindMoveWhole, slot.Page, slot.Pos, slot.Count, slot.Page, slot.Pos)
 }
+
+// ORIG-true kind variants (evidence in sendInvMoveAck comment).
+func (s *Server) sendInvMoveAckKind(sess *session.Session, e *aoiEntry, kind int, fromPage, fromPos, num, toPage, toPos int) {
+	var msgID byte
+	var subIdx int64
+	var body []byte
+	switch kind {
+	case invMoveKindExchange:
+		msgID, subIdx = config.AvatarResExchangeMsgID, config.AvatarResExchangeSubIdx
+		body = []byte{0, byte(fromPage), byte(fromPos), 0, byte(toPage), byte(toPos)}
+	case invMoveKindMoveWhole:
+		msgID, subIdx = config.AvatarResMoveWholeMsgID, config.AvatarResMoveWholeSubIdx
+		body = []byte{0, byte(fromPage), byte(fromPos), 0, byte(toPage), byte(toPos)}
+	default:
+		msgID, subIdx = config.AvatarResMovePartMsgID, config.AvatarResMovePartSubIdx
+		body = []byte{0, byte(fromPage), byte(fromPos), byte(num), 0, byte(toPage), byte(toPos)}
+	}
+	pkt := protocol.BuildEntityClientMethodSub(uint32(msgID), uint32(e.WireEID), uint8(subIdx), body, 0, 0, 0)
+	s.rawSend(sess, pkt)
+}
+
+// ORIG kind arg values (r11 @0xa7af90 / @0xa7aff3 / else @0xa7b04d).
+const (
+	invMoveKindExchange  = 1
+	invMoveKindMoveWhole = 2
+	invMoveKindMovePart  = 3
+)
 
 // sig-inferred: tx2/internal/server.(*Server).addSwordCountersAndPush
 func (s *Server) addSwordCountersAndPush() {

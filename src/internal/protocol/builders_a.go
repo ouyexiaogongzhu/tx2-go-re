@@ -5,7 +5,11 @@ import "math"
 // builders_a.go — entity-property & avatar builders, batch 1.
 // All reconstructed from zword pseudocode (tw2gate.exe tx2106serverc-v1.1).
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+
+	"tx2/internal/config"
+)
 
 func le32(v uint32) []byte {
 	var b [4]byte
@@ -358,26 +362,22 @@ func BuildMonsterSay(entityID uint32, sayID uint16, a5, a6 uint64) []byte {
 	return BuildEntityClientMethod(mthMonsterSay, entityID, body, a5, a6, 0)
 }
 
-// BuildMonsterShowItem: ShowItemArgs blob via entity client method.
-// Recovered at 0x7edd01.
-func BuildMonsterShowItem(entityID uint32, args []byte, a5, a6 uint64) []byte {
-	return BuildEntityClientMethod(mthMonsterShowItem, entityID, args, a5, a6, 0)
+// BuildMonsterShowItem: ORIG BuildMonsterShowItem @0x80f2e0 (objdump):
+// BuildEntityClientMethod(config.LootShowItemMsgID @0x19d6bb5 — movzbl
+// @80f315, entityID @0x34(%rsp) → ebx @80f32d, BuildShowItemArgs(items)
+// @80f307-80f313). msgID is the config global (0x8b runtime, selfcheck
+// @0xbfed77 asserts MonsterShowItemMsgID=0x8b which LootShowItemMsgID
+// defaults to), NOT the invented constant 0x6a.
+func BuildMonsterShowItem(entityID uint32, items []LootItemRef, a5, a6 uint64) []byte {
+	return BuildEntityClientMethod(uint32(config.LootShowItemMsgID()), entityID, BuildShowItemArgs(items), a5, a6, 0)
 }
 
-// BuildShowItemArgs: [u8 itemCount][item blobs...]. Inferred-from-docs:
-// the decompile delegates to an inlined helper; layout follows the
-// inventory wire format (count-prefixed item records).
-func BuildShowItemArgs(items [][]byte) []byte {
-	if len(items) > 0xff {
-		items = items[:0xff]
-	}
-	body := make([]byte, 0, 64)
-	body = append(body, byte(len(items)))
-	for _, it := range items {
-		body = append(body, le32(uint32(len(it)))...)
-		body = append(body, it...)
-	}
-	return body
+// BuildShowItemArgs: ORIG BuildShowItemArgs @0x80f260 (objdump):
+// PyPickleLootItemList(items) @80f279 → packedShort @0x7eeda0 @80f280
+// (<0xff → 1-byte len; else 0xff + u32 LE full 4 bytes). The old
+// [u8 count][u32 len][blob]… layout was inferred-from-docs, not ORIG.
+func BuildShowItemArgs(items []LootItemRef) []byte {
+	return packedShort(PyPickleLootItemList(items))
 }
 
 // BuildResInsert: [u32 LE resID][args blob] via entity client method
@@ -452,7 +452,13 @@ func BuildEnterAoI(entityID uint32, flags uint8, a5, a6 uint64) []byte {
 	body = append(body, le32(entityID)...)
 	body = append(body, flags)
 	methodID := uint8(a5)
-	if int64(a5) < 0 {
+	// a5<=0 → default enterAIDef=g_1726118(12): ORIG decomp 0x7ffcc0 uses
+	// `a5>=0 ? (u8)a5 : ciID(...,knob)` — ORIG callers never pass a5=0
+	// (golden frames.json id 0x00 count=0), Go callers did, producing the
+	// [0x00][0x00] C0000005@0x460CB3 crash class (pk-df05c962). Defensive
+	// deviation: a5==0 maps to the knob default (0x0C = old-dial ENTER_AOI_ID)
+	// instead of wire msgID 0. Same guard as BuildLeaveAoI.
+	if int64(a5) <= 0 {
 		methodID = uint8(ciID("enter_aoi", enterAIDef))
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
@@ -498,9 +504,10 @@ func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
 // Recovered at 0x7dd857; round-2 re-decompile (tw2server 0x7feb37) confirms
 // the 36B body: u32@0 entityID, u32@4, u32@8, f32@0xc..0x20 (6 floats —
 // pos3f + dir3f; dial2 pk-c77bb8f5: 0x34 body eid|space|0|pos3f|dir0).
-// methodID: a5>=0 -> u8(a5); else ciID("forcedPosition") with the glob
+// methodID: a5>0 -> u8(a5); a5<=0 -> ciID("forcedPosition") with the glob
 // default 0x34 (binary server knob s.forcedPosID @0x420, env
-// TW2_FORCED_POS_ID; go-re glob.forcedPosDef).
+// TW2_FORCED_POS_ID; go-re glob.forcedPosDef). a5==0 also falls to the
+// default: ORIG never emits msgID 0 downlink (golden 0x00 count = 0).
 func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, dx, dy float32, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 36)
 	body = append(body, le32(entityID)...)
@@ -513,16 +520,26 @@ func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz flo
 	body = append(body, f32bits(dx)...)
 	body = append(body, f32bits(dy)...)
 	methodID := uint8(a5)
-	if int64(a5) < 0 {
+	if int64(a5) <= 0 {
 		methodID = uint8(ciID("forcedPosition", glob.forcedPosDef))
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }
 
 // BuildDetailedPosition: [u32 LE entityID][f32 x][f32 y][f32 z][f32 hx]
-// [f32 hy][f32 hz][f32 tx][f32 ty][f32 tz] (0x1c=28 bytes) via
-// BuildClientInterfaceFixed. client_interface.hpp:182 detailedPosition =
-// Position3D+Direction3D. Recovered at 0x7dd9e0.
+// [f32 hy][f32 hz] — body FIXED at 0x1c=28 bytes via BuildClientInterfaceFixed
+// (ORIG tw2server 0x7feb80 decomp: body slice hard-bounded 0x1c, loop writes
+// only entityID + 3 pos floats + 3 dir floats; NO target block — the 40B
+// variant (extra 12B target) was the C0000005@0x460CB3 crash root, pk-df05c962:
+// client parses lenBE16 → dislocation → 0x46xxxx entity-vector realloc flush).
+// methodID: a5>0 -> u8(a5); a5<=0 -> ciID("detailed_position") default 0x33
+// (ORIG BuildDetailedPosition: a5>=0?u8(a5):ciID; but ORIG never emits
+// msgID 0 — golden 72,054-frame capture has 0x00 zero times — so a5==0 also
+// falls to the default, killing the [0x00][0x00] downlink class at the
+// builder level).
+// NOT on any regular send path since fix/crash-460cb3-detailedpos: ORIG
+// aoiSyncPos (0x97c100) calls this only as the avupBuild==nil fallback and
+// golden capture shows the whole class 0 times; server send paths stopped.
 func BuildDetailedPosition(entityID uint32, pos [3]float32, dir [3]float32, target [3]float32, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 28)
 	body = append(body, le32(entityID)...)
@@ -532,11 +549,11 @@ func BuildDetailedPosition(entityID uint32, pos [3]float32, dir [3]float32, targ
 	for i := 0; i < 3; i++ {
 		body = append(body, f32bits(dir[i])...)
 	}
-	for i := 0; i < 3; i++ {
-		body = append(body, f32bits(target[i])...)
-	}
+	// ORIG body is fixed 0x1c (id+pos+dir); the 12B target block is dropped
+	// (param kept for signature parity with the ORIG 7-arg call shape).
+	_ = target
 	methodID := uint8(a5)
-	if int64(a5) < 0 {
+	if int64(a5) <= 0 {
 		methodID = uint8(ciID("detailed_position", 0x33))
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)

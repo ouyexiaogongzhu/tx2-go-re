@@ -73,21 +73,25 @@ func TestAoIStormSpecLocked(t *testing.T) {
 					pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[11+4*i:]))
 					heading[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[23+4*i:]))
 				}
+				var echo33 [4]byte
+				copy(echo33[:], b[39:43])
 				got = BuildChanDetailedPosition(key, binary.LittleEndian.Uint32(b[7:11]),
-					binary.LittleEndian.Uint32(b[35:39]), pos, heading)
+					binary.LittleEndian.Uint32(b[35:39]), pos, heading, echo33)
 			case 0xed:
 				if len(b) != 30 {
 					t.Fatalf("0xed sample len %d, want 30", len(b))
 				}
-				got = BuildChanShapeshift(key, binary.LittleEndian.Uint32(b[21:25]))
+				var echoEd [4]byte
+				copy(echoEd[:], b[25:29])
+				got = BuildChanShapeshift(key, binary.LittleEndian.Uint32(b[21:25]), echoEd)
 			case 0x0c:
 				if len(b) != 21 {
 					t.Fatalf("0x0c sample len %d, want 21", len(b))
 				}
+				var echo0c [4]byte
+				copy(echo0c[:], b[16:20])
 				got = BuildChanAttrRow(key, binary.LittleEndian.Uint32(b[7:11]), b[11],
-					binary.LittleEndian.Uint16(b[12:14]),
-					binary.LittleEndian.Uint16(b[14:16]),
-					binary.LittleEndian.Uint16(b[16:18]))
+					binary.LittleEndian.Uint32(b[12:16]), echo0c)
 			case 0x0a:
 				if len(b) < 41 {
 					t.Fatalf("0x0a sample too short: %d", len(b))
@@ -96,10 +100,12 @@ func TestAoIStormSpecLocked(t *testing.T) {
 				for i := 0; i < 3; i++ {
 					pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[15+4*i:]))
 				}
+				var echo0a [4]byte
+				copy(echo0a[:], b[len(b)-5:len(b)-1])
 				got = BuildChanAvatarUpdate(key, binary.LittleEndian.Uint32(b[9:13]),
 					binary.LittleEndian.Uint16(b[13:15]), pos,
 					binary.LittleEndian.Uint32(b[27:31]),
-					b[32:len(b)-9], binary.LittleEndian.Uint16(b[len(b)-9:]))
+					b[32:len(b)-9], binary.LittleEndian.Uint32(b[len(b)-9:]), echo0a)
 			default:
 				t.Fatalf("unknown ieId 0x%02x in sample", b[6])
 			}
@@ -127,8 +133,10 @@ func TestAoIStormSpecNegative(t *testing.T) {
 		pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(pristine[11+4*i:]))
 		heading[i] = math.Float32frombits(binary.LittleEndian.Uint32(pristine[23+4*i:]))
 	}
+	var echoT [4]byte
+	copy(echoT[:], pristine[39:43])
 	got := BuildChanDetailedPosition(key, binary.LittleEndian.Uint32(pristine[7:11]),
-		binary.LittleEndian.Uint32(pristine[35:39]), pos, heading)
+		binary.LittleEndian.Uint32(pristine[35:39]), pos, heading, echoT)
 	if off := firstDiff(got, b); off != 36 {
 		t.Fatalf("tampered byte 36, first diff reported at %d (want 36)", off)
 	}
