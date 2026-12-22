@@ -313,6 +313,22 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 	s.mu.Lock()
 	sess := s.sessions[key]
 	if sess == nil {
+		// loopback-session-merge: 真機 tw2.exe 與 gate 同機時，a1 走
+		// 127.0.0.1 而後續 base 包源址是本機 LAN IP（同一 wildcard socket
+		// 發往不同目標位址）→ 兩個 key 兩條 session，登入狀態（Account/
+		// RequestID）留在 login session、tunnel session 是空的 ⇒ baseapp
+		// login account=""、charlist 永不發出、客戶端卡登入界面。
+		// 合併規則：同 port + 一端 loopback 一端本機位址 → 視為同一 client。
+		if alias := findAliasSessionLocked(s.sessions, peer); alias != nil {
+			prevTag := alias.Tag
+			sess = alias
+			s.sessions[key] = sess
+			sess.Tag = key
+			sess.LoginPeer = peer
+			s.Log.Infof("會話合併 tag=%s ← login peer=%s (loopback alias)", key, prevTag)
+		}
+	}
+	if sess == nil {
 		sess = &session.Session{
 			Log: s.Log, LoginPeer: peer, CreatedAt: time.Now(), Tag: key,
 			DPSentAt: map[int]time.Time{}, RequestID: 1,
@@ -2142,4 +2158,60 @@ func (s *Server) loadAoiRadius() {
 			Hooks:    s.grid,
 		})
 	}
+}
+
+// peerPort: UDP port of a peer address (0 on nil).
+func peerPort(a *net.UDPAddr) int {
+	if a == nil {
+		return 0
+	}
+	return a.Port
+}
+
+// sameHostAlias: 兩個位址是否可視為同一 client——完全相同，或一端 loopback
+// 而另一端是本機任一網卡位址（tw2.exe 同機測試：socket 綁 wildcard，
+// 目標位址決定源址 → 127.0.0.1 ↔ 192.168.100.x 兩種 key 並存）。
+func sameHostAlias(a, b net.IP) bool {
+	if a == nil || b == nil || a.Equal(b) {
+		return a != nil && b != nil
+	}
+	if !(a.IsLoopback() || b.IsLoopback()) {
+		return false
+	}
+	other := b
+	if b.IsLoopback() {
+		other = a
+	}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, ad := range addrs {
+		if ipn, ok := ad.(*net.IPNet); ok && ipn.IP.Equal(other) {
+			return true
+		}
+	}
+	return false
+}
+
+// findAliasSessionLocked: 找可合併的既有 login session（同 port、同機
+// 別名位址、30 秒內活躍）。帶登入狀態（Account 非空）者優先。
+func findAliasSessionLocked(sessions map[string]*session.Session, peer *net.UDPAddr) *session.Session {
+	var best *session.Session
+	var bestSeen time.Time
+	for _, cand := range sessions {
+		if cand == nil || peerPort(cand.LoginPeer) != peer.Port {
+			continue
+		}
+		if !sameHostAlias(cand.LoginPeer.IP, peer.IP) {
+			continue
+		}
+		if time.Since(cand.LastSeen) > 30*time.Second {
+			continue
+		}
+		if cand.LastSeen.After(bestSeen) {
+			best, bestSeen = cand, cand.LastSeen
+		}
+	}
+	return best
 }
