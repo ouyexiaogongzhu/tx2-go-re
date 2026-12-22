@@ -26,6 +26,8 @@ package protocol
 import (
 	"encoding/hex"
 	"testing"
+
+	"tx2/internal/randprop"
 )
 
 func goldenHex(t *testing.T, got []byte, want string, what string) {
@@ -220,12 +222,32 @@ func TestGolden169OnMonsterKill(t *testing.T) {
 }
 
 func TestGolden169MonsterShowItem(t *testing.T) {
-	// zword 0x7edd01: ShowItemArgs blob [itemCount u8][len u32][item]…,
-	// entity method 0x6a.
-	args := BuildShowItemArgs([][]byte{{1, 2, 3}, {4, 5}})
-	goldenHex(t, args, "0203000000010203020000000405", "ShowItemArgs")
-	got := BuildMonsterShowItem(7, args, 0, 0)
-	goldenHex(t, got, "b801000000006a001207000000020300000001020302000000040500000000", "MonsterShowItem")
+	// ORIG objdump 2026-12-22: BuildShowItemArgs @0x80f260 =
+	// packedShort(@0x7eeda0) over PyPickleLootItemList(@0x80ef40);
+	// BuildMonsterShowItem @0x80f2e0 = entClientMethod(config.LootShowItemMsgID
+	// = 0x8b, eid, args) — msgID @0x19d6bb5 movzbl @80f315, NOT constant 0x6a.
+	// pickle item: 63 "Item\nItem\n" 28 4a(id) 4a(count) 7452 7d U(name)
+	// binint(value) 73 62; list: 8002 5d 28 items e 2e (no 0x71).
+	items := []LootItemRef{{ID: 1, Count: 2, Props: []randprop.Prop{{Name: "us", Value: 42}}}}
+	args := BuildShowItemArgs(items)
+	goldenHex(t, args, "2780025d28634974656d0a4974656d0a284a010000004a0200000074527d550275734b2a7362652e", "ShowItemArgs")
+	got := BuildMonsterShowItem(7, items, 0, 0)
+	goldenHex(t, got, "b801000000008b002c070000002780025d28634974656d0a4974656d0a284a010000004a0200000074527d550275734b2a7362652e00000000", "MonsterShowItem")
+}
+
+func TestGolden169PackedShort4B(t *testing.T) {
+	// ORIG packedShort @0x7eeda0 (objdump): len < 0xff → 1-byte length;
+	// else [0xFF][u32 LE full 4 bytes]. The old bwPackedInt dropped the
+	// top length byte (0xFF + 3 bytes) — frames short by 1 byte.
+	data := make([]byte, 300)
+	for i := range data {
+		data[i] = byte(i & 0x7f)
+	}
+	got := packedShort(data)
+	want := append([]byte{0xff, 0x2c, 0x01, 0x00, 0x00}, data...)
+	if hex.EncodeToString(got) != hex.EncodeToString(want) {
+		t.Fatalf("packedShort 4B form: got %d bytes, want %d", len(got), len(want))
+	}
 }
 
 func TestGolden169MonsterRemoveItem(t *testing.T) {
@@ -434,10 +456,12 @@ func TestGolden169NpcDialog(t *testing.T) {
 
 func TestGolden169NpcDialog2(t *testing.T) {
 	// entClientMethod 0x50, body [itemCount u8][npcID u32]
-	// [PyPickleLootItemList]. loot dict: 8002 7d71 28 5500 4da10f 4b01 4b00
-	// 7573652e ("use.").
+	// [PyPickleLootItemList]. ORIG objdump 2026-12-22 pickleLootItemObject
+	// @0x80e860: c "Item\nItem\n" ( 4a(id) 4a(count) 7452 — no attrs (star=0,
+	// no rows) → early return @80eb43, no dict tail; list @0x80ef40: 8002 5d 28
+	// item e 2e (no 0x71).
 	got := BuildNpcDialog2(7, 0x1005, []LootItemRef{{ID: 4001, Count: 1}}, 0, 0)
-	goldenHex(t, got, "b801000000005000210510000007010510000080025d712880027d712855004da10f4b014b007573652e00000000", "NpcDialog2")
+	goldenHex(t, got, "b801000000005000280510000007010510000080025d28634974656d0a4974656d0a284aa10f00004a010000007452652e00000000", "NpcDialog2")
 }
 
 func TestGolden169DakStationOffer(t *testing.T) {

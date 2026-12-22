@@ -5,9 +5,11 @@ package server
 //   pushCorpseProtect @0x9b8cc0 (BuildMonsterProtectID via entity+0x108)
 //   onCorpseGetItem @0x9b5e00 (IE 0x82 7B: [corpseEID u32][index u8][page u8][pos u8])
 //   corpseLootVerdict @0x9b8980 (protect gate)
-// Wire shapes from old dial (dial2, client-verified on real tw2.exe):
-//   showItem s2c = varlen 0x80 [eid u32 LE][packed-int pickleLen][cPickle p2 Item-REDUCE list]
-//   pickup c2s  = IE 0x82 [corpseEID u32][index u8][page u8][pos u8]  (MSG_C2S_GET_ITEM getItem)
+// Wire shapes (ORIG tw2106serverc v1.1, objdump 2026-12-22):
+//   showItem s2c = onCorpseUse @0x9b5880 → protocol.BuildMonsterShowItem
+//     @0x80f2e0 (entClientMethod config.LootShowItemMsgID, BuildShowItemArgs
+//     = packedShort(PyPickleLootItemList)); NOT the dial2 varlen 0x80 frame.
+//   pickup c2s  = IE 0x82 [corpseEID u32][index u8][page u8][pos u8]  (onCorpseGetItem @0x9b5e00)
 //   ack         = res_insert 0xAE (Role ITEM_INFO page/pos) + monsterRemoveItem 0x69
 
 import (
@@ -21,47 +23,12 @@ import (
 	"tx2/internal/store"
 )
 
-// pickleItemInstances encodes items as the dial2 [L7] Item-instance cPickle
-// proto-2 list the real client itemPick GUI requires (isinstance(Item) gate
-// in guis/itemPick.o ItemBar.setItem): \x80\x02]( cItem\nItem\n( K id K count t R ... e.
-// binint: 0<=v<256 -> 'K'+1byte, else 'J'+i32le (dial2 tx2_loot._binint).
-func pickleItemInstances(items []protocol.LootItemRef) []byte {
-	out := []byte{0x80, 0x02, 0x5d, 0x28} // PROTO2 EMPTY_LIST MARK
-	binint := func(v uint32) []byte {
-		if v < 256 {
-			return []byte{'K', byte(v)}
-		}
-		b := make([]byte, 5)
-		b[0] = 'J'
-		binary.LittleEndian.PutUint32(b[1:], v)
-		return b
-	}
-	for _, it := range items {
-		out = append(out, 'c')
-		out = append(out, []byte("Item\nItem\n")...) // GLOBAL Item\nItem\n
-		out = append(out, '(')                       // MARK
-		out = append(out, binint(uint32(it.ID))...)   // Item(id,
-		out = append(out, binint(uint32(it.Count))...) // count)
-		out = append(out, 't', 'R')                  // TUPLE REDUCE
-	}
-	out = append(out, 'e', '.') // APPENDS STOP
-	return out
-}
-
-// bwPackedInt encodes a length the BW writePackedInt way: <255 -> 1 byte,
-// else 0xFF + 3 bytes LE (dial2 tx2_loot.pack_int).
-func bwPackedInt(n int) []byte {
-	if n < 255 {
-		return []byte{byte(n)}
-	}
-	b := make([]byte, 4)
-	binary.LittleEndian.PutUint32(b, uint32(n))
-	return append([]byte{0xFF}, b[1:]...)
-}
-
-// pushCorpseLootShow sends the corpse showItem frame (raw varlen 0x80,
-// dial2 build_show_item shape) to the killer and nearby viewers:
-// [0x80][len BE16][eid u32 LE][packed-int pickleLen][pickle Item list].
+// pushCorpseLootShow sends the corpse showItem frame through the ORIG
+// pipeline — onCorpseUse @0x9b5880 (objdump) calls
+// protocol.BuildMonsterShowItem @0x80f2e0:
+// entClientMethod(config.LootShowItemMsgID, eid, BuildShowItemArgs(items))
+// where BuildShowItemArgs @0x80f260 = packedShort @0x7eeda0
+// (PyPickleLootItemList @0x80ef40). Not the dial2 raw varlen-0x80 frame.
 func (s *Server) pushCorpseLootShow(killer *aoiEntry, m *monsterRec) {
 	if killer == nil || m == nil || len(m.Loot) == 0 {
 		return
@@ -80,21 +47,11 @@ func (s *Server) pushCorpseLootShow(killer *aoiEntry, m *monsterRec) {
 			Props: []randprop.Prop{{Name: name}},
 		})
 	}
-	pickle := pickleItemInstances(refs)
-	body := make([]byte, 0, 4+len(pickle)+4)
-	var e [4]byte
-	binary.LittleEndian.PutUint32(e[:], uint32(m.EID))
-	body = append(body, e[0], e[1], e[2], e[3])
-	body = append(body, bwPackedInt(len(pickle))...)
-	body = append(body, pickle...)
-	frame := make([]byte, 0, 3+len(body))
-	frame = append(frame, 0x80)
-	frame = append(frame, byte(len(body)>>8), byte(len(body)))
-	frame = append(frame, body...)
+	frame := protocol.BuildMonsterShowItem(uint32(m.EID), refs, 0, 0)
 	s.rawSend(killer.Sess, frame)
 	s.broadcastToViewersOfPlayer(killer, frame)
 	slog.Printf("corpse showItem: mon=%d eid=%d items=%d picklen=%d framelen=%d",
-		m.EID, uint32(m.EID), len(refs), len(pickle), len(frame))
+		m.EID, uint32(m.EID), len(refs), len(protocol.PyPickleLootItemList(refs)), len(frame))
 }
 
 // pushCorpsePickable announces a lootable corpse to the killer:

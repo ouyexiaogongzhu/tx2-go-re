@@ -911,6 +911,25 @@ func entMethodID(name string) (uint8, bool) {
 
 func lootMsgIDOverride() int { return EnvInt("TW2_LOOT_MSG_ID", 0) }
 
+// LootShowItemMsgID — ORIG config.LootShowItemMsgID @0x19d6bb5 (objdump
+// init @0x52f5d3-52f5eb: lootMsgIDOverride(default=config.MonsterShowItemMsgID,
+// env name "TW2_LOOT_SHOW_MSGID" len 0x13 @0xce437a)). lootMsgIDOverride
+// @0x527820: os.Getenv → strings.TrimSpace → strip 0x/0X prefix
+// (@52786f cmpw $0x7830 / @5278ab cmpw $0x5830) → strconv.ParseUint base 16
+// (@5278fa) → valid 0x80..0xBF (@52790e lea -0x80, cmp $0x3f, ja invalid),
+// else default. Default = MonsterShowItemMsgID runtime value 0x8b (selfcheck
+// @0xbfed77 cmpb $0x8b,0x19d6bbe). On-disk .data bytes are packed garbage —
+// values come from init immediates + selfcheck asserts.
+func LootShowItemMsgID() byte {
+	if raw := strings.TrimSpace(os.Getenv("TW2_LOOT_SHOW_MSGID")); raw != "" {
+		hex := strings.TrimPrefix(strings.TrimPrefix(raw, "0x"), "0X")
+		if v, err := strconv.ParseUint(hex, 16, 32); err == nil && v >= 0x80 && v <= 0xBF {
+			return byte(v)
+		}
+	}
+	return 0x8b
+}
+
 // ---------------------------------------------------------------------------
 // animation / ride / shortcut env helpers
 // ---------------------------------------------------------------------------

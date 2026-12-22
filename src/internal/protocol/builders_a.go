@@ -5,7 +5,11 @@ import "math"
 // builders_a.go — entity-property & avatar builders, batch 1.
 // All reconstructed from zword pseudocode (tw2gate.exe tx2106serverc-v1.1).
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+
+	"tx2/internal/config"
+)
 
 func le32(v uint32) []byte {
 	var b [4]byte
@@ -358,26 +362,22 @@ func BuildMonsterSay(entityID uint32, sayID uint16, a5, a6 uint64) []byte {
 	return BuildEntityClientMethod(mthMonsterSay, entityID, body, a5, a6, 0)
 }
 
-// BuildMonsterShowItem: ShowItemArgs blob via entity client method.
-// Recovered at 0x7edd01.
-func BuildMonsterShowItem(entityID uint32, args []byte, a5, a6 uint64) []byte {
-	return BuildEntityClientMethod(mthMonsterShowItem, entityID, args, a5, a6, 0)
+// BuildMonsterShowItem: ORIG BuildMonsterShowItem @0x80f2e0 (objdump):
+// BuildEntityClientMethod(config.LootShowItemMsgID @0x19d6bb5 — movzbl
+// @80f315, entityID @0x34(%rsp) → ebx @80f32d, BuildShowItemArgs(items)
+// @80f307-80f313). msgID is the config global (0x8b runtime, selfcheck
+// @0xbfed77 asserts MonsterShowItemMsgID=0x8b which LootShowItemMsgID
+// defaults to), NOT the invented constant 0x6a.
+func BuildMonsterShowItem(entityID uint32, items []LootItemRef, a5, a6 uint64) []byte {
+	return BuildEntityClientMethod(uint32(config.LootShowItemMsgID()), entityID, BuildShowItemArgs(items), a5, a6, 0)
 }
 
-// BuildShowItemArgs: [u8 itemCount][item blobs...]. Inferred-from-docs:
-// the decompile delegates to an inlined helper; layout follows the
-// inventory wire format (count-prefixed item records).
-func BuildShowItemArgs(items [][]byte) []byte {
-	if len(items) > 0xff {
-		items = items[:0xff]
-	}
-	body := make([]byte, 0, 64)
-	body = append(body, byte(len(items)))
-	for _, it := range items {
-		body = append(body, le32(uint32(len(it)))...)
-		body = append(body, it...)
-	}
-	return body
+// BuildShowItemArgs: ORIG BuildShowItemArgs @0x80f260 (objdump):
+// PyPickleLootItemList(items) @80f279 → packedShort @0x7eeda0 @80f280
+// (<0xff → 1-byte len; else 0xff + u32 LE full 4 bytes). The old
+// [u8 count][u32 len][blob]… layout was inferred-from-docs, not ORIG.
+func BuildShowItemArgs(items []LootItemRef) []byte {
+	return packedShort(PyPickleLootItemList(items))
 }
 
 // BuildResInsert: [u32 LE resID][args blob] via entity client method
