@@ -1,0 +1,98 @@
+{
+ "spec_version": 1,
+ "frame": "build_space_data",
+ "desc": "spaceData CI frame msgID 0x08: body [spaceID u32le][flags u32le][w u16be][h u16be][tod u16be][16x u32le entries][name raw]. Golden name bytes e6b19fe58d97 = UTF-8 江南 (builder passes Go string through; test comment labels it GBK — wire bytes win).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169SpaceData locks builder output; zword 0x7df82a (⑯ spaceData 0x08).",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 08][len BE16][body][a6]; name varlen tail",
+ "fields": [
+  {
+   "name": "space_id",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "space id"
+  },
+  {
+   "name": "flags",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "flags"
+  },
+  {
+   "name": "w",
+   "type": "u16le",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "map width (LE per golden)"
+  },
+  {
+   "name": "h",
+   "type": "u16le",
+   "offset": 10,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "map height (LE per golden)"
+  },
+  {
+   "name": "tod",
+   "type": "u16le",
+   "offset": 12,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "time-of-day (LE per golden)"
+  },
+  {
+   "name": "entries",
+   "type": "var_bytes",
+   "offset": 14,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "16x u32le entry table"
+  },
+  {
+   "name": "name",
+   "type": "var_bytes",
+   "offset": 78,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "space name raw bytes (golden UTF-8 江南)"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b801000000000800540900000000000000400040000c000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f00000010000000e6b19fe58d9700000000",
+   "desc": "space9 64x64 tod12 entries 1..16 name 江南",
+   "decoded": {
+    "space_id": 9,
+    "flags": 0,
+    "w": 64,
+    "h": 64,
+    "tod": 12,
+    "entries": "0100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e0000000f00000010000000",
+    "name": "e6b19fe58d97"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169SpaceData golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_space_data",
+   "builder": "BuildSpaceData",
+   "location": "src/internal/protocol/builders_b.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7df82a; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

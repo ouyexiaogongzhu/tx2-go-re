@@ -1,0 +1,62 @@
+{
+ "spec_version": 1,
+ "frame": "build_enter_aoi_on_vehicle",
+ "desc": "enterAoiOnVehicle fixed frame msgID 0x0e: body [eid u32le][vehicleID u16le][seat u8]. Old dial used vehicle u32+alias u8 — zword u16+u8 wins.",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169EnterAoIOnVehicle locks builder output; zword 0x7debd0.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "fixed envelope [00][msgID][body]",
+ "fields": [
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169EnterAoIOnVehicle golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entity id"
+  },
+  {
+   "name": "vehicle_id",
+   "type": "u16le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169EnterAoIOnVehicle golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "vehicle entity id"
+  },
+  {
+   "name": "seat",
+   "type": "u8",
+   "offset": 6,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169EnterAoIOnVehicle golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "seat (golden 0xff)"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "000e070000000900ff",
+   "desc": "eid7 vehicle9 seat ff",
+   "decoded": {
+    "eid": 7,
+    "vehicle_id": 9,
+    "seat": 255
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169EnterAoIOnVehicle golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_enter_aoi_on_vehicle",
+   "builder": "BuildEnterAoIOnVehicle",
+   "location": "src/internal/protocol/builders_a.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7debd0; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

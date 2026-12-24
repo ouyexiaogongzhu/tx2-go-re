@@ -1,0 +1,53 @@
+{
+ "spec_version": 1,
+ "frame": "build_leave_aoi_batch",
+ "desc": "leaveAoiBatch CI frame msgID 0x82: body [count u32le][eid u32le xN].",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169LeaveAoIBatch locks builder output; zword 0x7dd6c4.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 82][len BE16][body][a6]; eid table varlen N=count",
+ "fields": [
+  {
+   "name": "count",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169LeaveAoIBatch golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "eid count"
+  },
+  {
+   "name": "eids",
+   "type": "var_bytes",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169LeaveAoIBatch golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "eid u32le table xN"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b801000000008200100300000003000000040000000500000000000000",
+   "desc": "eids 3,4,5",
+   "decoded": {
+    "count": 3,
+    "eids": "030000000400000005000000"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169LeaveAoIBatch golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_leave_aoi_batch",
+   "builder": "BuildLeaveAoIBatch",
+   "location": "src/internal/protocol/builders_a.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7dd6c4; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}
