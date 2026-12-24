@@ -146,22 +146,31 @@ func ParseLoginRequest(data []byte) *LoginRequest {
 					rest = rest[1:]
 				}
 				if len(rest) >= 32 {
-					lr.PwdDigest = strings.ToLower(string(rest[:32]))
-					// sfB11 (ORIG live 2026-12-21): the real-client a1 shape
-					// zero-pads the tail — a 32-NUL segment is NO digest.
-					// Treating it as one made the a1 handler provision fresh
-					// accounts with pbkdf2(32 NULs) while ORIG stores
-					// pbkdf2(md5hex(account)) at baseAppLogin (sfB11a row
-					// recipe MATCH md5hex, Go pre-fix row MATCH 32*NUL).
-					allZero := true
-					for i := 0; i < 32; i++ {
-						if rest[i] != 0 {
-							allZero = false
-							break
+					// p2b-inbound fix ③ (2026-12-24): a real md5-hex digest
+					// segment never contains NUL bytes. The golden a100
+					// zero-pad tail used to yield a PHANTOM digest (28 NULs +
+					// 4 chars) that fed Store.Login (server_login.go) for
+					// known accounts; ORIG protocol--ParseLoginRequest.c
+					// stops at the account hex and never reads the tail.
+					// Guard: a run of 4+ consecutive NULs anywhere in the
+					// candidate disqualifies it (subsumes the old all-32-NUL
+					// sfB11 check). Evidence:
+					// docs/audit/p2b-inbound-alignment-20261224.md §3 a100.
+					cand := rest[:32]
+					nulRun, hasNulRun := 0, false
+					for i := 0; i < len(cand); i++ {
+						if cand[i] == 0 {
+							nulRun++
+							if nulRun >= 4 {
+								hasNulRun = true
+								break
+							}
+						} else {
+							nulRun = 0
 						}
 					}
-					if allZero {
-						lr.PwdDigest = ""
+					if !hasNulRun {
+						lr.PwdDigest = strings.ToLower(string(cand))
 					}
 				}
 			}

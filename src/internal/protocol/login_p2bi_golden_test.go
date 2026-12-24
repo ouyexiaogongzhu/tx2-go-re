@@ -23,7 +23,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -153,12 +152,14 @@ func TestP2BILoginRequestA1Golden(t *testing.T) {
 		}
 		// Golden a100 tail is NOT 32 NULs: the task9 digest heuristic (beyond
 		// the ORIG decompile — protocol--ParseLoginRequest.c stops at the
-		// account hex) reads a PHANTOM digest = 28 NULs + 4 chars
-		// ("7aee"/"e506") from the zero-pad + token region. A known account
-		// then feeds this phantom into Store.Login (server_login.go:76-84).
-		// Deviation documented in docs/audit/p2b-inbound-alignment-20261224.md.
-		if len(lr.PwdDigest) != 32 || !strings.HasPrefix(lr.PwdDigest, strings.Repeat("\x00", 28)) {
-			t.Errorf("a100: PwdDigest %q, want pinned phantom form (28 NUL + 4 chars, len 32)", lr.PwdDigest)
+		// account hex) used to read a PHANTOM digest = 28 NULs + 4 chars
+		// ("7aee"/"e506") from the zero-pad + token region and feed it into
+		// Store.Login (server_login.go:76-84) for known accounts.
+		// FIXED 2026-12-24 (p2b-inbound ③): the consecutive-NUL guard in
+		// ParseLoginRequest now suppresses it — PwdDigest must be empty. See
+		// docs/fix-log-20261224-p2b-inbound-fix.md.
+		if lr.PwdDigest != "" {
+			t.Errorf("a100: PwdDigest %q, want \"\" (28-NUL+4-char tail is not a credential — consecutive-NUL guard, fix ③)", lr.PwdDigest)
 		}
 	}
 	if n == 0 {
@@ -169,12 +170,15 @@ func TestP2BILoginRequestA1Golden(t *testing.T) {
 // TestP2BIPing0104Golden pins the Go fallback parse of the 6B 0401 ping.
 // ORIG has no 0x104 constant anywhere in the corpus (one-way frame) and the
 // golden capture shows NO s2c reply — the server contract is silence.
-// Current Go parse (must stay silent): ParseBaseAppPacketWith flags==1 ->
-// Error "seq-packet", no IEs, HasSeq=false -> onBaseAppPacketLocked sends
-// nothing. Pinned as-is: the ack-tail misread (mercury.StripTail reads
-// flags from data[0]=0x04 -> fake Acks=[1] from data[1:5]) is documented in
-// docs/audit/p2b-inbound-alignment-20261224.md; a future fix flips these
-// two lines consciously.
+// Parse semantics stay pinned: ParseBaseAppPacketWith flags==1 ->
+// Error "seq-packet", no IEs, HasSeq=false; mercury.StripTail still reads
+// flags from data[0]=0x04 -> Acks=[1] (parse faithful to the ORIG
+// decompile, NOT changed). FIXED 2026-12-24 (p2b-inbound ②) at the HANDLER
+// entry instead: onBaseAppPacketLocked early-returns on the 6B [04 01]
+// maintenance shape with zero state side effects, so the fake ack no longer
+// reaches LastAckedClientSeq — covered by
+// TestP2BIFix2Ping0104NoStateSideEffects (server package). See
+// docs/fix-log-20261224-p2b-inbound-fix.md.
 func TestP2BIPing0104Golden(t *testing.T) {
 	doc := loadP2BIGolden(t)
 	n := 0
@@ -208,7 +212,7 @@ func TestP2BIPing0104Golden(t *testing.T) {
 			t.Errorf("0401: AckCount %d, want 7 (seq-packet branch constant)", pk.AckCount)
 		}
 		if len(pk.Acks) != 1 || pk.Acks[0] != 1 {
-			t.Errorf("0401: Acks %v, want [1] (mercury.StripTail reads flags from data[0]=0x04 -> ack tail = data[1:5]); onBaseAppPacketLocked then bumps LastAckedClientSeq to 1 on a maintenance ping — deviation, see docs/audit/p2b-inbound-alignment-20261224.md", pk.Acks)
+			t.Errorf("0401: Acks %v, want [1] (mercury.StripTail reads flags from data[0]=0x04 -> ack tail = data[1:5]; parse stays pinned — the HANDLER now early-returns on this 6B shape so LastAckedClientSeq is no longer polluted, fix ② p2b-inbound, see docs/fix-log-20261224-p2b-inbound-fix.md)", pk.Acks)
 		}
 	}
 	if n == 0 {

@@ -48,6 +48,18 @@ func (s *Server) onLoginPacket(sess *session.Session, body []byte) {
 }
 
 func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
+	// p2b-inbound fix ① (2026-12-24): a1 keeper gate. ORIG golden answers
+	// 46 keeper a100s with exactly ONE a4ff; Go resent a4ff per keeper
+	// (sendLoginStatus had no gate — sendLoginStatus also flips
+	// SentLoginStatus2 on, so it doubles as the already-replied flag).
+	// Once the login status went out, absorb repeat a1s silently:
+	// bookkeeping (Account/RequestID/acks/LastSeen) already happened in
+	// onLoginPacket before this call. Evidence:
+	// docs/audit/p2b-inbound-alignment-20261224.md §3 a100 row.
+	if sess.SentLoginStatus2 {
+		slog.Printf("onLoginPacketLocked: keeper a1 absorbed (a4ff already sent) account=%q reqID=%d", sess.Account, sess.RequestID)
+		return
+	}
 	pk := protocol.ParseLoginRequest(body)
 	acct := sess.Account
 	if pk != nil && pk.Account != "" {
@@ -250,6 +262,19 @@ func (s *Server) onBaseAppPacketLocked(sess *session.Session, body []byte) {
 	// IEs=SplitIEsWith(frame,6)) and runs onServerIE per IE.
 	if len(body) > 6 && (body[0] == 0xb8 || body[0] == 0xbc) && body[1] == 0x01 {
 		s.onB8Channel(sess, body)
+		return
+	}
+	// p2b-inbound fix ② (2026-12-24): 6B one-way maintenance ping [04 01 ...]
+	// (op 0x0104; golden both capture sources carry the same 6B form,
+	// payload u32le 0x01000000; the ORIG corpus has no 0x104 constant and
+	// draws no reply). mercury.StripTail reads data[0]=0x04 as flags and
+	// bites a FAKE ack tail Acks=[1] out of the payload, which then pushed
+	// sess.LastAckedClientSeq to 1 and bumped BundleSeen below — maintenance
+	// traffic polluting the reliable-channel bookkeeping. Early-return with
+	// zero state side effects (matched after the known shapes above so real
+	// [00 01]/[01 00]/[98 01]/[b8] frames are unaffected). Evidence:
+	// docs/audit/p2b-inbound-alignment-20261224.md §3 0401 row.
+	if len(body) == 6 && body[0] == 0x04 && body[1] == 0x01 {
 		return
 	}
 	pk := protocol.ParseBaseAppPacket(body)
