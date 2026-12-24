@@ -121,6 +121,13 @@ func BuildChanAttrRow(key, tag uint32, a byte, seq uint32, echo [4]byte) []byte 
 // BuildChanAvatarUpdate builds the ORIG 9c01/0x0a avatarUpdate frame
 // (variable length). runs is the raw run region (shape A/B above) appended
 // verbatim between the leading 00 marker and the seq byte.
+//
+// P2b-aoistorm (2026-12-24, golden-session-1222 長窗 5,014 AOI 幀重diff):
+// body[24]（runs 前一槽）並非恆 0x00——ORIG 依 eid 族給 marker：族 0x50
+// (u6=0x5a) 與 0x70 (u6=0x78) 帶 0x01（20/582 幀：18×0x50＋2×0x70），
+// 其餘族（0x11/0x20/0x21/0x30/0x40/0x90）帶 0x00。Go 原硬編碼 0x00，
+// 長窗對賬在該 20 幀各爆 1 byte（seq=4775 等首揭）。marker 現由 eid 推導
+// （chanRunMarker），既有呼叫端與測試（全為 0x00 族）行為不變。
 func BuildChanAvatarUpdate(key, eid uint32, u6 uint16, pos [3]float32, u20 uint32, runs []byte, seq uint32, echo [4]byte) []byte {
 	body := make([]byte, 0, 32+len(runs))
 	body = append(body, 0x00)
@@ -132,7 +139,7 @@ func BuildChanAvatarUpdate(key, eid uint32, u6 uint16, pos [3]float32, u20 uint3
 		body = append(body, f32bits(pos[i])...)
 	}
 	body = append(body, le32(u20)...)
-	body = append(body, 0x00)
+	body = append(body, chanRunMarker(eid)) // runs 前綴 marker：0x01 僅族 0x50/0x70（golden-1222 歸因）
 	body = append(body, runs...)
 	body = append(body, le32(seq)...)
 	body = append(body, echo[0], echo[1], echo[2], echo[3], 0x01)
@@ -175,4 +182,20 @@ func ChanAvRunC(n1 int, blob1 []byte, n2 int, blob2 []byte, x byte) []byte {
 	out = append(out, blob2...)
 	out = append(out, 0x02, x, 0x00)
 	return out
+}
+
+// chanRunMarker returns the ORIG pre-runs marker byte of the 0x0a
+// avatarUpdate body slot right before the run region: 0x01 for eid
+// families 0x50 (u6=0x5a) and 0x70 (u6=0x78), 0x00 for every other
+// family. 归因：capture/golden-session-1222/analysis/frames.json 5,014
+// AOI 帧（phase1+phase2 down 9c01）——(family,u6,marker) 分布
+// 0x50/0x5a/01×18、0x70/0x78/01×2、其餘全 00（0x11×303、0x20×29、
+// 0x21×207、0x30×19、0x40×3、0x90×1）。byte6（op）與 seq 槽歸因見
+// aoi_storm_golden1222_longwin_test.go 頭註。
+func chanRunMarker(eid uint32) byte {
+	switch eid >> 16 {
+	case 0x50, 0x70:
+		return 0x01
+	}
+	return 0x00
 }
