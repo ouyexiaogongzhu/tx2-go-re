@@ -733,6 +733,8 @@ func (s *Server) pushLevelCurve(e *aoiEntry) {
 // symbol in the binary. Round-7B: BuildAvatarPropUpdate propType 0xE4 => wire
 // msgID 0xA4, body [u32 eid][u32 LoadCur][u32 LoadMax]. Old
 // BuildEntityProperty(0x40|164 = 0xE4) returned nil — load pushes never sent.
+// P2b (2026-12-24): 無 caller（vitalsRegenTick 週期推送依 corpus 抑制，見
+// vitalsRegenTick 註解）；ORIG corpus 位形為 9c01 d9/da 變更驅動，非 b801。
 func (s *Server) pushLoad(e *aoiEntry) {
 	if e == nil {
 		return
@@ -1454,15 +1456,22 @@ func (s *Server) usePPRestoreItem(e *aoiEntry) {
 // HP up to maxHP with pushVital(0x25); spRegen likewise with pushVital(0x26);
 // decision false => pushCombatOffIdle. Regen magnitude source (combatStatsOf/
 // equipCombatOf float stat /64) approximated by maxSP/maxHP here.
+// P2b (2026-12-24): periodic pushLoad call REMOVED. golden-1222 shows ORIG
+// load pushes are change-driven only: 9c01 d9/da appear solely in the entry
+// cluster and at load-value changes (cur 0->50->53 @+102.99s/+183.13s,
+// max 120->200 @+68.97s) — NO periodic S>C load push in the 502s idle window,
+// while go's periodic b801 0xa4 (load 71/71 constant) has no golden
+// counterpart (byte_diff_report_7.md GO-ONLY×2). pushLoad stays as the ported
+// ORIG shape (no caller, mirrors pushServerTime); a future change-driven push
+// must ride chanEntLoad d9/da (9c01 inline), not b801.
 func (s *Server) vitalsRegenTick() {
 	for _, e := range s.worldValues() {
 		if e == nil || e.Sess == nil || !e.RoleLoaded {
 			continue
 		}
 		if s.sessDead(e.Sess) {
-			continue // dead client: stop the 0xA4 25B pushLoad leak (audit #2)
+			continue // dead client: skip regen pushes (audit #2 leak guard)
 		}
-		s.pushLoad(e)
 		if !vitalsRegenDecision(e) {
 			s.pushCombatOffIdle(e)
 			continue
