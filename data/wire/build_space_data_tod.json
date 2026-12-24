@@ -1,0 +1,98 @@
+{
+ "spec_version": 1,
+ "frame": "build_space_data_tod",
+ "desc": "spaceData tod variant CI frame msgID 0x08: body [spaceID u32le][flags u32le][x u16be][y u16be][0 u16][tod1 f32le][tod2 f32le] (22B).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169SpaceDataTod locks builder output; zword 0x7df980.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 08][len BE16][body][a6]",
+ "fields": [
+  {
+   "name": "space_id",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "space id"
+  },
+  {
+   "name": "flags",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "flags"
+  },
+  {
+   "name": "x",
+   "type": "u16le",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "x coord (LE per golden)"
+  },
+  {
+   "name": "y",
+   "type": "u16le",
+   "offset": 10,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "y coord (LE per golden)"
+  },
+  {
+   "name": "pad_zero",
+   "type": "u16le",
+   "offset": 12,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "zero pad u16"
+  },
+  {
+   "name": "tod1",
+   "type": "f32le",
+   "offset": 14,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "time-of-day 1"
+  },
+  {
+   "name": "tod2",
+   "type": "f32le",
+   "offset": 18,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "time-of-day 2"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b8010000000008001609000000000000006400c80000000000003f0000c03f00000000",
+   "desc": "space9 x100 y200 tod 0.5/1.5",
+   "decoded": {
+    "space_id": 9,
+    "flags": 0,
+    "x": 100,
+    "y": 200,
+    "pad_zero": 0,
+    "tod1": 0.5,
+    "tod2": 1.5
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169SpaceDataTod golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_space_data_tod",
+   "builder": "BuildSpaceDataTod",
+   "location": "src/internal/protocol/builders_b.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7df980; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

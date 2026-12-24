@@ -1,0 +1,62 @@
+{
+ "spec_version": 1,
+ "frame": "build_server_time",
+ "desc": "serverTime entity client method 0x5b: body [eid u32le][sec u32le][frac u32le] (12B).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169ServerTime locks builder output; zword 0x7f2048.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 5b][len BE16][body][a6]",
+ "fields": [
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169ServerTime golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entity id"
+  },
+  {
+   "name": "sec",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169ServerTime golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "seconds"
+  },
+  {
+   "name": "frac",
+   "type": "u32le",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169ServerTime golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "fraction"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b801000000005b000c07000000e8030000d007000000000000",
+   "desc": "eid7 sec1000 frac2000",
+   "decoded": {
+    "eid": 7,
+    "sec": 1000,
+    "frac": 2000
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169ServerTime golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_server_time",
+   "builder": "BuildServerTime",
+   "location": "src/internal/protocol/builders_a.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7f2048; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

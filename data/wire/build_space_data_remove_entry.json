@@ -1,0 +1,62 @@
+{
+ "spec_version": 1,
+ "frame": "build_space_data_remove_entry",
+ "desc": "spaceData remove-entry CI frame msgID 0x08: body [spaceID u32le][entryID u32le][0xffff u16] (10B).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169SpaceDataRemoveEntry locks builder output; zword 0x7df8c6.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 08][len BE16][body][a6]",
+ "fields": [
+  {
+   "name": "space_id",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataRemoveEntry golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "space id"
+  },
+  {
+   "name": "entry_id",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataRemoveEntry golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entry id to remove"
+  },
+  {
+   "name": "marker",
+   "type": "raw",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169SpaceDataRemoveEntry golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "constant 0xffff"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b8010000000008000a090000002a000000ffff00000000",
+   "desc": "space9 entry42 ffff",
+   "decoded": {
+    "space_id": 9,
+    "entry_id": 42,
+    "marker": "ffff"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169SpaceDataRemoveEntry golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_space_data_remove_entry",
+   "builder": "BuildSpaceDataRemoveEntry",
+   "location": "src/internal/protocol/builders_b.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7df8c6; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

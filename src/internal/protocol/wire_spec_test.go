@@ -794,3 +794,319 @@ func TestValidateAttrStreamSpecLocked(t *testing.T) {
 		t.Fatal("unknown 100B shape: want error, got nil")
 	}
 }
+
+// =============================================================== P4 build_* specs
+//
+// P4 wire-spec migration (feat/wire-shape-gate wave p2b-wave2, 2026-12-24):
+// the Tier1 Build* frame shapes locked by golden169_test.go / golden169b_test.go
+// are mirrored as field-level specs in data/wire/build_*.json. The golden tests
+// stay untouched (byte-exact ground truth); this half is data-driven:
+//
+//  1. builder output must equal orig_samples[i] byte-exact,
+//  2. every spec field must decode the golden bytes to the documented value,
+//  3. the frame must reassemble from fields+decoded alone.
+//
+// Provenance: tx2-decompile (zword extract/decompiled/protocol--Build*.c refs +
+// golden169 live-builder captures field-verified against them, per the golden169
+// headers). Envelope forms (see build_client_interface spec for the full
+// envelope layout): client_interface / client_interface_nolen / fixed.
+
+type buildSpecCase struct {
+	spec     string
+	sample   int    // index into spec.orig_samples
+	scope    string // "body" (fields relative to extracted body) | "frame"
+	envelope string // "" | "client_interface" | "client_interface_nolen" | "fixed"
+	build    func() []byte
+}
+
+var buildSpecCases = []buildSpecCase{
+	{"build_login_status.json", 0, "body", "client_interface", func() []byte { return BuildLoginStatus(1, 2, "10.0.0.1", 0, 0) }},
+	{"build_character_count.json", 0, "body", "client_interface", func() []byte { return BuildCharacterCount(1, 1, 3, 4, "劍俠", 0, 0) }},
+	{"build_character_detail.json", 0, "body", "client_interface", func() []byte {
+		return BuildCharacterDetail(0x1234, 1, "劍俠", 9, [25]byte{1, 2, 3}, 0x0102, [10]byte{9, 8, 7}, 0xff, 0, 0)
+	}},
+	{"build_create_entity.json", 0, "body", "client_interface", func() []byte {
+		return BuildCreateEntity(7, 4, [3]float32{1.5, 2.5, 3.5}, [3]float64{0, 0, 0}, []byte{0xAA, 0xBB}, -1, 0, 0)
+	}},
+	{"build_create_base_player.json", 0, "body", "client_interface", func() []byte { return BuildCreateBasePlayer(1, 2, 0, 0) }},
+	{"build_enter_aoi.json", 0, "body", "fixed", func() []byte { return BuildEnterAoI(7, 0xff, 0, 0) }},
+	{"build_enter_aoi_on_vehicle.json", 0, "body", "fixed", func() []byte { return BuildEnterAoIOnVehicle(7, 9, 0xff, 0, 0) }},
+	{"build_leave_aoi.json", 0, "body", "fixed", func() []byte { return BuildLeaveAoI(7, 0, 0) }},
+	{"build_leave_aoi_batch.json", 0, "body", "client_interface", func() []byte { return BuildLeaveAoIBatch([]uint32{3, 4, 5}, -1, 0, 0) }},
+	{"build_space_data.json", 0, "body", "client_interface", func() []byte {
+		return BuildSpaceData(9, 0, 64, 64, 12, [16]uint32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, "江南", 0, 0)
+	}},
+	{"build_space_data_tod.json", 0, "body", "client_interface", func() []byte { return BuildSpaceDataTod(9, 0, 100, 200, 0.5, 1.5, 0, 0) }},
+	{"build_space_data_remove_entry.json", 0, "body", "client_interface", func() []byte { return BuildSpaceDataRemoveEntry(9, 42, 0, 0) }},
+	{"build_server_time.json", 0, "body", "client_interface", func() []byte { return BuildServerTime(7, 1000, 2000, 0, 0) }},
+	{"build_cell_player_header_v.json", 0, "body", "client_interface", func() []byte {
+		return BuildCellPlayerHeaderV(0x11223344, 0x55667788, [6]float32{1, 2, 3, 4, 5, 6}, []byte{0xDE, 0xAD}, 0, 0)
+	}},
+	{"build_update_entity.json", 0, "body", "client_interface", func() []byte { return BuildUpdateEntity(7, []byte{0x01, 0x02}, 0, 0x12, 0, 0) }},
+	{"build_forced_position.json", 0, "body", "fixed", func() []byte { return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0) }},
+	{"build_forced_position.json", 1, "body", "client_interface_nolen", func() []byte {
+		return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
+	}},
+	{"build_detailed_position.json", 0, "body", "fixed", func() []byte {
+		return BuildDetailedPosition(7, [3]float32{1, 2, 3}, [3]float32{0, 0, -1}, [3]float32{9, 9, 9}, 0, 0)
+	}},
+	{"build_avatar_update_rel.json", 0, "body", "fixed", func() []byte { return BuildAvatarUpdateRel(7, 0, 0, -1, 1.5, 2.5, 3.5, 0, 0, 0) }},
+	{"build_client_interface.json", 0, "frame", "", func() []byte { return BuildClientInterface(0x42, []byte{1, 2, 3}, 3, 3, 0xaabbccdd, 0x11223344) }},
+	{"build_client_interface.json", 1, "frame", "", func() []byte { return BuildClientInterfaceFixed(0x42, []byte{1, 2, 3}, 3, 3, 0, 0) }},
+	{"build_client_interface.json", 2, "frame", "", func() []byte { return BuildClientInterfaceFixed(0x42, []byte{1, 2, 3}, 3, 3, 0xaabbccdd, 0x11223344) }},
+	{"build_entity_client_method.json", 0, "body", "client_interface", func() []byte { return BuildEntityClientMethod(0x93, 7, []byte{1, 2}, 0, 0, 0) }},
+	{"build_entity_client_method.json", 1, "body", "client_interface", func() []byte { return BuildEntityClientMethodSub(0x56, 7, 3, []byte{1, 2}, 0, 0, 0) }},
+	{"build_entity_client_method.json", 2, "body", "client_interface", func() []byte { return BuildEntityProperty(7, 0x1b, []byte{0xff}, 0, 0, 0) }},
+}
+
+// specScopeBytes extracts the region the spec fields are relative to.
+func specScopeBytes(t *testing.T, frame []byte, scope, envelope string) []byte {
+	t.Helper()
+	switch scope {
+	case "frame":
+		return frame
+	case "body":
+		switch envelope {
+		case "client_interface": // [b8 01][a5 u32][msgID u8][len BE16][body][a6 u32]
+			if len(frame) < 13 || frame[0] != 0xb8 || frame[1] != 0x01 {
+				t.Fatalf("envelope client_interface: bad head %x len %d", frame[:2], len(frame))
+			}
+			n := int(binary.BigEndian.Uint16(frame[7:9]))
+			if len(frame) != 9+n+4 {
+				t.Fatalf("envelope client_interface: len %d, want 9+%d+4", len(frame), n)
+			}
+			return frame[9 : 9+n]
+		case "client_interface_nolen": // [b8 01][a5 u32][msgID u8][body][a6 u32]
+			if len(frame) < 11 || frame[0] != 0xb8 || frame[1] != 0x01 {
+				t.Fatalf("envelope client_interface_nolen: bad head %x len %d", frame[:2], len(frame))
+			}
+			return frame[7 : len(frame)-4]
+		case "fixed": // [00][msgID u8][body]
+			if len(frame) < 2 || frame[0] != 0x00 {
+				t.Fatalf("envelope fixed: bad head %x", frame[:1])
+			}
+			return frame[2:]
+		default:
+			t.Fatalf("unknown envelope %q", envelope)
+		}
+	default:
+		t.Fatalf("unknown scope %q", scope)
+	}
+	return nil
+}
+
+// specFieldSpan returns [off, size) of fields[i]: fields are contiguous,
+// size bounded by the next field offset (fields sorted ascending) or the
+// region end (trailing var_bytes/raw).
+func specFieldSpan(fields []wireSpecField, i, total int) (int, int) {
+	off := *fields[i].Offset
+	end := total
+	for j := i + 1; j < len(fields); j++ {
+		if fields[j].Offset != nil && *fields[j].Offset > off {
+			end = *fields[j].Offset
+			break
+		}
+	}
+	return off, end - off
+}
+
+// specParseUint accepts decimal and 0x-prefixed hex strings only.
+func specParseUint(s string) (uint64, bool) {
+	base, digits := 10, s
+	if strings.HasPrefix(strings.ToLower(s), "0x") {
+		base, digits = 16, s[2:]
+	}
+	if digits == "" {
+		return 0, false
+	}
+	var n uint64
+	for i := 0; i < len(digits); i++ {
+		c := digits[i]
+		var d uint64
+		switch {
+		case c >= '0' && c <= '9':
+			d = uint64(c - '0')
+		case base == 16 && c >= 'a' && c <= 'f':
+			d = uint64(c-'a') + 10
+		case base == 16 && c >= 'A' && c <= 'F':
+			d = uint64(c-'A') + 10
+		default:
+			return 0, false
+		}
+		n = n*uint64(base) + d
+	}
+	return n, true
+}
+
+func specWantUint64(want any) (uint64, bool) {
+	switch v := want.(type) {
+	case float64:
+		return uint64(v), true
+	case string:
+		return specParseUint(v)
+	}
+	return 0, false
+}
+
+// specCheckField decodes data per field type and compares with the spec's
+// documented decoded value.
+func specCheckField(t *testing.T, label, typ string, data []byte, want any) {
+	t.Helper()
+	switch typ {
+	case "u8", "u16le", "u16be", "u32le", "u64le":
+		var got uint64
+		switch typ {
+		case "u8":
+			got = uint64(data[0])
+		case "u16le":
+			got = uint64(binary.LittleEndian.Uint16(data))
+		case "u16be":
+			got = uint64(binary.BigEndian.Uint16(data))
+		case "u32le":
+			got = uint64(binary.LittleEndian.Uint32(data))
+		case "u64le":
+			got = binary.LittleEndian.Uint64(data)
+		}
+		w, ok := specWantUint64(want)
+		if !ok {
+			t.Fatalf("%s: numeric want %v (%T) unparsable", label, want, want)
+		}
+		if got != w {
+			t.Fatalf("%s: got %d (0x%x), spec says %v", label, got, got, want)
+		}
+	case "f32le":
+		fv, ok := want.(float64)
+		if !ok {
+			t.Fatalf("%s: f32 want %v not numeric", label, want)
+		}
+		bits := binary.LittleEndian.Uint32(data)
+		if math.Float32bits(float32(fv)) != bits {
+			t.Fatalf("%s: f32 bits %08x, spec says %v", label, bits, want)
+		}
+	case "raw", "var_bytes":
+		hx, ok := want.(string)
+		if !ok {
+			t.Fatalf("%s: %s want %v not a hex string", label, typ, want)
+		}
+		hx = strings.ToLower(strings.TrimPrefix(hx, "0x"))
+		if got := hex.EncodeToString(data); got != hx {
+			t.Fatalf("%s: got %s, spec says %s", label, got, hx)
+		}
+	default:
+		t.Fatalf("%s: unsupported field type %q", label, typ)
+	}
+}
+
+// specAssembleField is the encode mirror of specCheckField.
+func specAssembleField(t *testing.T, label, typ string, dst []byte, want any) {
+	t.Helper()
+	switch typ {
+	case "u8", "u16le", "u16be", "u32le", "u64le":
+		w, ok := specWantUint64(want)
+		if !ok {
+			t.Fatalf("%s: numeric want %v (%T) unparsable", label, want, want)
+		}
+		switch typ {
+		case "u8":
+			dst[0] = byte(w)
+		case "u16le":
+			binary.LittleEndian.PutUint16(dst, uint16(w))
+		case "u16be":
+			binary.BigEndian.PutUint16(dst, uint16(w))
+		case "u32le":
+			binary.LittleEndian.PutUint32(dst, uint32(w))
+		case "u64le":
+			binary.LittleEndian.PutUint64(dst, w)
+		}
+	case "f32le":
+		fv, ok := want.(float64)
+		if !ok {
+			t.Fatalf("%s: f32 want %v not numeric", label, want)
+		}
+		binary.LittleEndian.PutUint32(dst, math.Float32bits(float32(fv)))
+	case "raw", "var_bytes":
+		hx, ok := want.(string)
+		if !ok {
+			t.Fatalf("%s: %s want %v not a hex string", label, typ, want)
+		}
+		b, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(hx), "0x"))
+		if err != nil {
+			t.Fatalf("%s: bad hex %q: %v", label, hx, err)
+		}
+		copy(dst, b)
+	default:
+		t.Fatalf("%s: unsupported field type %q", label, typ)
+	}
+}
+
+// TestBuildSpecFieldLevelLocked: for every migrated build_* spec, the live
+// builder output equals the golden orig_sample byte-exact, every field decodes
+// to the documented value, and the frame reassembles from fields+decoded.
+func TestBuildSpecFieldLevelLocked(t *testing.T) {
+	if len(buildSpecCases) < 15 {
+		t.Fatalf("build spec cases = %d, want >= 15 (P4 Tier1 migration)", len(buildSpecCases))
+	}
+	for _, tc := range buildSpecCases {
+		s := loadWireSpec(t, tc.spec)
+		if tc.sample >= len(s.OrigSamples) {
+			t.Fatalf("%s: sample %d out of range (%d)", tc.spec, tc.sample, len(s.OrigSamples))
+		}
+		got := tc.build()
+		sm := s.OrigSamples[tc.sample]
+		if hex.EncodeToString(got) != sm.Hex {
+			t.Fatalf("%s sample %d: builder output %s != orig_sample %s",
+				tc.spec, tc.sample, hex.EncodeToString(got), sm.Hex)
+		}
+		if len(sm.Decoded) == 0 {
+			continue // byte-exact-only samples (secondary envelope forms)
+		}
+		buf := specScopeBytes(t, got, tc.scope, tc.envelope)
+		for i := range s.Fields {
+			f := s.Fields[i]
+			if f.Offset == nil {
+				continue
+			}
+			want, ok := sm.Decoded[f.Name]
+			if !ok {
+				t.Fatalf("%s: field %s missing from orig_samples[%d].decoded", tc.spec, f.Name, tc.sample)
+			}
+			off, n := specFieldSpan(s.Fields, i, len(buf))
+			if off < 0 || off+n > len(buf) {
+				t.Fatalf("%s: field %s span [%d,+%d) exceeds region len %d", tc.spec, f.Name, off, n, len(buf))
+			}
+			specCheckField(t, fmt.Sprintf("%s sample%d field %s", tc.spec, tc.sample, f.Name), f.Type, buf[off:off+n], want)
+		}
+		re := make([]byte, len(buf))
+		for i := range s.Fields {
+			f := s.Fields[i]
+			if f.Offset == nil {
+				continue
+			}
+			off, n := specFieldSpan(s.Fields, i, len(buf))
+			specAssembleField(t, fmt.Sprintf("%s sample%d reassembly field %s", tc.spec, tc.sample, f.Name), f.Type, re[off:off+n], sm.Decoded[f.Name])
+		}
+		assertBytesAt(t, re, buf, 0, fmt.Sprintf("%s sample%d field reassembly", tc.spec, tc.sample))
+	}
+}
+
+// TestBuildSpecMigrationInventory: every build_*.json spec is bound to at
+// least one builder case (no orphan data), every referenced spec exists, and
+// the migrated set stays within the P4 Tier1 envelope (15..20 files).
+func TestBuildSpecMigrationInventory(t *testing.T) {
+	bound := map[string]bool{}
+	for _, tc := range buildSpecCases {
+		bound[tc.spec] = true
+	}
+	nBuild := 0
+	for _, n := range wireSpecNames(t) {
+		if strings.HasPrefix(n, "build_") {
+			nBuild++
+			if !bound[n] {
+				t.Errorf("spec %s not bound to any builder case (orphan)", n)
+			}
+		}
+	}
+	if nBuild < 15 || nBuild > 20 {
+		t.Errorf("build_* specs = %d, want 15..20 (P4 Tier1 envelope)", nBuild)
+	}
+}

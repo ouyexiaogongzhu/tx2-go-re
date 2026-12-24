@@ -1,0 +1,116 @@
+{
+ "spec_version": 1,
+ "frame": "build_cell_player_header_v",
+ "desc": "cellPlayer 0007 header-v CI frame msgID 0x07: body [f1 u32le][f2 u32le][6x f32le][payload] (0x20 header + payload).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169CellPlayerHeaderV locks builder output; zword 0x7dfb73/0x800e53; CCP 0007 family specs in ccp_attr_*.json.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 07][len BE16][body][a6]; payload varlen tail",
+ "fields": [
+  {
+   "name": "id1",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header id1 (golden 0x11223344)"
+  },
+  {
+   "name": "id2",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header id2 (golden 0x55667788)"
+  },
+  {
+   "name": "v1",
+   "type": "f32le",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 1"
+  },
+  {
+   "name": "v2",
+   "type": "f32le",
+   "offset": 12,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 2"
+  },
+  {
+   "name": "v3",
+   "type": "f32le",
+   "offset": 16,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 3"
+  },
+  {
+   "name": "v4",
+   "type": "f32le",
+   "offset": 20,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 4"
+  },
+  {
+   "name": "v5",
+   "type": "f32le",
+   "offset": 24,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 5"
+  },
+  {
+   "name": "v6",
+   "type": "f32le",
+   "offset": 28,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "header float 6"
+  },
+  {
+   "name": "payload",
+   "type": "var_bytes",
+   "offset": 32,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "payload tail"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b8010000000007002244332211887766550000803f0000004000004040000080400000a0400000c040dead00000000",
+   "desc": "ids 0x11223344/0x55667788 floats 1..6 payload dead",
+   "decoded": {
+    "id1": "0x11223344",
+    "id2": "0x55667788",
+    "v1": 1.0,
+    "v2": 2.0,
+    "v3": 3.0,
+    "v4": 4.0,
+    "v5": 5.0,
+    "v6": 6.0,
+    "payload": "dead"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169CellPlayerHeaderV golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_cell_player_header_v",
+   "builder": "BuildCellPlayerHeaderV",
+   "location": "src/internal/protocol/builders_b.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7dfb73/0x800e53; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "spec_version": 1,
+ "frame": "build_detailed_position",
+ "desc": "detailedPosition fixed 0x1c=28B body [eid u32le][pos 3xf32le][dir 3xf32le]; 12B target block DROPPED (decompile hard-bounds 0x1c; 40B old form caused C0000005@0x460CB3 pk-df05c962); msgID 0x33 (ciID detailed_position).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169DetailedPosition locks builder output; zword 0x7feb80.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "fixed envelope [00][msgID][body]",
+ "fields": [
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entity id"
+  },
+  {
+   "name": "pos_x",
+   "type": "f32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "position x"
+  },
+  {
+   "name": "pos_y",
+   "type": "f32le",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "position y"
+  },
+  {
+   "name": "pos_z",
+   "type": "f32le",
+   "offset": 12,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "position z"
+  },
+  {
+   "name": "dir_x",
+   "type": "f32le",
+   "offset": 16,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "direction x"
+  },
+  {
+   "name": "dir_y",
+   "type": "f32le",
+   "offset": 20,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "direction y"
+  },
+  {
+   "name": "dir_z",
+   "type": "f32le",
+   "offset": 24,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "direction z (golden -1)"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "0033070000000000803f00000040000040400000000000000000000080bf",
+   "desc": "eid7 pos 1/2/3 dir 0/0/-1",
+   "decoded": {
+    "eid": 7,
+    "pos_x": 1.0,
+    "pos_y": 2.0,
+    "pos_z": 3.0,
+    "dir_x": 0.0,
+    "dir_y": 0.0,
+    "dir_z": -1.0
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169DetailedPosition golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_detailed_position",
+   "builder": "BuildDetailedPosition",
+   "location": "src/internal/protocol/builders_a.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7feb80; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}
