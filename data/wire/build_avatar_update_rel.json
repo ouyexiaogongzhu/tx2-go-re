@@ -1,0 +1,89 @@
+{
+ "spec_version": 1,
+ "frame": "build_avatar_update_rel",
+ "desc": "avatarUpdateRel fixed frame method 0x13 (avupBuild): 12B body [eid u32le][packed axis u32le][encY>>8 u8][round u8][encPR pitch u8][encPR roll u8]; x/y/z via avupEncAxis/avupEncY encoding.",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169AvatarUpdateRel locks builder output; zword 0x805a83.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "fixed envelope [00][msgID][body]",
+ "fields": [
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entity id"
+  },
+  {
+   "name": "packed_axis",
+   "type": "u32le",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "packed axis encoding (golden 0x03002001)"
+  },
+  {
+   "name": "enc_y",
+   "type": "u8",
+   "offset": 8,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "encY>>8"
+  },
+  {
+   "name": "round",
+   "type": "u8",
+   "offset": 9,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "rounding"
+  },
+  {
+   "name": "enc_pitch",
+   "type": "u8",
+   "offset": 10,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "encPR pitch"
+  },
+  {
+   "name": "enc_roll",
+   "type": "u8",
+   "offset": 11,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "encPR roll"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "0013070000000120000300000000",
+   "desc": "eid7 pos 1.5/2.5/3.5 -> packed 0x03002001",
+   "decoded": {
+    "eid": 7,
+    "packed_axis": "0x03002001",
+    "enc_y": 0,
+    "round": 0,
+    "enc_pitch": 0,
+    "enc_roll": 0
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169AvatarUpdateRel golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_avatar_update_rel",
+   "builder": "BuildAvatarUpdateRel",
+   "location": "src/internal/protocol/builders_a.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x805a83; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

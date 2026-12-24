@@ -1,0 +1,71 @@
+{
+ "spec_version": 1,
+ "frame": "build_entity_client_method",
+ "desc": "entity-method family (CI envelope): BuildEntityClientMethod (zword 0x7e2850) body [eid u32le][payload]; BuildEntityClientMethodSub (0x7e2a07) body [eid u32le][subID u8][payload]; BuildEntityProperty (0x7e02c1) msgID (propType&0x3f)|0xc0 body [eid u32le][data].",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169BFramingPrimitives locks all three; zword 0x7e2850/0x7e2a07/0x7e02c1; ride-along for most Tier1 entity pushes.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "sample0 = BuildEntityClientMethod (fields describe its body); sample1 = Sub variant, sample2 = EntityProperty (byte-exact only, body layouts differ)",
+ "fields": [
+  {
+   "name": "eid",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BFramingPrimitives golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "entity id"
+  },
+  {
+   "name": "payload",
+   "type": "var_bytes",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BFramingPrimitives golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "payload tail"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b8010000000093000607000000010200000000",
+   "desc": "msgID 0x93 eid7 payload 0102",
+   "decoded": {
+    "eid": 7,
+    "payload": "0102"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169BFramingPrimitives golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  },
+  {
+   "hex": "b801000000005600070700000003010200000000",
+   "desc": "msgID 0x56 eid7 subID3 payload 0102",
+   "decoded": {},
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169BFramingPrimitives golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  },
+  {
+   "hex": "b80100000000db000507000000ff00000000",
+   "desc": "propType 0x1b -> msgID 0xdb eid7 data ff",
+   "decoded": {},
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169BFramingPrimitives golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_entity_client_method",
+   "builder": "BuildEntityClientMethod",
+   "location": "src/internal/protocol/core.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7e2850; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

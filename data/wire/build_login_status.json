@@ -1,0 +1,71 @@
+{
+ "spec_version": 1,
+ "frame": "build_login_status",
+ "desc": "login status push: BuildClientInterface(0xffffff80) -> msgID 0x80; body [status u32le][flag u8][total_len u8 = strlen+6][server string].",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169BLoginStatus locks builder output; framing per BuildClientInterface zword 0x7dd1a0 (login.go comment).",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 80][len BE16][body][a6]; body var len via string",
+ "fields": [
+  {
+   "name": "status",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BLoginStatus golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "login status code"
+  },
+  {
+   "name": "flag",
+   "type": "u8",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BLoginStatus golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "status flag (golden arg 2)"
+  },
+  {
+   "name": "total_len",
+   "type": "u8",
+   "offset": 5,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BLoginStatus golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "strlen+6 per login.go"
+  },
+  {
+   "name": "server_string",
+   "type": "var_bytes",
+   "offset": 6,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169BLoginStatus golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "server address string, wire bytes"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b8010000000080000e01000000020e31302e302e302e3100000000",
+   "desc": "status=1 flag=2 server 10.0.0.1",
+   "decoded": {
+    "status": 1,
+    "flag": 2,
+    "total_len": 14,
+    "server_string": "31302e302e302e31"
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169BLoginStatus golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_login_status",
+   "builder": "BuildLoginStatus",
+   "location": "src/internal/protocol/login.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7dd1a0; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}

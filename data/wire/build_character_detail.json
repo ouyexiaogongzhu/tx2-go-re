@@ -1,0 +1,107 @@
+{
+ "spec_version": 1,
+ "frame": "build_character_detail",
+ "desc": "charlist detail row: msgID 0x82; body [charID u32le][sex u8][GBK name<=0x19][face u8][look 25B][x u16le][extra 10B][flag u8]; golden body 48B (name 4B).",
+ "canonical": true,
+ "status": "canonical",
+ "canonical_reason": "golden169 byte-exact: TestGolden169CharacterDetail locks builder output; zword 0x7e0174.",
+ "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "CI envelope [b8 01][a5 u32][msgID 82][len BE16][body][a6]; name varlen shifts later offsets (offsets below valid for golden 4B name)",
+ "fields": [
+  {
+   "name": "char_id",
+   "type": "u32le",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "character id (golden 0x1234)"
+  },
+  {
+   "name": "sex",
+   "type": "u8",
+   "offset": 4,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "sex"
+  },
+  {
+   "name": "name_gbk",
+   "type": "var_bytes",
+   "offset": 5,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "GBK name wire bytes (golden 劍俠, len 4; <=0x19)"
+  },
+  {
+   "name": "face",
+   "type": "u8",
+   "offset": 9,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "face id"
+  },
+  {
+   "name": "look",
+   "type": "raw",
+   "offset": 10,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "25B look blob"
+  },
+  {
+   "name": "x",
+   "type": "u16le",
+   "offset": 35,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "x coord (golden 0x0102)"
+  },
+  {
+   "name": "extra",
+   "type": "raw",
+   "offset": 37,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "10B extra blob"
+  },
+  {
+   "name": "flag",
+   "type": "u8",
+   "offset": 47,
+   "provenance": "tx2-decompile",
+   "source": "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "note": "flag (golden 0xff)"
+  }
+ ],
+ "orig_samples": [
+  {
+   "hex": "b80100000000820030341200000184a682620901020300000000000000000000000000000000000000000000020109080700000000000000ff00000000",
+   "desc": "charID 0x1234 sex1 劍俠 face9 look 010203.. x 0x0102 flag ff",
+   "decoded": {
+    "char_id": 4660,
+    "sex": 1,
+    "name_gbk": "84a68262",
+    "face": 9,
+    "look": "01020300000000000000000000000000000000000000000000",
+    "x": 258,
+    "extra": "09080700000000000000",
+    "flag": 255
+   },
+   "provenance": "tx2-decompile",
+   "sources": [
+    "src/internal/protocol/golden169_test.go TestGolden169CharacterDetail golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+   ]
+  }
+ ],
+ "embeddings": [
+  {
+   "frame": "build_character_detail",
+   "builder": "BuildCharacterDetail",
+   "location": "src/internal/protocol/builders_b.go",
+   "tail_offset": 0,
+   "body_offset_formula": "full body (spec fields are body-relative)",
+   "provenance": "tx2-decompile",
+   "note": "golden169-locked builder; zword 0x7e0174; bound in wire_spec_test.go buildSpecCases"
+  }
+ ]
+}
