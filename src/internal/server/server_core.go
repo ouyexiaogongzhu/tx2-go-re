@@ -412,9 +412,21 @@ func isClosedErr(err error) bool {
 
 // rawSend writes a packet to the session's base channel. Without a bound
 // socket the packet is hex-logged (loopback/testing mode).
+//
+// 發幀前驗形閘（P3, wire-shape gate）：TX2_WIRE_GATE=observe（預設）只記錄
+// 違規不擋；enforce 拒發（丟棄該幀並記 Errorf）；off 跳過。形庫＝
+// data/wire/golden_shapes.json＋data/wire/*.json spec（protocol 包）。
 func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	if sess == nil || len(pkt) == 0 {
 		return
+	}
+	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
+		s.Log.Infof("wire-gate %s(擋=%v) len=%d hex=%x %s",
+			mode, mode == protocol.GateEnforce, len(pkt), pkt,
+			protocol.FormatViolations(viols))
+		if mode == protocol.GateEnforce {
+			return
+		}
 	}
 	sess.AvatarUpdates++
 	dst := "-"
