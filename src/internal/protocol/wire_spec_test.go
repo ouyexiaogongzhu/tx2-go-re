@@ -152,9 +152,17 @@ func wireSpecNames(t *testing.T) []string {
 	}
 	var names []string
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".json") {
-			names = append(names, e.Name())
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
 		}
+		// golden_shapes.json 不是 declarative wire spec：它是 wire-shape gate
+		// 的形庫（P3，tools/wire_shapes/gen_golden_shapes.py 由 ORIG golden
+		// session 生成），無 fields/orig_samples spec 結構，自驗在
+		// TestWireGateShapesFileLoaded／gen 腳本。不納入 spec 隔離檢查。
+		if e.Name() == "golden_shapes.json" {
+			continue
+		}
+		names = append(names, e.Name())
 	}
 	sort.Strings(names)
 	if len(names) == 0 {
