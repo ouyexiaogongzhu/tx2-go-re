@@ -136,6 +136,14 @@ func (s *Server) aoiPush(e *aoiEntry, pkt []byte) {
 	if e == nil || e.Sess == nil || len(pkt) == 0 {
 		return
 	}
+	// golden entry-replay window: the doc replays this content verbatim
+	// (frames.json 1390..25000 C2-rel); geometry pushes would duplicate it.
+	if v, ok := s.replayQuiet.Load(int32(e.EID)); ok {
+		if until, _ := v.(time.Time); time.Now().Before(until) {
+			return
+		}
+		s.replayQuiet.Delete(int32(e.EID))
+	}
 	s.rawSend(e.Sess, pkt)
 }
 

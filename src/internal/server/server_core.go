@@ -811,7 +811,11 @@ func (m *tracedMutex) snapshot() string {
 // ---------------------------------------------------------------- tick stats
 
 func (t *tickStats) record(label string, dur time.Duration) {
+	defer t.mu.Unlock() // poison-proof: a panic inside must not wedge the mutex (GoldennpcTick_test 15m hang root cause)
 	t.mu.Lock()
+	if t.m == nil {
+		return // zero Server (golden unit tests): no stats to record
+	}
 	c := t.m[label]
 	if c == nil {
 		c = &tickStatCell{}
@@ -823,7 +827,6 @@ func (t *tickStats) record(label string, dur time.Duration) {
 	if dur > c.Max {
 		c.Max = dur
 	}
-	t.mu.Unlock()
 }
 
 func (t *tickStats) setEvery(label string, every time.Duration) {

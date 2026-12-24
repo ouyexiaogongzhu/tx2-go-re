@@ -167,6 +167,9 @@ type c3DedupeSlot struct {
 }
 
 type Server struct {
+	// golden entry-replay window: suppress geometry AOI pushes that would
+	// duplicate the verbatim replay stream (byte parity round 5, 2026-12-24).
+	replayQuiet        sync.Map // map[int32 eid]time.Time (quiet until)
 	Log                *logg.Logger
 	Store              *store.Store
 	bootAt             time.Time
@@ -214,7 +217,7 @@ type Server struct {
 	npcAliasRefs       map[int32]int
 	npcAliasLastSeen   map[int32]time.Time
 	npcAliasDist       map[int32]float64
-	aliasMu             sync.RWMutex // C2-r2: ORIG alias/repush guard @ s+0x1a0
+	aliasMu            sync.RWMutex // C2-r2: ORIG alias/repush guard @ s+0x1a0
 	npcAliasWarnAt     time.Time
 	npcRepush          map[string]*npcRepushState
 	aoiR2              float64
@@ -227,25 +230,25 @@ type Server struct {
 	npcRepushExhausted int
 	npcStatAt          time.Time
 	// C2-r2: boat seen-set guard (ORIG tracedMutex @ s+0x370)
-	boatSeenMu           sync.Mutex
+	boatSeenMu sync.Mutex
 	// chanHBAt: last 9801 b801-channel heartbeat tick (ORIG live
 	// orig_replay.log 2026-12-18: a 9801 [98 01][key][ctr][00 00] push on
 	// every established b801 channel every readProbeEvery (~5s), ctr drawn
 	// from the shared B801ChanCtr). readProbeTick runs off the 200ms main
 	// loop, so it is throttled to readProbeEvery here.
-	chanHBAt              time.Time
-	npcUseTotal           int
-	npcUseSeenMiss        int
-	npcUseEIDStale        int
-	npcProbeLast          npcProbeRec
-	stoneSeen             map[string]map[int32]int32
-	dakSeen               map[string]map[int32]int32
-	boatSeen              map[string]map[int32]int32
-	avatarIDsInUse        map[int]bool
+	chanHBAt       time.Time
+	npcUseTotal    int
+	npcUseSeenMiss int
+	npcUseEIDStale int
+	npcProbeLast   npcProbeRec
+	stoneSeen      map[string]map[int32]int32
+	dakSeen        map[string]map[int32]int32
+	boatSeen       map[string]map[int32]int32
+	avatarIDsInUse map[int]bool
 	// B8 TW2_C3_DEDUPE: per-session last accepted select char id + timestamp
 	// (pk-b6fb6cf2: real client 5× C3 in 0.3s — defensive dedupe, default off).
-	c3DedupeMu     sync.Mutex
-	c3Dedupe       map[string]c3DedupeSlot
+	c3DedupeMu            sync.Mutex
+	c3Dedupe              map[string]c3DedupeSlot
 	playerEidSeq          int // T10: ORIG-parity player wire eid (account=1, first player=2)
 	avatarIDNext          int
 	avatarWireHigh        int
@@ -382,43 +385,43 @@ type TickStatRow struct {
 }
 
 type aoiEntry struct {
-	Key                string
-	Sess               *session.Session
-	EID                int
-	Alias              int
-	WireEID            int
-	LeftOnce           bool
-	LastRotateAt       int64
-	ArmIdx             int
-	Order              int
-	Name               string
-	NameHex            string
-	AppearanceHex      string
-	PhysiqueHex        string
-	SpaceID            uint32
-	NPCSpace           uint32
-	Pos                [3]float64
-	Home               [3]float64
-	combatMsgSec       int64
-	combatMsgCnt       int
-	PetEID             int32
-	Quests             []int
-	QuestFlags         []uint32
-	QuestProgress      map[int]map[int]int
-	StoneRebind        *store.StoneRebind
-	BirthplaceIdx      int
-	BirthBP            int
-	StoneBackAt        int64
-	RoleLoaded         bool
-	roleSavedFP        uint64
-	roleSavedN         int
-	Cash               int
-	PP                 int
-	HP                 int
-	SP                 int
-	Souls              []protocol.SoulVal
-	SoulShift          *soulShiftState
-	ItemCoolUntil      map[int]int64
+	Key           string
+	Sess          *session.Session
+	EID           int
+	Alias         int
+	WireEID       int
+	LeftOnce      bool
+	LastRotateAt  int64
+	ArmIdx        int
+	Order         int
+	Name          string
+	NameHex       string
+	AppearanceHex string
+	PhysiqueHex   string
+	SpaceID       uint32
+	NPCSpace      uint32
+	Pos           [3]float64
+	Home          [3]float64
+	combatMsgSec  int64
+	combatMsgCnt  int
+	PetEID        int32
+	Quests        []int
+	QuestFlags    []uint32
+	QuestProgress map[int]map[int]int
+	StoneRebind   *store.StoneRebind
+	BirthplaceIdx int
+	BirthBP       int
+	StoneBackAt   int64
+	RoleLoaded    bool
+	roleSavedFP   uint64
+	roleSavedN    int
+	Cash          int
+	PP            int
+	HP            int
+	SP            int
+	Souls         []protocol.SoulVal
+	SoulShift     *soulShiftState
+	ItemCoolUntil map[int]int64
 	// TPActAt — ORIG entry+0x520 time.Time: last friend-TP act stamp, read
 	// by friendTPCoolLeft against TW2_FRIEND_TP_CD (fix/friendparse).
 	TPActAt            time.Time

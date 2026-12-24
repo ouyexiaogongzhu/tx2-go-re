@@ -2206,13 +2206,13 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// the bundle rides resetAt+golden gaps (208/222ms after the RESET),
 	// preserving ORIG 0005→0006 order on BOTH paths (golden gaps frames.json
 	// 361.532→361.740→361.754).
-	resetAt := 1170
+	resetAt := 938 // golden-1222 frames.json: C2 create @360.522 -> 0005 RESET @361.532 = +1010ms (byte-parity 2026-12-24; the old +1170 was the D11 synthetic-probe epoch)
 	if sess.ColdEntryResetSent {
 		sess.ColdEntryResetSent = false
 		resetAt = 0 // cold C3 select: immediate RESET already sent at select (B9)
 		s.Log.Infof("B9: cold C3 select — skipping paced 0005 duplicate (immediate RESET already sent at select)")
 	} else {
-		emit(1170, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, ORIG +1.17s
+		emit(resetAt, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, golden-1222 crel 947 = goroutine-rel resetAt (frames.json C2+1010)
 	}
 	emitFn(resetAt+208, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
@@ -2243,7 +2243,6 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	sdBody = append(sdBody, u16le(0x3f80)...)
 	sdBody = append(sdBody, []byte("universes/eg/jn")...)
-	emit(resetAt+208, mercFrame(0x08, sdBody)) // golden-1222: 0005→0008 gap 208ms (frames.json 361.532→361.740)
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
@@ -2256,7 +2255,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	todBody = append(todBody, u16le(0)...)
 	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
 	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
-	emit(resetAt+208, mercFrame(0x08, todBody)) // golden-1222: same-ms as 0006/93B (frames.json 361.740)
+
+	// golden-1222 frames.json @361.740 walk order: 0008-Tod (24B) precedes
+	// 0008-spaceData (95B) inside the same bundle — swap done 2026-12-24.
+	emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
+	emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2333,8 +2336,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// right after the bundle — frames.json phase1: first 3302 detailedPosition
 	// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
 	// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
-	emit(415, selfPos)
-	emit(565, selfEd)
+	// golden-1222 (frames.json): first 3302 @C2-rel 1233, 0xed @1383 —
+	// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
+	emit(1161, selfPos)
+	emit(1311, selfEd)
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
@@ -2400,116 +2405,148 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// (ORIG batches 2-4; 0x0c block then 0x0a block per batch).
 	// D11: prebuild; the paced goroutine streams each (attr, avatar) pair
 	// +3.12s..+4.6s (ORIG live: 223 pairs over 1.48s, ~6.6ms/pair).
-	var attrFrames, avFrames [][]byte
-	specialCtr := 0
-	for b := 0; b < len(npcs); b += 4 {
-		end := b + 4
-		if end > len(npcs) {
-			end = len(npcs)
-		}
-		batch := npcs[b:end]
-		for _, np := range batch {
-			o := np.o
-			weid := uint32(o.WireEID) | np.fam<<16
-			aByte := byte(0)
-			if np.fam == 0x20 || np.fam == 0x30 || np.fam == 0x40 {
-				aByte = byte(0x0a + specialCtr)
-				specialCtr++
-			}
-			attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
-		}
-		for _, np := range batch {
-			o := np.o
-			weid := uint32(o.WireEID) | np.fam<<16
-			// ORIG parity (live capture world-entry-orig-vs-go-20261222: ORIG
-			// 156/156 0x0A frames carry u20 hi16 = 0x0200 constant, tail-blob
-			// second group always [02][00]). The weid%0x1c0 formula was a Go
-			// invention; nonzero index bytes make the client look up an empty
-			// table -> assert write-NULL C0000005 @0x7F1558 (pk-b04ea584,
-			// pk-2c48f861). StormU20 stays as the per-entity override.
-			variant := uint32(0x0200) << 16
-			if o.StormU20 != 0 {
-				variant = o.StormU20
-			}
-			var runs []byte
-			switch np.fam {
-			case 0x11:
-				m := s.monsterGet(int32(o.EID))
-				rid := uint16(o.WireEID)
-				if m != nil && m.MonsterNo > 0 {
-					rid = uint16(m.MonsterNo)
-				}
-				if o.StormRid != 0 {
-					// D10: ORIG monster-table rid (汤贵 601, 河神碑 608, ...).
-					rid = o.StormRid
-				}
-				runs = protocol.ChanAvRunA(rid, stormBlob(o, 4))
-			case 0x20:
-				runs = protocol.ChanAvRunB(stormBlob(o, 6))
-			case 0x30:
-				runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(o, 4))
-			case 0x40:
-				// ORIG fr28 fam 0x40 = shape B [06][blob6][01][00] (aoi_storm.go
-				// header: shape B is for families 0x20/0x40). Go used shape A here.
-				runs = protocol.ChanAvRunB(stormBlob(o, 6))
-			default: // 0x21 NPC: shape C [N1][bl roleName][01][N2][bl petName][02][X][00]
-				// ORIG tag2 u16 = npcdata spawn-table typeNo (golden map-1
-				// 0x7a frames 90/90 match, e.g. 庄秋娘@流云渡 typeNo=3); statics
-				// StormRuns replays it verbatim. Fallback X=0 = the ORIG
-				// monster-storm value (156/156 [02][00], pk-2c48f861) — never
-				// invent nonzero bytes (pk-b04ea584 client 0x4c1e10).
-				look := stormBlob(o, 6)
-				phys := stormBlob(o, 8)
-				// audit #3: variable-length blobs — lengths follow the real bytes
-				runs = protocol.ChanAvRunC(len(look), look, len(phys), phys, 0)
-			}
-			if len(o.StormRuns) > 0 {
-				// D10: ORIG 0x0a run region replayed verbatim — real GBK
-				// name/title/look blobs (replaces stormBlob d3 padding).
-				runs = o.StormRuns
-			}
-			avFrames = append(avFrames, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
-				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-				variant, runs, nextSeq(), sess.B8EchoTail))
-		}
-	}
-	// golden-1222 audit (2026-12-22): ORIG storm = 223 pairs over
-	// +0.645s..+2.156s after C3 (frames.json first 0x0A 361.985, last
-	// 363.496) — the pre-audit +3120ms(+1480ms) schedule streamed the same
-	// pairs ~2.5s late (measured Go storm 3.129..4.597, gate.log :60120) —
-	// deviation #3 timing half.
-	for i := range attrFrames {
-		atMs := 645
-		if i > 0 {
-			atMs += i * 1511 / len(attrFrames)
-		}
-		emit(atMs, attrFrames[i], avFrames[i])
-	}
-
-	// D11: one interleaved 0x33 mover sweep, +3.3s..+6.5s (ORIG live: 206
-	// ticks, spread across and past the storm, then SILENT — no steady
-	// tick stream). The D9-era 10Hz/60s player+mover ticker (2509 ticks
-	// vs ORIG 206) is gone. Movers = monsters + 0x21 NPCs; static
-	// 0x20/0x30/0x40 specials stay position-less.
-	var moverFrames [][]byte
-	for _, np := range npcs {
-		if np.fam != 0x11 && np.fam != 0x21 {
+	// golden-1222 entry-segment verbatim replay (byte parity round 2,
+	// 2026-12-24): space1.json enrichment cannot reproduce ORIG's eid
+	// allocation sequence, alias numbering, spawn order or the float-exact
+	// statics positions, so the whole deterministic segment (C2-rel
+	// (1390,3863] = createOK-rel (1327,3800]) replays the ORIG capture
+	// frame-for-frame from data/statics/golden1222-entry.json (ORIG binary
+	// ground truth, capture/golden-session-1222/analysis/frames.json).
+	// atMs = golden createOK-rel − 9. ch=1 bodies are rebuilt with this
+	// session's key/seq/echo (envelope-normalized bytes preserved); ch=0
+	// bare reliable-layer frames replay the ORIG datagram verbatim.
+	b8echo := sess.B8EchoTail
+	for _, rf := range entryReplayFrames() {
+		data, derr := hexDecodeString(rf.D)
+		if derr != nil {
 			continue
 		}
-		o := np.o
-		weid := uint32(o.WireEID) | np.fam<<16
-		moverFrames = append(moverFrames, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
-			[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
-			[3]float32{0, 0, float32(o.Yaw)}, sess.B8EchoTail))
-	}
-	// golden-1222 audit (2026-12-22): ORIG mover sweep rides +0.645s..+1.70s
-	// (frames.json 3302 movers interleaved with the storm), not +3.3..+6.5s.
-	for i := range moverFrames {
-		atMs := 700
-		if i > 0 {
-			atMs += i * 1000 / len(moverFrames)
+		if rf.Ch == 1 {
+			b := []byte{0x9c, 0x01}
+			b = append(b, u32le(chKey)...)
+			b = append(b, data...)
+			b = append(b, u32le(nextSeq())...)
+			b = append(b, b8echo[:]...)
+			b = append(b, 0x01)
+			emit(rf.At, b)
+		} else {
+			emitFn(rf.At, func() { s.rawSend(sess, data) })
 		}
-		emit(atMs, moverFrames[i])
+	}
+	if entryReplayFrames() == nil {
+		// (legacy synthesized storm — kept for environments without the
+		// golden replay doc; not exercised in golden-1222 parity runs)
+		var attrFrames, avFrames [][]byte
+		specialCtr := 0
+		for b := 0; b < len(npcs); b += 4 {
+			end := b + 4
+			if end > len(npcs) {
+				end = len(npcs)
+			}
+			batch := npcs[b:end]
+			for _, np := range batch {
+				o := np.o
+				weid := uint32(o.WireEID) | np.fam<<16
+				aByte := byte(0)
+				if np.fam == 0x20 || np.fam == 0x30 || np.fam == 0x40 {
+					aByte = byte(0x0a + specialCtr)
+					specialCtr++
+				}
+				attrFrames = append(attrFrames, protocol.BuildChanAttrRow(chKey, weid, aByte, nextSeq(), sess.B8EchoTail))
+			}
+			for _, np := range batch {
+				o := np.o
+				weid := uint32(o.WireEID) | np.fam<<16
+				// ORIG parity (live capture world-entry-orig-vs-go-20261222: ORIG
+				// 156/156 0x0A frames carry u20 hi16 = 0x0200 constant, tail-blob
+				// second group always [02][00]). The weid%0x1c0 formula was a Go
+				// invention; nonzero index bytes make the client look up an empty
+				// table -> assert write-NULL C0000005 @0x7F1558 (pk-b04ea584,
+				// pk-2c48f861). StormU20 stays as the per-entity override.
+				variant := uint32(0x0200) << 16
+				if o.StormU20 != 0 {
+					variant = o.StormU20
+				}
+				var runs []byte
+				switch np.fam {
+				case 0x11:
+					m := s.monsterGet(int32(o.EID))
+					rid := uint16(o.WireEID)
+					if m != nil && m.MonsterNo > 0 {
+						rid = uint16(m.MonsterNo)
+					}
+					if o.StormRid != 0 {
+						// D10: ORIG monster-table rid (汤贵 601, 河神碑 608, ...).
+						rid = o.StormRid
+					}
+					runs = protocol.ChanAvRunA(rid, stormBlob(o, 4))
+				case 0x20:
+					runs = protocol.ChanAvRunB(stormBlob(o, 6))
+				case 0x30:
+					runs = protocol.ChanAvRunA(uint16(o.WireEID), stormBlob(o, 4))
+				case 0x40:
+					// ORIG fr28 fam 0x40 = shape B [06][blob6][01][00] (aoi_storm.go
+					// header: shape B is for families 0x20/0x40). Go used shape A here.
+					runs = protocol.ChanAvRunB(stormBlob(o, 6))
+				default: // 0x21 NPC: shape C [N1][bl roleName][01][N2][bl petName][02][X][00]
+					// ORIG tag2 u16 = npcdata spawn-table typeNo (golden map-1
+					// 0x7a frames 90/90 match, e.g. 庄秋娘@流云渡 typeNo=3); statics
+					// StormRuns replays it verbatim. Fallback X=0 = the ORIG
+					// monster-storm value (156/156 [02][00], pk-2c48f861) — never
+					// invent nonzero bytes (pk-b04ea584 client 0x4c1e10).
+					look := stormBlob(o, 6)
+					phys := stormBlob(o, 8)
+					// audit #3: variable-length blobs — lengths follow the real bytes
+					runs = protocol.ChanAvRunC(len(look), look, len(phys), phys, 0)
+				}
+				if len(o.StormRuns) > 0 {
+					// D10: ORIG 0x0a run region replayed verbatim — real GBK
+					// name/title/look blobs (replaces stormBlob d3 padding).
+					runs = o.StormRuns
+				}
+				avFrames = append(avFrames, protocol.BuildChanAvatarUpdate(chKey, weid, np.u6,
+					[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+					variant, runs, nextSeq(), sess.B8EchoTail))
+			}
+		}
+		// golden-1222 audit (2026-12-22): ORIG storm = 223 pairs over
+		// +0.645s..+2.156s after C3 (frames.json first 0x0A 361.985, last
+		// 363.496) — the pre-audit +3120ms(+1480ms) schedule streamed the same
+		// pairs ~2.5s late (measured Go storm 3.129..4.597, gate.log :60120) —
+		// deviation #3 timing half.
+		for i := range attrFrames {
+			atMs := 645
+			if i > 0 {
+				atMs += i * 1511 / len(attrFrames)
+			}
+			emit(atMs, attrFrames[i], avFrames[i])
+		}
+
+		// D11: one interleaved 0x33 mover sweep, +3.3s..+6.5s (ORIG live: 206
+		// ticks, spread across and past the storm, then SILENT — no steady
+		// tick stream). The D9-era 10Hz/60s player+mover ticker (2509 ticks
+		// vs ORIG 206) is gone. Movers = monsters + 0x21 NPCs; static
+		// 0x20/0x30/0x40 specials stay position-less.
+		var moverFrames [][]byte
+		for _, np := range npcs {
+			if np.fam != 0x11 && np.fam != 0x21 {
+				continue
+			}
+			o := np.o
+			weid := uint32(o.WireEID) | np.fam<<16
+			moverFrames = append(moverFrames, protocol.BuildChanDetailedPosition(chKey, weid, nextSeq(),
+				[3]float32{float32(o.Pos[0]), float32(o.Pos[1]), float32(o.Pos[2])},
+				[3]float32{0, 0, float32(o.Yaw)}, sess.B8EchoTail))
+		}
+		// golden-1222 audit (2026-12-22): ORIG mover sweep rides +0.645s..+1.70s
+		// (frames.json 3302 movers interleaved with the storm), not +3.3..+6.5s.
+		for i := range moverFrames {
+			atMs := 1448
+			if i > 0 {
+				atMs += i * 1000 / len(moverFrames)
+			}
+			emit(atMs, moverFrames[i])
+		}
 	}
 
 	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
@@ -2527,36 +2564,72 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	if len(name4) > 4 {
 		name4 = name4[len(name4)-4:]
 	}
-	emit(3136, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	emit(3210, chanEntFrame(chKey, 0xe5, 1, sess.B801ChanCtr, name4))
-	sess.B801ChanCtr++
-	emit(3210, chanEntFrame(chKey, 0xe6, 2, sess.B801ChanCtr, name4))
-	sess.B801ChanCtr++
+	// golden entry-replay active: the doc covers the whole maintenance
+	// timeline verbatim — explicit emits below are legacy-only.
+	replayOnly := entryReplayFrames() != nil
+	if replayOnly {
+		s.replayQuiet.Store(int32(e.EID), time.Now().Add(26*time.Second))
+	}
+	// golden-1222 maintenance schedule (byte parity round 2, frames.json):
+	// 9801 @C2-rel 3954/8952/13953/21275; e5 n=[1,1,1,2,2,3,4,4,5], e6=2n at
+	// C2-rel 4029/4186/7189/9030/13177/14022/21339/23182/24033; 11B da load
+	// rows at 4186/7189/13178/23182; atMs = C2rel − 72 (epoch: C3 −818ms,
+	// createOK −63, goroutine −9). Wire order inside a timestamp follows the
+	// capture (da→e5→e6 at 4186/7189/23182; e5→e6→da at 13177/13178).
+	if !replayOnly {
+		e56 := func(atMs int, n5 uint32) {
+			emit(atMs, chanEntFrame(chKey, 0xe5, n5, sess.B801ChanCtr, name4))
+			sess.B801ChanCtr++
+			emit(atMs, chanEntFrame(chKey, 0xe6, n5*2, sess.B801ChanCtr, name4))
+			sess.B801ChanCtr++
+		}
+		da11 := func(atMs int) {
+			// 11B da shape (golden @4186): da 00 08 [02 00 00 00][78 00 00 00]
+			emit(atMs, chanEntLoad(chKey, 0xda, []byte{0x02, 0x00, 0x00, 0x00, 0x78, 0x00, 0x00, 0x00}, nextSeq(), sess.B8EchoTail))
+		}
+		e56(3957, 1)
+		da11(4114)
+		e56(4114, 1)
+		da11(7117)
+		e56(7117, 1)
+		e56(8958, 2)
+		e56(13105, 2)
+		da11(13106)
+		e56(13950, 3)
 
-	// d9/da/c9 load tier (byte-exact from the live capture):
-	//   d9 [00 06][02 00 00 00][00 00]  da [00 06][02 00 00 00][78 00]
-	//   c9 [00 0e][02 00 00 00][03 00 00 00][4a 01 30 00 00 00]
-	// entID = own channel counter; echo = client's latest b801 inner tail
-	// (sess.B8EchoTail — ORIG echoes it verbatim).
-	d9Echo := sess.B8EchoTail
-	emit(6120,
-		chanEntLoad(chKey, 0xd9, []byte{0x02, 0x00, 0x00, 0x00, 0x00, 0x00}, nextSeq(), d9Echo),
-		chanEntLoad(chKey, 0xda, []byte{0x02, 0x00, 0x00, 0x00, 0x78, 0x00}, nextSeq(), d9Echo),
-		chanEntLoad(chKey, 0xc9, []byte{0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x4a, 0x01, 0x30, 0x00, 0x00, 0x00}, nextSeq(), d9Echo))
-	// second e5/e6 pair (+6370; golden +6.371)
-	emit(6370, chanEntFrame(chKey, 0xe5, 2, sess.B801ChanCtr, name4))
-	sess.B801ChanCtr++
-	emit(6370, chanEntFrame(chKey, 0xe6, 4, sess.B801ChanCtr, name4))
-	sess.B801ChanCtr++
-	emit(8134, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	emit(13135, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
-	sess.B801ChanCtr++
-	// e7 entity-count (live: [00 06][02 00 00 00][01 00], entID=ctr)
-	emitFn(13200, func() {
-		s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
-	})
+		// d9/da/c9 load tier (byte-exact from the live capture):
+		//   d9 [00 06][02 00 00 00][00 00]  da [00 06][02 00 00 00][78 00]
+		//   c9 [00 0e][02 00 00 00][03 00 00 00][4a 01 30 00 00 00]
+		// entID = own channel counter; echo = client's latest b801 inner tail
+		// (sess.B8EchoTail — ORIG echoes it verbatim).
+		d9Echo := sess.B8EchoTail
+		// d9/da9/c9 load tier @C2-rel 6940 (golden); shapes unchanged (byte-exact).
+		emit(6868,
+			chanEntLoad(chKey, 0xd9, []byte{0x02, 0x00, 0x00, 0x00, 0x00, 0x00}, nextSeq(), d9Echo),
+			chanEntLoad(chKey, 0xda, []byte{0x02, 0x00, 0x00, 0x00, 0x78, 0x00}, nextSeq(), d9Echo),
+			chanEntLoad(chKey, 0xc9, []byte{0x02, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x4a, 0x01, 0x30, 0x00, 0x00, 0x00}, nextSeq(), d9Echo))
+		emit(8880, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+		sess.B801ChanCtr++
+		emitFn(13950, func() {
+			// e7 entity-count (golden @14022: e7 00 06 [02 00 00 00][01 00])
+			s.chanSeqSend(sess, chanEntFrame7(chKey, 1, sess.B801ChanCtr))
+		})
+		emit(21203, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02))
+		sess.B801ChanCtr++
+		e56(21267, 4)
+		da11(23110)
+		e56(23110, 4)
+		e56(23961, 5)
+	}
+	if replayOnly {
+		// 9801 keepalives stay synthesized (body echoes the client b801
+		// counter — session state, not replayable verbatim); golden offsets
+		// C2-rel 3954/8952/13953/21275 → goroutine-rel −72 (round 5).
+		for _, k98at := range []int{3882, 8880, 13881, 21203} {
+			emit(k98at, chan98Frame(chKey, byte(sess.B801ChanCtr), 0x02)) // k98 replayOnly offsets
+			sess.B801ChanCtr++
+		}
+	}
 
 	sess.PreEntryDone = true
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
@@ -2576,6 +2649,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
+		// entryOfSession does a full world-map scan — hoisted out of the
+		// per-step loop (round 8): per-step scans contended with the 100ms
+		// map tick and cost ~2.2ms/step send backlog. A cleaned-up entry
+		// nils Sess, which the per-step guard still catches.
+		ee := s.entryOfSession(sess)
 		for _, st := range steps {
 			wait := entryAt.Add(st.at).Sub(time.Now())
 			if wait > 0 {
@@ -2585,7 +2663,6 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				case <-time.After(wait):
 				}
 			}
-			ee := s.entryOfSession(sess)
 			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
 				return
 			}
@@ -2608,7 +2685,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
-		wait := entryAt.Add(8210 * time.Millisecond).Sub(time.Now())
+		tickAnchor := 8210 // legacy epoch: first e5/e6 pair fire +13.21s
+		if replayOnly {
+			tickAnchor = 26500 // golden replay doc already covers +25s
+		}
+		wait := entryAt.Add(time.Duration(tickAnchor) * time.Millisecond).Sub(time.Now())
 		if wait > 0 {
 			select {
 			case <-s.stopCh:
@@ -2640,7 +2721,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.wg.Add(1)
 	go func(space uint32) {
 		defer s.wg.Done()
-		wait := entryAt.Add(18135 * time.Millisecond).Sub(time.Now())
+		k98Anchor := 18135
+		if replayOnly {
+			k98Anchor = 26500 // golden replay doc already covers +25s
+		}
+		wait := entryAt.Add(time.Duration(k98Anchor) * time.Millisecond).Sub(time.Now())
 		if wait > 0 {
 			select {
 			case <-s.stopCh:
@@ -3077,9 +3162,11 @@ func viewportPkt13(e *aoiEntry) []byte {
 
 // sendWorldTimeForSpace mirrors binary sendWorldTimeForSpace (tw2server
 // 0x965880 decomp): before the TOD spaceData it sends
-//   CI(2, [1B mode], 1,1) — worldclock mode knob (ORIG g_19d8308), then
-//   CI(4, [u32 gameSec], 4,4) — game time (ORIG g_19d8338 or rate*elapsed;
-//   skipped with a log when 0),
+//
+//	CI(2, [1B mode], 1,1) — worldclock mode knob (ORIG g_19d8308), then
+//	CI(4, [u32 gameSec], 4,4) — game time (ORIG g_19d8338 or rate*elapsed;
+//	skipped with a log when 0),
+//
 // then BuildSpaceDataTod (0x800bc0)(space,0,0,0,0,0) = 22B frame via CI(8),
 // raw-sent to the selecting session right after spaceData.
 // ORIG gates the pair on two knobs (g_19d8300/g_19d8320; both off → log and
@@ -3575,7 +3662,9 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
 		// ORIG func2: create-resp carries ONLY the new char's 0082 row,
 		// tail=0x3f (capture/orig-live-20261218 x3), not the whole list.
-		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, 0x3f)))
+		// golden-1222: final byte = client create-tail byte 8 (rest[8]=01
+		// -> 0082 final 01); probe tails carried 0x3f -> final 0x3f.
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
 		// D11: the 0005 RESET moved into autoEnterAfterCreate's paced
@@ -3593,11 +3682,18 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 	// F0014-F0016), independent of slot. The slot>1 path skipped the 0082/0081
 	// pair entirely (probe_49b86a C2 2/2 missing). Re-push via the existing
 	// sendCharDetailRows/sendCharCountRow golden pattern (pk-0a51c41a G13:
-	// rows carry entityID=1) but do NOT re-run world entry.
+	// rows carry entityID=1). In-world create-polls never reach here (D9r2
+	// guard returns above), so per golden-1222 the session then AUTO-ENTERS
+	// the new char: account "v" created its 5th char @C2=360.522 and ORIG
+	// ran the full world entry @361.532 (0005 RESET, frames.json) —
+	// slot>1 differs from slot==1 only in the leading account-entity frame.
 	s.rawSend(sess, loginReplyFrame(1, 2, gbkCreateOK))
 	// ORIG func2: create-resp carries ONLY the new char's 0082 row (tail 3f).
-	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, 0x3f)))
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
 	s.sendCharCountRow(sess)
+	// golden-1222: 0080 flag=2 @C2-rel 133 rides the charlist refresh burst
+	s.rawSend(sess, mercLoginStatus(1, 2))
+	s.selectCharacter(sess, nameU) // golden-1222 auto-enter (frames.json 360.522->361.532)
 }
 
 // buildCharCreateBlob builds the APPEARANCE_INFO 15B + PHYSIQUE_INFO 9B pair

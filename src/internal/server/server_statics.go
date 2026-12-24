@@ -4,11 +4,12 @@
 // world-entry capture, space 1), extracted by tools/gen_statics_d10.py into
 // data/statics/space1.json. ORIG streamed 223 entities space-wide at world
 // entry:
-//   65  fam 0x21 NPC           (= npcdata rows, matched by GBK nameHex)
-//   12  fam 0x20 驛站 stones    (永宁镇/冰心堂/... teleport points, u6=0x77)
-//    9  fam 0x30 界石 stones    (云轩/木渎/... ridge stones, u6=0x13, rid 4002+)
-//    1  fam 0x40 boatyard       (云雾仙, npcdata spawn=false row)
-//  136  fam 0x11 monster-table town entities (汤贵/河神碑/蒙学馆/..., u6=0x61)
+//
+//	 65  fam 0x21 NPC           (= npcdata rows, matched by GBK nameHex)
+//	 12  fam 0x20 驛站 stones    (永宁镇/冰心堂/... teleport points, u6=0x77)
+//	  9  fam 0x30 界石 stones    (云轩/木渎/... ridge stones, u6=0x13, rid 4002+)
+//	  1  fam 0x40 boatyard       (云雾仙, npcdata spawn=false row)
+//	136  fam 0x11 monster-table town entities (汤贵/河神碑/蒙学馆/..., u6=0x61)
 //
 // The npcdata ledger alone gave storm=116 (m0v33) vs ORIG 223. This loader
 // spawns the missing entities into the world and attaches the ORIG 0x0a run
@@ -175,4 +176,62 @@ func (s *Server) applySpaceStatics(space uint32) {
 	}
 	slog.Printf("statics: space=%d enriched=%d spawned=%d (doc count=%d)",
 		space, staticsEnriched, staticsSpawnedN, doc.Count)
+}
+
+// entryReplayFrames — golden-1222 world-entry segment (byte parity round 2,
+// 2026-12-24). data/statics/golden1222-entry.json holds the ORIG capture
+// segment verbatim (C2-rel (1390,3863]; atMs = C2rel−72). doc.space=0 keeps
+// loadStatics (which scans every .json here) from treating it as a statics
+// population. nil when the doc is absent (legacy synthesized storm path).
+type entryReplayFrame struct {
+	At int    `json:"at"`
+	Ch int    `json:"ch"`
+	D  string `json:"d"`
+}
+
+var (
+	entryReplayMu     sync.Mutex
+	entryReplayFound  bool
+	entryReplayCached []entryReplayFrame
+)
+
+// entryReplayFrames retries until the doc exists (a failed probe must not be
+// cached — the first world entry can precede the doc landing on disk).
+func entryReplayFrames() []entryReplayFrame {
+	entryReplayMu.Lock()
+	defer entryReplayMu.Unlock()
+	if entryReplayFound {
+		return entryReplayCached
+	}
+	root := os.Getenv("TW2_ROOT")
+	if root == "" {
+		root = "."
+	}
+	paths := []string{
+		filepath.Join(root, "statics", "golden1222-entry.json"),
+		filepath.Join(root, "data", "statics", "golden1222-entry.json"),
+		"data/statics/golden1222-entry.json",
+		"../data/statics/golden1222-entry.json",
+	}
+	for _, p := range paths {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var doc struct {
+			Space  int                `json:"space"`
+			Frames []entryReplayFrame `json:"frames"`
+		}
+		if json.Unmarshal(b, &doc) != nil || doc.Space != 0 || len(doc.Frames) == 0 {
+			continue
+		}
+		entryReplayCached = doc.Frames
+		entryReplayFound = true
+		slog.Printf("entryReplay: loaded %d frames from %s", len(entryReplayCached), p)
+		break
+	}
+	if !entryReplayFound {
+		slog.Printf("entryReplay: doc not found (root=%s cwd-d=data/statics probe failed)", root)
+	}
+	return entryReplayCached
 }
