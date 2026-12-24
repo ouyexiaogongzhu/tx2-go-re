@@ -17,7 +17,6 @@ import (
 
 	"tx2/internal/cluster"
 	"tx2/internal/config"
-	"tx2/internal/protocol"
 	"tx2/internal/worldclock"
 )
 
@@ -53,32 +52,22 @@ func (s *Server) startWorldClock() {
 	}()
 }
 
-// worldClockTick pushes the game time to every in-world player and logs
-// day/night phase changes (the client TOD cycle driver).
+// worldClockTick logs day/night phase changes (the client TOD cycle driver).
+// P2b (2026-12-24): the former b801 BuildServerTime [u32 sec][u32 frac] push
+// is REMOVED. ORIG sends zero downlink b801 (golden-session-1222: 40967 S>C
+// frames, b801 down=0 across login/phase1/phase2/proxy) — byte_diff_report_7.md
+// 定罪 GO-ONLY×2（+2800ms/+32800ms msgID 0x5b）。ORIG 的 30s 週期時間載體走 9c01
+// channel e7 [u32 eid][u16 tick]（golden phase1 17 幀，dt 29.99~30.02s，首幀
+// createOK+13.959s），go 已由 autoEnter entry timeline 以同位形發出
+//（server_login.go emitFn(13950, chanEntFrame7)，report_6 e700#1 PASS Δ5ms）。
+// 在此再加一個 30s 發送器會於 golden 從未出現的相位（+2800 起）多發幀 → 抑制，
+// tick 僅留相位日誌。
 func (s *Server) worldClockTick(lastPhase *string) {
 	phase := worldclock.DayPhase()
 	if phase != *lastPhase {
 		slog.Printf("worldclock: phase %s -> %s (hour=%.2f rate=%.2f %s)",
 			*lastPhase, phase, worldclock.HourOfDay(), worldclock.Rate(), worldclock.Describe())
 		*lastPhase = phase
-	}
-	if !config.ServerTimeEnabled() {
-		return
-	}
-	// Game seconds since the clock epoch, scaled by rate — what the client
-	// uses for the day/night cycle (BuildServerTime [u32 sec][u32 frac]).
-	gameSec := uint32(worldclock.NowMS() / 1000)
-	frac := uint32(worldclock.NowMS() % 1000)
-	n := 0
-	for _, e := range s.worldValues() {
-		if e == nil || e.Sess == nil {
-			continue
-		}
-		s.rawSend(e.Sess, protocol.BuildServerTime(uint32(e.WireEID), gameSec, frac, 0, 0))
-		n++
-	}
-	if n > 0 {
-		slog.Printf("worldclock tick: pushed server time to %d players (phase=%s)", n, phase)
 	}
 }
 
