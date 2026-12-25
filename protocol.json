@@ -30,19 +30,22 @@
     {
       "prefix": "bc01",
       "dir": "up",
-      "layout": "[bc 01][key u32 LE][seq u32 LE @ head][zero-fill][flag u8]",
+      "layout": "[bc 01][key u32 LE][payload + seq u32 LE — 15B/23B control @ inner[0:4]; in-world echo 40B @ inner[21:25], 44B/48B @ inner[29:33]][zero-fill][flag u8]",
       "seq_offset": "inner[0:4]",
-      "ack_shape": "15B [9c 01][key u32 LE][ctr u32 LE (B801ChanCtr pre-inc)][echo = head seq][01] — ack-only: NO IE split, NO dispatch (0x07 00 04 manifest keeps its record walk)",
+      "seq_offset_by_len": { "34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]" },
+      "ack_shape": "15B [9c 01][key u32 LE][ctr u32 LE (B801ChanCtr pre-inc)][echo = envelope seq (position by inner len)][01] — ack-only: NO IE split, NO dispatch (0x07 00 04 manifest keeps its record walk)",
       "op_names": {},
-      "golden_seen": "golden-1222: 0 up / 0 down. live sid=45535: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms) — the defect this row pins. manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
+      "golden_seen": "golden-1222: 0 up / 0 down. live sid=45535: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms) — the defect this row pins. live sid=37539: in-world echo envelopes 40B×255 / 44B×6619 / 48B×164 retried 7038x (seq mid-frame, head-read echoed garbage) — the defect the 2026-12-26 fix pins. manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
       "status": "inferred",
       "evidence": [
-        "code: src/internal/server/server_login.go:581 BC01-SEQ FIX 2026-12-25 (head seq = LE(inner[0:4]), ack-only, no IE split/dispatch)",
+        "code: src/internal/server/server_login.go onB8Channel BC01-SEQ FIX 2026-12-25 (control head seq = LE(inner[0:4]), ack-only, no IE split/dispatch) + IN-WORLD SEQ 2026-12-26 (40B LE(inner[21:25]) / 44B,48B LE(inner[29:33]))",
         "live: run/framelog-c0ack.log sid=45535 — pre-fix defect: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms); bc01 frames mis-split, logged as unknown IE 0x56/0x59",
+        "live: run/framelog-c0ack.log sid=37539 — in-world echo seq continuity on the shared counter: b801 281 → 40B 282 → b801 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 44B 377. Real frames: 40B bc01b279c97e0200c05e44335cb3c02c80cc43006a007bfa99e2001a010000000000000000000002, 44B(375) bc01b279c97e03020000000000000000c05e44515493414e80cc43006a00007b12993f770100000000000001, 44B(377) bc01b279c97e03020000000000000000c05e449b3f93414e80cc43006a00007b129941790100000000000001, 48B(373) bc01b279c97e03020000000000000000c05e44d76692414e80cc43006a00017b12993d75010000000000000000000002",
         "golden (negative): capture/golden-session-1222/analysis/frames.json — bc01 up/down = 0",
         "manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
         "kb: pk-b3c52c9e-85d9-431f-8902-170dfed3b60f (head-seq finding)",
-        "doc: docs/fix-log-20261225-worldentry-bc01.md §A"
+        "doc: docs/fix-log-20261225-worldentry-bc01.md §A",
+        "doc: docs/fix-log-20261226-bc01-inworld-seq.md"
       ],
       "todo": "bc01 manifest region layout (head- vs tail-seq) 待證 — walk keeps the b8-style tail strip; echo uses the head seq. 23B middle 12B zero-fill per capture"
     },

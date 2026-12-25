@@ -214,6 +214,7 @@ type Server struct {
 	fixPend            []fixPendItem
 	npcSeen            map[string]map[int32]int32
 	dakBooted          sync.Map
+	bc01LogSeen        sync.Map // sessTag -> {}; bc01Envelope log once per session
 	geoEntry           geoEntryTracker
 	npcAliases         map[int32]int
 	npcAliasSpace      map[int32]uint32

@@ -579,15 +579,17 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		return
 	}
 	// BC01-SEQ FIX 2026-12-25 (world-entry 0.45s crash, live sid=45535,
-	// run/framelog-c0ack.log): bc01 envelopes carry the client's reliable
-	// seq at inner[0:4] — the SAME counter that continues as the b801 tail
+	// run/framelog-c0ack.log): the 15B/23B control bc01 envelopes carry
+	// the client's reliable seq at inner[0:4] — the SAME counter that
+	// continues as the b801 tail
 	// (b801 31B position frames seq 82..85, then bc01 15B seq=86 / 23B
 	// seq=89). The old tail read produced echo=0x01000000/0x03000000, a
 	// value the client never recognizes: 13/11 retries at ~64ms median
 	// until the post-entry crash C0000005@0x460CB3. Envelope dictionary:
 	// docs/frame-wire-map.md (index; this code is the truth).
 	//
-	// bc01 handling: ack with the HEAD seq using the same 15B b8AckFrame
+	// bc01 handling: ack with the envelope seq (position by inner length,
+	// see the switch below) using the same 15B b8AckFrame
 	// as the whole 9c01 family (chanSeqSend pre-increments B801ChanCtr —
 	// ack semantics unchanged), NO IE split, NO dispatch. The 0x07 00 04
 	// manifest burst keeps its record walk (pk-95805232: bc01 1121B
@@ -595,9 +597,20 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// bc01 both directions — the head-seq rule rests on the live
 	// sid=45535 capture alone.
 	if body[0] == 0xbc {
+		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries): echo
+		// envelopes embed the shared seq mid-frame, not at the head —
+		// 40B → inner[21:25], 44/48B → inner[29:33] (b801 281 → 282 →
+		// b801 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 377).
 		bcSeq := uint32(0)
-		if len(inner) >= 4 {
-			bcSeq = binary.LittleEndian.Uint32(inner[:4])
+		switch len(inner) {
+		case 34: // 40B echo
+			bcSeq = binary.LittleEndian.Uint32(inner[21:25])
+		case 38, 42: // 44B/48B echo
+			bcSeq = binary.LittleEndian.Uint32(inner[29:33])
+		default:
+			if len(inner) >= 4 {
+				bcSeq = binary.LittleEndian.Uint32(inner[:4])
+			}
 		}
 		if len(inner) >= 3 && inner[0] == 0x07 && inner[1] == 0x00 && inner[2] == 0x04 {
 			// manifest burst special path preserved (record walk via the
@@ -616,8 +629,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		}
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, bcSeq))
 		sess.LastAckedClientSeq = int64(bcSeq)
-		slog.Printf("bc01Envelope: tag=%q len=%d seq=%d (ack-only, no IE split)",
-			sessTag(sess), len(body), bcSeq)
+		// once per session: in-world retry bursts reach 7038 frames
+		if _, seen := s.bc01LogSeen.LoadOrStore(sessTag(sess), struct{}{}); !seen {
+			slog.Printf("bc01Envelope: tag=%q len=%d seq=%d (ack-only, no IE split)",
+				sessTag(sess), len(body), bcSeq)
+		}
 		return
 	}
 	// trailing reliable seq u32 (ORIG StripTail tail / old-dial counter).
