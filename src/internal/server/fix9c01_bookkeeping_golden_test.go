@@ -182,9 +182,16 @@ func TestFix9c01BookkeepingGolden(t *testing.T) {
 	}
 }
 
-// TestFix9c01C0TokenNoExtra9c01 R195 pwd-gate: enableEntities defers charlist;
-// varlen 0xC0 token must run onAccountLogin without an extra 9c01 ack (verdict V4).
-func TestFix9c01C0TokenNoExtra9c01(t *testing.T) {
+// TestFix9c01C0TokenAckOnce (renamed from TestFix9c01C0TokenNoExtra9c01,
+// C0-ACK FIX 2026-12-25) R195 pwd-gate: enableEntities defers charlist; the
+// varlen 0xC0 token runs onAccountLogin with EXACTLY ONE 15B 9c01 ack
+// (echo = the frame's own tail seq) BEFORE the charlist burst. The old V4
+// "must not emit 9c01" verdict is revoked: golden-1222 frames.json t=341.849
+// shows ORIG acking the token in the same ms, and the 12-25 live crash
+// (99x ~63ms resends, C0000005@0x460cb3) is the missing-ack failure mode
+// (docs/fix-log-20261225-c0-token-ack.md; shape pin in
+// c0_token_ack_golden_test.go).
+func TestFix9c01C0TokenAckOnce(t *testing.T) {
 	os.Setenv("TW2_PWD_GATE_MS", "400")
 	os.Setenv("TW2_ACTCODE", "0")
 	t.Cleanup(func() {
@@ -211,8 +218,31 @@ func TestFix9c01C0TokenNoExtra9c01(t *testing.T) {
 	s.onB8Channel(sess, body)
 	after := drainLoginWire(t, rx)
 
-	if countOpcode(after, "9c01") != 0 {
-		t.Fatalf("varlen 0xC0 token must not emit 9c01 ack (V4); got %d", countOpcode(after, "9c01"))
+	if n := countOpcode(after, "9c01"); n != 1 {
+		t.Fatalf("varlen 0xC0 token must draw EXACTLY ONE 15B 9c01 ack (C0-ACK FIX 2026-12-25, golden t=341.849); got %d", n)
+	}
+	// echo == the token frame's own tail seq u32 (d18Inner tail = 02 00 00 00),
+	// key == the channel key — field-level, no whole-frame hex pin.
+	var ackPkt []byte
+	for _, p := range after {
+		if o, _ := opcodeOf(p); o == "9c01" {
+			ackPkt = p
+			break
+		}
+	}
+	tail := d18Inner()
+	tail = tail[len(tail)-4:]
+	if len(ackPkt) != 15 {
+		t.Fatalf("C0 ack must be 15B, got %dB (%x)", len(ackPkt), ackPkt)
+	}
+	if ackPkt[2] != body[2] || ackPkt[3] != body[3] || ackPkt[4] != body[4] || ackPkt[5] != body[5] {
+		t.Fatalf("C0 ack key % x != frame channel key % x", ackPkt[2:6], body[2:6])
+	}
+	if ackPkt[10] != tail[0] || ackPkt[11] != tail[1] || ackPkt[12] != tail[2] || ackPkt[13] != tail[3] {
+		t.Fatalf("C0 ack echo % x != frame tail seq % x", ackPkt[10:14], tail)
+	}
+	if ackPkt[14] != 0x01 {
+		t.Fatalf("C0 ack trailer=%02x, want 01", ackPkt[14])
 	}
 	if !sess.SentCharList {
 		t.Fatalf("0xC0 token did not release charlist")
