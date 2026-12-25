@@ -1,0 +1,173 @@
+########################################################################
+# session_diff.py smoke runs — 2026-12-25 (worktree tools/observability)
+# repo: /home/vincent/rea-work/tx2-go-re-wt-tools  branch tools/observability
+# git:  ac6633c  golden: capture/golden-session-1222/analysis/frames.json (untracked, resolved from sibling tree)
+########################################################################
+
+### RUN 1 — golden vs golden (self alignment, expect 0 diff)
+# cmd: python3 tools/frame_audit/session_diff.py --frames-json capture/golden-session-1222/analysis/frames.json --golden capture/golden-session-1222/analysis/frames.json --flow phase1
+# session_diff  src=frames-json=/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json
+# window=-..-  golden=/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json flow=phase1
+SRC       frames=18398 up=7479 down=10919 skipped_blocks=0
+GOLDEN    frames=18398 flow=phase1
+ALIGN     equal=18398 missing=0 (of which golden-tail=0) extra=0 ooo=0 len_diff=0
+ACK_RULE  golden(up b8.c0 48 -> down 9c.ack 15)=1 ok=1 miss=0 | go b8.c0=1 go ack=7476
+
+== MISSING (in golden, absent in Go) ==
+TRUNC   golden tail beyond the log window: 0 frames (t=-..-) — not a defect
+
+== EXTRA (in Go, absent in golden) ==
+
+== OUT-OF-ORDER ==
+
+== SAME OP, DIFFERENT LENGTH ==
+
+== ACK RULE (up b8.c0 48 must be followed by down 9c.ack 15) ==
+ACK   golden_pairs=1 ok=1 miss=0
+
+== PER (dir,op,len) COUNTS (golden vs go, top 3 by delta) ==
+STAT  down 0005      3B golden=1     go=1     delta=+0
+STAT  down 0006     10B golden=2     go=2     delta=+0
+STAT  down 0007    625B golden=1     go=1     delta=+0
+
+### RUN 2 — Go gate log window 2026-12-25T22:53:37..22:54:08 vs golden phase1
+# cmd: python3 tools/frame_audit/session_diff.py --log run/cluster-manual-w3.log --since 2026-12-25T22:53:37 --until 2026-12-25T22:54:08 --flow phase1
+# session_diff  src=log=/home/vincent/rea-work/tx2-go-re/run/cluster-manual-w3.log
+# window=2026-12-25T22:53:37..2026-12-25T22:54:08  golden=/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json flow=phase1
+SRC       frames=1085 up=222 down=863 skipped_blocks=0
+GOLDEN    frames=18398 flow=phase1
+ALIGN     equal=875 missing=17523 (of which golden-tail=16696) extra=210 ooo=0 len_diff=0
+ACK_RULE  golden(up b8.c0 48 -> down 9c.ack 15)=1 ok=0 miss=1 | go b8.c0=99 go ack=118
+
+== MISSING (in golden, absent in Go) ==
+TRUNC   golden tail beyond the log window: 16696 frames (t=384.616..862.715) — not a defect
+MISS  up   b8.08    19B x2    golden_t=341.79..361.536
+MISS  down 0006     10B x2    golden_t=341.79..361.74
+MISS  up   b8.c0    48B x1    golden_t=341.849..341.849
+MISS  down 9c.ack   15B x369  golden_t=341.849..384.526
+MISS  up   b8.03    10B x1    golden_t=341.918..341.918
+MISS  down 0082     38B x2    golden_t=341.922..341.948
+MISS  down 0082     37B x1    golden_t=341.964..341.964
+MISS  down 0082     49B x1    golden_t=341.981..341.981
+MISS  down 0080     10B x3    golden_t=341.996..361.754
+MISS  down 0081     25B x1    golden_t=341.996..341.996
+MISS  down 9801     10B x5    golden_t=344.472..384.475
+MISS  up   b8.54    10B x1    golden_t=350.289..350.289
+MISS  up   b8.57    10B x1    golden_t=350.506..350.506
+MISS  up   b8.5b    10B x1    golden_t=353.54..353.54
+MISS  ... 112 more groups
+
+== EXTRA (in Go, absent in golden) ==
+EXTRA up   a100    163B x1    go_t=2026-12-25T22:53:37.355..2026-12-25T22:53:37.355
+EXTRA down a4ff     40B x1    go_t=2026-12-25T22:53:37.357..2026-12-25T22:53:37.357
+EXTRA up   0401      6B x1    go_t=2026-12-25T22:53:37.530..2026-12-25T22:53:37.530
+EXTRA down 9801     10B x5    go_t=2026-12-25T22:53:37.534..2026-12-25T22:53:44.468
+EXTRA down 9c.ack   15B x12   go_t=2026-12-25T22:53:37.656..2026-12-25T22:53:45.153
+EXTRA down 0006     10B x2    go_t=2026-12-25T22:53:37.656..2026-12-25T22:53:44.095
+EXTRA up   b8.08    19B x3    go_t=2026-12-25T22:53:37.657..2026-12-25T22:53:44.468
+EXTRA up   b8.c0    48B x99   go_t=2026-12-25T22:53:37.717..2026-12-25T22:53:45.217
+EXTRA down 0082     44B x2    go_t=2026-12-25T22:53:37.723..2026-12-25T22:53:37.726
+EXTRA down 0081     20B x1    go_t=2026-12-25T22:53:37.736..2026-12-25T22:53:37.736
+EXTRA down 0080     10B x2    go_t=2026-12-25T22:53:37.736..2026-12-25T22:53:44.111
+EXTRA up   b8.03    10B x1    go_t=2026-12-25T22:53:38.784..2026-12-25T22:53:38.784
+EXTRA up   b8.c3    23B x1    go_t=2026-12-25T22:53:43.876..2026-12-25T22:53:43.876
+EXTRA down 0005      3B x1    go_t=2026-12-25T22:53:43.878..2026-12-25T22:53:43.878
+EXTRA ... 8 more groups
+
+== OUT-OF-ORDER ==
+
+== SAME OP, DIFFERENT LENGTH ==
+
+== ACK RULE (up b8.c0 48 must be followed by down 9c.ack 15) ==
+ACK   golden_pairs=1 ok=0 miss=1
+ACK   MISS golden_t=341.849 go_t=-  (up b8.c0 48 without 15B ack)
+
+== PER (dir,op,len) COUNTS (golden vs go, top 14 by delta) ==
+STAT  down 9c.ack   15B golden=7476  go=118   delta=-7358
+STAT  up   b8.03    39B golden=5758  go=0     delta=-5758
+STAT  down 9c.33    44B golden=2561  go=204   delta=-2357
+STAT  up   b8.02    31B golden=1310  go=1     delta=-1309
+STAT  up   b8.bd    77B golden=131   go=0     delta=-131
+STAT  up   b8.c0    48B golden=1     go=99    delta=+98
+STAT  down 9801     10B golden=104   go=9     delta=-95
+STAT  down 9c.0f    22B golden=36    go=0     delta=-36
+STAT  down 9c.0c    21B golden=242   go=223   delta=-19
+STAT  down 9c.c1    23B golden=19    go=0     delta=-19
+STAT  down 9c.e5    26B golden=27    go=9     delta=-18
+STAT  up   b8.07    46B golden=17    go=0     delta=-17
+STAT  down 9c.e7    24B golden=17    go=1     delta=-16
+STAT  up   b8.bd    58B golden=16    go=0     delta=-16
+
+### RUN 2b — same, --json counts / ack_rule / truncated_tail
+{
+ "counts": {
+  "golden_frames": 18398,
+  "go_frames": 1085,
+  "equal": 875,
+  "missing": 17523,
+  "missing_tail": 16696,
+  "missing_real": 827,
+  "extra": 210,
+  "ooo": 0,
+  "len_diff": 0,
+  "skipped_blocks": 0
+ },
+ "ack_rule": {
+  "golden_pairs": 1,
+  "ok": 0,
+  "miss": [
+   {
+    "golden_t": 341.849,
+    "go_t": null
+   }
+  ],
+  "go_b8c0": 99,
+  "go_ack": 118
+ },
+ "truncated_tail": {
+  "n": 16696,
+  "first_golden_t": 384.616,
+  "last_golden_t": 862.715
+ }
+}
+
+### RUN 3 — pcap input smoke (/tmp/bp_32200.pcap, window in UTC)
+# cmd: python3 tools/frame_audit/session_diff.py --pcap /tmp/bp_32200.pcap --since 2026-12-25T14:48:52 --until 2026-12-25T14:49:10 --flow phase1
+# session_diff  src=pcap=/tmp/bp_32200.pcap
+# window=2026-12-25T14:48:52..2026-12-25T14:49:10  golden=/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json flow=phase1
+SRC       frames=716 up=0 down=716 skipped_blocks=0
+GOLDEN    frames=18398 flow=phase1
+ALIGN     equal=655 missing=17743 (of which golden-tail=16766) extra=61 ooo=0 len_diff=0
+ACK_RULE  golden(up b8.c0 48 -> down 9c.ack 15)=1 ok=0 miss=1 | go b8.c0=0 go ack=6
+
+== MISSING (in golden, absent in Go) ==
+TRUNC   golden tail beyond the log window: 16766 frames (t=382.554..862.715) — not a defect
+MISS  up   0100     20B x1    golden_t=341.68..341.68
+MISS  up   0001      6B x2    golden_t=341.79..341.79
+MISS  up   b8.00    10B x1    golden_t=341.79..341.79
+MISS  up   b8.08    19B x2    golden_t=341.79..361.536
+MISS  up   b8.c0    48B x1    golden_t=341.849..341.849
+MISS  down 9c.ack   15B x441  golden_t=341.849..377.724
+MISS  ... 224 more groups
+
+== EXTRA (in Go, absent in golden) ==
+EXTRA down a4ff     40B x1    go_t=1798210132.355172..1798210132.355172
+EXTRA down 9801     10B x1    go_t=1798210132.764050..1798210132.764050
+EXTRA down 0080     36B x1    go_t=1798210137.081973..1798210137.081973
+EXTRA down 9c.33    44B x58   go_t=1798210141.333285..1798210142.321970
+
+== OUT-OF-ORDER ==
+
+== SAME OP, DIFFERENT LENGTH ==
+
+== ACK RULE (up b8.c0 48 must be followed by down 9c.ack 15) ==
+ACK   golden_pairs=1 ok=0 miss=1
+ACK   MISS golden_t=341.849 go_t=-  (up b8.c0 48 without 15B ack)
+
+== PER (dir,op,len) COUNTS (golden vs go, top 6 by delta) ==
+STAT  down 9c.ack   15B golden=7476  go=6     delta=-7470
+STAT  up   b8.03    39B golden=5758  go=0     delta=-5758
+STAT  down 9c.33    44B golden=2561  go=204   delta=-2357
+STAT  up   b8.02    31B golden=1310  go=0     delta=-1310
+STAT  up   b8.bd    77B golden=131   go=0     delta=-131
+STAT  down 9801     10B golden=104   go=4     delta=-100
