@@ -79,3 +79,47 @@
 - 40B n=357 01:17:52.288：`bc 01 ea 34 8d 3a 02 00 c0 c5 44 6c 28 b4 be 00
   00 97 c3 00 00 00 2e ff d2 27 00 5f 01 00 00 00 00 00 00 00 00 00 00 02`；
   同刻 ack echo=351（case 34 已正確）。
+
+## 追補 2026-12-26 第三波：尾綴規則取代長度 switch（fix/bc01tr）
+
+### 症狀／邏輯
+
+- 真機 sid=35049（01:34，cd26b5a 上）：36B/40B 已 dup=0，但重送集中在三族
+  復合 bc01 幀——**78B×591（dup 586）、74B×137（dup 136）、116B×129
+  （dup 128）**；全場 bc01 1400 幀 dup=915/1405。這些長度都不落在
+  `case 30,34 / 38,42`，switch default 跑 `inner[:4]` 頭讀 → 垃圾 echo →
+  client 重送（dup 幾乎等於族大小）。
+- **規則升級：seq 不是固定偏移，而是「緊貼 inner 尾部綴塊之前」**——
+  - inner 以 `00 00 00 00 01` 結尾（tr9）→ seq = LE(inner[len-9:len-5])
+  - inner 以 `00 00 00 00 00 00 00 00 02` 結尾（tr13）→ seq = LE(inner[len-13:len-9])
+  - 其他（例：23B 控制幀尾 0x03）→ 頭讀 LE(inner[0:4])
+  兩個尾綴互斥（末 byte 01 vs 02），判別順序無關。舊長度 switch
+  （30,34→[21:25]；38,42→[29:33]）只是本規則的特例，直接被取代。
+  15B（inner 9，尾綴 tr9 → inner[0:4]=86）、23B（尾 03 → 頭讀=89）與舊
+  測試全部相容。
+- 全量驗證：sid=35049 bc01 1400 幀（tr9 138、tr13 746）→ seq 0..549
+  連續、缺 0、重送皆為純重送；sid=57190 bc01 255 幀 → seq 89..663、缺 0。
+  四條真 hex 逐 byte 驗算：78B(293/434)、74B(411)、116B(419) 全對。
+
+### 修法（最小 diff，ponytail）
+
+1. `server_login.go` bc01 分支：長度 switch → 尾綴判別
+   （`bytes.HasSuffix`，`import "bytes"`）；保留 default 頭讀與
+   `07 00 04` manifest 舊分支；仍 ack-only、不拆 IE、不 dispatch。
+2. `bc01_seq_ack_golden_test.go`：加 sid=35049（wire key `82bf0bbc`）
+   78B(293/434)／74B(411)／116B(419) 四條真 hex；負向 guard 擴充——
+   頭讀 guard 併入新幀，另加 `TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq`
+   （舊 switch offset [21:25]/[29:33] 在新族必為錯值）；舊測試期望值全保留。
+3. `protocol.json` bc01：`seq_offset_by_len` → `seq_rule_expr`（尾綴規則
+   文字；`seq_offset` 舊 key 保留）；layout／golden_seen／evidence 對齊；
+   `framewiremap_sync_test.go` 同步改鎖 `seq_rule_expr`。
+4. `docs/frame-wire-map.md` bc01 行改尾綴規則。
+
+### 證據（run/framelog-c0ack.log sid=35049, wire key 82bf0bbc）
+
+- 78B seq=293：`bc0182bf0bbcbd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e0202a0c544a9a8bcbe4fbc95c3ef00002dffd4ffc525010000000000000000000002`（inner[59:63]=`25 01 00 00`）
+- 78B seq=434：`bc0182bf0bbcbd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e027140c544a9a8bcbe95148fc31000002affe18c00b2010000000000000000000002`（inner[59:63]=`b2 01 00 00`）
+- 74B seq=411：`bc0182bf0bbcbd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e022e47c544a9a8bcbe803790c32b00002affdf75049b0100000000000001`（尾綴 tr9；inner[59:63]=`9b 01 00 00`）
+- 116B seq=419：`bc0182bf0bbcbd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e020271c544a9a8bcbe42ee8fc39900002bffe07d00a3010000000000000000000002`（inner[97:101]=`a3 01 00 00`）
+- CF gate: tx2-bc01-inworld-seq count=0 opposing=false（支持
+  `pk-d12c939f-1655-4ece-a484-b4f8c404973c`；證偽：無前例）

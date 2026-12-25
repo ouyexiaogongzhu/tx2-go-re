@@ -89,6 +89,26 @@ const (
 		"0200c0c5446c28b4be000097c30000002effd227005f010000000000000000000002"
 )
 
+// Live sid=35049 (wire key 82bf0bbc), 2026-12-26 01:34 — the composite
+// echo families that force the TAIL-SUFFIX RULE (dup=915/1405 pre-fix):
+// none of these lengths hit the old length switch, so the pre-fix default
+// head-read echoed garbage. The seq sits just BEFORE the inner tail block:
+// 78B/74B end `00 x4 01` (tr9) → inner[len-9:len-5]; 116B ends `00 x8 02`
+// (tr13) → inner[len-13:len-9]. Session coverage: bc01 x1400, seq 0..549
+// zero-gap (dups were pure retries).
+const bc01Sid35049KeyHex = "82bf0bbc"
+
+const (
+	bc01Echo78Seq293Hex = "bc01" + bc01Sid35049KeyHex +
+		"bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e0202a0c544a9a8bcbe4fbc95c3ef00002dffd4ffc525010000000000000000000002"
+	bc01Echo78Seq434Hex = "bc01" + bc01Sid35049KeyHex +
+		"bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e027140c544a9a8bcbe95148fc31000002affe18c00b2010000000000000000000002"
+	bc01Echo74Seq411Hex = "bc01" + bc01Sid35049KeyHex +
+		"bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e022e47c544a9a8bcbe803790c32b00002affdf75049b0100000000000001"
+	bc01Echo116Seq419Hex = "bc01" + bc01Sid35049KeyHex +
+		"bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e020271c544a9a8bcbe42ee8fc39900002bffe07d00a3010000000000000000000002"
+)
+
 // ghost14Prefix — the forbidden 14B key=0 op=0x05 down-frame
 // [b8 01][00000000][05][00 01 00 00 00 00 00] (onSaveShortcut
 // BuildClientInterface(0x05) mis-fire). Golden-1222 down-b801 = 0.
@@ -184,6 +204,38 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 			ghost:    true,
 			wantKey:  bc01Sid57190KeyHex,
 		},
+		{
+			name:     "bc01_78B_inworld_echo_seq293_sid35049",
+			frameHex: bc01Echo78Seq293Hex,
+			wantEcho: 293,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid35049KeyHex,
+		},
+		{
+			name:     "bc01_78B_inworld_echo_seq434_sid35049",
+			frameHex: bc01Echo78Seq434Hex,
+			wantEcho: 434,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid35049KeyHex,
+		},
+		{
+			name:     "bc01_74B_inworld_echo_seq411_sid35049",
+			frameHex: bc01Echo74Seq411Hex,
+			wantEcho: 411,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid35049KeyHex,
+		},
+		{
+			name:     "bc01_116B_inworld_echo_seq419_sid35049",
+			frameHex: bc01Echo116Seq419Hex,
+			wantEcho: 419,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid35049KeyHex,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -251,6 +303,10 @@ func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
 		{bc01Echo48Seq373Hex, 373},
 		{bc01Echo36Seq407Hex, 407},
 		{bc01Echo40Seq351Hex, 351},
+		{bc01Echo78Seq293Hex, 293},
+		{bc01Echo78Seq434Hex, 434},
+		{bc01Echo74Seq411Hex, 411},
+		{bc01Echo116Seq419Hex, 419},
 	}
 	for i, tc := range cases {
 		frame, err := hex.DecodeString(tc.frameHex)
@@ -259,6 +315,35 @@ func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
 		}
 		if got := binary.LittleEndian.Uint32(frame[6:10]); got == tc.wantSeq {
 			t.Fatalf("frame %d: head-read equals the true seq %d — the offset guard is vacuous", i, got)
+		}
+	}
+}
+
+// TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq — the sid=35049 composite
+// families (inner 72/68/110B) miss the old length switch entirely; the
+// plausible wrong fix is extending that switch instead of the tail-suffix
+// rule. Pin that both old switch offsets read garbage ≠ the true seq on
+// every new frame, so either regression goes red.
+func TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq(t *testing.T) {
+	cases := []struct {
+		frameHex string
+		wantSeq  uint32
+	}{
+		{bc01Echo78Seq293Hex, 293},
+		{bc01Echo78Seq434Hex, 434},
+		{bc01Echo74Seq411Hex, 411},
+		{bc01Echo116Seq419Hex, 419},
+	}
+	for i, tc := range cases {
+		frame, err := hex.DecodeString(tc.frameHex)
+		if err != nil {
+			t.Fatalf("frame %d hex: %v", i, err)
+		}
+		inner := frame[6:]
+		for _, off := range []int{21, 29} {
+			if got := binary.LittleEndian.Uint32(inner[off : off+4]); got == tc.wantSeq {
+				t.Fatalf("frame %d: old switch offset [%d:%d] equals the true seq %d — not a discriminating negative", i, off, off+4, got)
+			}
 		}
 	}
 }

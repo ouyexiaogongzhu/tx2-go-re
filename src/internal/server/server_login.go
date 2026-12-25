@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -588,8 +589,8 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// until the post-entry crash C0000005@0x460CB3. Envelope dictionary:
 	// docs/frame-wire-map.md (index; this code is the truth).
 	//
-	// bc01 handling: ack with the envelope seq (position by inner length,
-	// see the switch below) using the same 15B b8AckFrame
+	// bc01 handling: ack with the envelope seq (position by the inner
+	// tail-suffix rule, see the switch below) using the same 15B b8AckFrame
 	// as the whole 9c01 family (chanSeqSend pre-increments B801ChanCtr —
 	// ack semantics unchanged), NO IE split, NO dispatch. The 0x07 00 04
 	// manifest burst keeps its record walk (pk-95805232: bc01 1121B
@@ -600,14 +601,21 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries; sid=57190
 		// 36B x255 dup=254): echo
 		// envelopes embed the shared seq mid-frame, not at the head —
-		// 36B/40B → inner[21:25], 44/48B → inner[29:33] (b801 281 → 282 →
-		// b801 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 377).
+		// continuity (b801 281 → 282 → b801 283; 48B 373 → b801 374 →
+		// 44B 375 → b801 376 → 377). TAIL-SUFFIX RULE 2026-12-26 (live
+		// sid=35049: bc01 x1400, seq 0..549 zero-gap; sid=57190: x255,
+		// seq 89..663 zero-gap): the seq sits just BEFORE the inner tail
+		// block — tail `00 x4 01` → LE(inner[len-9:len-5]), tail `00 x8
+		// 02` → LE(inner[len-13:len-9]), else the control head
+		// LE(inner[0:4]). The old length switch (30,34→[21:25];
+		// 38,42→[29:33]) was a special case of this rule (suffixes are
+		// mutually exclusive: last byte 01 vs 02).
 		bcSeq := uint32(0)
-		switch len(inner) {
-		case 30, 34: // 36B/40B echo (36B: sid=57190 x255 dup=254, seq=407)
-			bcSeq = binary.LittleEndian.Uint32(inner[21:25])
-		case 38, 42: // 44B/48B echo
-			bcSeq = binary.LittleEndian.Uint32(inner[29:33])
+		switch {
+		case len(inner) >= 13 && bytes.HasSuffix(inner, []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}): // tail `00 x8 02`
+			bcSeq = binary.LittleEndian.Uint32(inner[len(inner)-13 : len(inner)-9])
+		case len(inner) >= 9 && bytes.HasSuffix(inner, []byte{0x00, 0x00, 0x00, 0x00, 0x01}): // tail `00 x4 01`
+			bcSeq = binary.LittleEndian.Uint32(inner[len(inner)-9 : len(inner)-5])
 		default:
 			if len(inner) >= 4 {
 				bcSeq = binary.LittleEndian.Uint32(inner[:4])
