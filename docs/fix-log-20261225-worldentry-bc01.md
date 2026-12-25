@@ -93,3 +93,22 @@
 - `git -C /home/vincent/rea-work/tx2-go-re-wt-bc01 checkout integration/w3-20261224 -- src/internal/server/server_login.go src/internal/server/framelog.go`
   並刪除新增測試／docs 三檔；或整個 worktree `git worktree remove`。
 - 未重建正式 bin／未重啟 cluster／未動 8090／未動正式 DB。
+
+## protocol.json（機讀登記處）（2026-12-25 後續，branch `chore/protocol-json`）
+
+- repo 根新增 `protocol.json`＝**單一機讀協議登記處**：`docs/frame-wire-map.json`
+  全部 6 條 envelopes 1:1 遷入並升級——每條加 `status`（`verified`＝golden+live
+  雙邊對上；`inferred`＝單一來源）與 `evidence` 陣列（file:line／sid／golden t／
+  pk-id），頂層加 `meta`（`schema_version`=1、真相在源碼之 note、generated/updated）。
+- status 分佈：`verified`＝b801、9c01-ack、9c01-op、9801（golden
+  `capture/golden-session-1222/analysis/frames.json` ＋ live `run/framelog-c0ack.log`
+  sid=45535 雙邊都有）；`inferred`＝bc01（頭 seq 規則僅 live sid=45535 單一來源，
+  golden 雙向 0）、b801-ghost-14B（僅 live 缺陷實測＋golden 恆 0 的禁形釘）。
+- 兩份避免：`docs/frame-wire-map.json` 刪除（內容已遷入）；`framewiremap_sync_test.go`
+  改讀 `../../protocol.json`，原 op_names／ack_rule 斷言不變，另加
+  `TestProtocolJSONRegistryFields`（schema_version 必填、每條必須有
+  status ∈ {verified, inferred} 與非空 evidence、bc01 釘在 inferred）。
+- `docs/frame-wire-map.md` 保留為人讀一頁表，頂部註明機讀登記處是 repo 根
+  `protocol.json`。
+- 驗證：`go test ./internal/server/ -run "FrameWireMap|Bc01" -count=1` PASS
+  （worktree `/home/vincent/rea-work/tx2-go-re-wt-proto`；不 push、不重建、不重啟）。
