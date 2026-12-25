@@ -567,6 +567,28 @@ func bc01TailZeros(b []byte) bool {
 	return bytes.Count(b, []byte{0}) == len(b)
 }
 
+// isOpaqueMovementBundle reports whether the seq-stripped inner region is
+// a client movement/compound frame: the 31B/39B heads 02 00/03 01/03 02/
+// 05 02 and the bd 00 10 compound family. ORIG never splits these uplink
+// frames (golden-1222: 03 01 x11516 / 03 02 x13356 / 02 00 x2620 -> plain
+// echoes only, zero IE dispatch); ghost-IE splitting on them mis-fires
+// onAccountLogin/onSelectCharacter and drops the session (live sid=45890
+// 02:10:41-43). Family cases pinned by b8_opaque_movement_test.go.
+func isOpaqueMovementBundle(ieRegion []byte) bool {
+	if len(ieRegion) < 2 {
+		return false
+	}
+	switch {
+	case ieRegion[0] == 0x02 && ieRegion[1] == 0x00,
+		ieRegion[0] == 0x03 && ieRegion[1] == 0x01,
+		ieRegion[0] == 0x03 && ieRegion[1] == 0x02,
+		ieRegion[0] == 0x05 && ieRegion[1] == 0x02:
+		return true
+	}
+	return len(ieRegion) >= 3 &&
+		ieRegion[0] == 0xbd && ieRegion[1] == 0x00 && ieRegion[2] == 0x10
+}
+
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
 // wrapper, ORIG-faithful (see the b801 channel block comment above).
 func (s *Server) onB8Channel(sess *session.Session, body []byte) {
@@ -786,6 +808,26 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if len(inner) >= 4 {
 		ieRegion = inner[:len(inner)-4]
 	}
+	// OPAQUE MOVEMENT FIX 2026-12-26 (live sid=45890 02:10:41.383-43.071,
+	// run/framelog-c0ack.log + cluster-manual-c0ack.log): the 39B 03 01/
+	// 03 02/05 02 movement frames and the bd 00 10 compound bundles are
+	// raw coordinate/path byte streams — the lenient split below read
+	// their float bytes as ghost IEs (0xc3 -> onSelectCharacter, 0x01 ->
+	// onAccountLogin) and drew sendLoginFail -> session drop -> the
+	// client stuck resending 39B 05 02 (3,173x, framelog n=1598 dup=12
+	// spurious key=0 18B pushes). golden-1222: ORIG acks ALL uplink
+	// movement frames (03 01 x11516 / 03 02 x13356 / 02 00 x2620; 14,464
+	// echoes, zero IE dispatch) — route the family into the same opaque
+	// ack-only path as the 02 00 fallback below, before any split.
+	if isOpaqueMovementBundle(ieRegion) {
+		sess.LastAckedClientSeq = int64(seq)
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		if _, seen := s.bc01LogSeen.LoadOrStore("mv:"+sessTag(sess), struct{}{}); !seen {
+			slog.Printf("opaque-b801-movement: tag=%q len=%d (ack-only, no IE split)",
+				sessTag(sess), len(body))
+		}
+		return
+	}
 	// G10 in-world bundles carry a [02 00] mercury channel header before
 	// the IE stream (old-dial BUNDLE-UP shape); the pre-b801-channel code
 	// split from offset 2 — keep that so the header does not dispatch as
@@ -795,6 +837,8 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		ieStart = 2
 	}
 	ies, consumed := protocol.SplitIEsWith(ieRegion, ieStart)
+	// Post-fix unreachable for 02 00 heads (isOpaqueMovementBundle returns
+	// them opaque above); kept for the evidence trail.
 	// STRICT-SPLIT FIX 2026-12-25 (31B world-entry position frames, live
 	// sid=45535): the `02 00` header marks a mercury IE stream — dispatch
 	// its split ONLY when every IE is well-formed (no Overrun/Truncated)
