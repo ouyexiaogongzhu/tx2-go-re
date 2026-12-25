@@ -109,6 +109,21 @@ const (
 		"bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e020271c544a9a8bcbe42ee8fc39900002bffe07d00a3010000000000000000000002"
 )
 
+// Live sid=51897 (wire key fee650e7), 2026-12-26 01:47-01:50 — the 52B
+// echo family (inner 46B, tail `00 x12 03` = N=3): x508 dup=504 —
+// neither old suffix (01/02) matched, so the default head-read echoed
+// inner[:4]=0x103 (259) and the shared counter 0..1661 missed exactly
+// seq 1405/1407. Forces the generalized N rule (N = inner[len-1],
+// 1..3): seq = LE(inner[len-4N-5:len-4N-1]) = inner[29:33] here.
+const bc01Sid51897KeyHex = "fee650e7"
+
+const (
+	bc01Echo52Seq1405Hex = "bc01" + bc01Sid51897KeyHex +
+		"0301000000000000008883bd44636b99bfc98f8dc3c4de0001ecfee4577d05000000000000000000000000000003"
+	bc01Echo52Seq1407Hex = "bc01" + bc01Sid51897KeyHex +
+		"030100000000000000506fbd44ca3297bf31888dc3c4030001ebfee4597f05000000000000000000000000000003"
+)
+
 // ghost14Prefix — the forbidden 14B key=0 op=0x05 down-frame
 // [b8 01][00000000][05][00 01 00 00 00 00 00] (onSaveShortcut
 // BuildClientInterface(0x05) mis-fire). Golden-1222 down-b801 = 0.
@@ -236,6 +251,22 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 			ghost:    true,
 			wantKey:  bc01Sid35049KeyHex,
 		},
+		{
+			name:     "bc01_52B_inworld_echo_seq1405_sid51897",
+			frameHex: bc01Echo52Seq1405Hex,
+			wantEcho: 1405,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid51897KeyHex,
+		},
+		{
+			name:     "bc01_52B_inworld_echo_seq1407_sid51897",
+			frameHex: bc01Echo52Seq1407Hex,
+			wantEcho: 1407,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid51897KeyHex,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -307,6 +338,8 @@ func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
 		{bc01Echo78Seq434Hex, 434},
 		{bc01Echo74Seq411Hex, 411},
 		{bc01Echo116Seq419Hex, 419},
+		{bc01Echo52Seq1405Hex, 1405},
+		{bc01Echo52Seq1407Hex, 1407},
 	}
 	for i, tc := range cases {
 		frame, err := hex.DecodeString(tc.frameHex)
@@ -322,17 +355,22 @@ func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
 // TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq — the sid=35049 composite
 // families (inner 72/68/110B) miss the old length switch entirely; the
 // plausible wrong fix is extending that switch instead of the tail-suffix
-// rule. Pin that both old switch offsets read garbage ≠ the true seq on
-// every new frame, so either regression goes red.
+// rule. Pin that the old switch offsets read garbage ≠ the true seq on
+// every new frame, so either regression goes red. The sid=51897 52B
+// family (inner 46B) pins only [21:25] — [29:33] is the N=3 rule's own
+// offset there, so it cannot be a negative for that family.
 func TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq(t *testing.T) {
 	cases := []struct {
 		frameHex string
 		wantSeq  uint32
+		offsets  []int
 	}{
-		{bc01Echo78Seq293Hex, 293},
-		{bc01Echo78Seq434Hex, 434},
-		{bc01Echo74Seq411Hex, 411},
-		{bc01Echo116Seq419Hex, 419},
+		{bc01Echo78Seq293Hex, 293, []int{21, 29}},
+		{bc01Echo78Seq434Hex, 434, []int{21, 29}},
+		{bc01Echo74Seq411Hex, 411, []int{21, 29}},
+		{bc01Echo116Seq419Hex, 419, []int{21, 29}},
+		{bc01Echo52Seq1405Hex, 1405, []int{21}},
+		{bc01Echo52Seq1407Hex, 1407, []int{21}},
 	}
 	for i, tc := range cases {
 		frame, err := hex.DecodeString(tc.frameHex)
@@ -340,7 +378,7 @@ func TestBc01NewFamiliesOldSwitchOffsetsAreNotTheSeq(t *testing.T) {
 			t.Fatalf("frame %d hex: %v", i, err)
 		}
 		inner := frame[6:]
-		for _, off := range []int{21, 29} {
+		for _, off := range tc.offsets {
 			if got := binary.LittleEndian.Uint32(inner[off : off+4]); got == tc.wantSeq {
 				t.Fatalf("frame %d: old switch offset [%d:%d] equals the true seq %d — not a discriminating negative", i, off, off+4, got)
 			}

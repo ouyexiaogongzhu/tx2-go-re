@@ -123,3 +123,43 @@
 - 116B seq=419：`bc0182bf0bbcbd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e020271c544a9a8bcbe42ee8fc39900002bffe07d00a3010000000000000000000002`（inner[97:101]=`a3 01 00 00`）
 - CF gate: tx2-bc01-inworld-seq count=0 opposing=false（支持
   `pk-d12c939f-1655-4ece-a484-b4f8c404973c`；證偽：無前例）
+
+## 追補 2026-12-26 第四波：52B（N=3）→ 一般化 N 公式（fix/bc01gen）
+
+### 症狀／邏輯
+
+- 真機 sid=51897（01:47–01:50，跑在 0da9992 上）：prev 兩族已 dup=0，但重送集中在
+  **bc01 52B（inner 46B，尾 `00 x12 03`）×508、dup=504**——兩條舊尾綴
+  （`00 x4 01`／`00 x8 02`）都不中，switch default 跑 `inner[:4]` 頭讀 →
+  echo=`0x103`（259，垃圾）→ client 重送。全場 bc01 計數器 0..1661 只缺
+  **seq 1405／1407**，正好等於這兩顆 52B unique（其餘 506 顆為純重送）。
+- **規則一般化：N = inner[len-1]（1..3）定尾塊＝4N 個 0＋byte N（長度 4N+1）**——
+  若 `len(inner) >= 4N+5` 且 `inner[len-4N-1:len-1]` 全 0 →
+  seq = LE(`inner[len-4N-5:len-4N-1]`)；否則頭讀 LE(inner[0:4])。
+  N=1／N=2 與舊兩條 HasSuffix 位元等價（尾綴互斥的長度 switch 本就是其特例）；
+  N=3 是 52B 族新增覆蓋；17B 控制（inner 17、尾 03）走 N=3 落 `inner[0:4]`=89、
+  15B（inner 9、N=1）落 `inner[0:4]`=86，皆與舊行為同值。
+- 三場全量驗證（seq 零缺口）：sid=51897 0..1661 缺 0；sid=35049 0..549 缺 0；
+  sid=57190 89..663 缺 0。
+
+### 修法（最小 diff，ponytail）
+
+1. `server_login.go` bc01 分支：兩條 `bytes.HasSuffix` → 單一 N 公式 if
+   （全零比對 helper `bc01TailZeros`＝`bytes.Count`）；default 頭讀保留；
+   `07 00 04` manifest 舊分支不動；仍 ack-only、不拆 IE、不 dispatch。
+2. `bc01_seq_ack_golden_test.go`：加 sid=51897（wire key `fee650e7`）52B
+   echo=**1405／1407** 兩條真 hex（log 原件逐 byte 核對；注意：派工貼文 hex
+   offset 15 多一個 00，以 log 原件為準）；舊 14 子測試期望值零改動；
+   負向——頭讀 guard 併入 52B（頭讀=259≠真 seq），舊 offset guard 52B 只釘
+   `[21:25]`（`[29:33]` 在此族是新規則的正位，不能當負向）。
+3. `protocol.json` bc01：`seq_rule_expr` 改寫為 N 公式（`seq_offset` 舊 key 保留）；
+   layout／ack_shape／golden_seen／evidence 對齊；status 維持 `inferred`；
+   `framewiremap_sync_test.go` 同步改鎖新 expr。
+4. `docs/frame-wire-map.md` bc01 行改 N 規則、補 52B。
+
+### 證據（run/framelog-c0ack.log sid=51897, wire key fee650e7／wire bytes fe e6 50 e7）
+
+- 52B seq=1405（n=1411，01:49:04.132，log 行 39715）：`bc01fee650e70301000000000000008883bd44636b99bfc98f8dc3c4de0001ecfee4577d05000000000000000000000000000003`（inner[29:33]=`7d 05 00 00`；舊碼頭讀 `inner[:4]`=`0x103`=259）
+- 52B seq=1407（n=1413，01:49:04.257，log 行 39748）：`bc01fee650e7030100000000000000506fbd44ca3297bf31888dc3c4030001ebfee4597f05000000000000000000000000000003`（inner[29:33]=`7f 05 00 00`）
+- CF gate: tx2-bc01-inworld-seq count=0 opposing=false（支持
+  `pk-d12c939f-1655-4ece-a484-b4f8c404973c`；證偽：無前例）
