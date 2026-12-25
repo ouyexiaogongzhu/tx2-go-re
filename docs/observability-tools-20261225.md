@@ -236,3 +236,45 @@ scripts/incident.sh 2026-12-25T22:53:37 2026-12-25T22:54:08
    若主樹被移走，golden 對照會退化成「golden 空集合」並在 stderr 警告。
 6. `incident.sh` 預設把包寫到 `run/incident-*`（已 ignore）；`env.txt` 的 `dirty_files` 會含
    worktree 未追蹤的工具檔本身。
+
+## 5. 2026-12-25 補記：session_diff 支援 framelog（B）
+
+`tools/frame_audit/session_diff.py` 新增 `--log-fmt auto|gate|framelog`（預設 `auto`）。
+`auto` 掃到任何含 ` INFO framelog ` 的行即用 framelog，否則 gate。
+
+**framelog 行型**（`TW2_FRAMELOG=1` 產物，例如 `run/framelog-c0ack.log`）：
+
+```
+2026-12-25T23:35:27.293 INFO framelog sid=50132 n=8 op=0xc0(token) key=64d367cd seq=2 src=replay 收 BaseApp 包 127.0.0.1:50132 len=48
+2026-12-25T23:35:27.293 INFO framelog sid=50132 n=8 op=0xc0(token) key=64d367cd seq=2 src=replay 收包原文 (48B)
+2026-12-25T23:35:27.293 INFO framelog     b8 01 cd 67 …
+```
+
+抽取規則：只看 `收包原文 (NB)` / `发 <label> (NB)` 觸發行（標題行 `收 … len=NB`、
+`发 … NB → peer` 不算，避免重複計數），後續 `INFO framelog` hex 行（≤16B/行，可多行）
+集滿 NB bytes；缺行/長度不符計入 `skipped_blocks`。
+
+**時間戳**：framelog 與 gate 日誌都是 naive 本地牆鐘（+08）。`--since/--until` 以同一
+牆鐘書寫即可：`parse_epoch` 對 naive 字串一律當 UTC，日誌端的 `ts` 與窗的兩端偏移相同，
+比較自洽（與既有 gate 行為一致，未改）。golden `frames.json` 的 `t` 是相對秒，不套時間窗；
+`--pcap` 的窗是 pcap epoch（UTC），維持用 UTC 書寫。
+
+用法：
+
+```bash
+python3 tools/frame_audit/session_diff.py --log run/framelog-c0ack.log --flow phase1
+python3 tools/frame_audit/session_diff.py --log run/framelog-c0ack.log --log-fmt framelog --flow phase1
+```
+
+驗證（2026-12-25，run/framelog-c0ack.log，phase1 golden）：
+
+```
+# session_diff  src=log=run/framelog-c0ack.log fmt=framelog
+SRC       frames=4667 up=980 down=3687 skipped_blocks=0
+GOLDEN    frames=18398 flow=phase1
+ALIGN     equal=907 missing=17489 (of which golden-tail=8168) extra=3758 ooo=0 len_diff=2
+ACK_RULE  golden(up b8.c0 48 -> down 9c.ack 15)=1 ok=1 miss=0 | go b8.c0=3 go ack=956
+```
+
+`log fmt=framelog` 自動偵測成功、`skipped_blocks=0`；9c01 非 ack 幀已正確顯示為
+`9c.0c` / `9c.0a` 等（`STAT down 9c.0c 21B go=669`），只有真 ack 計為 `9c.ack 15B`。

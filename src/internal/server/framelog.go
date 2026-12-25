@@ -344,12 +344,29 @@ func b8Inner(pkt []byte) []byte {
 	return inner
 }
 
+// isAck9c01: the rolling reliable-channel ack is exactly 15 bytes,
+// [9c 01][key u32][ctr u32][echo u32][flag=01]. A 9c01 frame of any other
+// shape carries a nested mercury op at pkt[6] (e.g. 0x0a createEntity,
+// 0x0c enterAoI) — treating every len>=15 9c01 as an ack mislabels those
+// and prints body bytes as bogus ctr/echo.
+func isAck9c01(pkt []byte) bool {
+	return len(pkt) == 15 && pkt[0] == 0x9c && pkt[1] == 0x01 && pkt[14] == 0x01
+}
+
 // frameOp decodes the prefix op tag: "0x0a(createEntity)" style when a
-// registry name exists, plain hex otherwise.
+// registry name exists, plain hex otherwise. Non-ack 9c01 frames are
+// classified by their inner op byte (pkt[6]); the envelope prefix stays in
+// the tag so they never collide with top-level mercury frames.
 func frameOp(pkt []byte) string {
 	switch {
-	case len(pkt) >= 15 && pkt[0] == 0x9c && pkt[1] == 0x01:
+	case isAck9c01(pkt):
 		return "0x9c01(ack)"
+	case len(pkt) >= 7 && pkt[0] == 0x9c && pkt[1] == 0x01:
+		inner := pkt[6]
+		if name := frameNames[inner]; name != "" {
+			return fmt.Sprintf("0x9c01/0x%02x(%s)", inner, name)
+		}
+		return fmt.Sprintf("0x9c01/0x%02x", inner)
 	case len(pkt) >= 2 && pkt[0] == 0x98 && pkt[1] == 0x01:
 		return "0x9801(auth)"
 	case len(pkt) >= 2 && pkt[0] == 0x00:
@@ -479,11 +496,15 @@ func framePrefix(sess *session.Session, dirTx bool, pkt []byte, src string, dup 
 	fmt.Fprintf(&b, "n=%d ", n)
 	fmt.Fprintf(&b, "op=%s ", frameOp(pkt))
 	switch {
-	case len(pkt) >= 15 && pkt[0] == 0x9c && pkt[1] == 0x01:
+	case isAck9c01(pkt):
 		fmt.Fprintf(&b, "ctr=%d echo=%d key=%08x ",
 			binary.LittleEndian.Uint32(pkt[6:10]),
 			binary.LittleEndian.Uint32(pkt[10:14]),
 			binary.LittleEndian.Uint32(pkt[2:6]))
+	case len(pkt) >= 6 && pkt[0] == 0x9c && pkt[1] == 0x01:
+		// Non-ack 9c01: no ctr/echo (body bytes, not counters); only the
+		// channel key is structural at pkt[2:6].
+		fmt.Fprintf(&b, "key=%08x ", binary.LittleEndian.Uint32(pkt[2:6]))
 	default:
 		if inner := b8Inner(pkt); inner != nil {
 			fmt.Fprintf(&b, "key=%08x ", binary.LittleEndian.Uint32(pkt[2:6]))

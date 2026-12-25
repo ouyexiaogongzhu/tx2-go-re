@@ -112,3 +112,53 @@ byte-identical。
   預設關閉。
 - `frameSummaryLoop` 只掛在 tw2gate（幀日誌以 gate 為中心）；map/zone
   進程未掛摘要行。
+
+## 補記 2026-12-25：9c01 幀 op 分類修正（A）
+
+### 症狀
+
+`run/framelog-c0ack.log` 內所有 `9c 01` 開頭的幀都被印成 `op=0x9c01(ack)`，
+且非 ack 幀的 `ctr=`/`echo=` 是 body 位元組（亂碼）。例（sid=50132, n=64,
+23:35:29.889，21B，原日誌 `op=0x9c01(ack) ctr=806331148 echo=2035200`）：
+
+```
+9c 01 cd 67 d3 64 0c a3 0f 30 00 0e 1f 00 00 00 48 00 00 00 01
+```
+
+另 50B / 51B（同 sid，內層 0x0a createEntity）同被誤標。
+
+### 根因
+
+`framelog.go` 的 `frameOp`/`framePrefix` 用 `len(pkt) >= 15 && pkt[0]==0x9c && pkt[1]==0x01`
+判 ack。9c01 是 down 通道包絡，**只有** `len==15 && pkt[14]==0x01` 才是 rolling ack
+（`[9c 01][key u32][ctr u32][echo u32][01]`）；其他 9c01 幀在 `pkt[6]` 帶內層 mercury op
+（例 0x0a createEntity、0x0c enterAoI），把 `pkt[6:10]`/`pkt[10:14]` 當 ctr/echo 會
+把 body 位元組印成計數器。
+
+### 修正
+
+- 新增 `isAck9c01(pkt)`：`len(*)==15 && pkt[0]==0x9c && pkt[1]==0x01 && pkt[14]==0x01`。
+- `frameOp`：ack → `0x9c01(ack)`；其餘 9c01 → `0x9c01/0x<inner>(<name>)`（名稱查
+  `frameNames`，查無則 `0x9c01/0x<inner>`）。
+- `framePrefix`：只有 ack 印 `ctr=/echo=/key=`；非 ack 9c01 只印 `key=`（`pkt[2:6]` LE），
+  不印 ctr/echo。
+- `tools/frame_audit/session_diff.py` 的 `op_of` 同步：`len==15 && b[14]==0x01` 才 `9c.ack`。
+- 新測試 `TestFrameOp9c01Table`（`framelog_9c01_test.go`）：三顆真 hex（21B/50B/51B）
+  + 15B ack + 15B flag!=1 非 ack，表驅動。
+
+### 驗證
+
+```
+$ go test ./internal/server -run "TestFrameOp9c01Table|TestFramePrefixGoldenTokenAndAck|TestFramePrefixMercuryEID|TestFrameDupResendIncrements|TestFrameSummaryLineFields" -v
+--- PASS: TestFrameOp9c01Table (0.00s)
+    --- PASS: TestFrameOp9c01Table/21B-enterAoI (0.00s)    prefix: sid=50132 n=1 op=0x9c01/0x0c(enterAoI) key=64d367cd src=synth
+    --- PASS: TestFrameOp9c01Table/50B-createEntity (0.00s) prefix: sid=50132 n=1 op=0x9c01/0x0a(createEntity) key=64d367cd src=synth
+    --- PASS: TestFrameOp9c01Table/51B-createEntity (0.00s) prefix: sid=50132 n=1 op=0x9c01/0x0a(createEntity) key=64d367cd src=synth
+    --- PASS: TestFrameOp9c01Table/15B-ack (0.00s)          prefix: sid=50132 n=1 op=0x9c01(ack) ctr=4 echo=2 key=64d367cd src=synth
+    --- PASS: TestFrameOp9c01Table/15B-flag0-not-ack (0.00s) prefix: sid=50132 n=1 op=0x9c01/0x0c(enterAoI) key=64d367cd src=synth
+--- PASS: TestFramePrefixGoldenTokenAndAck (0.00s)
+--- PASS: TestFrameDupResendIncrements (0.00s)
+--- PASS: TestFrameSummaryLineFields (0.00s)
+--- PASS: TestFramePrefixMercuryEID (0.00s)
+ok  tx2/internal/server
+```

@@ -11,31 +11,38 @@ WHY
   needing a pcap.
 
 INPUTS
-  --log <path>      gate log ("[gate] <ISO> INFO gate ..."), default
+  --log <path>      gate log ("[gate] <ISO> INFO gate ...") or the dedicated
+                    framelog ("<ISO> INFO framelog ..."), default
                     <repo>/run/cluster-manual-w3.log
+  --log-fmt <fmt>   auto (default) | gate | framelog. auto picks framelog
+                    when any line contains " INFO framelog ", else gate.
   --pcap <path>     alternative: classic pcap, UDP payloads only
   --since/--until   ISO-8601 window (inclusive). Naive timestamps are used as
-                    written: gate log lines carry local (+08) wall clock, so a
-                    log window is compared against log lines as-is; for --pcap
-                    the window is compared against the pcap epoch (UTC), i.e.
-                    pcap windows must be given in UTC.
+                    written: gate and framelog lines carry local (+08) wall
+                    clock, so a log window is compared against log lines as-is
+                    (both sides parse naive as UTC, identical offset); golden
+                    frames.json t is relative seconds and is NOT windowed.
+                    For --pcap the window is compared against the pcap epoch
+                    (UTC), i.e. pcap windows must be given in UTC.
   --golden <path>   frames.json (list of {t,dir,flow,src,dst,len,hex})
   --flow <name>     golden flow filter (default: phase1; "all" = every flow)
 
-FRAME EXTRACTION (log)
+FRAME EXTRACTION (log — gate and framelog share the trigger shape)
   RX  trigger line : `收包原文 (NB)`            -> dir=up   (client -> server)
   TX  trigger line : `发 <label> (NB)`          -> dir=down (server -> client)
-  then the following lines `INFO gate  aa bb ..` (16 bytes/line) are collected
-  until NB bytes are read.  A block whose collected length != NB is dropped
-  and counted in `SKIP`.  Lines without a timestamp (e.g. `[gate] [server] ...`)
-  are ignored.
+  then the following lines `INFO gate  aa bb ..` (gate) or
+  `INFO framelog     aa bb ..` (framelog), 16 bytes/line, are collected until
+  NB bytes are read.  A block whose collected length != NB is dropped
+  and counted in `SKIP`.  Lines without a timestamp are ignored.  Framelog
+  header lines (`收 ... len=NB` / `发 ... NB → peer`) are not triggers; only
+  the `(NB)` form is, so each frame is collected exactly once.
 
 OP DECODE (b801 envelope / 9c 01 envelope)
   b[0]==0x9c and b[1]==0x01 : op = b[6]                -> symbol "9c.<b6>"
-                              EXCEPT len==15: the 15B 9c frame is the rolling
-                              ack (b[6] is a counter 0,1,2,... on both sides,
-                              never an op) -> symbol "9c.ack".  raw b[6] is
-                              kept in the JSON as `op_byte`.
+                              EXCEPT len==15 and b[14]==0x01: the 15B 9c frame
+                              is the rolling ack (b[6] is a counter 0,1,2,...
+                              on both sides, never an op) -> symbol "9c.ack".
+                              raw b[6] is kept in the JSON as `op_byte`.
   b[0]==0xb8                : feature = b[6] (msgID)   -> symbol "b8.<b6>"
   anything else             : first two bytes hex      -> symbol "<b0b1>"
 
@@ -66,9 +73,11 @@ DEF_LOG = os.path.join(REPO, "run", "cluster-manual-w3.log")
 DEF_GOLDEN = os.path.join(REPO, "capture", "golden-session-1222", "analysis", "frames.json")
 
 GATE_TS = re.compile(r"^\[gate\] (\S+?) INFO gate ")
+FRAMELOG_TS = re.compile(r"^(\S+?) INFO framelog ")
 RX_MARK = re.compile(r"收包原文 \((\d+)B\)")
 TX_MARK = re.compile(r"发\s+(.*?)\s*\((\d+)B\)\s*$")
 HEX_LINE = re.compile(r"INFO gate\s+((?:[0-9a-f]{2})(?: [0-9a-f]{2}){0,15})\s*$")
+FRAMELOG_HEX = re.compile(r"INFO framelog\s+((?:[0-9a-f]{2})(?: [0-9a-f]{2}){0,15})\s*$")
 
 
 # ---------------------------------------------------------------- helpers
@@ -101,7 +110,7 @@ def parse_ports(spec):
 def op_of(raw):
     """Return (symbol, op_byte).  See module docstring."""
     if len(raw) >= 8 and raw[0] == 0x9C and raw[1] == 0x01:
-        if len(raw) == 15:
+        if len(raw) == 15 and raw[14] == 0x01:
             return "9c.ack", raw[6]
         return "9c.%02x" % raw[6], raw[6]
     if raw and raw[0] == 0xB8:
@@ -115,15 +124,26 @@ def token(f):
     return (f["dir"], f["op"], f["len"])
 
 
+def detect_log_fmt(lines):
+    for ln in lines:
+        if " INFO framelog " in ln:
+            return "framelog"
+    return "gate"
+
+
 # ---------------------------------------------------------------- inputs
-def frames_from_log(path, since, until):
+def frames_from_log(path, since, until, log_fmt="auto"):
     with open(path, encoding="utf-8", errors="replace") as fh:
         lines = fh.read().split("\n")
+    if log_fmt == "auto":
+        log_fmt = detect_log_fmt(lines)
+    ts_re = FRAMELOG_TS if log_fmt == "framelog" else GATE_TS
+    hex_re = FRAMELOG_HEX if log_fmt == "framelog" else HEX_LINE
     frames, skipped, n = [], 0, len(lines)
     i = 0
     while i < n:
         line = lines[i]
-        m = GATE_TS.match(line)
+        m = ts_re.match(line)
         if m:
             ts = m.group(1)
             try:
@@ -138,7 +158,7 @@ def frames_from_log(path, since, until):
                 label = "收包原文" if rx else tx.group(1)
                 cur, hx = i + 1, []
                 while cur < n and len(hx) * 16 < nb:
-                    m2 = HEX_LINE.search(lines[cur])
+                    m2 = hex_re.search(lines[cur])
                     if not m2:
                         break
                     hx.append(m2.group(1))
@@ -322,6 +342,8 @@ def group_rows(blocks, frames, idx_attr):
 def main():
     ap = argparse.ArgumentParser(description="diff a gate log / pcap frame window against golden frames.json")
     ap.add_argument("--log", default=None, help="gate log path (default <repo>/run/cluster-manual-w3.log)")
+    ap.add_argument("--log-fmt", choices=("auto", "gate", "framelog"), default="auto",
+                    help="log line format (default auto: framelog when ' INFO framelog ' is present)")
     ap.add_argument("--pcap", default=None, help="classic pcap input instead of --log")
     ap.add_argument("--frames-json", default=None,
                     help="input side taken from a frames.json-shaped file (honours --flow); "
@@ -386,8 +408,13 @@ def main():
                 log = alt
         if not os.path.exists(log):
             raise SystemExit("log not found: %s" % log)
-        src = "log=%s" % log
-        xframes, skipped = frames_from_log(log, since, until)
+        if args.log_fmt == "auto":
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                lfmt = detect_log_fmt(fh.read().split("\n"))
+        else:
+            lfmt = args.log_fmt
+        src = "log=%s fmt=%s" % (log, lfmt)
+        xframes, skipped = frames_from_log(log, since, until, lfmt)
 
     gframes = load_golden(args.golden, args.flow)
     if args.cap:
