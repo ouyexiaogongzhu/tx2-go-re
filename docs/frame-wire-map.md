@@ -2,9 +2,12 @@
 
 > **本表是索引；真相在源碼**（`server/framelog.go` 的 `frameNames`／`clientOpNames`／
 > `isAck9c01` ＋ `server_login.go` `onB8Channel` 的 seq／ack 判定），有分歧以源碼為準。
-> 機讀版 `docs/frame-wire-map.json` 由 `src/internal/server/framewiremap_sync_test.go`
-> 對源碼同步鎖定（op_names／ack 判定漂移即紅）。行為級鎖：
+> **單一機讀登記處＝repo 根 `protocol.json`**（`docs/frame-wire-map.json` 已併入並刪除），
+> 由 `src/internal/server/framewiremap_sync_test.go`
+> 對源碼同步鎖定（op_names／ack 判定／status／evidence 漂移即紅）。行為級鎖：
 > `bc01_seq_ack_golden_test.go`、`c0_token_ack_golden_test.go`、`c2c3_nameack_golden_test.go`。
+> 本檔保留為**人讀一頁表**；status（verified/inferred）與 evidence 陣列以
+> `protocol.json` 為準。
 
 | 前綴 | 方向 | 長度 | 欄位順序 | seq 位置 | ack 形狀 | golden 有無 | 首次證據 |
 |---|---|---|---|---|---|---|---|
@@ -18,10 +21,10 @@
 ## 待證（以實測為準前，勿引用為定論）
 
 - **bc01 manifest（`07 00 04`）region 的 seq 位置未證**：golden 無樣本；walk 沿用 b8 式
-  尾剝離、echo 用頭 seq（`frame-wire-map.json` bc01 行 `todo`）。
+  尾剝離、echo 用頭 seq（repo 根 `protocol.json` bc01 行 `todo`）。
 - bc01 23B 中段 12B 零填充：依 capture 零填推定（測試 hex 同構，斷言只靠頭 seq）。
 
 ## 維護規則
 
-改 seq／ack／op 判定時：同改本表＋`frame-wire-map.json`；漏改由
-`framewiremap_sync_test.go`（名錶同步）與行為測試（形狀同步）抓紅。
+改 seq／ack／op 判定時：同改本表＋repo 根 `protocol.json`（含 status/evidence）；
+漏改由 `framewiremap_sync_test.go`（名錶同步）與行為測試（形狀同步）抓紅。

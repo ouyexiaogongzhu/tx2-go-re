@@ -1,9 +1,10 @@
 package server
 
-// frame-wire-map.json ↔ code sync (2026-12-25, branch fix/bc01-seq-ack).
+// protocol.json ↔ code sync (2026-12-25, branch chore/protocol-json).
 //
-// docs/frame-wire-map.md/.json are an INDEX ("真相在源碼"); this test pins
-// the machine-readable json to the code so the two cannot drift:
+// protocol.json (repo root) is the single machine-readable protocol
+// registry ("真相在源碼"); this test pins it to the code so the two
+// cannot drift:
 //
 //   - b801.op_names      must equal framelog.go clientOpNames verbatim
 //   - 9c01-op.op_names   must equal framelog.go frameNames verbatim
@@ -12,9 +13,11 @@ package server
 //   - non-ack 9c01 classification must render json names via frameOp
 //   - bc01/b801 seq_offset strings are the drift reminder; the behavioral
 //     pins live in bc01_seq_ack_golden_test.go
+//   - registry shape: meta.schema_version present; every envelope carries
+//     status (verified|inferred) and a non-empty evidence array
 //
-// The json is located by walking up from the package dir (go test runs
-// with CWD = src/internal/server; the repo root holds docs/).
+// The registry is located by walking up from the package dir (go test
+// runs with CWD = src/internal/server; ../../protocol.json = repo root).
 
 import (
 	"encoding/json"
@@ -31,6 +34,13 @@ type wireMapAckRule struct {
 	Trailer int    `json:"trailer"`
 }
 
+type wireMapMeta struct {
+	SchemaVersion int    `json:"schema_version"`
+	Note          string `json:"note"`
+	Generated     string `json:"generated"`
+	Updated       string `json:"updated"`
+}
+
 type wireMapEntry struct {
 	Prefix     string            `json:"prefix"`
 	Dir        string            `json:"dir"`
@@ -40,11 +50,13 @@ type wireMapEntry struct {
 	AckRule    *wireMapAckRule   `json:"ack_rule"`
 	OpNames    map[string]string `json:"op_names"`
 	GoldenSeen string            `json:"golden_seen"`
-	Evidence   string            `json:"evidence"`
+	Todo       string            `json:"todo"`
+	Status     string            `json:"status"`
+	Evidence   []string          `json:"evidence"`
 }
 
 type wireMapFile struct {
-	Note      string         `json:"note"`
+	Meta      wireMapMeta    `json:"meta"`
 	Envelopes []wireMapEntry `json:"envelopes"`
 }
 
@@ -55,7 +67,7 @@ func wireMapPath(t *testing.T) string {
 		t.Fatalf("getwd: %v", err)
 	}
 	for i := 0; i < 8; i++ {
-		p := filepath.Join(dir, "docs", "frame-wire-map.json")
+		p := filepath.Join(dir, "protocol.json")
 		if _, err := os.Stat(p); err == nil {
 			return p
 		}
@@ -65,8 +77,24 @@ func wireMapPath(t *testing.T) string {
 		}
 		dir = parent
 	}
-	t.Fatal("docs/frame-wire-map.json not found above the package dir")
+	t.Fatal("protocol.json not found above the package dir (want ../../protocol.json = repo root)")
 	return ""
+}
+
+func loadWireMap(t *testing.T) wireMapFile {
+	t.Helper()
+	raw, err := os.ReadFile(wireMapPath(t))
+	if err != nil {
+		t.Fatalf("read protocol.json: %v", err)
+	}
+	var wm wireMapFile
+	if err := json.Unmarshal(raw, &wm); err != nil {
+		t.Fatalf("parse protocol.json: %v", err)
+	}
+	if len(wm.Envelopes) == 0 {
+		t.Fatal("protocol.json: no envelopes")
+	}
+	return wm
 }
 
 func namedHexNames(m map[byte]string) map[string]string {
@@ -78,17 +106,7 @@ func namedHexNames(m map[byte]string) map[string]string {
 }
 
 func TestFrameWireMapSyncWithCode(t *testing.T) {
-	raw, err := os.ReadFile(wireMapPath(t))
-	if err != nil {
-		t.Fatalf("read frame-wire-map.json: %v", err)
-	}
-	var wm wireMapFile
-	if err := json.Unmarshal(raw, &wm); err != nil {
-		t.Fatalf("parse frame-wire-map.json: %v", err)
-	}
-	if len(wm.Envelopes) == 0 {
-		t.Fatal("frame-wire-map.json: no envelopes")
-	}
+	wm := loadWireMap(t)
 	byName := make(map[string]wireMapEntry, len(wm.Envelopes))
 	for _, e := range wm.Envelopes {
 		byName[e.Prefix] = e
@@ -105,7 +123,7 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	// ack_rule must match isAck9c01 behavior.
 	ar := byName["9c01-ack"].AckRule
 	if ar == nil {
-		t.Fatal("9c01-ack.ack_rule missing in frame-wire-map.json")
+		t.Fatal("9c01-ack.ack_rule missing in protocol.json")
 	}
 	if ar.Length != 15 || ar.Prefix != "9c01" || ar.Trailer != 1 {
 		t.Fatalf("ack_rule %+v must say {15, 9c01, trailer 1} (isAck9c01 shape)", ar)
@@ -146,4 +164,45 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	if byName["b801"].SeqOffset != "inner[len-4:]" {
 		t.Fatalf("b801.seq_offset = %q, want inner[len-4:] (onB8Channel tail seq)", byName["b801"].SeqOffset)
 	}
+}
+
+// TestProtocolJSONRegistryFields pins the registry envelope itself:
+// versioned meta, and per-entry status/evidence so the registry stays a
+// citable evidence index rather than a bare shape list.
+func TestProtocolJSONRegistryFields(t *testing.T) {
+	wm := loadWireMap(t)
+
+	if wm.Meta.SchemaVersion == 0 {
+		t.Fatal("protocol.json meta.schema_version missing/zero — the registry must be versioned")
+	}
+	if wm.Meta.Note == "" {
+		t.Fatal("protocol.json meta.note empty — registry must state that the source is the truth")
+	}
+
+	allowed := map[string]bool{"verified": true, "inferred": true}
+	for _, e := range wm.Envelopes {
+		if !allowed[e.Status] {
+			t.Fatalf("protocol.json envelope %q status = %q, want verified|inferred", e.Prefix, e.Status)
+		}
+		if len(e.Evidence) == 0 {
+			t.Fatalf("protocol.json envelope %q has an empty evidence array — every row needs evidence (file:line / sid / golden t / pk-id)", e.Prefix)
+		}
+	}
+
+	// Pin the current epistemic state: the bc01 head-seq rule rests on the
+	// live sid=45535 capture alone (golden-1222 has zero bc01 both ways).
+	// Promoting it to verified requires a golden+live match and must be a
+	// conscious edit to protocol.json, not a silent drift.
+	if e := byName(t, wm)["bc01"]; e.Status != "inferred" {
+		t.Fatalf("protocol.json bc01.status = %q; head-seq rule is single-source (live sid=45535, golden bc01 = 0) — keep inferred until a golden sample backs it", e.Status)
+	}
+}
+
+func byName(t *testing.T, wm wireMapFile) map[string]wireMapEntry {
+	t.Helper()
+	m := make(map[string]wireMapEntry, len(wm.Envelopes))
+	for _, e := range wm.Envelopes {
+		m[e.Prefix] = e
+	}
+	return m
 }
