@@ -533,6 +533,25 @@ func (s *Server) manifestAck4C(sess *session.Session, key uint32, seq uint32) {
 	s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 }
 
+// manifestBurstWalk walks [07][00 04][eid u32 LE]×N and feeds each eid to
+// onEntityReportIE ([04][eid u32 LE]; low u16 = WireEID), returning the
+// record count. Extracted 2026-12-25 (fix/bc01-seq-ack) so the new bc01
+// envelope branch reuses the identical record walk — the b8 manifest
+// branch below keeps byte-identical behavior.
+func (s *Server) manifestBurstWalk(sess *session.Session, region []byte) int {
+	p := 0
+	n := 0
+	for p+7 <= len(region) {
+		if region[p] != 0x07 || region[p+1] != 0x00 || region[p+2] != 0x04 {
+			break
+		}
+		s.onEntityReportIE(sess, region[p+3:p+7]) // [04][eid u32 LE]; low u16 = WireEID
+		p += 7
+		n++
+	}
+	return n
+}
+
 // (b8NameAckFrame removed 2026-12-25, fix/c2c3-nameack: its 12/13B
 // [ieId u8][00 00 00][name tail 4B][01] form contradicted ORIG —
 // onBaseAppPacketLocked 0x9502c0 has ONE unconditional 15B ack builder
@@ -557,6 +576,48 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		inner = inner[5:]
 	}
 	if len(inner) == 0 {
+		return
+	}
+	// BC01-SEQ FIX 2026-12-25 (world-entry 0.45s crash, live sid=45535,
+	// run/framelog-c0ack.log): bc01 envelopes carry the client's reliable
+	// seq at inner[0:4] — the SAME counter that continues as the b801 tail
+	// (b801 31B position frames seq 82..85, then bc01 15B seq=86 / 23B
+	// seq=89). The old tail read produced echo=0x01000000/0x03000000, a
+	// value the client never recognizes: 13/11 retries at ~64ms median
+	// until the post-entry crash C0000005@0x460CB3. Envelope dictionary:
+	// docs/frame-wire-map.md (index; this code is the truth).
+	//
+	// bc01 handling: ack with the HEAD seq using the same 15B b8AckFrame
+	// as the whole 9c01 family (chanSeqSend pre-increments B801ChanCtr —
+	// ack semantics unchanged), NO IE split, NO dispatch. The 0x07 00 04
+	// manifest burst keeps its record walk (pk-95805232: bc01 1121B
+	// bursts) with the head-seq echo. golden-1222 frames.json carries zero
+	// bc01 both directions — the head-seq rule rests on the live
+	// sid=45535 capture alone.
+	if body[0] == 0xbc {
+		bcSeq := uint32(0)
+		if len(inner) >= 4 {
+			bcSeq = binary.LittleEndian.Uint32(inner[:4])
+		}
+		if len(inner) >= 3 && inner[0] == 0x07 && inner[1] == 0x00 && inner[2] == 0x04 {
+			// manifest burst special path preserved (record walk via the
+			// shared helper; b8 branch below keeps the same walk). The
+			// bc01 manifest region layout (head- vs tail-seq) is 未證 —
+			// the walk keeps the b8-style tail strip; only the echo seq
+			// switches to the head form. See frame-wire-map.md 待證 row.
+			region := inner
+			if len(region) >= 4 {
+				region = region[:len(region)-4] // strip trailing reliable seq (b8-style)
+			}
+			n := s.manifestBurstWalk(sess, region)
+			s.manifestAck4C(sess, key, bcSeq)
+			slog.Printf("entityReportBurst: bc01 records=%d bytes=%d", n, len(region))
+			return
+		}
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, bcSeq))
+		sess.LastAckedClientSeq = int64(bcSeq)
+		slog.Printf("bc01Envelope: tag=%q len=%d seq=%d (ack-only, no IE split)",
+			sessTag(sess), len(body), bcSeq)
 		return
 	}
 	// trailing reliable seq u32 (ORIG StripTail tail / old-dial counter).
@@ -673,16 +734,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		if len(region) >= 4 {
 			region = region[:len(region)-4] // strip trailing reliable seq
 		}
-		p := 0
-		n := 0
-		for p+7 <= len(region) {
-			if region[p] != 0x07 || region[p+1] != 0x00 || region[p+2] != 0x04 {
-				break
-			}
-			s.onEntityReportIE(sess, region[p+3:p+7]) // [04][eid u32 LE]; low u16 = WireEID
-			p += 7
-			n++
-		}
+		n := s.manifestBurstWalk(sess, region)
 		s.manifestAck4C(sess, key, seq) // D6: ORIG 0x4C ack, full-ctr form
 		slog.Printf("entityReportBurst: records=%d bytes=%d", n, len(region))
 		return
@@ -712,7 +764,39 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if len(ieRegion) >= 2 && ieRegion[0] == 0x02 && ieRegion[1] == 0x00 {
 		ieStart = 2
 	}
-	ies, _ := protocol.SplitIEsWith(ieRegion, ieStart)
+	ies, consumed := protocol.SplitIEsWith(ieRegion, ieStart)
+	// STRICT-SPLIT FIX 2026-12-25 (31B world-entry position frames, live
+	// sid=45535): the `02 00` header marks a mercury IE stream — dispatch
+	// its split ONLY when every IE is well-formed (no Overrun/Truncated)
+	// and the walk consumed ieRegion exactly. The 31B frames are `02 00` +
+	// float coords + tail seq — float bytes mis-split as ghost IEs (live:
+	// IE 0xC0 with a length overrun -> dispatchIE case 0xc0 ->
+	// onSaveShortcut -> 14B `b8 01 00000000 05 00 01 ...` key=0 push;
+	// golden-1222 frames.json has ZERO down-b801 — the family is
+	// server-never-sends). Such frames are opaque bundles: ack only, never
+	// dispatch. Bundles WITHOUT the `02 00` header keep the legacy lenient
+	// split — the enableEntities wire form is [08][fixed 8B body d3*8]
+	// with no len byte (old-dial tx2_handle_b8.py; the lenient overrun
+	// split is pinned by fix9c01_bookkeeping_golden_test.go), so a blanket
+	// strict gate would kill it.
+	strict := ieStart == 2 && consumed == len(ieRegion)
+	for _, ie := range ies {
+		if ie != nil && (ie.Overrun || ie.Truncated) {
+			strict = false
+			break
+		}
+	}
+	if !strict {
+		if ieStart == 2 {
+			sess.LastAckedClientSeq = int64(seq)
+			s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+			slog.Printf("opaque-b801-bundle: tag=%q len=%d consumed=%d/%d ies=%d (ack-only, no dispatch)",
+				sessTag(sess), len(body), consumed, len(ieRegion), len(ies))
+			return
+		}
+		// headerless bundle with a broken record: fall through to the
+		// legacy loop (fix9c01 enableEntities lives here), ack below.
+	}
 	enableEnt := false
 	for _, ie := range ies {
 		if ie == nil {

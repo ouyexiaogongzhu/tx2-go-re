@@ -322,6 +322,8 @@ func frameSid(sess *session.Session) string {
 
 // clientOpNames: b801 inner opcodes with an in-code semantic name. Opcodes
 // without a code-backed name stay plain hex (no invented labels).
+// Envelope dictionary (prefix/seq-position/ack-shape index):
+// docs/frame-wire-map.md — index only, THIS map is the truth.
 var clientOpNames = map[byte]string{
 	0xc0: "token",      // varlen pwd-token login (D18r2, onAccountLogin)
 	0xc2: "createChar", // onCreateCharacter (T10/D16)
@@ -348,7 +350,8 @@ func b8Inner(pkt []byte) []byte {
 // [9c 01][key u32][ctr u32][echo u32][flag=01]. A 9c01 frame of any other
 // shape carries a nested mercury op at pkt[6] (e.g. 0x0a createEntity,
 // 0x0c enterAoI) — treating every len>=15 9c01 as an ack mislabels those
-// and prints body bytes as bogus ctr/echo.
+// and prints body bytes as bogus ctr/echo. Envelope/ack dictionary:
+// docs/frame-wire-map.md (index only; THIS predicate is the truth).
 func isAck9c01(pkt []byte) bool {
 	return len(pkt) == 15 && pkt[0] == 0x9c && pkt[1] == 0x01 && pkt[14] == 0x01
 }

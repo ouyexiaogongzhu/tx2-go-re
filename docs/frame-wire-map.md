@@ -1,0 +1,27 @@
+# frame-wire-map — 通道信封欄位字典（索引，一頁表）
+
+> **本表是索引；真相在源碼**（`server/framelog.go` 的 `frameNames`／`clientOpNames`／
+> `isAck9c01` ＋ `server_login.go` `onB8Channel` 的 seq／ack 判定），有分歧以源碼為準。
+> 機讀版 `docs/frame-wire-map.json` 由 `src/internal/server/framewiremap_sync_test.go`
+> 對源碼同步鎖定（op_names／ack 判定漂移即紅）。行為級鎖：
+> `bc01_seq_ack_golden_test.go`、`c0_token_ack_golden_test.go`、`c2c3_nameack_golden_test.go`。
+
+| 前綴 | 方向 | 長度 | 欄位順序 | seq 位置 | ack 形狀 | golden 有無 | 首次證據 |
+|---|---|---|---|---|---|---|---|
+| `b801` | up | 變長（10B poll／48B token／31B `02 00` 位置…） | `[b8 01][key u32 LE][inner…][seq u32 LE]` | **尾 4B** `inner[len-4:]` | 15B `[9c 01][key][ctr (B801ChanCtr pre-inc)][echo=尾 seq][01]` | up 有（48B token frames.json t=341.849）；**down=0（伺服器從不發 b801）** | `server_login.go` onB8Channel；golden-1222 |
+| `bc01` | up | 實測 15B／23B | `[bc 01][key u32 LE][seq u32 LE][零填充][flag]` | **頭 4B** `inner[0:4]`（本票依此修） | 15B `[9c 01][key][ctr][echo=頭 seq][01]`；**ack-only，不拆 IE、不 dispatch**（`07 00 04` manifest 保留 record walk） | golden 雙向 **0**；live sid=45535：15B seq=86 ×13、23B seq=89 ×11 重送（中位 ~64ms） | `run/framelog-c0ack.log`；fix-log §A |
+| `9c01` ack | down | **恰 15B** | `[9c 01][key u32 LE][ctr u32 LE][echo u32 LE][01]` | echo＝被 ack 的 client seq（u32 @ [10:14]） | —（即 ack 本體）；**僅 `len==15 && byte[14]==1` 才當 ack** | 有（t=341.849 `9c01ba853d8a 02000000 02000000 01`，ack-before-dispatch） | `framelog.go` `isAck9c01`；`b8AckFrame` |
+| `9c01` 非 ack | down | 變長 | `[9c 01][key][ieId u8][BE16 len][body…][01]`，inner op 在 `pkt[6]` | 無（body bytes，非計數器） | — | 有（`0x0a` createEntity／`0x0c` enterAoI 為經典非 ack op） | `framelog.go` `frameNames`／`frameOp` |
+| `9801` | down | 變長 | `[98 01][key u32 LE][kind u8][payload]` | 無 | 無（push 通道；ORIG 5s 心跳） | 有（kind=00 post-claim，pk-95805232） | `server_login.go` `chan98Frame` |
+| `b801` 14B 幽靈 | down | **恰 14B** | `[b8 01][key=00000000][05][00 01 00 00 00 00 00]` | 無（偽 key=0） | 非法形——**禁止**（onSaveShortcut `BuildClientInterface(0x05)` 經 ghost IE 0xC0 誤發） | golden **0**（72054 幀 down b801=0）；live sid=45535 4 顆（本票 §B 禁掉） | `server_sync.go` `onSaveShortcut`；fix-log §B |
+
+## 待證（以實測為準前，勿引用為定論）
+
+- **bc01 manifest（`07 00 04`）region 的 seq 位置未證**：golden 無樣本；walk 沿用 b8 式
+  尾剝離、echo 用頭 seq（`frame-wire-map.json` bc01 行 `todo`）。
+- bc01 23B 中段 12B 零填充：依 capture 零填推定（測試 hex 同構，斷言只靠頭 seq）。
+
+## 維護規則
+
+改 seq／ack／op 判定時：同改本表＋`frame-wire-map.json`；漏改由
+`framewiremap_sync_test.go`（名錶同步）與行為測試（形狀同步）抓紅。

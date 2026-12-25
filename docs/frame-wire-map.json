@@ -1,0 +1,87 @@
+{
+  "note": "INDEX ONLY — truth lives in src/internal/server: framelog.go frameNames/clientOpNames/isAck9c01 and server_login.go onB8Channel (seq/ack rules). On any divergence the source wins. This file is pinned to the code by src/internal/server/framewiremap_sync_test.go (drift = red). Behavioral wire pins: bc01_seq_ack_golden_test.go, c0_token_ack_golden_test.go, c2c3_nameack_golden_test.go.",
+  "envelopes": [
+    {
+      "prefix": "b801",
+      "dir": "up",
+      "layout": "[b8 01][key u32 LE][inner ...][seq u32 LE @ tail]",
+      "seq_offset": "inner[len-4:]",
+      "ack_shape": "15B [9c 01][key u32 LE][ctr u32 LE (B801ChanCtr pre-inc)][echo = frame tail seq][01]",
+      "op_names": {
+        "0xc0": "token",
+        "0xc2": "createChar",
+        "0xc3": "selectChar"
+      },
+      "golden_seen": "up: 48B token (frames.json t=341.849), 10B poll seq=0, 31B `02 00` position seq 82..85. down: 0 — the server NEVER sends b801",
+      "evidence": "src/internal/server/server_login.go onB8Channel; docs/fix-log-20261225-worldentry-bc01.md #A/#B"
+    },
+    {
+      "prefix": "bc01",
+      "dir": "up",
+      "layout": "[bc 01][key u32 LE][seq u32 LE @ head][zero-fill][flag u8]",
+      "seq_offset": "inner[0:4]",
+      "ack_shape": "15B [9c 01][key u32 LE][ctr u32 LE (B801ChanCtr pre-inc)][echo = head seq][01] — ack-only: NO IE split, NO dispatch (0x07 00 04 manifest keeps its record walk)",
+      "op_names": {},
+      "golden_seen": "golden-1222: 0 up / 0 down. live sid=45535: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms) — the defect this row pins. manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
+      "evidence": "src/internal/server/server_login.go onB8Channel BC01-SEQ FIX 2026-12-25; run/framelog-c0ack.log; docs/fix-log-20261225-worldentry-bc01.md #A",
+      "todo": "bc01 manifest region layout (head- vs tail-seq) 待證 — walk keeps the b8-style tail strip; echo uses the head seq. 23B middle 12B zero-fill per capture"
+    },
+    {
+      "prefix": "9c01-ack",
+      "dir": "down",
+      "layout": "[9c 01][key u32 LE][ctr u32 LE][echo u32 LE][01]",
+      "seq_offset": "echo field = acked client seq (u32 at [10:14])",
+      "ack_shape": "n/a (this IS the ack)",
+      "ack_rule": {
+        "length": 15,
+        "prefix": "9c01",
+        "trailer": 1
+      },
+      "op_names": {},
+      "golden_seen": "frames.json t=341.849: 9c01ba853d8a 02000000 02000000 01 (token ack, ack-before-dispatch)",
+      "evidence": "src/internal/server/framelog.go isAck9c01; server_login.go b8AckFrame/chanSeqSend"
+    },
+    {
+      "prefix": "9c01-op",
+      "dir": "down",
+      "layout": "[9c 01][key u32 LE][ieId u8][BE16 len][body ...][01] — non-ack 9c01; inner op at pkt[6]",
+      "seq_offset": "n/a (body bytes, not counters)",
+      "ack_shape": "n/a",
+      "op_names": {
+        "0x05": "resetEntities",
+        "0x06": "createBasePlayer",
+        "0x07": "createCellPlayer",
+        "0x08": "spaceData",
+        "0x09": "spaceViewport",
+        "0x0a": "createEntity",
+        "0x0c": "enterAoI",
+        "0x33": "detailedPosition",
+        "0x80": "loginReply",
+        "0x81": "characterCount",
+        "0x82": "characterDetail"
+      },
+      "golden_seen": "0x0a createEntity / 0x0c enterAoI are the canonical non-ack inner ops (treating every len>=15 9c01 as an ack mislabels them — the frame-fields defect)",
+      "evidence": "src/internal/server/framelog.go frameNames/frameOp; framelog_9c01_test.go"
+    },
+    {
+      "prefix": "9801",
+      "dir": "down",
+      "layout": "[98 01][key u32 LE][kind u8][payload] — auth/push channel",
+      "seq_offset": "n/a",
+      "ack_shape": "n/a (chan98Frame push; ORIG 5s heartbeat)",
+      "op_names": {},
+      "golden_seen": "9801 kind=00 post-claim (pk-95805232); WORLD bucket census round-7",
+      "evidence": "src/internal/server/server_login.go chan98Frame"
+    },
+    {
+      "prefix": "b801-ghost-14B",
+      "dir": "down",
+      "layout": "[b8 01][key=00000000][05][00 01 00 00 00 00 00] — 14B BuildClientInterface(0x05) mis-sent from onSaveShortcut via ghost IE 0xC0",
+      "seq_offset": "n/a (fabricated: key=0)",
+      "ack_shape": "n/a (NOT an ack — forbidden shape)",
+      "op_names": {},
+      "golden_seen": "0 — down b801 = 0 in golden-1222 (72054 frames); live sid=45535: 4 frames (the defect; STRICT-SPLIT FIX forbids)",
+      "evidence": "src/internal/server/server_sync.go onSaveShortcut; server_login.go dispatchIE case 0xc0; docs/fix-log-20261225-worldentry-bc01.md #B"
+    }
+  ]
+}
