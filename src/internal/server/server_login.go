@@ -495,7 +495,14 @@ func (s *Server) onChannelPacket(sess *session.Session, body []byte) {
 //	  + charlist burst: 0082 detail rows, 0081 count, 0080 flag=2
 //	10B retry [b8 01][key][seq=N]  (N=1..):
 //	  9c01 ack ieId=04,05,... (channel counter continues)
-//	C2 create:  9c01 ack [9c 01][key][ctr][00 00 00][name tail 4B][01]
+//	C2 create:  9c01 ack [9c 01][key][ctr][echo 4B][01] — the echo is the
+//	            frame's own tail 4B (ORIG onBaseAppPacketLocked 0x9502c0
+//	            acks every packet before dispatch; real-client C2 frames
+//	            are seq-terminated so the echo IS the seq, golden-1222
+//	            sniff.log:1208-1209 tail=b6000000=182). The 12-18 harness
+//	            replay frames are NAME-terminated (no trailing seq), so
+//	            there the echo is the name tail "Char"
+//	            (orig_fresh_20261218.log:52/:56). One rule, no name branch.
 //	C3 select:  same ack + 0005 RESET, then world entry.
 //
 // Without these acks the client GBN send ring never drains: unacked seq 0
@@ -526,22 +533,13 @@ func (s *Server) manifestAck4C(sess *session.Session, key uint32, seq uint32) {
 	s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 }
 
-// b8NameAckFrame builds the ORIG C2/C3 ack [9c 01][key][ieId][00 00 00]
-// [name tail 4B][01] — live capture: create/select acks carry the LAST 4
-// name bytes ("ProbeChar" -> "Char"), not the seq.
-func b8NameAckFrame(key uint32, ieId byte, name []byte) []byte {
-	tail := name
-	if len(tail) > 4 {
-		tail = tail[len(tail)-4:]
-	}
-	out := make([]byte, 0, 11+len(tail))
-	out = append(out, 0x9c, 0x01)
-	out = append(out, u32le(key)...)
-	out = append(out, ieId, 0x00, 0x00, 0x00)
-	out = append(out, tail...)
-	out = append(out, 0x01)
-	return out
-}
+// (b8NameAckFrame removed 2026-12-25, fix/c2c3-nameack: its 12/13B
+// [ieId u8][00 00 00][name tail 4B][01] form contradicted ORIG —
+// onBaseAppPacketLocked 0x9502c0 has ONE unconditional 15B ack builder
+// [key][ctr pre-inc u32][packet+0x14 echo][01] and no name branch. The
+// 12-18 "name tail" receipts were name-terminated frames whose own tail
+// WAS the name tail; C2/C3 now ride b8AckFrame like the rest of the
+// family. See c2c3_nameack_golden_test.go.)
 
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
 // wrapper, ORIG-faithful (see the b801 channel block comment above).
@@ -615,17 +613,28 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		// decodes the varlen form; use it for the blank check.
 		name, _ := parseNameLen(reconstructed)
 		// D13 (m0v41 2026-12-21): the auto-opened CreateCharDialog polls
-		// C2/C3 with [nameLen=01][name=00] - a NUL name. b8NameAckFrame then
-		// emitted the 12/13B name-tail form and the client's net thread froze
-		// right after (m0v41: last recv 04:55:52, then silence, disconnect
-		// dialog ~60s later). The nameLen=00 poll (v40 live) draws the 11B
-		// ctr-only form and the client keeps polling happily - so a blank or
-		// NUL name must ack exactly as EMPTY.
+		// C2/C3 with [nameLen=01][name=00] - a NUL name. The old
+		// b8NameAckFrame 12/13B name-tail form froze the client's net
+		// thread right after (m0v41: last recv 04:55:52, then silence,
+		// disconnect dialog ~60s later); blank/NUL names must still not
+		// run the create/select machinery, but the ACK itself is now the
+		// same 15B plain-echo builder as the whole 9c01 family (D13's 11B
+		// ctr-only form is also a shape ORIG never sends — the ORIG
+		// builder is unconditional, m0v41's own tail c3000000 echoes back).
+		// C2/C3 arbitration 2026-12-25 (fix/c2c3-nameack): ORIG
+		// onBaseAppPacketLocked 0x9502c0 acks EVERY packet before dispatch
+		// [9c 01][key sess+0x34][ctr sess+0x58 pre-inc][packet+0x14 echo][01]
+		// and neither the 0xC2 (onCreateCharacter) nor the 0xC3
+		// (selectCharacter) dispatch branch builds an ack (decomp :725-727).
+		// packet+0x14 = the client frame's own last 4B: seq u32 for
+		// real-client frames (golden-1222 C2 create ack tail=b6000000=182,
+		// sniff.log:1208-1209), name tail for the 12-18 harness's
+		// name-terminated frames ("Char", orig_fresh_20261218.log:52/:56).
+		// Go's `seq` is parsed from inner[-4:] = exactly that echo field.
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 		if len(name) == 0 || isBlankWireName([]byte(name)) {
-			s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), nil))
 			return
 		}
-		s.chanSeqSend(sess, b8NameAckFrame(key, byte(sess.B801ChanCtr), []byte(name)))
 		if inner[0] == 0xC2 {
 			s.onCreateRoleWrapped(sess, reconstructed)
 		} else {
