@@ -119,6 +119,16 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		team:                  teamMirror{idx: map[string]int{}},
 		avatarWireHigh:        0x10000,
 	}
+	// frame-fields: TW2_FRAMELOG=1 splits the per-frame trace into a
+	// dedicated frame log (default file framelog.log next to the other
+	// run artifacts); nil keeps the byte-identical legacy main-log form.
+	if frameLogOn {
+		frameLogFile := os.Getenv("TW2_FRAMELOG_FILE")
+		if frameLogFile == "" {
+			frameLogFile = "framelog.log"
+		}
+		s.frameLog = logg.New("framelog", false, frameLogFile)
+	}
 	// portal knobs (decompile-verified portalCheck/portalGo gating).
 	s.portalTrigOn = config.EnvBool("TW2_PORTAL_TRIGGER", false)
 	s.portalGapMS = config.EnvInt("TW2_PORTAL_GAP_MS", 3000)
@@ -345,15 +355,18 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 	s.mu.Unlock()
 	sess.LastSeen = time.Now()
 	s.noteRecv(key)
-	if s.Log.HexEnabled() {
+	dup := s.rxFrameAccount(sess, pkt)
+	if s.Log.HexEnabled() || s.frameLog != nil {
 		// D15: go.exe-style semantic receive log (title + 收包原文 hex block).
+		// frame-fields: per-connection n/dup bookkeeping + field prefix;
+		// under TW2_FRAMELOG=1 the trace goes to the dedicated frame log.
 		whichCN := which
 		if whichCN == "base" {
 			whichCN = "BaseApp"
 		} else if whichCN == "login" {
 			whichCN = "Login"
 		}
-		logRxFrame(s.Log, whichCN, peer.String(), pkt)
+		s.emitRxFrame(sess, whichCN, peer.String(), pkt, dup)
 	}
 	if which == "base" && sess.BasePeer == nil {
 		// task9: first baseapp packet from a peer binds the reply address so
@@ -391,6 +404,10 @@ func (s *Server) Stop() {
 		}
 		if s.gmSrv != nil {
 			s.gmSrv.Close()
+		}
+		if s.frameLog != nil {
+			// frame-fields: flush/close the split frame log.
+			s.frameLog.Close()
 		}
 		s.wg.Wait()
 		slog.Printf("Stop: done")
@@ -445,10 +462,13 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 		slog.Printf("send %s %d bytes hex=%x", sess.Tag, len(pkt), pkt)
 		return
 	}
-	if s.Log.HexEnabled() {
+	dup := s.txFrameAccount(sess, pkt)
+	if s.Log.HexEnabled() || s.frameLog != nil {
 		// D15: go.exe-style semantic send log (title + (NB) + hex block).
 		// Pure logging — the wire bytes were already written above.
-		logTxFrame(s.Log, dst, pkt)
+		// frame-fields: per-connection n/dup bookkeeping + field prefix;
+		// under TW2_FRAMELOG=1 the trace goes to the dedicated frame log.
+		s.emitTxFrame(sess, dst, pkt, dup)
 	}
 }
 
@@ -560,9 +580,12 @@ func (s *Server) sessionsSnapshot() []*session.Session {
 
 func (s *Server) dropSessionLocked(key string) {
 	s.mu.Lock()
+	ss := s.sessions[key]
 	delete(s.sessions, key)
 	s.mu.Unlock()
 	s.recvClockForget(key)
+	// frame-fields: disconnect line, same shape as the 5s summary loop.
+	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
 	slog.Printf("session dropped %s", key)
 }
 

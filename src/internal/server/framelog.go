@@ -18,8 +18,13 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"os"
+	"runtime/debug"
+	"strings"
+	"time"
 
 	"tx2/internal/logg"
+	"tx2/internal/session"
 )
 
 // frameNames: mercury msg-id → semantic name (go.exe gate.log registry).
@@ -189,11 +194,18 @@ func frameTitle(pkt []byte) string {
 // logTxFrame emits the go.exe-style 3-part send record: semantic title line,
 // "(NB)" echo line, then the 16-bytes-per-line hex block.
 func logTxFrame(log *logg.Logger, peer string, pkt []byte) {
+	logTxFramePfx(log, "", peer, pkt)
+}
+
+// logTxFramePfx is logTxFrame with a per-frame field prefix (frame-fields
+// 2026-12-25). pfx is prepended to every text line; the hex block is shared
+// verbatim. pfx=="" reproduces the pre-branch byte-identical log form.
+func logTxFramePfx(log *logg.Logger, pfx, peer string, pkt []byte) {
 	title := frameTitle(pkt)
 	if pkt[0] != 0x00 {
 		// b801 client-interface envelope — structural title only.
-		log.Infof("发 clientInterface(b801) %dB → %s", len(pkt), peer)
-		log.Infof("发 clientInterface(b801) (%dB)", len(pkt))
+		log.Infof("%s发 clientInterface(b801) %dB → %s", pfx, len(pkt), peer)
+		log.Infof("%s发 clientInterface(b801) (%dB)", pfx, len(pkt))
 	} else {
 		id := pkt[1]
 		if title == "" {
@@ -204,8 +216,8 @@ func logTxFrame(log *logg.Logger, peer string, pkt []byte) {
 				title = name
 			}
 		}
-		log.Infof("发 id=%x %s %dB → %s", id, title, len(pkt), peer)
-		log.Infof("发 id=%x %s (%dB)", id, title, len(pkt))
+		log.Infof("%s发 id=%x %s %dB → %s", pfx, id, title, len(pkt), peer)
+		log.Infof("%s发 id=%x %s (%dB)", pfx, id, title, len(pkt))
 	}
 	logHexBlock(log, pkt)
 }
@@ -213,8 +225,13 @@ func logTxFrame(log *logg.Logger, peer string, pkt []byte) {
 // logRxFrame emits the go.exe-style receive record: 收 envelope line + raw
 // hex block ("收包原文").
 func logRxFrame(log *logg.Logger, which, peer string, pkt []byte) {
-	log.Infof("收 %s 包 %s len=%d", which, peer, len(pkt))
-	log.Infof("收包原文 (%dB)", len(pkt))
+	logRxFramePfx(log, "", which, peer, pkt)
+}
+
+// logRxFramePfx is logRxFrame with the frame-fields per-frame prefix.
+func logRxFramePfx(log *logg.Logger, pfx, which, peer string, pkt []byte) {
+	log.Infof("%s收 %s 包 %s len=%d", pfx, which, peer, len(pkt))
+	log.Infof("%s收包原文 (%dB)", pfx, len(pkt))
 	logHexBlock(log, pkt)
 }
 
@@ -225,5 +242,314 @@ func logHexBlock(log *logg.Logger, pkt []byte) {
 			end = len(pkt)
 		}
 		log.Infof("    % x", pkt[off:end])
+	}
+}
+
+// ---------------------------------------------------------------------
+// frame-fields (2026-12-25, branch log/frame-fields): per-connection
+// frame accounting, one-line field prefixes, 5s session summaries and
+// the TW2_FRAMELOG=1 noise controls. LOG ONLY — nothing here changes a
+// wire byte; every account() call site sits after the socket write /
+// before the D15 trace, mirroring the existing choke points.
+//
+// Per-frame prefix (prepended to the D15 title line, before the hex
+// block):
+//
+//	sid=<peer port suffix | tag head> n=<per-conn frame counter>
+//	op=0x0a(createEntity)|0x9c01(ack)|0xc0(token)|... seq= ctr= echo=
+//	key= eid= dup=<resend count, same (op,seq,len,hash)>
+//	src=<replay(rx)|synth(tx)>
+//
+// Fields the frame or session cannot supply are OMITTED, never guessed.
+
+// frameLogOn: TW2_FRAMELOG=1 splits the per-frame trace into a dedicated
+// frame log file and applies the tick de-noise; the default (unset)
+// main-log behaviour stays byte-identical to pre-branch.
+var frameLogOn = os.Getenv("TW2_FRAMELOG") == "1"
+
+// frameTickLogEvery: monsterAI/spawned tick sample cadence. Default keeps
+// the shipped 10s monsterAITick window; TW2_FRAMELOG=1 stretches both
+// ticks to 60s (per-frame detail lives in the frame log instead).
+func frameTickLogEvery() time.Duration {
+	if frameLogOn {
+		return 60 * time.Second
+	}
+	return 10 * time.Second
+}
+
+// lastSpawnedLog gates the spawnedTick sample under TW2_FRAMELOG=1.
+var lastSpawnedLog time.Time
+
+// BuildSha returns the short VCS revision baked in by go build (vcs.revision
+// build setting); "unknown" outside a VCS build. Logged once at startup.
+func BuildSha() string {
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		rev := ""
+		for _, kv := range bi.Settings {
+			if kv.Key == "vcs.revision" {
+				rev = kv.Value
+			}
+		}
+		if len(rev) >= 7 {
+			return rev[:7]
+		}
+		if rev != "" {
+			return rev
+		}
+	}
+	return "unknown"
+}
+
+// frameSid: stable per-connection short id — the peer port suffix when the
+// session tag is addr:port (matches existing log peer ids), else the tag
+// head (4 chars max), "-" when there is no session at all.
+func frameSid(sess *session.Session) string {
+	if sess == nil {
+		return "-"
+	}
+	tag := sess.Tag
+	if tag == "" || tag == "-" {
+		return "-"
+	}
+	if i := strings.LastIndex(tag, ":"); i >= 0 && i+1 < len(tag) {
+		return tag[i+1:]
+	}
+	if len(tag) > 4 {
+		return tag[:4]
+	}
+	return tag
+}
+
+// clientOpNames: b801 inner opcodes with an in-code semantic name. Opcodes
+// without a code-backed name stay plain hex (no invented labels).
+var clientOpNames = map[byte]string{
+	0xc0: "token",      // varlen pwd-token login (D18r2, onAccountLogin)
+	0xc2: "createChar", // onCreateCharacter (T10/D16)
+	0xc3: "selectChar", // selectCharacter (D16)
+}
+
+// b8Inner unwraps the b801/bc01 client-interface payload, mirroring the
+// onB8Channel long-variant probe ([b8 01][key][01][key][inner]). Log-only
+// copy of that structural rule.
+func b8Inner(pkt []byte) []byte {
+	if len(pkt) < 7 || (pkt[0] != 0xb8 && pkt[0] != 0xbc) || pkt[1] != 0x01 {
+		return nil
+	}
+	key := binary.LittleEndian.Uint32(pkt[2:6])
+	inner := pkt[6:]
+	if len(pkt) >= 15 && len(inner) > 5 && inner[0] == 0x01 &&
+		binary.LittleEndian.Uint32(inner[1:5]) == key {
+		inner = inner[5:]
+	}
+	return inner
+}
+
+// frameOp decodes the prefix op tag: "0x0a(createEntity)" style when a
+// registry name exists, plain hex otherwise.
+func frameOp(pkt []byte) string {
+	switch {
+	case len(pkt) >= 15 && pkt[0] == 0x9c && pkt[1] == 0x01:
+		return "0x9c01(ack)"
+	case len(pkt) >= 2 && pkt[0] == 0x98 && pkt[1] == 0x01:
+		return "0x9801(auth)"
+	case len(pkt) >= 2 && pkt[0] == 0x00:
+		if name := frameNames[pkt[1]]; name != "" {
+			return fmt.Sprintf("0x%02x(%s)", pkt[1], name)
+		}
+		return fmt.Sprintf("0x%02x", pkt[1])
+	case len(pkt) >= 7 && (pkt[0] == 0xb8 || pkt[0] == 0xbc) && pkt[1] == 0x01:
+		inner := b8Inner(pkt)
+		if len(inner) >= 1 {
+			if name := clientOpNames[inner[0]]; name != "" {
+				return fmt.Sprintf("0x%02x(%s)", inner[0], name)
+			}
+			return fmt.Sprintf("0x%02x", inner[0])
+		}
+	case len(pkt) >= 1:
+		return fmt.Sprintf("0x%02x", pkt[0])
+	}
+	return "-"
+}
+
+// frameEID: entity id carried by the createEntity/enterAoI/detailedPosition
+// bodies (u32 LE at body[0]); ok=false when the frame has none.
+func frameEID(pkt []byte) (uint32, bool) {
+	if len(pkt) < 5 || pkt[0] != 0x00 {
+		return 0, false
+	}
+	id := pkt[1]
+	if id != 0x0A && id != 0x0C && id != 0x33 {
+		return 0, false
+	}
+	body := pkt[2:]
+	if len(pkt) >= 4 {
+		if n := int(binary.BigEndian.Uint16(pkt[2:4])); n+4 == len(pkt) {
+			body = pkt[4:]
+		} else if id != 0x05 {
+			return 0, false
+		}
+	}
+	if len(body) < 4 {
+		return 0, false
+	}
+	return binary.LittleEndian.Uint32(body[:4]), true
+}
+
+// frameDupKey: fnv1a-64 over the direction tag + whole frame — length and
+// op/seq are inside the bytes, so equal keys mean equal (op,seq,len,hash).
+// The direction tag keeps a mirrored rx/tx pair from cross-counting.
+func frameDupKey(dirTx bool, pkt []byte) uint64 {
+	const (
+		fnvOff  = 14695981039346656037
+		fnvPrim = 1099511628211
+	)
+	h := uint64(fnvOff)
+	if dirTx {
+		h ^= 0x7478 // "tx"
+	} else {
+		h ^= 0x7278 // "rx"
+	}
+	h *= fnvPrim
+	for _, c := range pkt {
+		h ^= uint64(c)
+		h *= fnvPrim
+	}
+	return h
+}
+
+// frameDupBook books a frame into the session resend map and returns how
+// many times this exact frame was already seen (0 = first sight). The map
+// is bounded: past 8192 distinct keys it stops recording (log-only safety
+// valve against pathological streams).
+func frameDupBook(sess *session.Session, dirTx bool, pkt []byte) int {
+	if sess == nil || len(pkt) == 0 {
+		return 0
+	}
+	if sess.FrameDup == nil {
+		sess.FrameDup = map[uint64]int{}
+	}
+	if len(sess.FrameDup) > 8192 {
+		return 0
+	}
+	key := frameDupKey(dirTx, pkt)
+	n := sess.FrameDup[key]
+	sess.FrameDup[key] = n + 1
+	if n > 0 {
+		sess.DupTotal++
+	}
+	return n
+}
+
+// txFrameAccount books the TX per-connection counters (always on, so the
+// 5s summary stays correct even with the per-frame trace off) and returns
+// the resend count for the prefix.
+func (s *Server) txFrameAccount(sess *session.Session, pkt []byte) int {
+	if sess == nil || len(pkt) == 0 {
+		return 0
+	}
+	sess.TxN++
+	return frameDupBook(sess, true, pkt)
+}
+
+// rxFrameAccount books the RX counters; on b801 envelopes it also records
+// the client's latest inner tail seq so the summary can render unacked=.
+func (s *Server) rxFrameAccount(sess *session.Session, pkt []byte) int {
+	if sess == nil || len(pkt) == 0 {
+		return 0
+	}
+	sess.RxN++
+	if inner := b8Inner(pkt); len(inner) >= 4 {
+		sess.LastClientSeq = int64(binary.LittleEndian.Uint32(inner[len(inner)-4:]))
+	}
+	return frameDupBook(sess, false, pkt)
+}
+
+// framePrefix renders the one-line per-frame field prefix.
+func framePrefix(sess *session.Session, dirTx bool, pkt []byte, src string, dup int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "sid=%s ", frameSid(sess))
+	n := uint64(0)
+	if sess != nil {
+		if dirTx {
+			n = sess.TxN
+		} else {
+			n = sess.RxN
+		}
+	}
+	fmt.Fprintf(&b, "n=%d ", n)
+	fmt.Fprintf(&b, "op=%s ", frameOp(pkt))
+	switch {
+	case len(pkt) >= 15 && pkt[0] == 0x9c && pkt[1] == 0x01:
+		fmt.Fprintf(&b, "ctr=%d echo=%d key=%08x ",
+			binary.LittleEndian.Uint32(pkt[6:10]),
+			binary.LittleEndian.Uint32(pkt[10:14]),
+			binary.LittleEndian.Uint32(pkt[2:6]))
+	default:
+		if inner := b8Inner(pkt); inner != nil {
+			fmt.Fprintf(&b, "key=%08x ", binary.LittleEndian.Uint32(pkt[2:6]))
+			if len(inner) >= 4 {
+				fmt.Fprintf(&b, "seq=%d ",
+					binary.LittleEndian.Uint32(inner[len(inner)-4:]))
+			}
+		}
+	}
+	if eid, ok := frameEID(pkt); ok {
+		fmt.Fprintf(&b, "eid=%d ", eid)
+	}
+	if dup > 0 {
+		fmt.Fprintf(&b, "dup=%d ", dup)
+	}
+	fmt.Fprintf(&b, "src=%s ", src)
+	return b.String()
+}
+
+// emitTxFrame routes the TX trace: TW2_FRAMELOG=1 → dedicated frame log
+// (prefixed, main log stays clean); else the legacy D15 main-log form.
+func (s *Server) emitTxFrame(sess *session.Session, dst string, pkt []byte, dup int) {
+	if s.frameLog != nil {
+		logTxFramePfx(s.frameLog, framePrefix(sess, true, pkt, "synth", dup), dst, pkt)
+		return
+	}
+	logTxFrame(s.Log, dst, pkt)
+}
+
+// emitRxFrame routes the RX trace the same way.
+func (s *Server) emitRxFrame(sess *session.Session, whichCN, peer string, pkt []byte, dup int) {
+	if s.frameLog != nil {
+		logRxFramePfx(s.frameLog, framePrefix(sess, false, pkt, "replay", dup), whichCN, peer, pkt)
+		return
+	}
+	logRxFrame(s.Log, whichCN, peer, pkt)
+}
+
+// frameSummaryLine renders the per-session summary line (5s loop and the
+// disconnect line share the format). unacked = client's latest b8 tail seq
+// minus our last acked client seq — the exact wedge signature of the
+// 2026-12-25 C0-token crash (docs/fix-log-20261225-c0-token-ack.md).
+func frameSummaryLine(sess *session.Session) string {
+	if sess == nil {
+		return "sess=- rx=0 tx=0 dup=0 unacked=0 state=-"
+	}
+	unacked := sess.LastClientSeq - sess.LastAckedClientSeq
+	if unacked < 0 {
+		unacked = 0
+	}
+	return fmt.Sprintf("sess=%s rx=%d tx=%d dup=%d unacked=%d state=%v",
+		frameSid(sess), sess.RxN, sess.TxN, sess.DupTotal, unacked, sess.State)
+}
+
+// FrameSummaryLoop logs one line per live session every interval, ordered
+// by session tag (sessionsSnapshot), on the MAIN log — low frequency by
+// design, so it stays on regardless of TW2_FRAMELOG. LOG ONLY.
+func (s *Server) FrameSummaryLoop(interval time.Duration) {
+	for {
+		select {
+		case <-s.stopCh:
+			return
+		case <-time.After(interval):
+		}
+		for _, ss := range s.sessionsSnapshot() {
+			s.Log.Infof("frameSummary %s", frameSummaryLine(ss))
+		}
 	}
 }

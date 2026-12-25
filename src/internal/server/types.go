@@ -171,6 +171,9 @@ type Server struct {
 	// duplicate the verbatim replay stream (byte parity round 5, 2026-12-24).
 	replayQuiet        sync.Map // map[int32 eid]time.Time (quiet until)
 	Log                *logg.Logger
+	// frame-fields (log/frame-fields 2026-12-25): TW2_FRAMELOG=1 splits the
+	// per-frame trace into this dedicated logg (nil = legacy main-log form).
+	frameLog          *logg.Logger
 	Store              *store.Store
 	bootAt             time.Time
 	actCode            *actcode.Manager

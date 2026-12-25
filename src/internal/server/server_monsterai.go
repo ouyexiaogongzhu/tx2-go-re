@@ -147,7 +147,7 @@ func (s *Server) monsterAITick() {
 		}
 		s.monsterAIStep(m, now, dt)
 	}
-	if now.Sub(lastMonAILog) > 10*time.Second {
+	if now.Sub(lastMonAILog) > frameTickLogEvery() {
 		lastMonAILog = now
 		sample := ""
 		sortedSnap := append([]*monsterRec(nil), snap...)

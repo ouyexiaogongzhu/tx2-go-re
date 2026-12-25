@@ -22,6 +22,16 @@ type Session struct {
     C3AcceptedID int64 // D16: wipe-proof same-char dedupe key (0xC0-token keepalive wipes Selected every ~60ms)
     ServerSeq  uint32
     LastAckedClientSeq int64
+    // frame-fields (log/frame-fields 2026-12-25, log-only): per-connection
+    // frame accounting for the framelog prefixes and the 5s summaries.
+    // Written from the rawSend/handleDatagram choke points the same way as
+    // LastSeen — no extra locking beyond the existing choke discipline.
+    RxN      uint64 // frames received on this connection
+    TxN      uint64 // frames sent to this connection
+    DupTotal uint64 // total duplicate detections (rx+tx)
+    // fnv1a-64(dir-tagged frame) -> times seen; bounded at 8192 keys.
+    FrameDup      map[uint64]int
+    LastClientSeq int64 // latest client b8 inner tail seq seen (unacked=)
     CreatedAt  time.Time
     LastSeen   time.Time
     EnterPos   [3]float64

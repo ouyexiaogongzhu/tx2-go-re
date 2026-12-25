@@ -29,6 +29,7 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2gate starting (%s)", svclib.Version)
+	lg.Infof("build=%s", server.BuildSha())
 
 	// Bind the client-facing UDP ports from ports.xml when not overridden.
 	applyPorts(lg, *space, 0)
@@ -60,6 +61,9 @@ func main() {
 
 	srv := server.New(st, lg)
 	srv.Start()
+	// frame-fields: per-session 5s summary on the main log (disconnect lines
+	// are emitted from dropSessionLocked independently).
+	go srv.FrameSummaryLoop(5 * time.Second)
 
 	stop := svclib.Enroll(lg, cluster.KindGate, *name, []uint32{uint32(*space)}, 2000)
 
