@@ -165,9 +165,9 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	if byName["bc01"].SeqOffset != "inner[0:4]" {
 		t.Fatalf("bc01.seq_offset = %q, want inner[0:4] (onB8Channel BC01-SEQ FIX)", byName["bc01"].SeqOffset)
 	}
-	wantRule := "tail 00 00 00 00 01 -> LE(inner[len-9:len-5]); tail 00 00 00 00 00 00 00 00 02 -> LE(inner[len-13:len-9]); else LE(inner[0:4])"
+	wantRule := "N = inner[len-1] (1..3): if len(inner) >= 4N+5 and inner[len-4N-1:len-1] all 00 -> LE(inner[len-4N-5:len-4N-1]) (tail block = 4N zeros + byte N; N=1 -> inner[len-9:len-5], N=2 -> inner[len-13:len-9], N=3 e.g. 52B/inner46 -> inner[29:33]); else LE(inner[0:4])"
 	if byName["bc01"].SeqRuleExpr != wantRule {
-		t.Fatalf("bc01.seq_rule_expr = %q, want %q (onB8Channel IN-WORLD SEQ TAIL-SUFFIX RULE 2026-12-26)", byName["bc01"].SeqRuleExpr, wantRule)
+		t.Fatalf("bc01.seq_rule_expr = %q, want %q (onB8Channel IN-WORLD SEQ N RULE 2026-12-26)", byName["bc01"].SeqRuleExpr, wantRule)
 	}
 	if byName["b801"].SeqOffset != "inner[len-4:]" {
 		t.Fatalf("b801.seq_offset = %q, want inner[len-4:] (onB8Channel tail seq)", byName["b801"].SeqOffset)

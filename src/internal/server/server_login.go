@@ -561,6 +561,12 @@ func (s *Server) manifestBurstWalk(sess *session.Session, region []byte) int {
 // WAS the name tail; C2/C3 now ride b8AckFrame like the rest of the
 // family. See c2c3_nameack_golden_test.go.)
 
+// bc01TailZeros reports whether b is all zero — the zero pad of the
+// bc01 inner tail block (N RULE in onB8Channel's bc01 branch).
+func bc01TailZeros(b []byte) bool {
+	return bytes.Count(b, []byte{0}) == len(b)
+}
+
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
 // wrapper, ORIG-faithful (see the b801 channel block comment above).
 func (s *Server) onB8Channel(sess *session.Session, body []byte) {
@@ -590,7 +596,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// docs/frame-wire-map.md (index; this code is the truth).
 	//
 	// bc01 handling: ack with the envelope seq (position by the inner
-	// tail-suffix rule, see the switch below) using the same 15B b8AckFrame
+	// tail-block N rule, see the bc01 branch below) using the same 15B b8AckFrame
 	// as the whole 9c01 family (chanSeqSend pre-increments B801ChanCtr —
 	// ack semantics unchanged), NO IE split, NO dispatch. The 0x07 00 04
 	// manifest burst keeps its record walk (pk-95805232: bc01 1121B
@@ -599,25 +605,24 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// sid=45535 capture alone.
 	if body[0] == 0xbc {
 		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries; sid=57190
-		// 36B x255 dup=254): echo
-		// envelopes embed the shared seq mid-frame, not at the head —
-		// continuity (b801 281 → 282 → b801 283; 48B 373 → b801 374 →
-		// 44B 375 → b801 376 → 377). TAIL-SUFFIX RULE 2026-12-26 (live
-		// sid=35049: bc01 x1400, seq 0..549 zero-gap; sid=57190: x255,
-		// seq 89..663 zero-gap): the seq sits just BEFORE the inner tail
-		// block — tail `00 x4 01` → LE(inner[len-9:len-5]), tail `00 x8
-		// 02` → LE(inner[len-13:len-9]), else the control head
-		// LE(inner[0:4]). The old length switch (30,34→[21:25];
-		// 38,42→[29:33]) was a special case of this rule (suffixes are
-		// mutually exclusive: last byte 01 vs 02).
+		// 36B x255 dup=254): echo envelopes embed the shared seq
+		// mid-frame, not at the head — continuity (b801 281 → 282 → b801
+		// 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 377). N RULE
+		// 2026-12-26 (zero-gap on live sid=35049 seq 0..549, sid=57190
+		// 89..663, sid=51897 0..1661): N = inner[len-1] (1..3) sizes the
+		// inner tail block — 4N zeros + the byte N; when it fits
+		// (len >= 4N+5) and the pad is all zero, the seq is the u32 just
+		// before it, LE(inner[len-4N-5:len-4N-1]); otherwise the control
+		// head LE(inner[0:4]). N=1/2 are the old `00 x4 01`/`00 x8 02`
+		// suffixes (bit-identical on those families); N=3 is the 52B
+		// (inner 46B) family neither old suffix matched — 508 frames
+		// dup=504, counter gap exactly seq 1405/1407.
 		bcSeq := uint32(0)
-		switch {
-		case len(inner) >= 13 && bytes.HasSuffix(inner, []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}): // tail `00 x8 02`
-			bcSeq = binary.LittleEndian.Uint32(inner[len(inner)-13 : len(inner)-9])
-		case len(inner) >= 9 && bytes.HasSuffix(inner, []byte{0x00, 0x00, 0x00, 0x00, 0x01}): // tail `00 x4 01`
-			bcSeq = binary.LittleEndian.Uint32(inner[len(inner)-9 : len(inner)-5])
-		default:
-			if len(inner) >= 4 {
+		if n := len(inner); n >= 4 {
+			if N := int(inner[n-1]); N >= 1 && N <= 3 && n >= 4*N+5 &&
+				bc01TailZeros(inner[n-4*N-1 : n-1]) {
+				bcSeq = binary.LittleEndian.Uint32(inner[n-4*N-5 : n-4*N-1])
+			} else {
 				bcSeq = binary.LittleEndian.Uint32(inner[:4])
 			}
 		}
