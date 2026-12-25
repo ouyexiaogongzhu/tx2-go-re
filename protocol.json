@@ -30,12 +30,12 @@
     {
       "prefix": "bc01",
       "dir": "up",
-      "layout": "[bc 01][key u32 LE][payload + seq u32 LE — 15B/23B control @ inner[0:4]; in-world echo 40B @ inner[21:25], 44B/48B @ inner[29:33]][zero-fill][flag u8]",
+      "layout": "[bc 01][key u32 LE][payload + seq u32 LE — 15B/23B control @ inner[0:4]; in-world echo 36B/40B @ inner[21:25], 44B/48B @ inner[29:33]][zero-fill][flag u8]",
       "seq_offset": "inner[0:4]",
-      "seq_offset_by_len": { "34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]" },
+      "seq_offset_by_len": { "30": "inner[21:25]", "34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]" },
       "ack_shape": "15B [9c 01][key u32 LE][ctr u32 LE (B801ChanCtr pre-inc)][echo = envelope seq (position by inner len)][01] — ack-only: NO IE split, NO dispatch (0x07 00 04 manifest keeps its record walk)",
       "op_names": {},
-      "golden_seen": "golden-1222: 0 up / 0 down. live sid=45535: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms) — the defect this row pins. live sid=37539: in-world echo envelopes 40B×255 / 44B×6619 / 48B×164 retried 7038x (seq mid-frame, head-read echoed garbage) — the defect the 2026-12-26 fix pins. manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
+      "golden_seen": "golden-1222: 0 up / 0 down. live sid=45535: 15B seq=86 retried 13x + 23B seq=89 retried 11x (median ~64ms) — the defect this row pins. live sid=37539: in-world echo envelopes 40B×255 / 44B×6619 / 48B×164 retried 7038x (seq mid-frame, head-read echoed garbage) — the defect the 2026-12-26 fix pins. live sid=57190: 36B echo x255 dup=254 (default head-read echoed inner[:4]=0xc5795e02; inner[21:25]=407 = the one missing shared-counter value) — the 30B row this pin adds. 40B x1 echo=351 dup=0. manifest burst: golden 0; ORIG live 1121B (pk-95805232)",
       "status": "inferred",
       "evidence": [
         "code: src/internal/server/server_login.go onB8Channel BC01-SEQ FIX 2026-12-25 (control head seq = LE(inner[0:4]), ack-only, no IE split/dispatch) + IN-WORLD SEQ 2026-12-26 (40B LE(inner[21:25]) / 44B,48B LE(inner[29:33]))",
