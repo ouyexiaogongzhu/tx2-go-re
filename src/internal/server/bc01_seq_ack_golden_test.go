@@ -54,6 +54,25 @@ const (
 	poll10Hex = "b801" + bc01TestKeyHex + "00000000"
 )
 
+// Live in-world echo envelopes, verbatim from run/framelog-c0ack.log
+// sid=37539 (wire key b279c97e; 7038 retries because none was acked with
+// a recognizable seq). The seq rides MID-frame on the same shared counter
+// as the b801 tail — 40B: LE(inner[21:25]); 44B/48B: LE(inner[29:33]).
+// Continuity from the log: b801 281 → 282 → b801 283; 48B 373 → b801 374
+// → 44B 375 → b801 376 → 377.
+const bc01InworldKeyHex = "b279c97e"
+
+const (
+	bc01Echo40Seq282Hex = "bc01" + bc01InworldKeyHex +
+		"0200c05e44335cb3c02c80cc43006a007bfa99e2001a010000000000000000000002"
+	bc01Echo44Seq375Hex = "bc01" + bc01InworldKeyHex +
+		"03020000000000000000c05e44515493414e80cc43006a00007b12993f770100000000000001"
+	bc01Echo44Seq377Hex = "bc01" + bc01InworldKeyHex +
+		"03020000000000000000c05e449b3f93414e80cc43006a00007b129941790100000000000001"
+	bc01Echo48Seq373Hex = "bc01" + bc01InworldKeyHex +
+		"03020000000000000000c05e44d76692414e80cc43006a00017b12993d75010000000000000000000002"
+)
+
 // ghost14Prefix — the forbidden 14B key=0 op=0x05 down-frame
 // [b8 01][00000000][05][00 01 00 00 00 00 00] (onSaveShortcut
 // BuildClientInterface(0x05) mis-fire). Golden-1222 down-b801 = 0.
@@ -66,6 +85,7 @@ type seqAckCase struct {
 	wantLen   int    // total drained wire frames
 	provision bool   // expect exactly one 0006 account-entity frame
 	ghost     bool   // assert no 14B b801 00000000 05 frame
+	wantKey   string // ack key wire bytes; "" = bc01TestKeyHex
 }
 
 func TestBc01SeqAckAndStrictSplit(t *testing.T) {
@@ -100,6 +120,38 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 			provision: true,
 			ghost:     true,
 		},
+		{
+			name:     "bc01_40B_inworld_echo_seq282",
+			frameHex: bc01Echo40Seq282Hex,
+			wantEcho: 282,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01InworldKeyHex,
+		},
+		{
+			name:     "bc01_44B_inworld_echo_seq375",
+			frameHex: bc01Echo44Seq375Hex,
+			wantEcho: 375,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01InworldKeyHex,
+		},
+		{
+			name:     "bc01_44B_inworld_echo_seq377",
+			frameHex: bc01Echo44Seq377Hex,
+			wantEcho: 377,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01InworldKeyHex,
+		},
+		{
+			name:     "bc01_48B_inworld_echo_seq373",
+			frameHex: bc01Echo48Seq373Hex,
+			wantEcho: 373,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01InworldKeyHex,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -117,8 +169,12 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 			if len(ack) != 15 || ack[0] != 0x9c || ack[1] != 0x01 {
 				t.Fatalf("first frame must be the 15B 9c01 ack, got %q", frames[0])
 			}
-			if got := hex.EncodeToString(ack[2:6]); got != bc01TestKeyHex {
-				t.Fatalf("ack key %s, want %s", got, bc01TestKeyHex)
+			wantKey := tc.wantKey
+			if wantKey == "" {
+				wantKey = bc01TestKeyHex
+			}
+			if got := hex.EncodeToString(ack[2:6]); got != wantKey {
+				t.Fatalf("ack key %s, want %s", got, wantKey)
 			}
 			if got := binary.LittleEndian.Uint32(ack[6:10]); got != seededCtr {
 				t.Fatalf("ack ctr %d, want pre-increment session ctr %d", got, seededCtr)
@@ -145,6 +201,31 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 				t.Fatalf("want no 0006 provision on this path, got %d", n)
 			}
 		})
+	}
+}
+
+// TestBc01InworldHeadReadIsNotTheSeq — offset regression guard: on the
+// real in-world frames the blanket head-read (pre-2026-12-26 rule) yields
+// garbage, never the true seq; a wrong-offset fix therefore turns the
+// wantEcho assertions above red.
+func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
+	cases := []struct {
+		frameHex string
+		wantSeq  uint32
+	}{
+		{bc01Echo40Seq282Hex, 282},
+		{bc01Echo44Seq375Hex, 375},
+		{bc01Echo44Seq377Hex, 377},
+		{bc01Echo48Seq373Hex, 373},
+	}
+	for i, tc := range cases {
+		frame, err := hex.DecodeString(tc.frameHex)
+		if err != nil {
+			t.Fatalf("frame %d hex: %v", i, err)
+		}
+		if got := binary.LittleEndian.Uint32(frame[6:10]); got == tc.wantSeq {
+			t.Fatalf("frame %d: head-read equals the true seq %d — the offset guard is vacuous", i, got)
+		}
 	}
 }
 

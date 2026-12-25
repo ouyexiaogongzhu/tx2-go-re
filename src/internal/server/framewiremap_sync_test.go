@@ -42,17 +42,20 @@ type wireMapMeta struct {
 }
 
 type wireMapEntry struct {
-	Prefix     string            `json:"prefix"`
-	Dir        string            `json:"dir"`
-	Layout     string            `json:"layout"`
-	SeqOffset  string            `json:"seq_offset"`
-	AckShape   string            `json:"ack_shape"`
-	AckRule    *wireMapAckRule   `json:"ack_rule"`
-	OpNames    map[string]string `json:"op_names"`
-	GoldenSeen string            `json:"golden_seen"`
-	Todo       string            `json:"todo"`
-	Status     string            `json:"status"`
-	Evidence   []string          `json:"evidence"`
+	Prefix    string `json:"prefix"`
+	Dir       string `json:"dir"`
+	Layout    string `json:"layout"`
+	SeqOffset string `json:"seq_offset"`
+	// bc01 only: in-world echo envelopes embed the shared seq mid-frame
+	// (sid=37539); the default stays SeqOffset. Keyed by inner length.
+	SeqOffsetByLen map[string]string `json:"seq_offset_by_len,omitempty"`
+	AckShape       string            `json:"ack_shape"`
+	AckRule        *wireMapAckRule   `json:"ack_rule"`
+	OpNames        map[string]string `json:"op_names"`
+	GoldenSeen     string            `json:"golden_seen"`
+	Todo           string            `json:"todo"`
+	Status         string            `json:"status"`
+	Evidence       []string          `json:"evidence"`
 }
 
 type wireMapFile struct {
@@ -160,6 +163,10 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	// seq-offset drift reminders (behavior pinned in bc01_seq_ack_golden_test).
 	if byName["bc01"].SeqOffset != "inner[0:4]" {
 		t.Fatalf("bc01.seq_offset = %q, want inner[0:4] (onB8Channel BC01-SEQ FIX)", byName["bc01"].SeqOffset)
+	}
+	wantByLen := map[string]string{"34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]"}
+	if !reflect.DeepEqual(byName["bc01"].SeqOffsetByLen, wantByLen) {
+		t.Fatalf("bc01.seq_offset_by_len = %v, want %v (onB8Channel IN-WORLD SEQ 2026-12-26)", byName["bc01"].SeqOffsetByLen, wantByLen)
 	}
 	if byName["b801"].SeqOffset != "inner[len-4:]" {
 		t.Fatalf("b801.seq_offset = %q, want inner[len-4:] (onB8Channel tail seq)", byName["b801"].SeqOffset)
