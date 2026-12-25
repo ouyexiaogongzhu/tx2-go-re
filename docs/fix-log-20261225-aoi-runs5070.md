@@ -22,8 +22,10 @@ gate：`CF gate: s1run5070 count=1 opposing=true`（override：pk-0619f1e3 只�
 組裝契約（ORIG `protocol--BuildCreateEntity.c`）：pos 後寫 3 個方向角 byte 再接完整 tagged →
 0x0a body[20..23]（Go 讀成 u20 u32）＝`[ang0 ang1 ang2 tagged[0]]`、body[24]＝tagged[1]=0x01
 （即 chanRunMarker 已修的 01）、runs 槽 body[25:]＝tagged[2:]。**先前視為「u20 variant id」的
-高位其實是角度 byte；marker 01 是 tagged[1]，非 runs 內容。** golden u20：屍體
-0x0a230000/0x0a580000/0x0ab20000（第三角 0x23/0x58/0xb2）、寵物 0x0a000000（角全零）。
+高位其實是角度 byte；marker 01 是 tagged[1]，非 runs 內容。** golden u20（3 個測試樣本）：
+屍體 0x0a230000/0x0a580000/0x0ab20000（第三角 0x23/0x58/0xb2）、寵物 0x0a000000（角全零）。
+全量 20 唯一實體（18 屍＋2 寵）：18 屍第三角 byte 互不相同（0x61/0x2d/0x5d/0xa1/0x5c/0x79/0xef/
+0x5b/0x23/0x7c/0xe9/0x58/0xb2/0x09/0x97/0x92/0xf2/0xc2），2 寵全 0x00；上面 3 個只是樣本。
 
 golden 對账（capture/golden-session-1222/analysis/frames.json；18 屍＋2 寵＝20 唯一實體）：
 
@@ -57,5 +59,5 @@ golden 對账（capture/golden-session-1222/analysis/frames.json；18 屍＋2 �
 
 1. **呼叫端接線**：Go 的 0x50/0x70 實體生成樹（屍體 spawn／startPet 對應路徑）仍未接 BuildChanAvatarUpdate＋本 builder＋u20 合成（`u20 = tagged[0]<<24 | 角度`）；本次只定 runs 形與 builder。
 2. k18（寵物 u32）語意未定；variant byte（02/06/07/46）語意未定（ORIG 參數直傳）。
-3. 方向角 3 byte 的編碼（ciDirOrderLegacy→AngleToInt8）未逆向；golden 全為 x=y=0。
+3. 方向角 3 byte 的編碼（ciDirOrderLegacy→AngleToInt8）未逆向；golden 座標非零（例：蜜蜂 0x500cbf pos=(1211.04,18.92,-306.19)、寵 0x700001 pos=(707.46,138.94,2329.78)）；第三角 byte 逐屍體而異（18 屍 18 個值）、寵物全 0x00，但與朝向的對應未反推。
 4. u6 來源：屍體 0x5a／寵物 0x78 由 env key 查表（startPet `g_19d6cb8` 附近的 `g_197e640["cda128"]` 13 字鍵），Go 側對應 config 鍵未接。
