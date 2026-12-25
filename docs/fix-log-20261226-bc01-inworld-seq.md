@@ -43,3 +43,39 @@
 - b801 路徑（尾 seq、ack、0xC0/C2/C3、manifest）逐字不變。
 - bc01 `07 00 04` manifest 特殊路徑不變（1121B inner=1115 → default 頭讀，
   與 2026-12-25 行為一致；region 布局仍待證）。
+
+## 追補 2026-12-26 第二波：36B echo（inner 30B）同 offset（fix/bc01sc）
+
+### 症狀／邏輯
+
+- 真機 sid=57190（01:17:35–01:18:39，de32355 上）：40B（inner 34）已修好
+  （18 顆、dup=0），但出現新一族 **bc01 36B（inner 30）×255、dup=254**——
+  switch default 跑 `inner[:4]`，echo=`0xc5795e02`（垃圾）→ client 重送 254 次。
+- seq 位置由計數器夾逼確立（sid=57190 上行 b801 tail seq＋bc01 34 的 seq 構成
+  單調 89..663、574 unique、只缺 **407**）：36B n=413 正好夾在 b801 seq=406
+  （n=412, 01:17:55.788）與 seq=408（n=414, 01:17:55.920）之間；
+  `inner[21:25]`=`97 01 00 00`=407 ✓。同 session 40B n=357 `inner[21:25]`=
+  `5f 01 00 00`=351，已 ack（dup=0）——證明 inner 30B 與 34B 共用 `[21:25]`。
+- CF gate: tx2-bc01-inworld-seq count=0 opposing=false（支持
+  `pk-d12c939f-1655-4ece-a484-b4f8c404973c`；證偽：無前例）
+
+### 修法（最小 diff，ponytail）
+
+1. `server_login.go` bc01 switch：`case 34:` → `case 30, 34:`（同
+   `inner[21:25]`），其餘不動；仍 ack-only、不拆 IE、不 dispatch。
+2. `bc01_seq_ack_golden_test.go`：加 sid=57190 兩條真 hex（wire key
+   `ea348d3a`）——36B echo=**407**、40B echo=**351**，併入負向 guard
+   （頭讀必紅：36B 頭讀=0xc5795e02、40B 頭讀=0xc5c00002）。
+3. `protocol.json` `seq_offset_by_len` 加 `"30"`；layout／golden_seen 對齊；
+   `framewiremap_sync_test.go` DeepEqual 鎖同步加 `"30"`。
+4. `docs/frame-wire-map.md` bc01 行補 36B。
+
+### 證據（run/framelog-c0ack.log sid=57190）
+
+- 36B n=413 01:17:55.849：`bc 01 ea 34 8d 3a 02 5e 79 c5 44 aa a8 bc be da
+  9d 93 c3 f1 00 00 2b ff d8 5f 00 97 01 00 00 00 00 00 00 01`；同刻 ack
+  echo=3313065474=`0xc5795e02`（＝`inner[:4]` 頭讀，即 bug 本體），其後
+  dup 一路 +1 至 254。
+- 40B n=357 01:17:52.288：`bc 01 ea 34 8d 3a 02 00 c0 c5 44 6c 28 b4 be 00
+  00 97 c3 00 00 00 2e ff d2 27 00 5f 01 00 00 00 00 00 00 00 00 00 00 02`；
+  同刻 ack echo=351（case 34 已正確）。

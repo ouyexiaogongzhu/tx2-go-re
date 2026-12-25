@@ -73,6 +73,22 @@ const (
 		"03020000000000000000c05e44d76692414e80cc43006a00017b12993d75010000000000000000000002"
 )
 
+// Live sid=57190 (wire key 3a8d34ea), 2026-12-26 01:17 — the 36B echo
+// family: x255 dup=254 because the default head-read echoed
+// inner[:4]=0xc5795e02 (never recognized). inner[21:25]=97 01 00 00=407,
+// the exact missing value in the shared counter: b801 seq=406 (n=412)
+// → bc01 36B 407 (n=413) → b801 408 (n=414). The sid=57190 40B sample
+// (n=357) rides the same offset: inner[21:25]=5f 01 00 00=351, acked
+// dup=0 — 30B and 34B share [21:25].
+const bc01Sid57190KeyHex = "ea348d3a"
+
+const (
+	bc01Echo36Seq407Hex = "bc01" + bc01Sid57190KeyHex +
+		"025e79c544aaa8bcbeda9d93c3f100002bffd85f00970100000000000001"
+	bc01Echo40Seq351Hex = "bc01" + bc01Sid57190KeyHex +
+		"0200c0c5446c28b4be000097c30000002effd227005f010000000000000000000002"
+)
+
 // ghost14Prefix — the forbidden 14B key=0 op=0x05 down-frame
 // [b8 01][00000000][05][00 01 00 00 00 00 00] (onSaveShortcut
 // BuildClientInterface(0x05) mis-fire). Golden-1222 down-b801 = 0.
@@ -152,6 +168,22 @@ func TestBc01SeqAckAndStrictSplit(t *testing.T) {
 			ghost:    true,
 			wantKey:  bc01InworldKeyHex,
 		},
+		{
+			name:     "bc01_36B_inworld_echo_seq407_sid57190",
+			frameHex: bc01Echo36Seq407Hex,
+			wantEcho: 407,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid57190KeyHex,
+		},
+		{
+			name:     "bc01_40B_inworld_echo_seq351_sid57190",
+			frameHex: bc01Echo40Seq351Hex,
+			wantEcho: 351,
+			wantLen:  1,
+			ghost:    true,
+			wantKey:  bc01Sid57190KeyHex,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -217,6 +249,8 @@ func TestBc01InworldHeadReadIsNotTheSeq(t *testing.T) {
 		{bc01Echo44Seq375Hex, 375},
 		{bc01Echo44Seq377Hex, 377},
 		{bc01Echo48Seq373Hex, 373},
+		{bc01Echo36Seq407Hex, 407},
+		{bc01Echo40Seq351Hex, 351},
 	}
 	for i, tc := range cases {
 		frame, err := hex.DecodeString(tc.frameHex)

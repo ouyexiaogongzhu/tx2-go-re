@@ -164,7 +164,7 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	if byName["bc01"].SeqOffset != "inner[0:4]" {
 		t.Fatalf("bc01.seq_offset = %q, want inner[0:4] (onB8Channel BC01-SEQ FIX)", byName["bc01"].SeqOffset)
 	}
-	wantByLen := map[string]string{"34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]"}
+	wantByLen := map[string]string{"30": "inner[21:25]", "34": "inner[21:25]", "38": "inner[29:33]", "42": "inner[29:33]"}
 	if !reflect.DeepEqual(byName["bc01"].SeqOffsetByLen, wantByLen) {
 		t.Fatalf("bc01.seq_offset_by_len = %v, want %v (onB8Channel IN-WORLD SEQ 2026-12-26)", byName["bc01"].SeqOffsetByLen, wantByLen)
 	}

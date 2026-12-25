@@ -597,13 +597,14 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// bc01 both directions — the head-seq rule rests on the live
 	// sid=45535 capture alone.
 	if body[0] == 0xbc {
-		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries): echo
+		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries; sid=57190
+		// 36B x255 dup=254): echo
 		// envelopes embed the shared seq mid-frame, not at the head —
-		// 40B → inner[21:25], 44/48B → inner[29:33] (b801 281 → 282 →
+		// 36B/40B → inner[21:25], 44/48B → inner[29:33] (b801 281 → 282 →
 		// b801 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 377).
 		bcSeq := uint32(0)
 		switch len(inner) {
-		case 34: // 40B echo
+		case 30, 34: // 36B/40B echo (36B: sid=57190 x255 dup=254, seq=407)
 			bcSeq = binary.LittleEndian.Uint32(inner[21:25])
 		case 38, 42: // 44B/48B echo
 			bcSeq = binary.LittleEndian.Uint32(inner[29:33])
