@@ -552,6 +552,16 @@ func (s *Server) spawnedTick() {
 		pushed++
 	}
 	swept := spawnedSeenBookSweep(viewerKeys)
+	// frame-fields: spawnedTick fires every second; under TW2_FRAMELOG=1
+	// sample it to the same 60s cadence as monsterAITick (default form
+	// unchanged — every tick still logs).
+	if frameLogOn {
+		now := time.Now()
+		if now.Sub(lastSpawnedLog) < frameTickLogEvery() {
+			return
+		}
+		lastSpawnedLog = now
+	}
 	slog.Printf("spawnedTick world=%d live=%d taken=%d pushed=%d swept=%d",
 		len(world), len(live), taken, pushed, swept)
 }
