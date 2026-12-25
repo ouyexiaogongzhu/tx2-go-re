@@ -574,6 +574,20 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// [nameLen][name][rest] handlers parse the frame verbatim.
 	switch inner[0] {
 	case 0xC0:
+		// C0-ACK FIX 2026-12-25 (live tw2.exe .183:47940 22:53:37-45, crash
+		// C0000005@0x460cb3, /tmp/crash-20261225-2254.dmp): the V4 verdict
+		// below is REVOKED. golden-1222 frames.json t=341.849 shows ORIG
+		// acking the 48B token (tail seq=2) with the plain 15B
+		// 9c01ba853d8a 02000000 02000000 01 in the same ms, BEFORE any
+		// dispatch frame (0082 burst 73ms later) — onBaseAppPacketLocked
+		// 0x9502c0's ack is unconditional, same builder as C2/C3. The old
+		// V4 receipt ("ack-before-dispatch emitted ctr=4, diffgate #6
+		// MISSING") described a bare/mis-routed ack, not an ORIG gap:
+		// without the ack the client's GBN b8 pump never drains and retries
+		// the token 99x (~63ms median, cluster-manual-w3.log
+		// 22:53:37.717-45.217), the client wedges at login 0% and dies
+		// 22.6s after its last send. See docs/fix-log-20261225-c0-token-ack.md
+		// and c0_token_ack_golden_test.go.
 		// V4 (frame-audit verdict): varlen 0xC0 pwd-token must NOT draw a 9c01
 		// channel ack — ORIG onAccountLogin (0x954820) has no ack slot; the old
 		// ack-before-dispatch path emitted ctr=4 and diffgate #6 MISSING.
@@ -596,6 +610,13 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 			// NOT a character select - the first D18r1 select-by-index port
 			// is REVOKED per source verdict (contract #10).
 			s.Log.Infof("selectCharacter(0xC0-token): account=%q token=%q -> onAccountLogin (D18r2, ORIG 0x954820 parity)", sess.Account, tok)
+			// C0-ACK FIX 2026-12-25: ack BEFORE dispatch like every other b8
+			// frame (ORIG 0x9502c0 builds the 15B [9c01][key][ctr pre-inc]
+			// [packet+0x14 echo][01] unconditionally; golden t=341.849 acks
+			// the token in the same ms, before the 0082 charlist burst).
+			// The old onAccountLogin+return jumped straight to dispatch —
+			// no ack, client b8 pump retries forever (GBN ring never drains).
+			s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
 			s.onAccountLogin(sess, nil)
 			return
 		}
