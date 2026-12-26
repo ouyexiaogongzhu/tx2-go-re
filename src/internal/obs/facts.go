@@ -72,6 +72,12 @@ type Fact struct {
 	Side             string   `json:"side"`
 	CounterpartRef   string   `json:"counterpart_ref"`
 	TradeID          string   `json:"trade_id"`
+
+	// SnapKnown: the cash/inv fields above were actually read from live
+	// state for this purchase decision — false = snapshot absent (F3:
+	// unknown must stay distinguishable from a real zero, same rule as
+	// *Rows; a deny without it is never judgeable as "untouched").
+	SnapKnown bool `json:"snap_known"`
 }
 
 // Facts writes fact lines to one JSONL file. Path: TW2_FACTS_FILE or

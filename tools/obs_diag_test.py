@@ -136,6 +136,36 @@ class TestObsDiag(unittest.TestCase):
         r2 = run_cases(lines, {"expected_reject": ["TestDenyBadPacket"]})
         self.assertEqual(r2["verdict"], "PASS")
 
+    def test_f1_evidenced_diff_beats_reject_name(self):
+        """F1 audit repro: deny-named test failing with a want/got diff is a real FAIL."""
+        lines = [ev("p", "TestShopRejectsOversizedStack", "run"),
+                 ev("p", "TestShopRejectsOversizedStack", "output",
+                    "    stack_test.go:88: inventory count mismatch: want 5 got 6"),
+                 ev("p", "TestShopRejectsOversizedStack", "fail"),
+                 ev("p", None, "fail")]
+        r = run_cases(lines)
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertEqual(r["counts"]["fail"], 1)
+        self.assertEqual(r["counts"]["expect_reject"], 0)
+        self.assertEqual(r["failures"][0]["first_diff"]["expected"], "5")
+        self.assertEqual(r["failures"][0]["first_diff"]["actual"], "6")
+        # metadata expected_reject list is not a catch-all either
+        r2 = run_cases(lines, {"expected_reject": ["TestShopRejectsOversizedStack"]})
+        self.assertEqual(r2["verdict"], "FAIL")
+        self.assertEqual(r2["counts"]["fail"], 1)
+
+    def test_f1_reject_name_without_output_evidence_is_fail(self):
+        """F1: reject name but output shows no rejection — uncertain, stays FAIL."""
+        lines = [ev("p", "TestDenyBadPacket", "run"),
+                 ev("p", "TestDenyBadPacket", "output", "    x.go:3: nil map access"),
+                 ev("p", "TestDenyBadPacket", "fail"),
+                 ev("p", None, "fail")]
+        r = run_cases(lines)
+        self.assertEqual(r["verdict"], "FAIL")
+        self.assertEqual(r["counts"]["fail"], 1)
+        self.assertEqual(r["counts"]["expect_reject"], 0)
+        self.assertTrue(any("unconfirmed" in t for t in r["failures"][0]["tags"]))
+
     def test_known_regression_tag(self):
         lines = [ev("p", "TestCheckBoatsLoopBodyGolden", "run"),
                  ev("p", "TestCheckBoatsLoopBodyGolden", "output",
