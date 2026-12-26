@@ -1189,16 +1189,11 @@ func (s *Server) gmSpawnedRowsJSON() []gmSpawnedRow {
 	// gm-mon server slice: real rows from the server monster registry
 	// (boot spawned_*.json rows + gmSpawnMonsterEx spawns), live world state.
 	monstersMu.RLock()
-	all := make([]*monsterRec, 0, len(monsters))
+	out := make([]gmSpawnedRow, 0, len(monsters))
 	for _, m := range monsters {
-		if m != nil && !m.Dead {
-			all = append(all, m)
+		if m == nil || m.Dead {
+			continue
 		}
-	}
-	monstersMu.RUnlock()
-	sort.Slice(all, func(i, j int) bool { return all[i].EID < all[j].EID })
-	out := make([]gmSpawnedRow, 0, len(all))
-	for _, m := range all {
 		out = append(out, gmSpawnedRow{
 			EID: m.EID, Space: m.Space, SpaceName: gmSpaceName(m.Space),
 			X: m.Pos[0], Y: m.Pos[1], Z: m.Pos[2],
@@ -1216,13 +1211,20 @@ func (s *Server) gmSpawnedRowsJSON() []gmSpawnedRow {
 			Route: m.Route,
 		})
 	}
+	monstersMu.RUnlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].EID < out[j].EID })
 	return out
 }
 
 // removeSpawnedMonster — full removal: persist row, LeaveAoI broadcast +
 // registry drop (removeMonsterEntity), then the world entry.
 func (s *Server) removeSpawnedMonster(m *monsterRec) {
-	if m.Persist {
+	// F-C auditgmf2b: m.Persist is written under monstersMu elsewhere —
+	// snapshot it under RLock (removeMonsterEntity below takes Lock itself).
+	monstersMu.RLock()
+	persist := m.Persist
+	monstersMu.RUnlock()
+	if persist {
 		gmSpawnedPersistRowRemove(m)
 	}
 	s.removeMonsterEntity(m)
@@ -1413,12 +1415,13 @@ func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
 	m.RestWindow = from > 0 || to > 0
 	m.RestFrom, m.RestTo = from, to
 	persistErr := gmPersistSpawnedRow(m)
+	restWindow := m.RestWindow
 	monstersMu.Unlock()
 	msg := "rest"
 	if persistErr != nil {
 		msg += " (persist failed)"
 	}
-	return gmSpawnResult{OK: true, Msg: msg, RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
+	return gmSpawnResult{OK: true, Msg: msg, RestWindow: restWindow, RestFrom: from, RestTo: to, Count: 1}
 }
 
 func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
