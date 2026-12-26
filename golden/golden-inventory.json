@@ -9,6 +9,10 @@
    "sha256": "e36b7af5c85cebd08999a458f980339ec8f46f86dadd1220bcd537e835bc3e7d"
   },
   {
+   "ref": "tx2/reports/golden-short37-verdict.md",
+   "sha256": "6426c0e992fae8935c4c72a7c43afe4e8f6bf1d8d5fee1330cd32298f5d978bb"
+  },
+  {
    "ref": "capture/golden/session-v-20261218T002816.json",
    "sha256": "ac08be1fe1f4f52c0c229b7172ce1fb325ef562fd2f8b1aee1ac97faeaec9787"
   },
@@ -635,7 +639,79 @@
     "bc01_frames": 17,
     "bc01_files": 3
    },
-   "note": "輔助：稀有樣本、變體、登入族（a100 87）與角色表變體候選；版本未對齊（會話 json 無 version 欄）→ 不得升 verified、不入 sync test、不回灌抽取器"
+   "peer_breakdown": {
+    "127.0.0.1": 19,
+    "192.168.100.183": 15,
+    "192.168.100.235": 3
+   },
+   "shapes_s1": {
+    "provenance": "short_37",
+    "status": "inferred",
+    "note": "形狀層 shape only（verdict S1 最小切片）：兩組 (dir,prefix,len) 版位/長度一致；不升 verified、不入 sync test、不回灌抽取器，欄位語義不得由 short_37 升格",
+    "entries": [
+     {
+      "key": "00ff|15",
+      "dir": "down",
+      "count_short_37": 33,
+      "count_long_1222": 2
+     },
+     {
+      "key": "a100|163",
+      "dir": "up",
+      "count_short_37": 87,
+      "count_long_1222": 1
+     },
+     {
+      "key": "0005|3",
+      "dir": "down",
+      "count_short_37": 209,
+      "count_long_1222": 4
+     },
+     {
+      "key": "0001|6",
+      "dir": "up",
+      "count_short_37": 67,
+      "count_long_1222": 4
+     },
+     {
+      "key": "0100|20",
+      "dir": "up",
+      "count_short_37": 32,
+      "count_long_1222": 2
+     },
+     {
+      "key": "0006|10",
+      "dir": "down",
+      "count_short_37": 39,
+      "count_long_1222": 6
+     },
+     {
+      "key": "0401|6",
+      "dir": "up",
+      "count_short_37": 60,
+      "count_long_1222": 1
+     },
+     {
+      "key": "9801|10",
+      "dir": "down",
+      "count_short_37": 78,
+      "count_long_1222": 386
+     },
+     {
+      "key": "9c01|ack",
+      "dir": "down",
+      "count_short_37": 331,
+      "count_long_1222": 28928
+     },
+     {
+      "key": "a4ff|40",
+      "dir": "down",
+      "count_short_37": 35,
+      "count_long_1222": 1
+     }
+    ]
+   },
+   "note": "輔助：稀有樣本、變體、登入族（a100 87）與角色表變體候選；版本未對齊（會話 json 無 version 欄）→ 不得升 verified、不入 sync test、不回灌抽取器；peer 127.0.0.1×19 會話疑似腳本流量（verdict：uniform 46 幀完整登入序列），入任何語料前須標註來源性質"
   },
   "attr": {
    "path": "capture/attr-golden/",
