@@ -1,5 +1,6 @@
 {
  "schema": "orig-parity-domains-v1",
+ "notes": "src 行號基於指針 1b9819c（HEAD 上行號會漂移）；指針披露見 docs/golden-census.md:44",
  "families": {
   "0001|6": {
    "domain": "world",
@@ -14,7 +15,7 @@
   "0401|6": {
    "domain": "world",
    "feature": "login keepalive (ORIG silent, no reply)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:t=341.679"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:225|golden:capture/golden-session-1222/analysis/frames.json:t=341.679"
   },
   "a100|163": {
    "domain": "world",
@@ -179,7 +180,7 @@
   "f754|8": {
    "domain": "world",
    "feature": "f754 W2RDP-internal heartbeat",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:f754|golden:docs/golden-census.md:46"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:f754|golden:docs/golden-census.md:42"
   },
   "0005": {
    "domain": "world",
@@ -204,7 +205,7 @@
   "000f": {
    "domain": "world",
    "feature": "leaveAoI (0x0f) at map transition",
-   "evidence": "decomp:re/decomp/tw2server/protocol.BuildLeaveAoI__7fe780.c:1|golden:behavior-cases.json:seg-6"
+   "evidence": "decomp:re/decomp/tw2server/protocol.BuildLeaveAoI__7fe780.c:1|golden:behavior-cases.json:seg-06"
   },
   "0080": {
    "domain": "world",
@@ -224,67 +225,67 @@
   "00c1": {
    "domain": "skill_attr",
    "feature": "self lv prop (dataID 1) in entry stream",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00c3": {
    "domain": "skill_attr",
    "feature": "self mhp prop (dataID 3, entry=92)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00c4": {
    "domain": "skill_attr",
    "feature": "self msp prop (dataID 4, entry=240)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00cb": {
    "domain": "skill_attr",
    "feature": "self phy_magic prop (dataID 11)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00cc": {
    "domain": "skill_attr",
    "feature": "self hit_avoid_cri prop (dataID 12)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00cd": {
    "domain": "skill_attr",
    "feature": "self attdef prop (dataID 13)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00d3": {
    "domain": "world",
    "feature": "self roleName (dataID 19, GBK name)",
-   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+   "evidence": "src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03"
   },
   "00d6": {
    "domain": "world",
    "feature": "self aspect/appearance (dataID 22)",
-   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+   "evidence": "src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03"
   },
   "00d7": {
    "domain": "world",
    "feature": "self physique (dataID 23, sex/school)",
-   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+   "evidence": "src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03"
   },
   "00e3": {
    "domain": "skill_attr",
    "feature": "self isAlive prop (dataID 35)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00e4": {
    "domain": "skill_attr",
    "feature": "self attrib prop (dataID 36, 6x u16)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00e5": {
    "domain": "skill_attr",
    "feature": "self hp prop (dataID 37, entry=92)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00e6": {
    "domain": "skill_attr",
    "feature": "self sp prop (dataID 38, entry=240)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-03"
   },
   "00ff": {
    "domain": "unknown",
@@ -299,7 +300,7 @@
   "9801|39": {
    "domain": "world",
    "feature": "9801 push kind=0x33 (space/pos floats 706.55,135.5) at map transition",
-   "evidence": "golden:behavior-cases.json:seg-6|golden:capture/golden-session-1222/analysis/frames.json:t=862.722"
+   "evidence": "golden:behavior-cases.json:seg-06|golden:capture/golden-session-1222/analysis/frames.json:t=862.722"
   },
   "9c01|0a|48": {
    "domain": "world",
@@ -399,12 +400,12 @@
   "9c01|0b|158": {
    "domain": "world",
    "feature": "createEntityDetailed (0x0b) entity+roleName",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:30|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
   },
   "9c01|0b|169": {
    "domain": "world",
    "feature": "createEntityDetailed (0x0b) entity+roleName",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:30|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
   },
   "9c01|0c|21": {
    "domain": "world",
@@ -464,12 +465,12 @@
   "9c01|83|45": {
    "domain": "item_shop",
    "feature": "show-item (0x83) bee-corpse loot window",
-   "evidence": "golden:behavior-cases.json:seg-5|golden:capture/golden-session-1222/analysis/frames.json:t=527.828"
+   "evidence": "golden:behavior-cases.json:seg-05|golden:capture/golden-session-1222/analysis/frames.json:t=527.828"
   },
   "9c01|83|56": {
    "domain": "item_shop",
    "feature": "show-item (0x83) trader goods 木弓",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓|golden:behavior-cases.json:seg-09"
   },
   "9c01|83|58": {
    "domain": "item_shop",
@@ -479,12 +480,12 @@
   "9c01|83|60": {
    "domain": "item_shop",
    "feature": "show-item (0x83) trader goods 玄龟真言",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言|golden:behavior-cases.json:seg-09"
   },
   "9c01|83|62": {
    "domain": "item_shop",
    "feature": "show-item (0x83) trader goods 太阴元真符",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=太阴元真符|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=太阴元真符|golden:behavior-cases.json:seg-09"
   },
   "9c01|83|64": {
    "domain": "item_shop",
@@ -493,7 +494,7 @@
   },
   "9c01|84|38": {
    "domain": "unknown",
-   "feature": "needs ORIG trace: 0x84 in-world role (def idx4 password_check mismatch, no sample text)",
+   "feature": "needs ORIG trace: 0x84 in-world role (def idx4 password_check (~/rea-work/tx2/exports/client_methods.json) mismatch, no sample text)",
    "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1005.052"
   },
   "9c01|84|52": {
@@ -518,53 +519,53 @@
   },
   "9c01|8c|30": {
    "domain": "unknown",
-   "feature": "needs ORIG trace: 0x8c body not text-shaped (seg-4 NPC window)",
+   "feature": "needs ORIG trace: 0x8c body not text-shaped (seg-04 NPC window)",
    "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=364.709"
   },
   "9c01|8d|24": {
    "domain": "combat_monster",
    "feature": "combat chat/notice (0x8d chat_to_combat) at bee fight",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:behavior-cases.json:seg-05"
   },
   "9c01|99|61": {
    "domain": "skill_attr",
    "feature": "system notice: learned skill 玄龟真言",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-09"
   },
   "9c01|99|63": {
    "domain": "skill_attr",
    "feature": "system notice: learned skill 太阳温火符",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-09"
   },
   "9c01|99|79": {
    "domain": "skill_attr",
    "feature": "system notice: joined sect 太虚观",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已拜入太虚观|golden:behavior-cases.json:seg-8"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已拜入太虚观|golden:behavior-cases.json:seg-08"
   },
   "9c01|9a|102": {
    "domain": "skill_attr",
    "feature": "notice: no sect so exp withheld",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=打怪经验未获|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=打怪经验未获|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|37": {
    "domain": "combat_monster",
    "feature": "kill notice 你击败了蜜蜂",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你击败了蜜蜂|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你击败了蜜蜂|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|43": {
    "domain": "combat_monster",
    "feature": "loot notice 你获得了蜂针",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你获得了蜂针|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你获得了蜂针|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|45": {
    "domain": "world",
    "feature": "teleport notice 传送仙将你送往太虚观",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=传送仙将你送往|golden:behavior-cases.json:seg-6"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=传送仙将你送往|golden:behavior-cases.json:seg-06"
   },
   "9c01|9a|47": {
    "domain": "skill_attr",
    "feature": "summon notice 你召唤出了小型邪影",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|48": {
    "domain": "skill_attr",
@@ -574,47 +575,47 @@
   "9c01|9a|51": {
    "domain": "combat_monster",
    "feature": "hit notice 击中了蜜蜂造成伤害",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=击中了蜜蜂|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=击中了蜜蜂|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|52": {
    "domain": "item_shop",
    "feature": "buy notice 买下木弓",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下木弓|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下木弓|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|53": {
    "domain": "item_shop",
    "feature": "buy notice 买下修身真诀",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下修身真诀|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下修身真诀|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|54": {
    "domain": "item_shop",
    "feature": "buy notice 买下太阳温火符",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阳温火符|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阳温火符|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|55": {
    "domain": "item_shop",
    "feature": "buy notice 买下太阴元真符",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阴元真符|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阴元真符|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|56": {
    "domain": "item_shop",
    "feature": "buy notice 买下玄龟真言",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下玄龟真言|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下玄龟真言|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|57": {
    "domain": "item_shop",
    "feature": "buy notice 买下炎凤真言",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下炎凤真言|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下炎凤真言|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|58": {
    "domain": "combat_monster",
    "feature": "hit-taken notice 蜜蜂击中了你",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=蜜蜂击中了你|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=蜜蜂击中了你|golden:behavior-cases.json:seg-05"
   },
   "9c01|9a|59": {
    "domain": "item_shop",
    "feature": "buy notice 买下太冲噬灵符",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太冲噬灵符|golden:behavior-cases.json:seg-9"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太冲噬灵符|golden:behavior-cases.json:seg-09"
   },
   "9c01|9a|63": {
    "domain": "item_shop",
@@ -634,46 +635,46 @@
   "9c01|b3|217": {
    "domain": "npc_quest",
    "feature": "sect-join confirm dialog 拜入太虚观",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你想拜入太虚观|golden:behavior-cases.json:seg-8"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你想拜入太虚观|golden:behavior-cases.json:seg-08"
   },
   "9c01|b3|71": {
    "domain": "npc_quest",
    "feature": "already-disciple dialog 已是太虚观弟子",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已经是太虚观的弟子|golden:behavior-cases.json:seg-8"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已经是太虚观的弟子|golden:behavior-cases.json:seg-08"
   },
   "9c01|b4|208": {
    "domain": "npc_quest",
    "feature": "sect-teleport confirm dialog 确定要前往",
-   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=确定要前往太虚观|golden:behavior-cases.json:seg-5"
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=确定要前往太虚观|golden:behavior-cases.json:seg-05"
   },
   "9c01|bb|85": {
    "domain": "auction_social",
    "feature": "consign/stall item list (idx59 consign_update_others) 木弓",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓"
   },
   "9c01|bb|87": {
    "domain": "auction_social",
    "feature": "consign/stall item list 伏魔履",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=伏魔履"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:capture/golden-session-1222/analysis/frames.json:GBK=伏魔履"
   },
   "9c01|bb|89": {
    "domain": "auction_social",
    "feature": "consign/stall item list 玄龟真言",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言"
   },
   "9c01|bb|91": {
    "domain": "auction_social",
    "feature": "consign/stall item list 太阳温火符",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=太阳温火符"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:capture/golden-session-1222/analysis/frames.json:GBK=太阳温火符"
   },
   "9c01|bb|93": {
    "domain": "auction_social",
    "feature": "consign/stall item list 未淬火的金丹",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=未淬火的金丹"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:88|golden:capture/golden-session-1222/analysis/frames.json:GBK=未淬火的金丹"
   },
   "9c01|bc|25": {
    "domain": "unknown",
-   "feature": "needs ORIG trace: 0xBC in-world role (def idx60 motion_pin has no args vs 12B body)",
+   "feature": "needs ORIG trace: 0xBC in-world role (def idx60 motion_pin (~/rea-work/tx2/exports/client_methods.json) has no args vs 12B body)",
    "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=466.041"
   },
   "9c01|bd|23": {
@@ -724,22 +725,22 @@
   "9c01|c0|23": {
    "domain": "combat_monster",
    "feature": "inCombat/target sync (dataID 0) at bee fight",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:129|golden:behavior-cases.json:seg-05"
   },
   "9c01|c1|23": {
    "domain": "skill_attr",
    "feature": "self lv sync (dataID 1) whole session",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:t=424.889"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:130|golden:capture/golden-session-1222/analysis/frames.json:t=424.889"
   },
   "9c01|c3|26": {
    "domain": "skill_attr",
    "feature": "self mhp sync (dataID 3)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:132|golden:behavior-cases.json:seg-04"
   },
   "9c01|c4|26": {
    "domain": "skill_attr",
    "feature": "self msp sync (dataID 4)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:133|golden:behavior-cases.json:seg-04"
   },
   "9c01|c7|26": {
    "domain": "unknown",
@@ -749,22 +750,22 @@
   "9c01|c9|32": {
    "domain": "move_mount",
    "feature": "speed sync (dataID 9, value reads ~330)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:138|golden:behavior-cases.json:seg-04"
   },
   "9c01|cb|38": {
    "domain": "skill_attr",
    "feature": "skills/secondary-skills list update (0xCB pairs)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-04"
   },
   "9c01|cc|32": {
    "domain": "skill_attr",
    "feature": "skills list update (0xCC pairs)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:89|golden:behavior-cases.json:seg-04"
   },
   "9c01|d0|26": {
    "domain": "combat_monster",
    "feature": "target_id sync (dataID 16) at bee fight",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:145|golden:behavior-cases.json:seg-05"
   },
   "9c01|d3|24": {
    "domain": "unknown",
@@ -804,27 +805,27 @@
   "9c01|d8|26": {
    "domain": "item_shop",
    "feature": "cash sync (dataID 24) around purchases",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-9"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:158|golden:behavior-cases.json:seg-09"
   },
   "9c01|d9|24": {
    "domain": "item_shop",
    "feature": "currLoad sync (dataID 25)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:159|golden:behavior-cases.json:seg-04"
   },
   "9c01|da|23": {
    "domain": "item_shop",
    "feature": "maxLoad sync (dataID 26)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:160|golden:behavior-cases.json:seg-05"
   },
   "9c01|da|24": {
    "domain": "item_shop",
    "feature": "maxLoad sync (dataID 26), pairs with d9 96/96",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:160|golden:behavior-cases.json:seg-04"
   },
   "9c01|da|26": {
    "domain": "item_shop",
    "feature": "maxLoad sync (dataID 26)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:160|golden:behavior-cases.json:seg-04"
   },
   "9c01|db|26": {
    "domain": "unknown",
@@ -839,32 +840,32 @@
   "9c01|e4|48": {
    "domain": "skill_attr",
    "feature": "attrib sync (dataID 36)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:170|golden:behavior-cases.json:seg-04"
   },
   "9c01|e5|26": {
    "domain": "skill_attr",
    "feature": "hp sync (dataID 37; value encoding unverified)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:171|golden:behavior-cases.json:seg-04"
   },
   "9c01|e6|26": {
    "domain": "skill_attr",
    "feature": "sp sync (dataID 38; value encoding unverified)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:172|golden:behavior-cases.json:seg-04"
   },
   "9c01|e7|24": {
    "domain": "skill_attr",
    "feature": "pp sync (dataID 39)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:173|golden:behavior-cases.json:seg-04"
   },
   "9c01|e8|26": {
    "domain": "skill_attr",
    "feature": "exp sync (dataID 40)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:174|golden:behavior-cases.json:seg-04"
   },
   "9c01|e9|24": {
    "domain": "skill_attr",
    "feature": "attrib_point sync (dataID 41)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:175|golden:behavior-cases.json:seg-04"
   },
   "9c01|ed|30": {
    "domain": "skill_attr",
@@ -874,32 +875,32 @@
   "9c01|ee|26": {
    "domain": "skill_attr",
    "feature": "summoned_beast id (dataID 46), exact-t with 召唤 notice",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:180|golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了"
   },
   "9c01|f0|38": {
    "domain": "skill_attr",
    "feature": "emote/cast anim (dataID 48) at cast window",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-13"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:182|golden:behavior-cases.json:seg-13"
   },
   "9c01|f1|26": {
    "domain": "npc_quest",
    "feature": "quests array (dataID 49)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:183|golden:behavior-cases.json:seg-04"
   },
   "9c01|f1|30": {
    "domain": "npc_quest",
    "feature": "quests array (dataID 49)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:183|golden:behavior-cases.json:seg-04"
   },
   "9c01|f1|34": {
    "domain": "npc_quest",
    "feature": "quests array (dataID 49) at quest-accept moment",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-8"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:183|golden:behavior-cases.json:seg-08"
   },
   "9c01|f2|190": {
    "domain": "npc_quest",
    "feature": "questFlag (dataID 50)",
-   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:184|golden:behavior-cases.json:seg-04"
   },
   "a4ff": {
    "domain": "world",
