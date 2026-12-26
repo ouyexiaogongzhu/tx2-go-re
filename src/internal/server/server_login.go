@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -14,8 +15,12 @@ import (
 	"time"
 	"tx2/internal/looks"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/internal/config"
 	"tx2/internal/itemdata"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -26,11 +31,19 @@ import (
 // ---------------------------------------------------------------- login channel
 
 func (s *Server) onLoginPacket(sess *session.Session, body []byte) {
+	// OBS-L5 span: auth handshake. Attrs are ids/counts only — no account or
+	// password material (obstrace filters sensitive keys regardless).
+	_, span := obstrace.StartSpan(context.Background(), "session.auth")
+	defer span.End()
 	pk := protocol.ParseLoginRequest(body)
 	if pk == nil {
+		span.SetStatus(codes.Error, "parse_fail")
 		slog.Printf("onLoginPacket: parse fail len=%d", len(body))
 		return
 	}
+	obstrace.SetAttrs(span,
+		attribute.Int("tx2.req_id", int(pk.RequestID)),
+		attribute.Int("tx2.acks", len(pk.Acks)))
 	if pk.Account != "" {
 		sess.Account = pk.Account
 	}
@@ -2200,7 +2213,13 @@ func (s *Server) selectCharacterFromC3Wrap(sess *session.Session, name string) {
 }
 
 func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedupe bool) {
+	// OBS-L5 span: enter-world flow (load → seed → AoI → entry bundle).
+	// Char name/account deliberately absent from attrs (sensitive).
+	_, span := obstrace.StartSpan(context.Background(), "session.enter_world",
+		attribute.Bool("tx2.dedupe", tryDedupe))
+	defer span.End()
 	if s.Store == nil || name == "" {
+		span.SetStatus(codes.Error, "blank_name")
 		// D3 (ORIG live 2026-12-20): ORIG draws no error frame for a blank
 		// select — the 0080 loginFail re-armed the client's empty-name loop
 		// (M0 pk-0f5d8b3f). Log only, no reply.
@@ -2209,11 +2228,13 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	}
 	c, err := s.Store.FindCharacterByNameGlobal(name)
 	if err != nil || c == nil {
+		span.SetStatus(codes.Error, "no_char")
 		s.sendLoginFail(sess, "select: no char "+name)
 		return
 	}
 	// G15: char-name ban gate (ch16 "ban <char>" / HTTP ban by char name).
 	if ban, ok := GMBanned(name); ok {
+		span.SetStatus(codes.Error, "banned")
 		sess.Rejected = true
 		s.sendLoginFail(sess, "char banned until "+ban.Until.Format("2006-01-02 15:04"))
 		return
@@ -2354,6 +2375,9 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	s.aoiEnter(e)
 	sess.AvatarID = eid
 	sess.InWorldAt = time.Now()
+	obstrace.SetAttrs(span,
+		attribute.Int("tx2.eid", eid),
+		attribute.Int("tx2.space_id", int(e.SpaceID)))
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)

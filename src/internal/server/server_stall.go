@@ -21,12 +21,17 @@
 package server
 
 import (
+	"context"
 	"encoding/binary"
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/internal/guidenpc"
 	"tx2/internal/itemdata"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -213,18 +218,35 @@ func (s *Server) onStallOrAttackIE(sess *session.Session, body []byte) {
 	s.onAttackIE(sess, body)
 }
 
+// stallOpName maps the 0x80-0x85 mid to a short op label for span attrs
+// (enums only — never item ids or names).
+func stallOpName(mid byte) string {
+	ops := [6]string{"open", "turn_page", "detail", "buy", "sell", "retrieve"}
+	if mid >= 0x80 && mid <= 0x85 {
+		return ops[mid-0x80]
+	}
+	return "unknown"
+}
+
 // onStallC2S dispatches a client stall cell-method frame. mid = IE id
 // (0x80-0x85); body = mercury IE payload ([eid u32 LE][args], possibly
 // with the old-dial [00][lenBE16] gap prefix).
 func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
+	// OBS-L5 span: stall purchase decision. Attrs: opcode/eid/op/outcome only.
+	_, span := obstrace.StartSpan(context.Background(), "game.stall_op",
+		attribute.Int("tx2.mid", int(mid)),
+		attribute.String("tx2.op", stallOpName(mid)))
+	defer span.End()
 	d := make([]byte, 0, len(body)+1)
 	d = append(d, mid)
 	d = append(d, body...)
 	eid, args, ok := protocol.ParseStallC2S(mid, d)
 	if !ok {
+		span.SetStatus(codes.Error, "parse_fail")
 		s.logUnknownIe(mid, len(body))
 		return
 	}
+	obstrace.SetAttrs(span, attribute.Int("tx2.eid", int(eid)))
 	sh := stallShopByEid(eid)
 	if sh == nil {
 		// eid 也可能是 placeID（dialogShopOpen 未spawn世界實體時以
@@ -243,6 +265,7 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 		}
 	}
 	if sh == nil {
+		span.SetStatus(codes.Error, "no_shop")
 		slog.Printf("stall c2s mid=0x%02x eid=%d: no shop registered", mid, eid)
 		return
 	}

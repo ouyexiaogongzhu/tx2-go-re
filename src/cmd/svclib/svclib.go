@@ -22,6 +22,7 @@ import (
 	"tx2/internal/config"
 	"tx2/internal/logg"
 	"tx2/internal/obs"
+	"tx2/internal/obstrace"
 )
 
 // Version is stamped into every binary.
@@ -473,6 +474,9 @@ func WaitSignal(fn func()) {
 	if fn != nil {
 		fn()
 	}
+	// OBS-L5: bounded trace flush on exit; no-op unless tracing is enabled
+	// and must never stall the shutdown path.
+	obstrace.Shutdown()
 }
 
 // SleepMS pauses for ms milliseconds.
