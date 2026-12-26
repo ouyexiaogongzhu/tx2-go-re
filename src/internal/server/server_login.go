@@ -2918,8 +2918,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		defer s.wg.Done()
 		// entryOfSession does a full world-map scan — hoisted out of the
 		// per-step loop (round 8): per-step scans contended with the 100ms
-		// map tick and cost ~2.2ms/step send backlog. A cleaned-up entry
-		// nils Sess, which the per-step guard still catches.
+		// map tick and cost ~2.2ms/step send backlog. Teardown
+		// (c0LogoutTick→freeEntry) removes the entry from the world map
+		// WITHOUT nil-ing Sess, so the ee/ee.Sess guards alone never fire;
+		// each step rechecks world membership by identity — an O(1) map
+		// lookup, no round-8 scan regression (replay-pacer 2026-12-26).
 		ee := s.entryOfSession(sess)
 		for _, st := range steps {
 			wait := entryAt.Add(st.at).Sub(time.Now())
@@ -2930,7 +2933,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				case <-time.After(wait):
 				}
 			}
-			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space || s.worldGet(ee.Key) != ee {
 				return
 			}
 			if s.sessDead(sess) {
