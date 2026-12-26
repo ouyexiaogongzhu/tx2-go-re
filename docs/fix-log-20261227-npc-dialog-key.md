@@ -56,3 +56,8 @@ keyed session 會 crasher client（C0000005@0x460CB3）。
   direct-dispatch 測試路徑的 key0 幀不受影響（既有 audit_c3r2 測試仍 PASS）。
 - 未動 protocol builder、protocol.json、golden。
 - 回滾：`git revert <commit>` 或 `git checkout e1fa094 -- src/internal/server/server_dialog.go`。
+
+## 未驗證項
+
+- 修改後未實機測試（實機 NPC 對話開啟待 Vincent 上機驗證）。
+- 家族外 key0 發送點另有普查票：`reports/obs-v3.2/key0-audit.md`。

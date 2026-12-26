@@ -88,6 +88,9 @@ func TestGMProxyRoutesForward(t *testing.T) {
 				if !strings.Contains(string(raw), `"ok"`) {
 					t.Fatalf("response missing backend payload: %.120s", raw)
 				}
+				if tc.name == "scenemap" && !strings.Contains(string(raw), `"scenes"`) {
+					t.Fatalf("scenemap gather response missing scenes array: %.120s", raw)
+				}
 				return
 			}
 			t.Fatalf("backend never saw %s %s (query %q); hits: %v", tc.method, path, query, seen)
