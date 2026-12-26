@@ -28,6 +28,9 @@ import (
 	"encoding/hex"
 	"testing"
 	"time"
+
+	"tx2/internal/logg"
+	"tx2/internal/session"
 )
 
 // b8OpaqueMovementFrames — real uplink movement/compound captures.
@@ -42,6 +45,14 @@ var b8OpaqueMovementFrames = []struct {
 	{"live50-bd-sid57190", "b801ea348d3abd001000000000830a80024b004b008671012e0200c0c54460a519bd000097c30000002effd226005e010000"},
 	{"live69-bd-sid57190", "b801ea348d3abd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e02b6bfc544aaa8bcbe3af896c3fa00002dffd2480080010000"},
 	{"live77-bd-sid45890", "b80150893e89bd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e0301000000000000008019bf4464e33bbf957f8ec3c5250000f8ffe3f824030000"},
+	// fix/b8mv02: the 31B position family — head BYTE 02, inner[1] is a
+	// float prefix that varies (only 20% of golden is 02 00); the last
+	// frame is live sid=36145 08:03:48.666 n=702, the 02 11 head that
+	// slipped through the old pair match into the ghost-IE split.
+	{"golden31-0239", "b801ba853d8a023943c544aaa8bcbe7e5d90c3eb00002affdf80004c020000"},
+	{"golden31-022c", "b801ba853d8a022c35c544aaa8bcbe258b8dc3fd000029ffe4a1006d040000"},
+	{"golden31-0200", "b801ba853d8a0200c0c5440000803f000097c30000002e01d20100cd000000"},
+	{"live31-0211-sid36145", "b801ec55ec5b0211a8c244185462bf76df90c3c7000015ffde9400b8020000"},
 }
 
 // TestB8OpaqueMovementAckOnly — each movement-family frame must draw
@@ -109,6 +120,12 @@ func TestIsOpaqueMovementBundle(t *testing.T) {
 		{"39B 0301", "0301", true},
 		{"39B 0302", "0302", true},
 		{"39B 0502", "0502", true},
+		// fix/b8mv02: the head byte decides; inner[1] is a float prefix.
+		{"31B 0239 golden", "0239", true},
+		{"31B 022c golden", "022c", true},
+		{"31B 0211 sid=36145", "0211", true},
+		{"39B 03xx any", "037f", true},
+		{"05xx any", "0509", true},
 		{"bd compound", "bd0010", true},
 		{"C0 token", "c00023", false},
 		{"07 manifest", "070004", false},
@@ -123,5 +140,70 @@ func TestIsOpaqueMovementBundle(t *testing.T) {
 		if got := isOpaqueMovementBundle(b); got != tc.want {
 			t.Fatalf("%s: isOpaqueMovementBundle=%v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// TestDropKeyZeroEnvelope — KEY0 GATE truth table (fix/b8mv02). Real
+// ghost pushes verbatim: the 14B op=0x05 push (sid=36145 08:03:48.675
+// framelog n=1449 — the frame that preceded the client's
+// C0000005@0x460CB3 ~2s later) and the 18B op=0x0b push (sid=57190
+// n=1449). golden-1222 downlink: 0 of 40,967 frames carry
+// key=00000000 — a zero-key envelope is synthesized garbage (ghost-IE
+// split artifact) and must never reach the wire. The 15B key0 ack and
+// the len/sub-op boundaries are shape-synthetic; the real 9c01 ack and
+// the golden 31B position frame are verbatim captures.
+func TestDropKeyZeroEnvelope(t *testing.T) {
+	cases := []struct {
+		name string
+		hex  string
+		want bool
+	}{
+		{"14B ghost op05 sid36145", "b801000000000500010000000000", true},
+		{"18B ghost op0b sid57190", "b801000000000b0005000300000000000000", true},
+		{"15B ack key0 (synthetic shape)", "9c0100000000070000009f02000001", true},
+		{"31B position frame golden", "b801ba853d8a023943c544aaa8bcbe7e5d90c3eb00002affdf80004c020000", false},
+		{"15B 9c01 ack real", "9c01ba853d8a000000000000000001", false},
+		{"4B b801 short", "b8010000", false},
+		{"b8 00 sub-op key0", "b8000000000000", false},
+	}
+	for _, tc := range cases {
+		b, err := hex.DecodeString(tc.hex)
+		if err != nil {
+			t.Fatalf("%s: hex: %v", tc.name, err)
+		}
+		if got := dropKeyZeroEnvelope(b); got != tc.want {
+			t.Fatalf("%s: dropKeyZeroEnvelope=%v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestRawSendKeyZeroGate — the gate sits at rawSend entry, before the
+// wire-shape gate and any socket path: the dropped ghost never
+// increments AvatarUpdates, the real position frame passes.
+func TestRawSendKeyZeroGate(t *testing.T) {
+	t.Setenv("TX2_WIRE_GATE", "observe")
+	s := &Server{world: map[string]*aoiEntry{}, Log: logg.New("key0-gate", false, "")}
+	ghost, _ := hex.DecodeString("b801000000000500010000000000")
+	pos, _ := hex.DecodeString("b801ba853d8a023943c544aaa8bcbe7e5d90c3eb00002affdf80004c020000")
+
+	// keyed session (the incident shape: sid=36145 owned 5bec55ec, the
+	// ghost push carried 00000000): drop at entry, no send bookkeeping.
+	sess := &session.Session{Tag: "key0-gate", ChannelKey: 0x5bec55ec}
+	s.rawSend(sess, ghost)
+	if sess.AvatarUpdates != 0 {
+		t.Fatalf("keyed session: key=0 envelope must drop at rawSend entry, AvatarUpdates=%d", sess.AvatarUpdates)
+	}
+	s.rawSend(sess, pos)
+	if sess.AvatarUpdates != 1 {
+		t.Fatalf("keyed session: normal 31B position frame must pass, AvatarUpdates=%d", sess.AvatarUpdates)
+	}
+
+	// keyless session (pre-b801, and every direct-dispatch test): the
+	// drops-but-counts contract survives — the gate must stay unarmed
+	// until a real channel key exists (audit_c3r2_signal_test.go).
+	keyless := &session.Session{Tag: "key0-keyless"}
+	s.rawSend(keyless, ghost)
+	if keyless.AvatarUpdates != 1 {
+		t.Fatalf("keyless session: key0 frame must count (gate unarmed), AvatarUpdates=%d", keyless.AvatarUpdates)
 	}
 }
