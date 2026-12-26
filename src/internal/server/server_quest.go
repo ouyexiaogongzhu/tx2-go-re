@@ -311,7 +311,6 @@ func (s *Server) onAbandonQuestReal(sess *session.Session, body []byte) {
 	questKillsDrop(e, qid)
 	s.pushQuestListReal(e)
 	s.saveQuestsNow(e)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	slog.Printf("quest abandon: char=%q q=%d (%s)", e.Name, qid, questName(qid, wire))
 }
 

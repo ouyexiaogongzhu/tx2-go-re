@@ -219,7 +219,6 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	if len(body) < 8 {
 		slog.Printf("onAttackIE: short body len=%d tag=%q", len(body), sessTag(sess))
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	cellEID := binary.LittleEndian.Uint32(body[0:4])
@@ -228,11 +227,9 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	if targetID == 0 {
 		// combat off
 		s.pushCombatOff(e)
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	if e == nil {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	s.hellOrderBlocked(e)
@@ -241,12 +238,10 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	monstersMu.RUnlock()
 	if m == nil || m.Dead {
 		slog.Printf("onAttackIE: monster %d not found or dead (eid=%d)", targetID, e.EID)
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	dmg := s.playerAttackDamageOf(e, m)
 	s.landHitMonster(e, m, dmg)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // landHitMonster applies player damage to a monsterRec, mirrors landHit
@@ -285,7 +280,6 @@ func (s *Server) onBackStone(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onChatChannelIE
 func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
@@ -298,7 +292,6 @@ func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onChatIE
 func (s *Server) onChatIE(sess *session.Session, body []byte) {
@@ -321,7 +314,6 @@ func (s *Server) onChatIE(sess *session.Session, body []byte) {
 		}
 		s.botHearChat(e, textenc.DecodeGBK(chatBody))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCloseConsign
 func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
@@ -331,7 +323,6 @@ func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified structure: tx2/internal/server.(*Server).onConfirmRelive —
 // revive confirm: playerRevivePct(e, pct from body or default 20); no cash fee
@@ -349,7 +340,6 @@ func (s *Server) onConfirmRelive(sess *session.Session, body []byte) {
 		}
 		s.playerRevivePct(e, pct)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onConsignItem
 func (s *Server) onConsignItem(sess *session.Session, body []byte) {
@@ -359,7 +349,6 @@ func (s *Server) onConsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onDeadMoveBlocked
 func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
@@ -368,7 +357,6 @@ func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onDiscardItem
 func (s *Server) onDiscardItem(sess *session.Session, body []byte) {
@@ -377,7 +365,6 @@ func (s *Server) onDiscardItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendAccept
 func (s *Server) onFriendAccept(sess *session.Session, body []byte) {
@@ -386,7 +373,6 @@ func (s *Server) onFriendAccept(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendDel
 func (s *Server) onFriendDel(sess *session.Session, body []byte) {
@@ -395,7 +381,6 @@ func (s *Server) onFriendDel(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendLeadBy
 func (s *Server) onFriendLeadBy(sess *session.Session, body []byte) {
@@ -404,7 +389,6 @@ func (s *Server) onFriendLeadBy(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendReject
 func (s *Server) onFriendReject(sess *session.Session, body []byte) {
@@ -413,7 +397,6 @@ func (s *Server) onFriendReject(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGoToHell
 func (s *Server) onGoToHell(sess *session.Session, body []byte) {
@@ -422,7 +405,6 @@ func (s *Server) onGoToHell(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideBuy
 func (s *Server) onGuideBuy(sess *session.Session, body []byte) {
@@ -431,7 +413,6 @@ func (s *Server) onGuideBuy(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideDetail
 func (s *Server) onGuideDetail(sess *session.Session, body []byte) {
@@ -440,7 +421,6 @@ func (s *Server) onGuideDetail(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideRepair
 func (s *Server) onGuideRepair(sess *session.Session, body []byte) {
@@ -449,7 +429,6 @@ func (s *Server) onGuideRepair(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideSell
 func (s *Server) onGuideSell(sess *session.Session, body []byte) {
@@ -458,7 +437,6 @@ func (s *Server) onGuideSell(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideTurnPage
 func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
@@ -467,7 +445,6 @@ func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideUse
 func (s *Server) onGuideUse(sess *session.Session, body []byte) {
@@ -496,7 +473,6 @@ func (s *Server) onGuideUse(sess *session.Session, body []byte) {
 			return
 		}
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // guideSpawnByPlace finds the npcdata spawn row whose placeId == placeID
@@ -517,7 +493,6 @@ func (s *Server) onInquireStone(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onMentorAnswer
 func (s *Server) onMentorAnswer(sess *session.Session, body []byte) {
@@ -526,7 +501,6 @@ func (s *Server) onMentorAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onMentorUse
 func (s *Server) onMentorUse(sess *session.Session, body []byte) {
@@ -535,7 +509,6 @@ func (s *Server) onMentorUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onModifyConsign
 func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
@@ -545,7 +518,6 @@ func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // (removed: sig-inferred zero-arg stub; the real onQiXingHuanHun ORIG call
 // shape (e, level, targetEID) now lives in server_gameplay.go per the
@@ -558,7 +530,6 @@ func (s *Server) onQuestCompleteIE(sess *session.Session, body []byte) {
 	if e != nil {
 		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onReconsignItem
 func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
@@ -568,7 +539,6 @@ func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBOrderAttack
 func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
@@ -577,7 +547,6 @@ func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBOrderComeBack
 func (s *Server) onSBOrderComeBack(sess *session.Session, body []byte) {
@@ -586,7 +555,6 @@ func (s *Server) onSBOrderComeBack(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBSetMode
 func (s *Server) onSBSetMode(sess *session.Session, body []byte) {
@@ -595,7 +563,6 @@ func (s *Server) onSBSetMode(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBUnsummon
 func (s *Server) onSBUnsummon(sess *session.Session, body []byte) {
@@ -604,7 +571,6 @@ func (s *Server) onSBUnsummon(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSetSignal
 func (s *Server) onSetSignal(sess *session.Session, body []byte) {
@@ -614,7 +580,6 @@ func (s *Server) onSetSignal(sess *session.Session, body []byte) {
 		e.Signal = u32at(body, 0)
 		s.syncSignal(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onShowConsign
 func (s *Server) onShowConsign(sess *session.Session, body []byte) {
@@ -624,7 +589,6 @@ func (s *Server) onShowConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSitDown
 func (s *Server) onSitDown(sess *session.Session, body []byte) {
@@ -634,7 +598,6 @@ func (s *Server) onSitDown(sess *session.Session, body []byte) {
 		e.Sitz = !e.Sitz
 		s.pushSitz(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSitRotateBlocked
 func (s *Server) onSitRotateBlocked(sess *session.Session, body []byte) {
@@ -644,7 +607,6 @@ func (s *Server) onSitRotateBlocked(sess *session.Session, body []byte) {
 		e.Sitz = !e.Sitz
 		s.pushSitz(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStandUp
 func (s *Server) onStandUp(sess *session.Session, body []byte) {
@@ -653,7 +615,6 @@ func (s *Server) onStandUp(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStoneBind
 func (s *Server) onStoneBind(sess *session.Session, body []byte) {
@@ -662,7 +623,6 @@ func (s *Server) onStoneBind(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStoneUse
 func (s *Server) onStoneUse(sess *session.Session, body []byte) {
@@ -671,7 +631,6 @@ func (s *Server) onStoneUse(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSummonKobold
 func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
@@ -680,7 +639,6 @@ func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSummonMammon
 func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
@@ -689,7 +647,6 @@ func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSwitchChannel
 func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
@@ -698,7 +655,6 @@ func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onTeamSub
 func (s *Server) onTeamSub(sess *session.Session, body []byte) {
@@ -707,7 +663,6 @@ func (s *Server) onTeamSub(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified: tx2/internal/server.(*Server).onTradeSub @ 0xb54650.
 // Binary: resolve sender entry (worldValues scan, entry+0x10 == sender char),
@@ -729,7 +684,6 @@ func (s *Server) onTradeSub(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onTradeSub: tag=%q len=%d", sessTag(sess), len(body))
 	if e == nil || len(body) == 0 {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	e.Signal++
@@ -794,7 +748,6 @@ func (s *Server) onTradeSub(sess *session.Session, body []byte) {
 	case 0x75:
 		s.tradeCancel(ts)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onUnconsignItem
 func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
@@ -804,7 +757,6 @@ func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onUseCommonItem
 func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
@@ -813,7 +765,6 @@ func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified structure: tx2/internal/server.(*Server).tradeDropSession —
 // remove the session from the trades map (keyed by target BEID per binary

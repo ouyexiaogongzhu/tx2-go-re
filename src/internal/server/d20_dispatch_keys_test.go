@@ -280,7 +280,8 @@ func TestGP110xC5SwitchChannelRoute(t *testing.T) {
 // 0x8b/0xc6 onChatChannelIE (baseapp.go:4968), 0x8e onWorldChatIE
 // (baseapp.go:5364). The port only answered the miniclient 0x0C alias —
 // every real-client chat line landed in logUnknownIe. Each handler emits a
-// chat-direct frame + 0x05 ack through baseSock; assert the frames flow and
+// chat-direct frame through baseSock (stub05: the 0x05 ack is gone); assert
+// the frames flow and
 // the keys never reach logUnknownIe.
 func TestD20A6ChatRawKeys(t *testing.T) {
 	s := New(nil, nil)
@@ -315,8 +316,8 @@ func TestD20A6ChatRawKeys(t *testing.T) {
 
 // TestD20A7A11RawKeyFamily: the remaining ORIG raw keys, wired per the
 // 9502c0 else-if chain. Stub handlers (item/consign/friend/team) all do
-// entry.Signal++ + 0x05 ack — assert Signal moves and logUnknownIe stays
-// silent; 0x09 is pinned via sess.ReqEntityUpdates; 0xc0 via onSaveShortcut
+// entry.Signal++ (stub05: no 0x05 ack) — assert Signal moves and
+// logUnknownIe stays silent; 0x09 is pinned via sess.ReqEntityUpdates; 0xc0 via onSaveShortcut
 // (Signal) + login continuation without panic.
 func TestD20A7A11RawKeyFamily(t *testing.T) {
 	st, err := store.New(nil, filepath.Join(t.TempDir(), "d20a.db"), "")

@@ -437,7 +437,6 @@ func (s *Server) onBoatArrive(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onBoatUse
 func (s *Server) onBoatUse(sess *session.Session, body []byte) {
@@ -446,7 +445,6 @@ func (s *Server) onBoatUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCorpseCancelUse
 // SEM-DIFF fixed 2026-12-21 (C2): ORIG 0x9b5c80 is log-only — the invented
@@ -466,7 +464,6 @@ func (s *Server) onCorpseUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortAnswer
 func (s *Server) onNpcPortAnswer(sess *session.Session, body []byte) {
@@ -475,7 +472,6 @@ func (s *Server) onNpcPortAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortProxyAnswer
 func (s *Server) onNpcPortProxyAnswer(sess *session.Session, body []byte) {
@@ -484,7 +480,6 @@ func (s *Server) onNpcPortProxyAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortTownAnswer
 func (s *Server) onNpcPortTownAnswer(sess *session.Session, body []byte) {
@@ -493,7 +488,6 @@ func (s *Server) onNpcPortTownAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortUse
 func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
@@ -502,7 +496,6 @@ func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // onQuestNpcTouchIE — G5: IE 0x23 npc touch routed to the real dialog
 // handler (server_dialog.go onNpcDialogC2S, ported from zword

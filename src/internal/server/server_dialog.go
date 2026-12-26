@@ -70,7 +70,6 @@ func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
 	row, ok := npcdata.BySpawnID(spawnID)
 	if !ok {
 		slog.Printf("quest npc touch: no spawn %d (wire=%#x) tag=%q", spawnID, wire, sessTag(sess))
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	roleName := row.RoleName
@@ -364,7 +363,6 @@ func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int
 		// stall_open/stall_send_semi/stall_send_full + cash 0x58.
 		s.dialogShopOpen(sess, e, placeID)
 	case 3: // skill/mentor/craft stub ack
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	case 6, 7: // Task 8: skill-master forget (zword onSkillMasterForgetOne/All)
 		s.dialogForgetAnswer(sess, e, placeID, optValue, flag)
 	case 4: // teleport to space
@@ -376,7 +374,6 @@ func (s *Server) npcDialogAnswer(sess *session.Session, e *aoiEntry, placeID int
 			s.boatTravelOpt(sess, e, placeID, optValue)
 		}
 	default:
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	}
 }
 
@@ -412,7 +409,6 @@ func (s *Server) dialogShopOpen(sess *session.Session, e *aoiEntry, placeID int)
 	s.registerStallShop(eid, placeID, name, goods)
 	sh := stallShopByEid(eid)
 	if sh == nil {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	peid := uint32(0)
@@ -428,7 +424,6 @@ func (s *Server) dialogShopOpen(sess *session.Session, e *aoiEntry, placeID int)
 // the stall-path price (registerStallShop's Buy table) with a balance check.
 func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int) {
 	if e == nil || itemID <= 0 {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	unit := 0
@@ -451,7 +446,6 @@ func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int
 		d.SnapKnown = true
 		s.factEmit(d)
 		slog.Printf("shop buy DENY %s: char=%q place=%d item=%d price=%d cash=%d", reason, e.Name, placeID, itemID, unit, e.Cash)
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	}
 	if unit <= 0 { // no registered price -> refuse instead of the old free grant
 		deny("no_price")
@@ -482,7 +476,6 @@ func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int
 		s.sendInvMoveAck(e.Sess, slot)
 	}
 	slog.Printf("shop buy: char=%q place=%d item=%d price=%d slots=%d", e.Name, placeID, itemID, unit, len(e.Inventory))
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 func shopSlotFor(e *aoiEntry, itemID int) store.InvSlot {

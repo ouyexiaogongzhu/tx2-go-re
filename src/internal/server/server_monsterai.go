@@ -719,7 +719,9 @@ func (s *Server) monsterNamedTargetPos(eid int32) ([3]float64, bool) {
 }
 
 // monsterSendCombat @0xa43600 func1 — broadcast the in-combat flag as
-// BuildEntityProperty(eid, 0, flag, 1, 1, 0, 0) to same-space viewers.
+// BuildEntityProperty(eid, 0, flag, 0, 1, 0) (flags=0 → key slot zero,
+// rawSend keystamp stamps per viewer; comment updated 2026-12-27 stub05)
+// to same-space viewers.
 func (s *Server) monsterSendCombat(m *monsterRec) {
 	if m == nil {
 		return
