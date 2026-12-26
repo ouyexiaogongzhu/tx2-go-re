@@ -841,6 +841,21 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		ieStart = 2
 	}
 	ies, consumed := protocol.SplitIEsWith(ieRegion, ieStart)
+	// Q1 headerless compound fix 2026-12-26 (live sid=34342 12:24:37.342,
+	// run/cluster-manual-a8626fe.log n=394 seq=387): quest-accept taps ride
+	// a headerless [id][len u16 BE] compound (manifest burst record shape,
+	// manifestBurstWalk above): rec1 id=0x80 len=6 = [eid u32 LE][qid u16
+	// LE], rec2/rec3 id=0xbd len=16, tail a movement record. The lenient
+	// [id][len u8] walk turned it into phantom IE{0x80,len=0} + overrun
+	// IE{0x06,len=81} — live logs "onAcceptQuestIE: short body len=0" +
+	// "unknown IE 0x06 len=81" — and the accept payload never reached
+	// onAcceptQuestIE. Recover the first record only; rec2/rec3 (0xbd
+	// sub-slot) keep the legacy lenient treatment.
+	if ieStart == 0 && len(ieRegion) >= 9 &&
+		ieRegion[0] == 0x80 && ieRegion[1] == 0x00 && ieRegion[2] == 0x06 {
+		ies = []*protocol.IE{{ID: 0x80, Len: 6, Body: ieRegion[3:9], Offset: 0, End: 9}}
+		consumed = 9
+	}
 	// Post-fix unreachable for 02 00 heads (isOpaqueMovementBundle returns
 	// them opaque above); kept for the evidence trail.
 	// STRICT-SPLIT FIX 2026-12-25 (31B world-entry position frames, live

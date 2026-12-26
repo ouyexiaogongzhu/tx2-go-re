@@ -94,12 +94,18 @@ func (s *Server) questAccept(e *aoiEntry, qid int) {
 	s.spawnQuestFixed(e, qid)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		// a6 lands in the b801 header key slot [2:6] (via BuildEntityClientMethodSub
+		// the extra args map a5_b->a4 dropped, a6_b->BuildClientInterface a5=key
+		// slot): golden-1222 downlink carries a non-zero channel key in all
+		// 40,967 frames, and key0 envelopes to a keyed session are dropped by
+		// the rawSend KEY0 GATE (live crash C0000005@0x460CB3) — so pass the
+		// session key, not 0 (live sid=34342 quest taps never reached the client).
+		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
 		// Quest item grants (questdata.questItems -> grantItems in the binary).
 		s.grantQuestItems(e, qid)
 		// Quest data update (progress map placeholder: state=1 accepted).
 		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 1,
-			map[uint64]int64{1: 0}, 0, 0))
+			map[uint64]int64{1: 0}, 0, uint64(e.Sess.ChannelKey)))
 	}
 	// Henshin (form change) quests.
 	if h, ok := questdata.HenshinOf(qid); ok {
@@ -316,7 +322,8 @@ func (s *Server) pushQuestListReal(e *aoiEntry) {
 	for _, q := range e.Quests {
 		ids = append(ids, uint64(q))
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, 0, 0))
+	// a5 = b801 header key slot (see questAccept) — key0 would be gate-dropped.
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, uint64(e.Sess.ChannelKey), 0))
 }
 
 // questSpawnMonstersAll mirrors spawnQuestMonsters.c: spawn the monster list

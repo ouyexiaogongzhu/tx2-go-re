@@ -1809,6 +1809,10 @@ func (s *Server) loadSpawnedOnce() {
 			}
 			total++
 			perSpace[sp]++
+			// D2 2026-12-26: seed the live ledger — the boot path never
+			// reached spawnedEnsureCombatRec, so spawnedTick logged
+			// live=0/pushed=0 forever (reports/inworld-triage-monsters.md §2).
+			s.spawnedEnsureCombatRec(m)
 		}
 	}
 	slog.Printf("loadSpawned: %d monsters spawned per-space=%v (own spaces=%v)", total, perSpace, s.ownSpaces)
