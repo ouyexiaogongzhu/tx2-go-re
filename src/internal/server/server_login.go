@@ -1069,6 +1069,16 @@ func (s *Server) onC2SSubSlotOp(sess *session.Session, body []byte) {
 
 // dispatchIE routes a baseapp IE by inner id.
 func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
+	// OBS-L5 span: per-IE business op on the shared gate/map dispatch. Attrs
+	// carry wire ids only (IE id + leading eid); every span is a root — the
+	// existing session.enter_world / game.stall_op sites also start from
+	// context.Background(), so no parent hierarchy changes.
+	_, span := obstrace.StartSpan(context.Background(), "game.ie_op",
+		attribute.Int("tx2.ie", int(ie.ID)))
+	defer span.End()
+	if eid := eidOfBody(ie.Body); eid >= 0 {
+		obstrace.SetAttrs(span, attribute.Int("tx2.eid", int(eid)))
+	}
 	switch ie.ID {
 	case 0x01:
 		s.onAccountLogin(sess, ie.Body)
