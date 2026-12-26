@@ -11,16 +11,16 @@ import (
 	"sync"
 )
 
-// FactsPathFromEnv resolves the facts sink: TW2_FACTS_B_FILE or the
-// run/facts-ent.jsonl default; "off" disables emission entirely.
+// FactsPathFromEnv resolves the facts sink: strictly opt-in — only an
+// explicit TW2_FACTS_B_FILE path enables it. Unset/empty and "off" all
+// disable. F5: the old run/facts-ent.jsonl default wrote ~17MB of
+// monster-AI facts in ~20s on the live server.
 func FactsPathFromEnv() string {
-	if p := os.Getenv("TW2_FACTS_B_FILE"); p != "" {
-		if p == "off" {
-			return ""
-		}
-		return p
+	p := os.Getenv("TW2_FACTS_B_FILE")
+	if p == "" || p == "off" {
+		return ""
 	}
-	return filepath.Join("run", "facts-ent.jsonl")
+	return p
 }
 
 // FactsWriter appends one JSON line per Emit carrying the full obs-l1
@@ -46,7 +46,9 @@ func NewFactsWriter() *FactsWriter {
 // never reach the file. attempt_id stays empty: the server has no
 // attempt allocation yet; attempts are ordered by event_seq.
 func (fw *FactsWriter) Emit(event, sessKey, charName string, fields map[string]any) {
-	if fw == nil || fw.path == "" {
+	// F5: only real player sessions reach the sink — monster-AI pairs
+	// (nil sess -> tag "-") and blank-name events fired 100k+ lines live.
+	if fw == nil || fw.path == "" || sessKey == "" || sessKey == "-" || charName == "" {
 		return
 	}
 	fw.mu.Lock()
