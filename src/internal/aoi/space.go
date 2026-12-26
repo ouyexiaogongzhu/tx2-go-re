@@ -105,6 +105,24 @@ func (s *Space) removeLocked(e *Entity) {
 	e.seen = map[uint32]*Entity{}
 }
 
+// Unsee makes oID forget ofID (both halves of the mutual link) so the next
+// reconcile re-fires OnEnter for the pair. D1 inworld black hole: entry-time
+// pairs were suppressed by the server's PreEntryDone dispatch guard after
+// reconcileLocked had already marked seen — the hook condition checks
+// o.seen, so without unmarking the pair never re-delivers.
+func (s *Space) Unsee(oID, ofID uint32) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	o, ok := s.byID[oID]
+	if !ok {
+		return
+	}
+	if e, ok := o.seen[ofID]; ok {
+		delete(o.seen, ofID)
+		delete(e.observers, oID)
+	}
+}
+
 // Move updates position and re-reconciles neighborhood.
 func (s *Space) Move(e *Entity, pos Vec3) {
 	s.mu.Lock()

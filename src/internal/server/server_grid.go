@@ -299,6 +299,39 @@ func (g *playerGrid) gridRemove(eid int) {
 		sp.Remove(uint32(eid))
 	}
 }
+
+// d1ReentryReconcile — D1 inworld black hole (inworld-triage-monsters.md
+// §4): world-entry AoI pairs were suppressed by the PreEntryDone dispatch
+// guard AFTER reconcileLocked marked seen, so OnEnter never re-fires and
+// spawned monsters (StormIn=false — the world-entry storm skips them,
+// server_npc.go D10) inside aoiR2 never get createEntity. Re-arm those
+// pairs and re-reconcile the player now that the guard is open; StormIn
+// entities are skipped (the storm already delivered them — re-firing
+// would duplicate). Already-delivered pairs keep their seen marks, so a
+// re-entry with the guard never closed is a no-op.
+func (s *Server) d1ReentryReconcile(p *aoiEntry) {
+	if s.grid == nil || s.grid.sp == nil || p == nil || p.Sess == nil {
+		return
+	}
+	armed := 0
+	for _, m := range s.worldValues() {
+		if m.Sess != nil || m.StormIn || m.SpaceID != p.SpaceID || m.EID == p.EID {
+			continue
+		}
+		if dist2(p.Pos, m.Pos) > s.aoiR2 {
+			continue
+		}
+		s.grid.sp.Unsee(uint32(m.EID), uint32(p.EID))
+		armed++
+	}
+	if armed == 0 {
+		return
+	}
+	if ent := s.grid.ents[uint32(p.EID)]; ent != nil {
+		s.grid.sp.Move(ent, ent.Pos) // same-pos Move: reconcileLocked re-runs and re-fires OnEnter
+	}
+	s.grid.dispatch()
+}
 // sig-inferred: tx2/internal/server.(*playerGrid).prune
 func (g *playerGrid) prune() {
 	g.mu.Lock()
