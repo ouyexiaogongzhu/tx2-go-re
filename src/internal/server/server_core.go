@@ -1843,6 +1843,13 @@ func (s *Server) loadSpawnedOnce() {
 				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: 30,
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
+			// auditgmstub: restore createdAt/creator so boot-loaded rows stay
+			// distinguishable from pristine world monsters; rows written before
+			// the fields existed just leave the zero values (no error).
+			m.Creator = row.Creator
+			if t, err := time.Parse("2006-01-02 15:04:05", row.CreatedAt); err == nil {
+				m.CreatedAt = t
+			}
 			monApplyMonsterData(m)
 			// G10: HpBase scaled by rate_mul hp tier mul (hp/hp_normal/hp_elite/hp_boss),
 			// then Hp/Mhp follow the materialized HpBase (spawnedEnsureCombatRec).
