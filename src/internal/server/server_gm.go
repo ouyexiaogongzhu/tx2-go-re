@@ -252,7 +252,7 @@ func gmNpcApplyHandlerQuery(r *http.Request) {
 }
 // sig-inferred: tx2/internal/server.(*Server).gmBotRows
 func (s *Server) gmBotRows() []gmBotRow {
-	var rows []gmBotRow
+	rows := make([]gmBotRow, 0)
 	for _, b := range s.botSnapshot() {
 		rows = append(rows, gmBotRow{Key: b.Key, EID: func() int { if b.Entry != nil { return b.Entry.EID }; return 0 }(),
 			Name: b.Entry.nameIfAny(), School: b.School, Level: b.Level, Space: b.Space, State: b.State})
@@ -373,9 +373,34 @@ func (s *Server) gmNpcListHandler_fm(w http.ResponseWriter, r *http.Request) {
 	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcListHandler_fm"})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcModelsHandler
+// gmNpcModelsHandler — real implementation (gm-stubs standard): model catalog
+// for the npc appearance tab, aggregated from the guidenpc catalog rows
+// (model/typeNo/table/source + usage count) so npc/apply can pick a model.
 func (s *Server) gmNpcModelsHandler(w http.ResponseWriter, r *http.Request) {
 	_ = r
-	gmWriteJSON(w, map[string]any{"ok": true, "op": "gmNpcModelsHandler"})
+	type gmNpcModel struct {
+		Model       int    `json:"model"`
+		TypeNo      int    `json:"typeNo"`
+		ModelTable  string `json:"modelTable"`
+		ModelSource string `json:"modelSource"`
+		Count       int    `json:"count"`
+	}
+	seen := map[string]*gmNpcModel{}
+	out := make([]*gmNpcModel, 0)
+	for _, n := range guidenpc.Catalog() {
+		key := strconv.Itoa(n.Model) + "/" + n.ModelTable
+		m, ok := seen[key]
+		if !ok {
+			// typeNo is whichever catalog row hits first — arbitrary when a
+			// model spans several typeNo (npc/apply passes its own typeNo).
+			m = &gmNpcModel{Model: n.Model, TypeNo: n.TypeNo,
+				ModelTable: n.ModelTable, ModelSource: n.ModelSource}
+			seen[key] = m
+			out = append(out, m)
+		}
+		m.Count++
+	}
+	gmWriteJSON(w, map[string]any{"ok": true, "models": out})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcModelsHandler_fm
 func (s *Server) gmNpcModelsHandler_fm(w http.ResponseWriter, r *http.Request) {
@@ -589,7 +614,7 @@ func (s *Server) gmBotClearHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmRateMulHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "ratemul": worldclockRateMul()})
+	gmWriteJSON(w, gmRateMulQuery(r))
 }
 
 func (s *Server) gmStacksHandler(w http.ResponseWriter, r *http.Request) {
