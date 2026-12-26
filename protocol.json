@@ -527,8 +527,8 @@
         "first_t": 341.79,
         "last_t": 862.764,
         "sample_hex": "b801ba853d8a08d3d3d3d3d3d3d3d301000000",
-        "class": "dispatch:onC2SSubSlot",
-        "handler": "src/internal/server/server_login.go:3426",
+        "class": "dispatch:enableEnt",
+        "handler": "src/internal/server/server_login.go:886",
         "status": "inferred",
         "inner0": {
           "08": 6

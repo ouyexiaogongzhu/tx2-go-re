@@ -42,6 +42,8 @@ OUT_MD = "/home/vincent/rea-work/tx2/reports/golden-w2-census.md"
 
 SL = "src/internal/server/server_login.go"
 # handler anchors verified against 1b9819c working tree (grep -n "func ...")
+# — except enableEnt: it is the case-0x08 branch inside onB8Channel (D11),
+# not a func, pinned at its switch-case line.
 HANDLER = {
     "onLoginPacket": f"{SL}:28",
     "onBaseAppPacket": f"{SL}:221",
@@ -51,7 +53,7 @@ HANDLER = {
     "onB8Channel": f"{SL}:598",
     "onLoginPacketLocked": f"{SL}:51",
     "onAccountLogin": f"{SL}:1630",
-    "onC2SSubSlot": f"{SL}:3426",
+    "enableEnt": f"{SL}:886",
     "onCreateRoleWrapped": f"{SL}:3738",
     "onSelectCharWrapped": f"{SL}:3968",
 }
@@ -124,8 +126,11 @@ def classify_up(p):
     if is_opaque_movement(ie):
         return "opaque-ack", HANDLER["onB8Channel"]
     if h == 0x08:
-        # enableEntities IE → same path as channel kind 0x08
-        return "dispatch:onC2SSubSlot", HANDLER["onC2SSubSlot"]
+        # D11 rework: b801-wrapped enableEntities routes through the b801
+        # bundle walk — onB8Channel case 0x08 sets enableEnt (server_login.go:886)
+        # → chan98 + gated charlist (:899); onC2SSubSlot:3426 is only reached
+        # from the 0001-channel kind-0x08 path (server_login.go:446)
+        return "dispatch:enableEnt", HANDLER["enableEnt"]
     return "other:onB8Channel", HANDLER["onB8Channel"]  # generic IE-split path
 
 
