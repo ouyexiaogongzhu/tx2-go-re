@@ -24,6 +24,7 @@ func main() {
 
 	lg := svclib.NewLogger("mini", "")
 	lg.Infof("tw2mini starting (%s)", svclib.Version)
+	svclib.EmitManifest(lg, "mini", "none", "")
 
 	sess := miniclient.New(*host, *port, *account, *password)
 	fmt.Fprintf(os.Stdout, "[mini] driving %s:%d account=%s\n", *host, *port, *account)

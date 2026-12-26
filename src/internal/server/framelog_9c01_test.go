@@ -71,7 +71,7 @@ func TestFrameOp9c01Table(t *testing.T) {
 			}
 			sess := newFrameTestSession("127.0.0.1:50132")
 			sess.TxN = 1
-			got := framePrefix(sess, true, pkt, "synth", 0)
+			got := framePrefix(sess, "tx", "synth", "", pkt, 0)
 			t.Logf("prefix: %s", got)
 			if !strings.Contains(got, "op="+tc.wantOp) {
 				t.Fatalf("prefix missing op=%s; got %s", tc.wantOp, got)

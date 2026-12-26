@@ -174,6 +174,12 @@ type Server struct {
 	// frame-fields (log/frame-fields 2026-12-25): TW2_FRAMELOG=1 splits the
 	// per-frame trace into this dedicated logg (nil = legacy main-log form).
 	frameLog          *logg.Logger
+	// obs-l1 (2026-12-26): boot-window event aggregation and the wire-gate
+	// mode stamped onto frame prefix lines.
+	bootAgg  map[string]*bootCell
+	muBoot   sync.Mutex
+	booted   bool
+	wireMode string
 	Store              *store.Store
 	bootAt             time.Time
 	actCode            *actcode.Manager

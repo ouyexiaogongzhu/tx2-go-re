@@ -22,6 +22,7 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2chat starting (%s)", svclib.Version)
+	svclib.EmitManifest(lg, *name, "none", "")
 
 	// textenc sanity: GBK round-trip of a probe string.
 	if b, err := textenc.EncodeGBK("測試"); err == nil {

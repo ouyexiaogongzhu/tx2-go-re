@@ -127,8 +127,11 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		if frameLogFile == "" {
 			frameLogFile = "framelog.log"
 		}
-		s.frameLog = logg.New("framelog", false, frameLogFile)
+		// obs-l1: the frame log is its own logger — echo follows
+		// TW2_FRAMELOG_ECHO only, never TW2_LOG_ECHO.
+		s.frameLog = logg.NewFrame(frameLogFile)
 	}
+	s.bootAgg = map[string]*bootCell{}
 	// portal knobs (decompile-verified portalCheck/portalGo gating).
 	s.portalTrigOn = config.EnvBool("TW2_PORTAL_TRIGGER", false)
 	s.portalGapMS = config.EnvInt("TW2_PORTAL_GAP_MS", 3000)
@@ -150,6 +153,12 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 // Start boots UDP listeners, HTTP/GM consoles and the ticker.
 func (s *Server) Start() {
 	s.bootAt = time.Now()
+	// obs-l1: stamp the wire-gate mode onto frame prefix lines.
+	if protocol.DefaultGate().Enabled() {
+		s.wireMode = "gate"
+	} else {
+		s.wireMode = "off"
+	}
 	slog.Printf("Start: booting (store=%p)", s.Store)
 	if config.EnvBool("TW2_UDP", true) {
 		s.startUDP()
@@ -164,6 +173,13 @@ func (s *Server) Start() {
 	s.loadNPCsOnce()
 	s.loadSpawnedOnce()
 	s.loadNavGrid() // G3: terrain navgrid walkability from data/nav/*.navg
+	// obs-l1: the boot window closes here — high-frequency init events
+	// switch from aggregation back to per-line and the counts flush as
+	// one line each.
+	s.muBoot.Lock()
+	s.booted = true
+	s.muBoot.Unlock()
+	s.flushBootAgg()
 	slog.Printf("Start: done, spaces=%v", s.ownSpaces)
 }
 

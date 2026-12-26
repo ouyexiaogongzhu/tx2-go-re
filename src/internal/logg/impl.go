@@ -18,13 +18,29 @@ import (
 // the whole tree reads the same env semantics (原版: TW2_LOG_HEX=***
 // TW2_LOG_ECHO=*** LOG_MAX_MB=24, LOG_KEEP=4).
 func New(prefix string, echo bool, file string) *Logger {
+	// TW2_LOG_ECHO wins over the caller default when set (task5c).
+	if os.Getenv("TW2_LOG_ECHO") != "" {
+		echo = config.LogEcho()
+	}
+	return newLogger(prefix, echo, file)
+}
+
+// NewFrame builds the dedicated frame logger (obs-l1). Its echo follows
+// TW2_FRAMELOG_ECHO only — TW2_LOG_ECHO must not drag the per-frame stream
+// back into the main log (run 5089628: the main log was 98.96% echo noise).
+func NewFrame(file string) *Logger {
+	echo := false
+	if os.Getenv("TW2_FRAMELOG_ECHO") != "" {
+		echo = config.EnvBool("TW2_FRAMELOG_ECHO", false)
+	}
+	return newLogger("framelog", echo, file)
+}
+
+func newLogger(prefix string, echo bool, file string) *Logger {
 	l := &Logger{
 		echo:   echo,
 		prefix: prefix,
 		maxB:   int64(config.LogMaxMB()) * 1024 * 1024,
-	}
-	if os.Getenv("TW2_LOG_ECHO") != "" {
-		l.echo = config.LogEcho() // env wins over caller default when set
 	}
 	if l.maxB <= 0 {
 		l.maxB = 24 * 1024 * 1024
@@ -46,6 +62,9 @@ func New(prefix string, echo bool, file string) *Logger {
 	}
 	return l
 }
+
+// Prefix returns the logger's service tag (obs-l1 boot aggregation lines).
+func (s *Logger) Prefix() string { return s.prefix }
 
 // Info satisfies the cluster.Logger / store.Logger interface shape.
 func (s *Logger) Info(msg string) { s.write("INFO", msg) }

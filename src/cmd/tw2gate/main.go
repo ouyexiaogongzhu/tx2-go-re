@@ -36,21 +36,22 @@ func main() {
 
 	// Prefer the remotedb owner (tw2dbmgr); fall back to a local SQLite file.
 	var st *store.Store
+	storeBackend, schemaContent := "sqlite", ""
 	if addr := config.DBAddr(); addr != "" {
 		if rdb := waitRemotedb(lg, addr, 12); rdb != nil {
 			st = store.NewRemote(lg, rdb)
+			storeBackend = "remotedb"
 			lg.Infof("store: remotedb %s", addr)
 		}
 	}
 	if st == nil {
-		schema := ""
 		if p := svclib.SchemaFile(); p != "" {
 			if b, err := os.ReadFile(p); err == nil {
-				schema = string(b)
+				schemaContent = string(b)
 			}
 		}
 		var err error
-		st, err = store.New(lg, svclib.DBFile(), schema)
+		st, err = store.New(lg, svclib.DBFile(), schemaContent)
 		if err != nil {
 			lg.Errorf("store open: %v", err)
 			fmt.Fprintf(os.Stderr, "tw2gate: store: %v\n", err)
@@ -58,6 +59,7 @@ func main() {
 		}
 		lg.Infof("store: local sqlite %s", svclib.DBFile())
 	}
+	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
 	srv.Start()

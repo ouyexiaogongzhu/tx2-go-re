@@ -88,6 +88,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "tw2actcode: store: %v\n", err)
 		os.Exit(1)
 	}
+	svclib.EmitManifest(lg, *name, "sqlite", schema)
 
 	// account.xml (cmdServe.c: LoadAccountXML; original actcode=1 daily=30
 	// hour=4 length=16 queryport=8099).
