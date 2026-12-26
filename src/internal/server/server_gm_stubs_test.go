@@ -1,0 +1,291 @@
+package server
+
+// gm-mon server slice ② — the console mon tab's server side used to return
+// canned OK stubs (audit obs-v3.2/auditgmmon.md). These tests pin the real
+// behaviour: real rows from world state, real spawn counts, and no fake
+// success (failed ops answer {ok:false,error:...} + HTTP 400).
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"testing"
+
+	"tx2/internal/monsterdata"
+)
+
+func gmStubServer() *Server {
+	return &Server{world: map[string]*aoiEntry{}, ownSpaces: []uint32{7}}
+}
+
+// gmStubRows filters the spawned listing down to the eids a test created.
+func gmStubRows(t *testing.T, s *Server, eids map[int32]bool) []gmSpawnedRow {
+	t.Helper()
+	var out []gmSpawnedRow
+	for _, r := range s.gmSpawnedRowsJSON() {
+		if eids[r.EID] {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func TestGMScenesReal(t *testing.T) {
+	s := gmStubServer()
+	s.ownSpaces = []uint32{3, 9}
+	scenes := s.gmScenes()
+	if len(scenes) != 2 {
+		t.Fatalf("want 2 scenes for ownSpaces=[3 9], got %d (%v)", len(scenes), scenes)
+	}
+	seen := map[uint32]gmScene{}
+	for _, sc := range scenes {
+		seen[sc.Space] = sc
+		if sc.Name == "" || sc.Key == "" {
+			t.Fatalf("scene %v has empty key/name", sc)
+		}
+	}
+	if _, ok := seen[3]; !ok {
+		t.Fatalf("space 3 missing from scenes: %v", scenes)
+	}
+	if _, ok := seen[9]; !ok {
+		t.Fatalf("space 9 missing from scenes: %v", scenes)
+	}
+}
+
+func TestGMMonsterCatalogRowsShape(t *testing.T) {
+	rows := gmMonsterCatalogRows()
+	// Content depends on data/monsters.json at TW2_ROOT (loaded at package
+	// init); the shape contract is: one row per loaded monster, ids positive.
+	if len(rows) != monsterdata.Total() {
+		t.Fatalf("catalog rows=%d want %d (monsterdata.Total)", len(rows), monsterdata.Total())
+	}
+	for _, r := range rows {
+		if r.ID <= 0 || r.Name == "" {
+			t.Fatalf("bad catalog row %+v", r)
+		}
+	}
+}
+
+func TestGMSpawnFormCoordinates(t *testing.T) {
+	s := gmStubServer()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/gm/api/spawn?no=1001&lv=5&space=3&x=12.5&z=-4.25", nil)
+	s.gmSpawnHandler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("spawn: http %d body=%s", rec.Code, rec.Body.String())
+	}
+	var res gmSpawnResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("spawn body not json: %v", err)
+	}
+	if !res.OK || res.EID == 0 {
+		t.Fatalf("spawn failed: %+v", res)
+	}
+	rows := gmStubRows(t, s, map[int32]bool{res.EID: true})
+	if len(rows) != 1 {
+		t.Fatalf("spawned rows missing eid %d", res.EID)
+	}
+	r := rows[0]
+	if r.Space != 3 || r.X != 12.5 || r.Z != -4.25 || r.Lv != 5 || r.MonsterNo != 1001 {
+		t.Fatalf("row coords/space wrong: %+v", r)
+	}
+	if r.Creator != "gm" || r.CreatedAt == "" {
+		t.Fatalf("row creator/createdAt wrong: %+v", r)
+	}
+	if we := s.worldGet(worldKey(int(res.EID), 3)); we == nil {
+		t.Fatalf("spawned monster has no world entry")
+	}
+}
+
+func TestGMSpawnRejectsMissingNo(t *testing.T) {
+	s := gmStubServer()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/gm/api/spawn?x=1&z=2", nil)
+	s.gmSpawnHandler(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("spawn without no: http %d want 400 body=%s", rec.Code, rec.Body.String())
+	}
+	var res gmSpawnResult
+	_ = json.Unmarshal(rec.Body.Bytes(), &res)
+	if res.OK {
+		t.Fatalf("spawn without no must not fake success: %+v", res)
+	}
+}
+
+func TestGMSpawnedOpsReal(t *testing.T) {
+	// patrol
+	s := gmStubServer()
+	sp := s.gmSpawnMonsterEx(1002, 3, 7, 5, 0, 6, true, false, "gm")
+	if !sp.OK {
+		t.Fatalf("seed spawn failed: %+v", sp)
+	}
+	res := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&patrol=12.5&space=7", nil))
+	if !res.OK || res.Patrol != 12.5 {
+		t.Fatalf("patrol: %+v", res)
+	}
+	if r := gmStubRows(t, s, map[int32]bool{sp.EID: true})[0]; r.Patrol != 12.5 {
+		t.Fatalf("patrol not reflected in rows: %+v", r)
+	}
+	if bad := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET", "/?eid=999999&patrol=1", nil)); bad.OK {
+		t.Fatalf("patrol on unknown eid faked success: %+v", bad)
+	}
+	// rest
+	res = s.gmSetSpawnedRestQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&from=22&to=6&space=7", nil))
+	if !res.OK || !res.RestWindow || res.RestFrom != 22 || res.RestTo != 6 {
+		t.Fatalf("rest: %+v", res)
+	}
+	if r := gmStubRows(t, s, map[int32]bool{sp.EID: true})[0]; !r.RestWindow || r.RestFrom != 22 || r.RestTo != 6 {
+		t.Fatalf("rest not reflected in rows: %+v", r)
+	}
+	// route
+	pts := `[{"x":1,"y":0,"z":2},{"x":3,"y":0,"z":4}]`
+	res = s.gmSetSpawnRouteQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&points="+pts+"&space=7", nil))
+	if !res.OK {
+		t.Fatalf("route: %+v", res)
+	}
+	if r := gmStubRows(t, s, map[int32]bool{sp.EID: true})[0]; len(r.Route) != 2 || r.Route[1].Z != 4 {
+		t.Fatalf("route not reflected in rows: %+v", r)
+	}
+	if bad := s.gmSetSpawnRouteQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&points=notjson", nil)); bad.OK {
+		t.Fatalf("route with bad json faked success: %+v", bad)
+	}
+}
+
+func TestGMSpawnPersistFileRoundtrip(t *testing.T) {
+	s := gmStubServer()
+	t.Setenv("TW2_SPAWNED_DIR", t.TempDir())
+	sp := s.gmSpawnMonsterEx(1003, 2, 7, 8, 0, 9, true, true, "gm")
+	if !sp.OK {
+		t.Fatalf("seed spawn failed: %+v", sp)
+	}
+	doc := spawnedPersistLoad(7)
+	if doc == nil || doc.Count != len(doc.Monsters) || len(doc.Monsters) != 1 {
+		t.Fatalf("persist doc after spawn: %+v", doc)
+	}
+	if doc.Monsters[0].MonsterNo != 1003 || doc.Monsters[0].Creator != "gm" {
+		t.Fatalf("persist row content: %+v", doc.Monsters[0])
+	}
+	// persist off removes the row again
+	if res := s.gmSetSpawnedPersistQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&persist=0&space=7", nil)); !res.OK || res.Persist {
+		t.Fatalf("persist off: %+v", res)
+	}
+	if doc := spawnedPersistLoad(7); doc != nil && len(doc.Monsters) != 0 {
+		t.Fatalf("persist off left rows: %+v", doc)
+	}
+}
+
+func TestGMSpawnDeleteReal(t *testing.T) {
+	s := gmStubServer()
+	sp := s.gmSpawnMonsterEx(1004, 1, 7, 3, 0, 4, true, false, "gm")
+	if !sp.OK {
+		t.Fatalf("seed spawn failed: %+v", sp)
+	}
+	if bad := s.gmDeleteSpawnedQuery(httptest.NewRequest("GET", "/?eid=424242", nil)); bad.OK {
+		t.Fatalf("delete unknown eid faked success: %+v", bad)
+	}
+	res := s.gmDeleteSpawnedQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(sp.EID))+"&space=7", nil))
+	if !res.OK || res.Count != 1 {
+		t.Fatalf("delete: %+v", res)
+	}
+	if monsterByEID(sp.EID) != nil {
+		t.Fatalf("eid %d still in registry after delete", sp.EID)
+	}
+	if we := s.worldGet(worldKey(int(sp.EID), 7)); we != nil {
+		t.Fatalf("world entry still present after delete")
+	}
+}
+
+func TestGMSpawnAreaRealCount(t *testing.T) {
+	s := gmStubServer()
+	before := len(s.gmSpawnedRowsJSON())
+	res := s.gmSpawnAreaQuery(httptest.NewRequest("GET", "/?no=1005&lv=2&space=7&x1=0&z1=0&x2=40&z2=40&count=5&minGap=4", nil))
+	if !res.OK || res.Spawned == 0 {
+		t.Fatalf("spawn_area: %+v", res)
+	}
+	if res.Spawned > 5 {
+		t.Fatalf("spawn_area overcount: %+v", res)
+	}
+	if res.Spawned != len(res.EIDs) || res.Spawned+res.Failed != 5 {
+		t.Fatalf("spawn_area accounting wrong: %+v", res)
+	}
+	if after := len(s.gmSpawnedRowsJSON()); after != before+res.Spawned {
+		t.Fatalf("registry grew %d -> %d, want +%d", before, after, res.Spawned)
+	}
+	keep := map[int32]bool{}
+	for _, eid := range res.EIDs {
+		keep[eid] = true
+	}
+	for _, r := range gmStubRows(t, s, keep) {
+		if r.Space != 7 || r.X < 0 || r.X > 40 || r.Z < 0 || r.Z > 40 {
+			t.Fatalf("spawn_area row outside rect/space: %+v", r)
+		}
+	}
+	// missing monster no must not fake success
+	if bad := s.gmSpawnAreaQuery(httptest.NewRequest("GET", "/?x1=0&z1=0&x2=1&z2=1&count=3", nil)); bad.OK || bad.Spawned != 0 {
+		t.Fatalf("spawn_area without no faked success: %+v", bad)
+	}
+}
+
+func TestGMBatchRealAndUnsupported(t *testing.T) {
+	s := gmStubServer()
+	t.Setenv("TW2_SPAWNED_DIR", t.TempDir())
+	a := s.gmSpawnMonsterEx(1006, 1, 7, 1, 0, 1, true, false, "gm")
+	b := s.gmSpawnMonsterEx(1007, 1, 7, 2, 0, 2, true, false, "gm")
+	items := `[{"eid":` + strconv.Itoa(int(a.EID)) + `,"space":7},{"eid":` + strconv.Itoa(int(b.EID)) + `,"space":7}]`
+	res := s.gmBatchSpawnedQuery(httptest.NewRequest("GET", "/?action=persist_on&items="+items, nil))
+	if !res.OK || res.Count != 2 {
+		t.Fatalf("batch persist_on: %+v", res)
+	}
+	if !monsterByEID(a.EID).Persist || !monsterByEID(b.EID).Persist {
+		t.Fatalf("batch persist_on did not set flags")
+	}
+	if doc := spawnedPersistLoad(7); doc == nil || len(doc.Monsters) != 2 {
+		t.Fatalf("batch persist_on did not write rows: %+v", doc)
+	}
+	res = s.gmBatchSpawnedQuery(httptest.NewRequest("GET", "/?action=del&items="+items, nil))
+	if !res.OK || res.Count != 2 {
+		t.Fatalf("batch del: %+v", res)
+	}
+	if monsterByEID(a.EID) != nil || monsterByEID(b.EID) != nil {
+		t.Fatalf("batch del left monsters in registry")
+	}
+	if bad := s.gmBatchSpawnedQuery(httptest.NewRequest("GET", "/?action=nuke&items="+items, nil)); bad.OK || bad.Error != "unsupported" {
+		t.Fatalf("batch unknown action faked success: %+v", bad)
+	}
+	if bad := s.gmBatchSpawnedQuery(httptest.NewRequest("GET", "/?action=del&items=notjson", nil)); bad.OK {
+		t.Fatalf("batch bad items faked success: %+v", bad)
+	}
+	// handler level: unsupported must be a 4xx, not a silent 200
+	rec := httptest.NewRecorder()
+	s.gmSpawnedBatchHandler(rec, httptest.NewRequest("GET", "/gm/api/spawned/batch?action=nuke&items=[]", nil))
+	if rec.Code < 400 || rec.Code >= 500 {
+		t.Fatalf("unsupported batch: http %d want 4xx body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestGMSnapYContract(t *testing.T) {
+	s := gmStubServer()
+	sp := s.gmSpawnMonsterEx(1008, 1, 7, 6, 0, 7, true, false, "gm")
+	if !sp.OK {
+		t.Fatalf("seed spawn failed: %+v", sp)
+	}
+	res := s.gmSnapSpawnedYQuery(httptest.NewRequest("GET", "/?space=7", nil))
+	m := monsterByEID(sp.EID)
+	want := terrainYAtSrc(7, 6, 7)
+	if want == 0 {
+		// no terrain source in the test env: the honest answer is a 400-style
+		// failure, never a fake "snapped" OK.
+		if res.OK {
+			t.Fatalf("snap_y without terrain faked success: %+v", res)
+		}
+		return
+	}
+	if !res.OK || res.Count != 1 {
+		t.Fatalf("snap_y: %+v", res)
+	}
+	if m.Pos[1] != want {
+		t.Fatalf("snap_y y=%v want %v", m.Pos[1], want)
+	}
+}
+

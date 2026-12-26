@@ -940,6 +940,7 @@ type gmSkillStateRow struct {
 type gmSpawnResult struct {
 	OK         bool    `json:"ok"`
 	Msg        string  `json:"msg"`
+	Error      string  `json:"error,omitempty"`
 	EID        int32   `json:"eid,omitempty"`
 	Name       string  `json:"name,omitempty"`
 	Lv         int     `json:"lv,omitempty"`
@@ -1140,6 +1141,14 @@ type monsterRec struct {
 	HomeX       float64
 	HomeZ       float64
 	LeashM      float64
+	// gm-mon server slice: GM-set state surfaced by /gm/api/spawned.
+	Persist    bool
+	CreatedAt  time.Time
+	Creator    string
+	RestWindow bool
+	RestFrom   int
+	RestTo     int
+	Route      []SpawnRoutePoint
 	Def         int
 	MagDef      int
 	AtkLo       int
