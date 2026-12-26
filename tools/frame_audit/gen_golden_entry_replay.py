@@ -4,10 +4,14 @@
 # replay doc for the Go server. Ground truth: capture/golden-session-1222/
 # analysis/frames.json (ORIG binary session, wall anchor t=341.700).
 #
-# Window: C2-relative (1390, 3863] ms — everything between the synthesized
-# shapeshift (0xed @1383) and the first maintenance 9801 (@3954): the AoI
-# storm (0x0c attr rows / 0x0a avatarUpdates), the 33xx mover sweep, and the
-# bare reliable-layer acks. ORIG pacing is preserved frame-for-frame.
+# Window: C2-relative (1078, 25000] ms — the entry bundle head (two 15B
+# channel acks client-echo ca/cb @1140/1203, bare 0006/0008x2/0007/0080,
+# 9c 33 mover + 0xed shapeshift) plus everything up to past the last
+# maintenance row: the AoI storm (0x0c attr rows / 0x0a avatarUpdates), the
+# 33xx mover sweep, and the bare reliable-layer acks. ORIG pacing is
+# preserved frame-for-frame. Head-boundary why: window opens above the
+# create-tail ack c9 @1076 (belongs to the char-create segment) and below
+# the first bundle ack ca @1140 (report golden-g5-worldentry 2026-12-26).
 #
 # Epoch: atMs = C2_rel − 72  (C3 = C2+818; createOK = C2+63; the Go paced
 # goroutine starts ~9ms after createOK ⇒ atMs = createOK_rel − 9).
@@ -22,7 +26,7 @@ import json, os
 FR = "/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json"
 OUT = "/home/vincent/rea-work/tx2-go-re/data/statics/golden1222-entry.json"
 C2 = 360.522
-WLO, WHI = 1390.0, 25000.0
+WLO, WHI = 1078.0, 25000.0
 # Bare ops that depend on session state (client bundle counter echo / slot
 # rows) are skipped — Go synthesizes 9801 keepalives itself; 0081/0082 are
 # slot-dependent echo rows the comparator excludes anyway.
@@ -39,10 +43,14 @@ for f in fr:
     hx = f["hex"]
     b = bytes.fromhex(hx)
     if b[:2] == b"\x9c\x01":
-        if len(b) >= 17:
+        # 15B [9c01][key][seq][echo][01] acks inside the entry-bundle head
+        # zone (rel <= 1390, i.e. before the old storm window) replay as
+        # empty-body rows — Go's envelope rebuild turns them back into 15B
+        # frames (hexDecodeString("") -> nil body). Acks later in the storm
+        # stay skipped: Go's own seq bookkeeping emits them, and both
+        # comparator sides exclude <17B.
+        if len(b) >= 17 or (len(b) >= 15 and rel <= 1390):
             rows.append({"at": round(rel) - 72, "ch": 1, "d": b[6:-9].hex()})
-        # tiny [9c01][key][seq][01] channel acks (<17B) are skipped: Go's own
-        # seq bookkeeping emits them, and both comparator sides exclude <17B.
     else:
         if b[:2].hex() in SKIP_BARE:
             continue
@@ -52,7 +60,9 @@ doc = {
     "space": 0,  # NOT a statics doc — loadStatics must ignore (doc.Space==0)
     "note": ("golden-1222 world-entry segment verbatim replay; source capture/"
              "golden-session-1222/analysis/frames.json (ORIG ground truth); "
-             "window C2-rel (1390,3863]; atMs = C2rel-72; ch=1 body=datagram[6:-9]"),
+             "window C2-rel (1078,25000]; atMs = fitted 1000.000*(t-360.594) "
+             "(== C2rel-72); ch=1 body=datagram[6:-9] (head 15B acks bodyless); "
+             "ch=0 raw bare datagram"),
     "count": len(rows),
     "frames": rows,
 }
