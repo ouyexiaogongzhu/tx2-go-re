@@ -27,7 +27,10 @@ func GMTokenAuth(next http.Handler) http.Handler { return gmTokenAuth(next) }
 // gmTokenAuth wraps a GM handler with the optional shared-token gate.
 func gmTokenAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tok := strings.TrimSpace(config.EnvStr("TW2_GM_TOKEN", ""))
+		// os.Getenv (not EnvStr): EnvStr lower-cases the value (ORIG
+		// semantics), which would silently rewrite a mixed-case TW2_GM_TOKEN
+		// and make the literal env value fail the gate.
+		tok := strings.TrimSpace(os.Getenv("TW2_GM_TOKEN"))
 		if tok == "" {
 			next.ServeHTTP(w, r)
 			return
