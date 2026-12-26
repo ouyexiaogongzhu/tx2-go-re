@@ -22,6 +22,7 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2game starting (%s)", svclib.Version)
+	svclib.EmitManifest(lg, *name, "none", "")
 
 	worldclock.SetAuthoritative(true)
 	lg.Infof("worldclock authoritative: %s", worldclock.Describe())

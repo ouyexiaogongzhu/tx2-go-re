@@ -61,6 +61,7 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2gm starting (%s)", svclib.Version)
+	svclib.EmitManifest(lg, *name, "none", "")
 
 	targets := parseTargets(*targetsFlag)
 	if len(targets) == 0 {

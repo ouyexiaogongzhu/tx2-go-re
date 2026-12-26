@@ -35,6 +35,7 @@ func cmdRun(tp *topo, conf string) {
 	defer unlock()
 
 	lg := logg.New("tw2cluster", true, filepath.Join(svclib.EnsureDir("log"), "tw2cluster.log"))
+	svclib.EmitManifest(lg, "tw2cluster", "none", "")
 	haltPath := filepath.Join(svclib.EnsureDir("run"), "tw2cluster.halt")
 	_ = os.Remove(haltPath)
 

@@ -59,8 +59,21 @@ func (s *Server) registerMonster(m *monsterRec) {
 	// monsterCombatIdleTick/botFindMonster iterate under monstersMu.RLock
 	// (concurrent map iteration and map write fatal otherwise).
 	monstersMu.Lock()
+	_, dup := monsters[m.EID]
 	monsters[m.EID] = m
 	monstersMu.Unlock()
+	if dup {
+		// obs-l1: a duplicate eid silently overwrote a live monster — an
+		// anomaly, so it stays per-line even inside the boot window.
+		slog.Printf("registerMonster DUP eid=%d %s lv=%d overwrites existing entry", m.EID, m.Name, m.Lv)
+		return
+	}
+	// obs-l1: the boot load registers thousands of monsters; aggregate until
+	// Start() closes the boot window, full per-line detail afterwards.
+	if !s.booted {
+		s.bootEvent("registerMonster")
+		return
+	}
 	slog.Printf("registerMonster eid=%d %s lv=%d", m.EID, m.Name, m.Lv)
 }
 // sig-inferred: tx2/internal/server.(*Server).attackGateForMonster

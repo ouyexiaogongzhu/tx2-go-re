@@ -46,27 +46,29 @@ func main() {
 	}
 
 	var st *store.Store
+	storeBackend, schemaContent := "sqlite", ""
 	if addr := config.DBAddr(); addr != "" {
 		if rdb, err := remotedb.Dialable(addr); err == nil {
 			st = store.NewRemote(lg, rdb)
+			storeBackend = "remotedb"
 			lg.Infof("store: remotedb %s", addr)
 		}
 	}
 	if st == nil {
-		schema := ""
 		if p := svclib.SchemaFile(); p != "" {
 			if b, err := os.ReadFile(p); err == nil {
-				schema = string(b)
+				schemaContent = string(b)
 			}
 		}
 		var err error
-		st, err = store.New(lg, svclib.DBFile(), schema)
+		st, err = store.New(lg, svclib.DBFile(), schemaContent)
 		if err != nil {
 			lg.Errorf("store open: %v", err)
 			fmt.Fprintf(os.Stderr, "tw2server: store: %v\n", err)
 			os.Exit(1)
 		}
 	}
+	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
 	srv.Start()

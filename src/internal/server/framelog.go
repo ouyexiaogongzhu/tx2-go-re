@@ -20,6 +20,7 @@ import (
 	"math"
 	"os"
 	"runtime/debug"
+	"sort"
 	"strings"
 	"time"
 
@@ -258,9 +259,13 @@ func logHexBlock(log *logg.Logger, pkt []byte) {
 //	sid=<peer port suffix | tag head> n=<per-conn frame counter>
 //	op=0x0a(createEntity)|0x9c01(ack)|0xc0(token)|... seq= ctr= echo=
 //	key= eid= dup=<resend count, same (op,seq,len,hash)>
-//	src=<replay(rx)|synth(tx)>
+//	dir=tx|rx origin=replay|synth|live|unknown mode=gate|off|-
 //
-// Fields the frame or session cannot supply are OMITTED, never guessed.
+// obs-l1: dir, origin and mode are separate fields. origin is a parameter
+// from the emit site — direction is never used to infer it, and a UDP peer
+// (live client vs replay driver) is indistinguishable server-side, so RX
+// stays origin=unknown until a real source signal exists. Fields the frame
+// or session cannot supply are OMITTED, never guessed.
 
 // frameLogOn: TW2_FRAMELOG=1 splits the per-frame trace into a dedicated
 // frame log file and applies the tick de-noise; the default (unset)
@@ -484,13 +489,15 @@ func (s *Server) rxFrameAccount(sess *session.Session, pkt []byte) int {
 	return frameDupBook(sess, false, pkt)
 }
 
-// framePrefix renders the one-line per-frame field prefix.
-func framePrefix(sess *session.Session, dirTx bool, pkt []byte, src string, dup int) string {
+// framePrefix renders the one-line per-frame field prefix. dir/origin/mode
+// are separate fields (obs-l1): origin is passed in from the emit site, not
+// inferred from dir.
+func framePrefix(sess *session.Session, dir, origin, mode string, pkt []byte, dup int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "sid=%s ", frameSid(sess))
 	n := uint64(0)
 	if sess != nil {
-		if dirTx {
+		if dir == "tx" {
 			n = sess.TxN
 		} else {
 			n = sess.RxN
@@ -523,27 +530,83 @@ func framePrefix(sess *session.Session, dirTx bool, pkt []byte, src string, dup 
 	if dup > 0 {
 		fmt.Fprintf(&b, "dup=%d ", dup)
 	}
-	fmt.Fprintf(&b, "src=%s ", src)
+	if mode == "" {
+		mode = "-"
+	}
+	fmt.Fprintf(&b, "dir=%s origin=%s mode=%s", dir, origin, mode)
 	return b.String()
 }
 
 // emitTxFrame routes the TX trace: TW2_FRAMELOG=1 → dedicated frame log
 // (prefixed, main log stays clean); else the legacy D15 main-log form.
+// origin=synth is site-structural: every TX frame here is constructed by
+// server logic (obs-l1: a replay-TX path would pass "replay" explicitly).
 func (s *Server) emitTxFrame(sess *session.Session, dst string, pkt []byte, dup int) {
 	if s.frameLog != nil {
-		logTxFramePfx(s.frameLog, framePrefix(sess, true, pkt, "synth", dup), dst, pkt)
+		logTxFramePfx(s.frameLog, framePrefix(sess, "tx", "synth", s.wireMode, pkt, dup), dst, pkt)
 		return
 	}
 	logTxFrame(s.Log, dst, pkt)
 }
 
-// emitRxFrame routes the RX trace the same way.
+// emitRxFrame routes the RX trace the same way. origin=unknown (obs-l1): a
+// UDP peer may be a live client or a replay driver — direction alone must
+// not label the source.
 func (s *Server) emitRxFrame(sess *session.Session, whichCN, peer string, pkt []byte, dup int) {
 	if s.frameLog != nil {
-		logRxFramePfx(s.frameLog, framePrefix(sess, false, pkt, "replay", dup), whichCN, peer, pkt)
+		logRxFramePfx(s.frameLog, framePrefix(sess, "rx", "unknown", s.wireMode, pkt, dup), whichCN, peer, pkt)
 		return
 	}
 	logRxFrame(s.Log, whichCN, peer, pkt)
+}
+
+// ---------------------------------------------------------------------
+// obs-l1: boot-time high-frequency event aggregation. Startup bursts
+// (registerMonster et al) book into per-event cells; Start() closes the
+// boot window and flushes one line per event (count, first/last ts).
+// Anomalies bypass aggregation and log per-line as they happen.
+
+// bootCell: one aggregated boot event.
+type bootCell struct {
+	n     int
+	first time.Time
+	last  time.Time
+}
+
+// bootEvent books one high-frequency boot occurrence.
+func (s *Server) bootEvent(name string) {
+	s.muBoot.Lock()
+	defer s.muBoot.Unlock()
+	if s.bootAgg == nil {
+		s.bootAgg = map[string]*bootCell{}
+	}
+	c := s.bootAgg[name]
+	if c == nil {
+		c = &bootCell{first: time.Now()}
+		s.bootAgg[name] = c
+	}
+	c.n++
+	c.last = time.Now()
+}
+
+// flushBootAgg emits one line per aggregated event. Called once at the end
+// of Start(); pre-boot per-line detail is intentionally dropped (it was the
+// 98.96% noise), anomalies were logged per-line when they happened.
+func (s *Server) flushBootAgg() {
+	s.muBoot.Lock()
+	defer s.muBoot.Unlock()
+	names := make([]string, 0, len(s.bootAgg))
+	for k := range s.bootAgg {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		c := s.bootAgg[k]
+		slog.Printf("bootAgg event=%s count=%d first=%s last=%s service=%s maps=%v",
+			k, c.n, c.first.Format("15:04:05.000"), c.last.Format("15:04:05.000"),
+			s.Log.Prefix(), s.ownSpaces)
+	}
+	s.bootAgg = map[string]*bootCell{}
 }
 
 // frameSummaryLine renders the per-session summary line (5s loop and the

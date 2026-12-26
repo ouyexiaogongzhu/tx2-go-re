@@ -21,6 +21,7 @@ import (
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obs"
 )
 
 // Version is stamped into every binary.
@@ -422,6 +423,20 @@ func NewLogger(svc string, file string) *logg.Logger {
 		file = filepath.Join(EnsureDir("log"), svc+".log")
 	}
 	return logg.New(svc, true, file)
+}
+
+// EmitManifest prints the obs-l1 startup manifest line for a service.
+// storeBackend: "remotedb" | "sqlite" | "none"; schemaContent is digested,
+// never printed verbatim.
+func EmitManifest(lg *logg.Logger, svc, storeBackend, schemaContent string) {
+	obs.Emit(lg, obs.Input{
+		Service:       svc,
+		StoreBackend:  storeBackend,
+		SchemaContent: schemaContent,
+		ConfFiles:     []string{ConfPath(""), PortsXML("")},
+		DBFile:        DBFile(),
+		WireDir:       filepath.Join(Root(), "data", "wire"),
+	})
 }
 
 // ---------------------------------------------------------------- cluster enroll
