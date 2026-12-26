@@ -71,6 +71,7 @@ func main() {
 	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
+	srv.EnableFacts(*name) // obs-l2: run/facts-map-<space>.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 
 	// task5c: verify the bind actually happened. The old code printed
