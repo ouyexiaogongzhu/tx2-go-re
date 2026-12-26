@@ -17,6 +17,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -304,4 +305,66 @@ func TestGolden1222EntryReplayHeadLiveWindow(t *testing.T) {
 			t.Errorf("no 0x0c storm frame after head window — doc replay dropped the 720-frame storm head")
 		}
 	})
+}
+
+// TestGolden1222EntryReplayNoSessionKey — replay-pacer 票（fix/replay-pacer
+// 2026-12-26）defect(b) verdict 鎖：replay 資產不得帶 golden-1222 會話 key
+// ba853d8a（任一位元組序）——資產帶 key 會讓 ch=0 裸幀把外會 key 直送客戶端、
+// ch=1 重建雙層 envelope。ch=0 也不得存 9c01 envelope：envelope（key/seq/echo）
+// 只能由 server_login.go:2687 的 ch=1 路徑以當前 sess key 重建。
+func TestGolden1222EntryReplayNoSessionKey(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, "data", "statics", "golden1222-entry.json"))
+	if err != nil {
+		t.Fatalf("golden1222-entry.json missing: %v", err)
+	}
+	var doc struct {
+		Frames []entryReplayFrame `json:"frames"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("json: %v", err)
+	}
+	for i, f := range doc.Frames {
+		d := strings.ToLower(f.D)
+		if strings.Contains(d, "ba853d8a") || strings.Contains(d, "8a3d85ba") {
+			t.Fatalf("frames[%d] ch=%d 帶 golden-1222 會話 key ba853d8a（資產必須無 key，envelope 由 ch=1 重建路徑以當前 sess key 合成）", i, f.Ch)
+		}
+		if f.Ch == 0 && strings.HasPrefix(d, "9c01") {
+			t.Fatalf("frames[%d] ch=0 帶 9c01 envelope（ch=0 只准裸 clientInterface 幀；envelope 歸 ch=1 重建路徑）", i)
+		}
+	}
+}
+
+// TestEntryReplayPacerStopsOnTeardown — replay-pacer 票 defect(a) verdict 鎖
+// （2026-12-26）：paced entry replay 必須在 entry teardown 後停送。生產登出
+// 鏈 onDisconnect 蓋 C0LogoutAt → c0LogoutTick（寬限 TW2_C0_LOGOUT_MS 預設
+// 1200ms）→ freeEntry＝aoiLeave+worldDelete+gridDrop，只從 world map 刪除、
+// 不 nil Sess（全 src 樹無 `Sess = nil`）→ 迴圈外提升的 ee 三項 guard
+// （ee/ee.Sess/ee.SpaceID，server_login.go:2933）結構上永不觸發；sessDead
+// 預設 30s（TW2_DEAD_CLIENT_SEC）大於重放窗尾 23961ms，同樣擋不住。本測試
+// 走同一生產 teardown 鏈，斷言 teardown 時點後（80ms 排程容差）不再有幀：
+// doc-absent legacy 尾步 selfPos@1161/selfEd@1311 在 pre-fix 會於 teardown
+// 後到達（紅），post-fix 每步以 worldGet(ee.Key)!=ee 身分複檢即中止（綠）。
+func TestEntryReplayPacerStopsOnTeardown(t *testing.T) {
+	t.Setenv("TW2_ROOT", t.TempDir()) // doc absent → legacy synth（ paced 尾 ~1311ms）
+	entryReplayTestReset(t)
+	s, sess, rx := c3DedupeTestHarness(t)
+	t0 := time.Now()
+	c3FireSelect(s, sess, "C3DedupeChar")
+
+	// 首批 paced 幀（cold 0006@+208ms）落地後，走生產 teardown 鏈：
+	time.Sleep(400 * time.Millisecond)
+	sess.C0LogoutAt = time.Now().Add(-2 * time.Second) // 越過 1200ms 寬限
+	s.c0LogoutTick()                                   // teamForget + freeEntry
+	teardownMs := int(time.Since(t0).Milliseconds())
+
+	fr := entryDrainWindow(t, rx, t0, 2500*time.Millisecond)
+	for _, f := range fr {
+		if f.atMs > teardownMs+80 {
+			t.Fatalf("entry teardown(+%dms) 後 paced 仍續送 @+%dms hex=%x", teardownMs, f.atMs, f.b)
+		}
+	}
 }
