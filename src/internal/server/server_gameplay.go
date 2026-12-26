@@ -2088,37 +2088,6 @@ func (s *Server) scheduleSkillEffectEnd() {
 	slog.Printf("scheduleSkillEffectEnd: world=%d", n)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).sendSkillQuery
-// decompile-verified: tx2/internal/server.(*Server).sendSkillQuery @ 0xb14460
-// (pseudo 12148B): body = [page,page,b2] + varlen(len(pickle)) + pickle of the
-// skillMasterQueryEntries int-list map, sent as BuildEntityClientMethod
-// (0xffffff80) to the session's entry. Go skillMasterQueryEntries is still a
-// nil stub -> empty pickle map (frame shape is the fix here; entries content
-// lands with the skillMaster port). ORIG page id (tag-registry lookup, else
-// entry +0x2c8 when 1..8) and b2 (entry+0x2d0) unresolved — pushed as 0; ORIG
-// varlen is u24 (0xff + 3 bytes LE) not packedShort's u32 — inlined here
-// (flagged in re/audit-status-c1r5.tsv).
-func (s *Server) sendSkillQuery(sess *session.Session) {
-	if sess == nil {
-		return
-	}
-	var eid uint32
-	if e := s.entryOfSession(sess); e != nil {
-		eid = uint32(e.WireEID)
-	}
-	blob := protocol.PyPickleIntListMap(map[uint64][]uint32{})
-	body := make([]byte, 0, len(blob)+8)
-	body = append(body, 0, 0, 0)
-	if n := len(blob); n < 0xff {
-		body = append(body, byte(n))
-	} else {
-		body = append(body, 0xff, byte(n>>16), byte(n>>8), byte(n))
-	}
-	body = append(body, blob...)
-	s.rawSend(sess, protocol.BuildEntityClientMethod(0xffffff80, eid, body, 0, 0, 0))
-	slog.Printf("sendSkillQuery: tag=%q eid=%d", sess.Tag, eid)
-}
-
 // sig-inferred: tx2/internal/server.(*Server).setChasing
 func (s *Server) setChasing() {
 	n := s.worldLen()

@@ -932,36 +932,4 @@ func (s *Server) monsterCastSkill(m *monsterRec, targetEID int32, skillID int) b
 	return true
 }
 
-// monsterPush @0xa36220 — spawn-in push: alias hold, enterAoI, create with
-// tagged props, avatar props, then arm the life timer.
-func (s *Server) monsterPush(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	we := s.monsterWorldEntry(m)
-	if we == nil {
-		we = &aoiEntry{
-			Key: worldKey(int(m.EID), m.SpaceOf()), EID: int(m.EID), WireEID: int(m.EID),
-			Name: m.Name, SpaceID: m.SpaceOf(), Pos: m.Pos, Home: m.Pos,
-			Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
-		}
-		s.worldSet(we.Key, we)
-		if s.grid != nil {
-			s.grid.noteCreated(we)
-		}
-	}
-	alias := s.npcAliasHoldAt(we)
-	s.spawnedEnsureCombatRec(m)
-	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID), nil, 0, 0, 0)
-	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
-		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
-		[3]float64{0, 0, 0}, props, -1, 0, 0)
-	avatar := protocol.BuildAvatarPropUpdate(uint32(we.WireEID), 158, []byte{byte(max1(m.Lv, 1) & 0xff)}, 0, 0, 0)
-	enter := protocol.BuildEnterAoI(uint32(we.WireEID), 0, 0, 0)
-	s.spawnedBroadcastRaw(enter)
-	s.spawnedBroadcastRaw(create)
-	s.spawnedBroadcastRaw(avatar)
-	slog.Printf("monsterPush eid=%d alias=%d pos=%s", m.EID, alias, posStr(m.Pos))
-	s.scheduleMonsterLife(m, "spawn-life")
-}
 
