@@ -32,7 +32,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/internal/cluster"
+	"tx2/internal/obstrace"
 )
 
 // ---------------------------------------------------------------- wire codec
@@ -326,6 +330,28 @@ func txKindOf(q string) byte {
 	return 'Q'
 }
 
+// tableOf pulls the first identifier after FROM/INTO/UPDATE from an
+// upper-cased query ("" when none matches); span-attribute sugar only —
+// no behavior ever parses it.
+func tableOf(upperQ string) string {
+	for _, kw := range []string{"FROM ", "INTO ", "UPDATE "} {
+		i := strings.Index(upperQ, kw)
+		if i < 0 {
+			continue
+		}
+		rest := upperQ[i+len(kw):]
+		n := 0
+		for n < len(rest) && (rest[n] >= 'A' && rest[n] <= 'Z' ||
+			rest[n] >= '0' && rest[n] <= '9' || rest[n] == '_') {
+			n++
+		}
+		if n > 0 {
+			return strings.ToLower(rest[:n])
+		}
+	}
+	return ""
+}
+
 func envMS(key string, def int) int {
 	v := getenvInt(key)
 	if v <= 0 {
@@ -509,10 +535,23 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 	upperQ := strings.ToUpper(strings.TrimSpace(q))
 	isWrite := strings.HasPrefix(upperQ, "INSERT") || strings.HasPrefix(upperQ, "UPDATE") ||
 		strings.HasPrefix(upperQ, "DELETE") || strings.HasPrefix(upperQ, "REPLACE")
+	// OBS-L5 span: the dbmgr query/exec entry every remotedb stmt frame
+	// reaches via handleFrame. Attrs stay non-sensitive (op shape + table
+	// token); SQL text and bind args never leave this process. Root span —
+	// the recovered wire has no metadata slot for a traceparent
+	// (docs/fix-log-20261227-obs-l5-spans.md).
+	name := "db.query"
+	if isWrite {
+		name = "db.exec"
+	}
+	_, span := obstrace.StartSpan(context.Background(), name,
+		attribute.String("tx2.table", tableOf(upperQ)))
+	defer span.End()
 	if isWrite {
 		res, werr := s.db.Exec(q, args...)
 		if werr != nil {
 			atomic.AddInt64(&s.statErr, 1)
+			span.SetStatus(codes.Error, "exec_fail")
 			return errBody(werr)
 		}
 		lid, _ := res.LastInsertId()
@@ -525,6 +564,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 		res, werr := s.db.Exec(q, args...)
 		if werr != nil {
 			atomic.AddInt64(&s.statErr, 1)
+			span.SetStatus(codes.Error, "exec_fail")
 			return errBody(werr)
 		}
 		lid, _ := res.LastInsertId()
@@ -534,6 +574,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 	defer rows.Close()
 	cols, err := rows.Columns()
 	if err != nil {
+		span.SetStatus(codes.Error, "cols_fail")
 		return errBody(err)
 	}
 	var data [][]interface{}
@@ -543,6 +584,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 			vals[i] = new(interface{})
 		}
 		if err := rows.Scan(vals...); err != nil {
+			span.SetStatus(codes.Error, "scan_fail")
 			return errBody(err)
 		}
 		row := make([]interface{}, len(cols))
@@ -552,6 +594,7 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 		data = append(data, row)
 	}
 	atomic.AddInt64(&s.statQuery, 1)
+	obstrace.SetAttrs(span, attribute.Int("tx2.rows", len(data)))
 	return encodeRows(cols, data)
 }
 
