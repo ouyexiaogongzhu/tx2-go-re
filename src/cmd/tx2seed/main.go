@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"database/sql"
 	"strings"
 	"time"
 
@@ -125,21 +126,26 @@ func run(db, schema, account, password, charName string, slot, level, school, bi
 		Birthplace: birthplace,
 		BirthBP:    birthplace,
 	}
-	if err := st.AddCharacter(c); err != nil {
-		if strings.Contains(err.Error(), "UNIQUE") {
-			// idempotent re-seed: update the existing row instead
-			_, err = sqlDB.Exec(`UPDATE characters SET name=?, nameHex=?, level=?, appearance=?, physique=?, school=?, birthplace=?
-				WHERE account=? AND slot=?`,
-				charName, nameHex, level, c.Appearance, c.Physique, school, birthplace, account, slot)
-			if err != nil {
-				return fmt.Errorf("reseed character: %w", err)
-			}
-			var id int64
-			_ = sqlDB.QueryRow(`SELECT id FROM characters WHERE account=? AND slot=?`, account, slot).Scan(&id)
-			c.ID = id
-		} else {
+	// characters has no UNIQUE index, so AddCharacter never conflicts — look
+	// the row up first or every re-seed inserts a duplicate (observed live).
+	var seedID int64
+	err = sqlDB.QueryRow(`SELECT id FROM characters WHERE account=? AND name=?`,
+		account, charName).Scan(&seedID)
+	switch {
+	case err == sql.ErrNoRows:
+		if err := st.AddCharacter(c); err != nil {
 			return fmt.Errorf("add character: %w", err)
 		}
+	case err != nil:
+		return fmt.Errorf("lookup character: %w", err)
+	default:
+		// idempotent re-seed: refresh the existing row instead of inserting
+		if _, err := sqlDB.Exec(`UPDATE characters SET name=?, nameHex=?, level=?, appearance=?, physique=?, school=?, birthplace=?
+			WHERE id=?`,
+			charName, nameHex, level, c.Appearance, c.Physique, school, birthplace, seedID); err != nil {
+			return fmt.Errorf("reseed character: %w", err)
+		}
+		c.ID = seedID
 	}
 	if err := st.EnsureAvatar(c); err != nil {
 		return fmt.Errorf("ensure avatar: %w", err)

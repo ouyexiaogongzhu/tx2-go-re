@@ -1,0 +1,33 @@
+[server] 2026/12/27 04:03:42.714981 init: called
+
+OK?  STEP                                                                     DETAIL
+------------------------------------------------------------------------------------------------------------------------
+PASS orig a4 loginReply status=1                                              status=1 requestId=1561101367 baseAppPort=32201 sessionKey=0x51e55101 raw=a4ff0000001937840c5d01c0a864eb7dc900000151e551d3d3d3d3d4d4d4d4010000000100000001
+PASS baseAppLogin reply [00 ff] 15B (map claimed session)                     00ff0000000937840c5d35e92276a5
+PASS baseAppLogin newSessionKey/channelKey                                    channelKey=0x7622e935
+PASS RESET_ENTITIES fixed [00][05][00] (deferred to post-select in original)  checked after select
+FAIL account entity createBasePlayer eid=1 (pk-e60ec2d5)                      not seen
+FAIL charlist frame (seeded char present)                                     not seen
+PASS orig: skip wire create (SeedChar id=9 pre-seeded)                        
+PASS orig select channelPacket 0xc3 sent                                      980135e92276c3000908536565644368617203000000
+FAIL RESET_ENTITIES [00][05][00] after select (original enterworld head)      <nil>
+FAIL spaceData key=1 body=93B path=universes/eg/jn (original mercury 0x08)    <nil>
+FAIL spaceDataTod 22B present (world-time clock frame)                        <nil>
+FAIL createBasePlayer entity 0x06 (player eid=2)                              eid=0
+FAIL enterAoI / AoI-enter channel 0x0c attr frames (original)                 eid=0
+FAIL createCellPlayer 0x07 (cell-player header + attr stream)                 not seen
+FAIL EW2CCP 0x0E space|eid|6f|dataID45                                        not seen
+FAIL roleName SeedChar inside createCellPlayer 0x07 attr stream (original)    ccpLen=0
+FAIL aspect/physique/lv attr channel frames 0x0a/0x0c (original)              <nil>
+FAIL shapeshift/lv props folded into attr stream (original, no discrete 0x... attrStreamLen=0
+PASS spaceViewport: original emits none (client uses fixed viewport; BW-on... N/A for original
+PASS forcedPosition: original default omits it (matches JS 8.5min baseline)   N/A by config
+PASS enableEntities channel 0x08 -> channel ACK 9c01 (original)               9c0135e92276080000000100000001
+PASS avatarUpdate 0x0A len=16B accepted (seq=1)                               
+PASS avatarUpdate 0x0A len=20B accepted (seq=2)                               
+PASS avatarUpdate 0x0A len=21B accepted (seq=3)                               
+PASS avatarUpdate 0x0A len=28B accepted (seq=4)                               
+PASS poseUpdate 0x0B accepted (session alive)                                 
+------------------------------------------------------------------------------------------------------------------------
+total=26 pass=14 fail=12 frames=7 dumps=logs/e2e-20261227-040342/frames.hex
+tw2e2e: 12 assertion(s) failed
