@@ -130,6 +130,11 @@ if have_cluster; then
   # kill stragglers from previous runs so registry/db ports are free
   pkill -KILL -f "rea-work/tx2-go-re/bin/tw2" 2>/dev/null || true
   sleep 0.5
+  # cluster mode serves the live DB (dbmgr 32220 -> data/tw2.db), not the
+  # per-run tw2-e2e-$TS.db seeded above; tw2e2e selects SeedChar there, so
+  # seed it too or the 0xc3 select denies no_char (p1-fixture-char.md §4)
+  "$BIN/tx2seed" -db "$ROOT/data/tw2.db" -schema "$ROOT/data/schema.sql" -q \
+    || echo "e2e: WARN live-db seed failed — expect entry_deny no_char"
   "$BIN/tw2cluster" run --conf "$ROOT/conf-test/cluster.ini" --ports "$ROOT/data/ports.xml" \
     > "$E2E_LOGDIR-cluster-supervisor.log" 2>&1 &
   SUP=$!
