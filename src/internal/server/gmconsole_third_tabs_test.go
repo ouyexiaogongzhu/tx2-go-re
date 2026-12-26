@@ -48,8 +48,6 @@ func TestGMConsoleThirdTabs(t *testing.T) {
 		{"npc models api in npc tab", `api("/gm/api/npc/models",{})`},
 		{"npc apply api", `api("/gm/api/npc/apply",p)`},
 		{"show hooks", `if(pg==="rate")rateLoad();if(pg==="act")actLoad();if(pg==="bot")botLoad();if(pg==="npc")npcLoad();`},
-		{"esc escapes single quote", `&#39;`},
-		{"esc regex includes quote", `/[&<>"']/g`},
 	}
 	for _, c := range cases {
 		if !strings.Contains(html, c.want) {

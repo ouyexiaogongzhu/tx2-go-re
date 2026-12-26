@@ -68,3 +68,19 @@ tw2gm proxy（`cmd/tw2gm/main.go`）：give/notice/ratemul/npc/models/actcode(/g
 - `gofmt -l`：本機 gofmt(go1.26) 對 base 0dd300b 即標 45 檔（含全部既有檔），本次 4 個改動檔無新增格式違規（gofmt -d 差異均為既有段落）；非本切片回歸
 
 回滾：`git revert <本 commit>` 或 `git checkout 53295d9 -- src/internal/server/server_ratemul.go src/internal/server/server_gmconsole.go src/internal/server/server_gm.go src/internal/server/gmconsole_third_tabs_test.go`
+
+## CORRECTION：D2「已閉合」為假宣告（auditgmthird2 返工，2026-12-27）
+
+**前說法錯在哪**：上節宣稱「esc() 加 `'`→`&#39;` 後，giveOnline onclick 單引號 JS 字串不可再被角色名逃逸」——錯。`esc()` 是 HTML 層跳脫；onclick 屬性內的值會先被 HTML 解析器解碼 entity（`&#39;` 還原成 `'`），**然後**才編譯成 JS handler。角色名 `x';window.__inj=1;//` 逃逸仍成立（Qwen4 auditgmthird2 §2 同版機器重現）。上節的 2 條測試（`&#39;` 映射／regex 存在性）只釘原始碼文字，不驗行為，屬無效覆蓋，已移除。
+
+**真修法**（`server_gmconsole.go`）：名稱類資料一律不進 onclick JS 字串——改放 `data-*` 屬性（esc 用於屬性值屬正確用法）＋ 事件委派 `closest()`/`dataset` 讀值：
+- accounts（原 :615/:616）：lock/delete 按鈕改 `data-act`/`data-acc`/`data-v`，`#acc-t` 委派
+- tele（原 :652）：del 按鈕改 `data-act='teledel'`/`data-tele`，`#tl-t` 委派
+- giveOnline 選角按鈕（audit :1032）：改 `data-act='givepick'`/`data-name`，`#give-online` 委派直接設 form 欄位
+
+**驗證到什麼程度**（worktree src/，commit feat/gm-third-tabs）：
+- `TestGMD2NoOnclickNameEmbedding`：原始碼斷言 4 種 onclick 內嵌 esc(name) 模式不存在、7 種 data-*/委派模式存在。
+- `TestGMD2AttributeEscapeBehavior`：node v22 實跑——從 `GMConsoleHTML()` 逐字抽出正式 `esc()` 與三處正式 row 模板，以惡意名 `x';window.__inj=1;//` 產生 row HTML，斷言：row 無 `onclick=`、payload 無未跳脫出現、data-* 屬性值 entity 解碼後與原名完全相等（getAttribute 取回原名）、委派 handler 存在。**邊界**：jsdom 未安裝，未做真瀏覽器點擊模擬；「payload 不在 JS 編譯語境」由 row 無 onclick＋屬性值封閉性證明。
+- `go build ./...`：OK；`go test -run 'GMConsole\|GM\|Gm\|RateMul' ./internal/server -count=1`：ok。
+
+回滾：`git revert <本 commit>`。

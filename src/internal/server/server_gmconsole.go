@@ -612,8 +612,8 @@ function loadAccounts(){api("/gm/api/account",{op:"list"}).then(function(r){
   var tb=document.querySelector("#acc-t tbody");tb.innerHTML="";
   (r.rows||[]).forEach(function(a){var tr=document.createElement("tr");
     tr.innerHTML="<td>"+esc(a.account)+"</td><td>"+esc(a.createdAt)+"</td><td>"+(a.locked?'<span class="badge err">locked</span>':'<span class="badge ok">open</span>')+"</td>"+
-    "<td><button class='b' onclick=\"accLock('"+esc(a.account)+"',"+(a.locked?"0":"1")+")\">"+(a.locked?"unlock":"lock")+"</button> "+
-    "<button class='b d' onclick=\"accDeleteName('"+esc(a.account)+"')\">delete</button></td>";
+    "<td><button class='b' data-act='acclock' data-acc='"+esc(a.account)+"' data-v='"+(a.locked?"0":"1")+"'>"+(a.locked?"unlock":"lock")+"</button> "+
+    "<button class='b d' data-act='accdel' data-acc='"+esc(a.account)+"'>delete</button></td>";
     tb.appendChild(tr)});
   if(!(r.rows||[]).length)tb.innerHTML="<tr><td colspan=4 class=dim>"+esc(r.msg||"no accounts")+"</td></tr>";
 })}
@@ -649,7 +649,7 @@ function loadTele(){api("/gm/api/tele",{op:"list",group:document.getElementById(
   (r.rows||[]).forEach(function(p){
     var tr=document.createElement("tr");
     tr.innerHTML="<td>"+esc(p.name)+"</td><td>"+esc(p.group||"")+"</td><td>"+p.space+"</td><td>"+(+p.x).toFixed(1)+", "+(+p.y).toFixed(1)+", "+(+p.z).toFixed(1)+"</td>"+
-      "<td><button class='b d' onclick=\"teleDel('"+esc(p.name)+"')\">del</button></td>";
+      "<td><button class='b d' data-act='teledel' data-tele='"+esc(p.name)+"'>del</button></td>";
     tb.appendChild(tr);
     var o=document.createElement("option");o.value=p.name;dl.appendChild(o);
   });
@@ -1048,7 +1048,14 @@ function giveSend(){
 function giveOnline(){api("/gm/api/online",{}).then(function(r){
   var d=document.getElementById("give-online");d.style.display="block";
   d.innerHTML=(r.chars||[]).length?("<table><tr><th>名稱</th><th>Lv</th><th>動作</th></tr>"+r.chars.map(function(c){
-    return "<tr><td>"+esc(c.name)+"</td><td>"+c.level+"</td><td><button class='b' onclick=\"var f=document.querySelector('#pg-give form');f.elements.name.value='"+esc(c.name)+"'\">選</button></td></tr>"}).join("")+"</table>"):"(無線上角色)"})}
+    return "<tr><td>"+esc(c.name)+"</td><td>"+c.level+"</td><td><button class='b' data-act='givepick' data-name='"+esc(c.name)+"'>選</button></td></tr>"}).join("")+"</table>"):"(無線上角色)"})}
+// D2 (auditgmthird2): names may contain quotes; HTML decodes entities before it
+// compiles inline handlers, so names must never ride in onclick JS strings —
+// carry them in data-* attrs (esc is correct there) and delegate clicks.
+document.getElementById("acc-t").addEventListener("click",function(e){var b=e.target.closest("button[data-acc]");if(!b)return;
+  if(b.dataset.act==="acclock")accLock(b.dataset.acc,b.dataset.v);else accDeleteName(b.dataset.acc)});
+document.getElementById("tl-t").addEventListener("click",function(e){var b=e.target.closest("button[data-tele]");if(b)teleDel(b.dataset.tele)});
+document.getElementById("give-online").addEventListener("click",function(e){var b=e.target.closest("button[data-name]");if(b)document.querySelector("#pg-give form").elements.name.value=b.dataset.name});
 
 // ---------- notice 公告 ----------
 function noticeSend(){
