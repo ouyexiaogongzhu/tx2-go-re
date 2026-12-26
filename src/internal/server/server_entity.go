@@ -17,24 +17,31 @@ var monsters = map[int32]*monsterRec{}
 var monstersMu sync.RWMutex
 // sig-inferred: tx2/internal/server.(*Server).gmSpawnMonster
 func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
-	return s.gmSpawnMonsterEx(no, lv, 0, 0, 0, 0, false, false, "gm")
+	return s.gmSpawnMonsterEx(no, lv, 0, 0, 0, 0, false, false, false, "gm")
 }
 
 // gmSpawnMonsterEx — real spawn with the console form's fields: explicit
-// space (0 = ownSpaces[0]) and pos (hasPos=false keeps the legacy default
-// spot), persist flag and creator tag. Registry + world entry + interest
-// grid, so clients inside AoI actually see the monster.
-func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, hasPos, persist bool, creator string) gmSpawnResult {
+// space (0 = ownSpaces[0], guarded against an empty roster) and pos
+// (hasPos=false keeps the legacy default spot; hasY=false snaps to terrain,
+// an explicit y — including 0 — is honored as sent), persist flag and
+// creator tag. Registry + world entry + interest grid, so clients inside
+// AoI actually see the monster.
+func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, hasPos, hasY, persist bool, creator string) gmSpawnResult {
 	if no <= 0 {
 		return gmSpawnResult{OK: false, Msg: "missing monster no", Error: "bad_request"}
 	}
 	if space == 0 {
+		// auditgmstub F3: indexing an empty ownSpaces panicked; guard it.
+		if len(s.ownSpaces) == 0 {
+			return gmSpawnResult{OK: false, Msg: "no own space", Error: "bad_request"}
+		}
 		space = s.ownSpaces[0]
 	}
 	if !hasPos {
 		x, z = float64(10+len(s.world)%50), float64(10)
 	}
-	if y == 0 {
+	// auditgmstub F4: only an absent y snaps to terrain; explicit y=0 stays.
+	if !hasY {
 		y = terrainYAtSrc(space, x, z)
 	}
 	m := &monsterRec{

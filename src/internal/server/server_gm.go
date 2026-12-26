@@ -75,7 +75,8 @@ func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
 	y, _ := strconv.ParseFloat(q.Get("y"), 64)
 	z, _ := strconv.ParseFloat(q.Get("z"), 64)
 	hasPos := q.Get("x") != "" || q.Get("z") != ""
-	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, q.Get("persist") == "1", "gm")
+	hasY := q.Get("y") != ""
+	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, hasY, q.Get("persist") == "1", "gm")
 	gmWriteResult(w, res)
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
@@ -569,7 +570,12 @@ func (s *Server) gmSceneMapHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSpawnAreaHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSpawnAreaQuery(r))
+	// auditgmstub F1: a failed spawn_area is a 400 + ok:false, not a silent 200.
+	res := s.gmSpawnAreaQuery(r)
+	if !res.OK {
+		w.WriteHeader(http.StatusBadRequest)
+	}
+	gmWriteJSON(w, res)
 }
 
 func (s *Server) gmBotSpawnHandler(w http.ResponseWriter, r *http.Request) {
@@ -1201,7 +1207,7 @@ func (s *Server) gmDeleteSpawnedQuery(r *http.Request) gmSpawnResult {
 
 // gmSpawnedPersistRowSave — append/replace m's row in spawned_<space>.json so
 // persist=1 monsters survive a reboot (same doc format as loadSpawnedOnce).
-func gmSpawnedPersistRowSave(m *monsterRec) {
+func gmSpawnedPersistRowSave(m *monsterRec) error {
 	doc := spawnedPersistLoad(m.Space)
 	if doc == nil {
 		doc = &spawnedPersistDoc{Version: 1, Space: m.Space}
@@ -1232,7 +1238,22 @@ func gmSpawnedPersistRowSave(m *monsterRec) {
 	}
 	doc.Count = len(doc.Monsters)
 	doc.SavedAt = time.Now().Format("2006-01-02 15:04:05")
-	_ = spawnedPersistSave(doc)
+	if err := spawnedPersistSave(doc); err != nil {
+		// auditgmstub F2: a failed persist write is never silent.
+		slog.Printf("gmSpawnedPersistRowSave: eid=%d space=%d save failed: %v", m.EID, m.Space, err)
+		return err
+	}
+	return nil
+}
+
+// gmPersistSpawnedRow — auditgmstub F2: patrol/rest/route used to only touch
+// the in-memory rec, so a restart resurrected the old values. Rewrites the
+// persist row for Persist monsters; nil = saved or nothing to save.
+func gmPersistSpawnedRow(m *monsterRec) error {
+	if !m.Persist {
+		return nil
+	}
+	return gmSpawnedPersistRowSave(m)
 }
 
 func gmSpawnedPersistRowRemove(m *monsterRec) {
@@ -1291,7 +1312,11 @@ func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
 		return gmSpawnResult{OK: false, Msg: "patrol must be >= 0", Error: "bad_request"}
 	}
 	m.LeashM = patrol
-	return gmSpawnResult{OK: true, Msg: "patrol", Patrol: patrol, Count: 1}
+	msg := "patrol"
+	if err := gmPersistSpawnedRow(m); err != nil {
+		msg += " (persist failed)"
+	}
+	return gmSpawnResult{OK: true, Msg: msg, Patrol: patrol, Count: 1}
 }
 
 func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
@@ -1308,7 +1333,11 @@ func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
 	to, _ := strconv.Atoi(q.Get("to"))
 	m.RestWindow = from > 0 || to > 0
 	m.RestFrom, m.RestTo = from, to
-	return gmSpawnResult{OK: true, Msg: "rest", RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
+	msg := "rest"
+	if err := gmPersistSpawnedRow(m); err != nil {
+		msg += " (persist failed)"
+	}
+	return gmSpawnResult{OK: true, Msg: msg, RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
 }
 
 func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
@@ -1364,14 +1393,22 @@ func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
 	ptsStr := q.Get("points")
 	if ptsStr == "" {
 		m.Route = nil
-		return gmSpawnResult{OK: true, Msg: "route cleared", Count: 1}
+		msg := "route cleared"
+		if err := gmPersistSpawnedRow(m); err != nil {
+			msg += " (persist failed)"
+		}
+		return gmSpawnResult{OK: true, Msg: msg, Count: 1}
 	}
 	var pts []SpawnRoutePoint
 	if err := json.Unmarshal([]byte(ptsStr), &pts); err != nil {
 		return gmSpawnResult{OK: false, Msg: "bad points json", Error: "bad_request"}
 	}
 	m.Route = pts
-	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("route set, %d points", len(pts)), Count: 1}
+	msg := fmt.Sprintf("route set, %d points", len(pts))
+	if err := gmPersistSpawnedRow(m); err != nil {
+		msg += " (persist failed)"
+	}
+	return gmSpawnResult{OK: true, Msg: msg, Count: 1}
 }
 
 func (s *Server) gmSnapSpawnedYQuery(r *http.Request) gmSpawnResult {
@@ -1451,7 +1488,7 @@ func (s *Server) gmSpawnAreaQuery(r *http.Request) gmAreaSpawnResult {
 		if !ok {
 			continue
 		}
-		res := s.gmSpawnMonsterEx(no, lv, space, x, 0, z, true, false, "gm-area")
+		res := s.gmSpawnMonsterEx(no, lv, space, x, 0, z, true, false, false, "gm-area")
 		if !res.OK {
 			failed++
 			continue

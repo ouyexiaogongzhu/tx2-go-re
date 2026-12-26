@@ -7,9 +7,13 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"tx2/internal/monsterdata"
@@ -116,7 +120,7 @@ func TestGMSpawnRejectsMissingNo(t *testing.T) {
 func TestGMSpawnedOpsReal(t *testing.T) {
 	// patrol
 	s := gmStubServer()
-	sp := s.gmSpawnMonsterEx(1002, 3, 7, 5, 0, 6, true, false, "gm")
+	sp := s.gmSpawnMonsterEx(1002, 3, 7, 5, 0, 6, true, false, false, "gm")
 	if !sp.OK {
 		t.Fatalf("seed spawn failed: %+v", sp)
 	}
@@ -155,7 +159,7 @@ func TestGMSpawnedOpsReal(t *testing.T) {
 func TestGMSpawnPersistFileRoundtrip(t *testing.T) {
 	s := gmStubServer()
 	t.Setenv("TW2_SPAWNED_DIR", t.TempDir())
-	sp := s.gmSpawnMonsterEx(1003, 2, 7, 8, 0, 9, true, true, "gm")
+	sp := s.gmSpawnMonsterEx(1003, 2, 7, 8, 0, 9, true, false, true, "gm")
 	if !sp.OK {
 		t.Fatalf("seed spawn failed: %+v", sp)
 	}
@@ -177,7 +181,7 @@ func TestGMSpawnPersistFileRoundtrip(t *testing.T) {
 
 func TestGMSpawnDeleteReal(t *testing.T) {
 	s := gmStubServer()
-	sp := s.gmSpawnMonsterEx(1004, 1, 7, 3, 0, 4, true, false, "gm")
+	sp := s.gmSpawnMonsterEx(1004, 1, 7, 3, 0, 4, true, false, false, "gm")
 	if !sp.OK {
 		t.Fatalf("seed spawn failed: %+v", sp)
 	}
@@ -230,8 +234,8 @@ func TestGMSpawnAreaRealCount(t *testing.T) {
 func TestGMBatchRealAndUnsupported(t *testing.T) {
 	s := gmStubServer()
 	t.Setenv("TW2_SPAWNED_DIR", t.TempDir())
-	a := s.gmSpawnMonsterEx(1006, 1, 7, 1, 0, 1, true, false, "gm")
-	b := s.gmSpawnMonsterEx(1007, 1, 7, 2, 0, 2, true, false, "gm")
+	a := s.gmSpawnMonsterEx(1006, 1, 7, 1, 0, 1, true, false, false, "gm")
+	b := s.gmSpawnMonsterEx(1007, 1, 7, 2, 0, 2, true, false, false, "gm")
 	items := `[{"eid":` + strconv.Itoa(int(a.EID)) + `,"space":7},{"eid":` + strconv.Itoa(int(b.EID)) + `,"space":7}]`
 	res := s.gmBatchSpawnedQuery(httptest.NewRequest("GET", "/?action=persist_on&items="+items, nil))
 	if !res.OK || res.Count != 2 {
@@ -266,7 +270,7 @@ func TestGMBatchRealAndUnsupported(t *testing.T) {
 
 func TestGMSnapYContract(t *testing.T) {
 	s := gmStubServer()
-	sp := s.gmSpawnMonsterEx(1008, 1, 7, 6, 0, 7, true, false, "gm")
+	sp := s.gmSpawnMonsterEx(1008, 1, 7, 6, 0, 7, true, false, false, "gm")
 	if !sp.OK {
 		t.Fatalf("seed spawn failed: %+v", sp)
 	}
@@ -289,3 +293,130 @@ func TestGMSnapYContract(t *testing.T) {
 	}
 }
 
+
+// --- feat/gm-followup @17585db (auditgmstub F1-F4 follow-up) ---
+
+func TestGMSpawnAreaHandlerFailureIs400(t *testing.T) {
+	// F1: a failed spawn_area must be 400 + ok:false, not a silent 200.
+	s := gmStubServer()
+	rec := httptest.NewRecorder()
+	s.gmSpawnAreaHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn_area?x1=0&z1=0&x2=1&z2=1&count=3", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("spawn_area without no: http %d want 400 body=%s", rec.Code, rec.Body.String())
+	}
+	var res gmAreaSpawnResult
+	_ = json.Unmarshal(rec.Body.Bytes(), &res)
+	if res.OK || res.Spawned != 0 {
+		t.Fatalf("spawn_area failure body must be ok:false: %+v", res)
+	}
+}
+
+func TestGMSpawnedOpsPersistRoundtrip(t *testing.T) {
+	// F2: patrol/rest/route on Persist monsters rewrite spawned_<space>.json
+	// so a restart keeps the change.
+	for _, tc := range []struct {
+		name  string
+		op    func(*Server, int32) gmSpawnResult
+		check func(*spawnedPersistRow) bool
+	}{
+		{"patrol", func(s *Server, eid int32) gmSpawnResult {
+			return s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(eid))+"&patrol=13.5&space=7", nil))
+		}, func(r *spawnedPersistRow) bool { return r.Patrol == 13.5 }},
+		{"rest", func(s *Server, eid int32) gmSpawnResult {
+			return s.gmSetSpawnedRestQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(eid))+"&from=22&to=6&space=7", nil))
+		}, func(r *spawnedPersistRow) bool { return r.RestWindow && r.RestFrom == 22 && r.RestTo == 6 }},
+		{"route", func(s *Server, eid int32) gmSpawnResult {
+			return s.gmSetSpawnRouteQuery(httptest.NewRequest("GET", "/?eid="+strconv.Itoa(int(eid))+"&points="+`[{"x":1,"y":0,"z":2}]`+"&space=7", nil))
+		}, func(r *spawnedPersistRow) bool { return len(r.Route) == 1 && r.Route[0].Z == 2 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := gmStubServer()
+			t.Setenv("TW2_SPAWNED_DIR", t.TempDir())
+			sp := s.gmSpawnMonsterEx(1009, 2, 7, 4, 0, 5, true, false, true, "gm")
+			if !sp.OK {
+				t.Fatalf("seed spawn failed: %+v", sp)
+			}
+			if doc := spawnedPersistLoad(7); doc == nil || len(doc.Monsters) != 1 {
+				t.Fatalf("seed persist row missing: %+v", doc)
+			}
+			if res := tc.op(s, sp.EID); !res.OK {
+				t.Fatalf("%s: %+v", tc.name, res)
+			}
+			doc := spawnedPersistLoad(7)
+			if doc == nil || len(doc.Monsters) != 1 {
+				t.Fatalf("persist row after %s: %+v", tc.name, doc)
+			}
+			if !tc.check(&doc.Monsters[0]) {
+				t.Fatalf("%s not persisted to row: %+v", tc.name, doc.Monsters[0])
+			}
+		})
+	}
+}
+
+func TestGMSpawnedOpsPersistFailureReported(t *testing.T) {
+	// F2: a persist write failure is reported in the reply, never swallowed.
+	s := gmStubServer()
+	// config.EnvStr lowercases TW2_SPAWNED_DIR, so force the failure inside
+	// the lowered path: spawned_7.json as a directory makes WriteFile fail.
+	lower := strings.ToLower(t.TempDir())
+	if err := os.MkdirAll(filepath.Join(lower, "spawned_7.json"), 0o755); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	t.Setenv("TW2_SPAWNED_DIR", lower)
+	sp := s.gmSpawnMonsterEx(1010, 1, 7, 4, 0, 5, true, false, true, "gm")
+	if !sp.OK {
+		t.Fatalf("seed spawn failed: %+v", sp)
+	}
+	res := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET", fmt.Sprintf("/?eid=%d&patrol=9&space=7", sp.EID), nil))
+	if !res.OK || !strings.Contains(res.Msg, "persist failed") {
+		t.Fatalf("persist failure not reported: %+v", res)
+	}
+}
+
+func TestGMSpawnOwnSpacesGuard(t *testing.T) {
+	// F3: space=0 with an empty ownSpaces must fail cleanly, not panic.
+	s := &Server{world: map[string]*aoiEntry{}}
+	res := s.gmSpawnMonsterEx(1011, 1, 0, 0, 0, 0, false, false, false, "gm")
+	if res.OK || res.Error == "" {
+		t.Fatalf("empty ownSpaces must fail cleanly, not panic: %+v", res)
+	}
+}
+
+func TestGMSpawnExplicitYHonored(t *testing.T) {
+	// F4: only an absent y snaps to terrain; explicit y (incl. 0) is kept.
+	s := gmStubServer()
+	for _, tc := range []struct {
+		name string
+		y    float64
+		hasY bool
+		want float64
+	}{
+		{"explicit y=5 kept", 5, true, 5},
+		{"explicit y=0 kept", 0, true, 0},
+		{"absent y snaps terrain", 0, false, terrainYAtSrc(7, 3, 4)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sp := s.gmSpawnMonsterEx(1012, 1, 7, 3, tc.y, 4, true, tc.hasY, false, "gm")
+			if !sp.OK {
+				t.Fatalf("spawn failed: %+v", sp)
+			}
+			m := monsterByEID(sp.EID)
+			if m == nil || m.Pos[1] != tc.want {
+				t.Fatalf("%s: y=%v want %v (m=%v)", tc.name, m.Pos[1], tc.want, m)
+			}
+		})
+	}
+	// handler level: the console form sending y=0 explicitly keeps 0
+	rec := httptest.NewRecorder()
+	s.gmSpawnHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn?no=1013&space=7&x=3&z=4&y=0", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("spawn y=0: http %d body=%s", rec.Code, rec.Body.String())
+	}
+	var res gmSpawnResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("spawn body not json: %v", err)
+	}
+	if m := monsterByEID(res.EID); m == nil || m.Pos[1] != 0 {
+		t.Fatalf("handler explicit y=0 overridden: y=%v", m.Pos[1])
+	}
+}
