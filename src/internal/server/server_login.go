@@ -1162,6 +1162,9 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		// (onSwitchChannel) wins over evidence B (eid family); no
 		// TW2_0X89_ROUTE env switch needed.
 		s.onSwitchChannel(sess, ie.Body)
+	case 0xc5:
+		// ORIG cmp r12,0xc5 @0x951349 → je → same onSwitchChannel call.
+		s.onSwitchChannel(sess, ie.Body)
 	case 0x8b:
 		// D20 A6 (ORIG bVar3==0x8b -> onChatChannelIE 0x96a820 with its
 		// channel-label pair): chat-channel IE on the raw key.

@@ -264,6 +264,15 @@ func TestG50x89SwitchChannelRoute(t *testing.T) {
 	}
 }
 
+// GP-11 (2026-12-26): ORIG cmp r12,0xc5 @0x951349 → je → same onSwitchChannel
+// 0x96f320 call as 0x89; the port captured only 0x89 (dispatch-audit 提案 1).
+func TestGP110xC5SwitchChannelRoute(t *testing.T) {
+	s := New(nil, nil); sess := session.New(&logg.Logger{}, 6); e := d20WorldEntry(s, sess)
+	sig := e.Signal
+	s.dispatchIE(sess, &protocol.IE{ID: 0xc5, Body: make([]byte, 8), Len: 8})
+	if e.Signal != sig+1 || s.unknownIeCount[0xc5] != 0 { t.Fatalf("IE 0xc5 did not take the onSwitchChannel route: Signal %d -> %d (want +1)", sig, e.Signal) }
+}
+
 // d20CaptureLog was dropped: the server package's slog is a fixed stderr
 // logger. Chat routing is asserted via emitted frames instead (rawSend
 // writes to baseSock and bumps sess.AvatarUpdates per frame).
