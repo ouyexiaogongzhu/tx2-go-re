@@ -250,18 +250,24 @@ func sweepLocked(now time.Time) {
 }
 
 var (
-	sensitiveKV   = regexp.MustCompile(`(?i)\b(pwd|password|passwd|pass|token|key|skey|session_?key|digest|secret|account|acct|actcode|act_code)=([^ ]*)`)
-	sensitiveJSON = regexp.MustCompile(`(?i)"(pwd|password|passwd|pass|token|key|skey|session_?key|digest|secret|account|acct|actcode|act_code)"\s*:\s*"[^"]*"`)
+	sensitiveKeys = `(?i)(pwd|password|passwd|pass|token|key|skey|session_?key|digest|secret|account|acct|actcode|act_code)`
+	sensitiveJSON = regexp.MustCompile(`"` + sensitiveKeys + `"\s*:\s*"[^"]*"`)
+	// F2：等號／冒號形（含帶引號值）key=value / key: value / key: "value"
+	sensitiveKV = regexp.MustCompile(`\b` + sensitiveKeys + `\b\s*[:=]\s*"?([^\s",;}{]+)"?`)
+	// F2：空白分隔形 key value
+	sensitiveBare = regexp.MustCompile(`\b` + sensitiveKeys + `\b\s+"?([^\s",;}{]+)"?`)
 	longHex       = regexp.MustCompile(`[0-9a-fA-F]{8,}`)
 )
 
-// mask 寫入前遮掉已知敏感欄位值與 ≥8 位 hex run（digest／key 原值）。
+// mask 寫入前遮掉已知敏感欄位值（等號／冒號／JSON／引號／空白分隔形，
+// 大小寫不計）與 ≥8 位 hex run（digest／key 原值）。
 func mask(s string) string {
 	if s == "" {
 		return s
 	}
 	s = sensitiveJSON.ReplaceAllString(s, `"$1":"***"`)
 	s = sensitiveKV.ReplaceAllString(s, "$1=***")
+	s = sensitiveBare.ReplaceAllString(s, "$1 ***")
 	return longHex.ReplaceAllString(s, "***hex***")
 }
 

@@ -84,6 +84,7 @@ func TestL2RulesDeniedFlow(t *testing.T) {
 	}
 	fs[1].Decision, fs[1].Reason = "deny", "insufficient_cash"
 	fs[1].CashBefore, fs[1].CashAfter, fs[1].InvLenBefore, fs[1].InvLenAfter = 100, 100, 3, 3
+	fs[1].SnapKnown = true
 	got := Check(fs)
 	if got[R01] != Pass {
 		t.Fatalf("R01: want PASS got %v", got[R01])
@@ -92,6 +93,29 @@ func TestL2RulesDeniedFlow(t *testing.T) {
 		if got[id] != NotRun {
 			t.Fatalf("%s: want NOT_RUN got %v", id, got[id])
 		}
+	}
+}
+
+// F3 審計反例: a deny whose state snapshot was never read is UNKNOWN — a
+// fabricated all-zero snapshot must never read as "untouched" (未知≠0).
+func TestR01DenyWithoutSnapshotUnknown(t *testing.T) {
+	fs := []obs.Fact{mk(1, obs.FactPurchaseDecision, "act-1")}
+	fs[0].Decision, fs[0].Reason = "deny", "no_item"
+	// cash/inv all zero BECAUSE no snapshot was taken, not because they are 0
+	if v := Check(fs)[R01]; v != Unknown {
+		t.Fatalf("R01: deny without snapshot must be UNKNOWN, got %v", v)
+	}
+}
+
+// F4 審計反例: a purchase request with no decision/response (dispatch→decision
+// crash window) is missing evidence → UNKNOWN, distinct from zero-sample NOT_RUN.
+func TestR01RequestWithoutDecisionUnknown(t *testing.T) {
+	fs := []obs.Fact{mk(1, obs.FactPurchaseRequested, "act-1")}
+	if v := Check(fs)[R01]; v != Unknown {
+		t.Fatalf("R01: vanished request must be UNKNOWN, got %v", v)
+	}
+	if v := Check(nil)[R01]; v != NotRun {
+		t.Fatalf("R01: empty stream must stay NOT_RUN, got %v", v)
 	}
 }
 
@@ -245,6 +269,7 @@ func TestL2RulesObsV2HistoricalCases(t *testing.T) {
 		}
 		fs[1].Decision, fs[1].Reason = "deny", "insufficient_cash"
 		fs[1].CashBefore, fs[1].CashAfter, fs[1].InvLenBefore, fs[1].InvLenAfter = 100, 100, 3, 3
+		fs[1].SnapKnown = true
 		got := Check(fs)
 		if got[R01] != Pass || got[R02] != NotRun || got[R03] != NotRun || got[R04] != NotRun ||
 			got[R05] != NotRun || got[R06] != NotRun || got[R07] != NotRun || got[R08] != NotRun {

@@ -418,12 +418,18 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		// obs-l2: boundary fact only — the business return is unchanged.
 		act := s.factNewAction()
 		att := factAttemptID(sessTagOf(sess), 0, page, pos, count)
+		// F3: snapshot the real state — a deny with fabricated zeros would
+		// read as "untouched" to R-PUR-01.
+		cashBefore, invBefore := e.Cash, len(e.Inventory)
 		req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
 		req.Page, req.Pos, req.Count = int64(page), int64(pos), int64(count)
 		s.factEmit(req)
 		d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
 		d.Decision, d.Reason = "deny", "no_item"
 		d.Page, d.Pos, d.Count = int64(page), int64(pos), int64(count)
+		d.CashBefore, d.CashAfter = int64(cashBefore), int64(cashBefore)
+		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(invBefore)
+		d.SnapKnown = true
 		s.factEmit(d)
 		slog.Printf("stall sell reject: no item page=%d pos=%d", page, pos)
 		return
@@ -445,6 +451,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		d.Page, d.Pos = int64(page), int64(pos)
 		d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
 		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+		d.SnapKnown = true
 		s.factEmit(d)
 		slog.Printf("stall sell DENY cash: char=%q need=%d have=%d item=%d", e.Name, total, e.Cash, itemID)
 		return
@@ -453,6 +460,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	d.Decision, d.ItemID, d.Unit, d.Count, d.Total = "accept", int64(itemID), int64(unit), int64(count), int64(total)
 	d.Page, d.Pos = int64(page), int64(pos)
 	d.CashBefore, d.InvLenBefore = int64(cashBefore), int64(invBefore)
+	d.SnapKnown = true
 	s.factEmit(d)
 	e.Cash -= total
 	db := s.factCtx(sess, e, act, att, obs.FactCurrencyDebited)

@@ -84,8 +84,11 @@ func CheckAll(facts []obs.Fact) map[string]Result {
 }
 
 // r01: every deny decision must leave cash and inventory untouched and must
-// carry a reason; no debit/grant may follow under the denied action. Streams
-// without any purchase decision carry no deny evidence → NOT_RUN.
+// carry a reason; no debit/grant may follow under the denied action. A deny
+// without a state snapshot is UNKNOWN (F3: zeros could be fabricated, 未知≠0),
+// and a request whose decision/response never arrived is missing evidence →
+// UNKNOWN (F4: dispatch→decision crash window) — distinct from zero-sample
+// NOT_RUN.
 func r01DenyInvariant(fs []obs.Fact) Result {
 	anyDecision := false
 	for _, f := range fs {
@@ -94,15 +97,17 @@ func r01DenyInvariant(fs []obs.Fact) Result {
 			break
 		}
 	}
-	if !anyDecision {
-		return Result{NotRun, nil, "no purchase decisions"}
-	}
 	for _, f := range fs {
 		if f.Event != obs.FactPurchaseDecision || f.Decision != "deny" {
 			continue
 		}
 		if f.Reason == "" {
 			return Result{Unknown, []uint64{f.EventSeq}, "deny without reason"}
+		}
+		// F3: an unread snapshot proves nothing — zeros are not "untouched".
+		if !f.SnapKnown {
+			return Result{Unknown, []uint64{f.EventSeq},
+				"deny without cash/inv snapshot"}
 		}
 		if f.CashAfter != f.CashBefore || f.InvLenAfter != f.InvLenBefore {
 			return Result{Fail, []uint64{f.EventSeq},
@@ -116,6 +121,28 @@ func r01DenyInvariant(fs []obs.Fact) Result {
 					"deny followed by debit/grant on the same action"}
 			}
 		}
+	}
+	// F4: a request with neither decision nor response on the same action is
+	// evidence the dispatch→decision window vanished — unknown, not zero.
+	for _, f := range fs {
+		if f.Event != obs.FactPurchaseRequested || f.ActionID == "" {
+			continue
+		}
+		paired := false
+		for _, g := range fs {
+			if g.ActionID == f.ActionID &&
+				(g.Event == obs.FactPurchaseDecision || g.Event == obs.FactResponseSent) {
+				paired = true
+				break
+			}
+		}
+		if !paired {
+			return Result{Unknown, []uint64{f.EventSeq},
+				"purchase requested without decision/response"}
+		}
+	}
+	if !anyDecision {
+		return Result{NotRun, nil, "no purchase decisions"}
 	}
 	return Result{Pass, nil, ""}
 }

@@ -8,8 +8,11 @@ identity (run_id / commit / golden sha / protocol sha). Output: text summary
 Statuses: PASS FAIL PENDING UNKNOWN NOT_RUN NA BLOCKED.
 Encoded rules: zero samples -> NOT_RUN; failing test with no evidenced
 expected/actual -> first_diff UNKNOWN (never overrides a proven FAIL);
-expected-rejection (deny|reject|expectfail in test name, or metadata
-expected_reject list) counts as PASS. The first evidenced difference is a clue,
+expected-rejection counts as PASS only when the test's OUTPUT itself
+evidences the rejection (deny/rejected lines) or the metadata
+expected_reject list names the test; an evidenced want/got diff in the
+output is a real FAIL even under a deny/reject name (F1: the name list
+is never a catch-all). The first evidenced difference is a clue,
 not the root cause. Secrets, /home paths and long hex runs are redacted.
 """
 import argparse
@@ -42,6 +45,9 @@ SRC_REF_RE = re.compile(r'([A-Za-z0-9_./-]+\.go:\d+)')
 RULE_RE = re.compile(
     r'(?i)\brule\b|violat|invariant|\bgate\b|forbidden|disallow|must not|不得|違反|規則')
 REJECT_RE = re.compile(r'(?i)deny|reject|expectfail|expect_fail')
+# F1: rejection must be evidenced by the test's OUTPUT, not just its name;
+# an evidenced want/got diff in the output always beats the name.
+REJECT_EVIDENCE_RE = re.compile(r'(?i)\b(denied?|reject(?:ed|ing)?|expect_?fail)\b')
 
 
 def sanitize(line):
@@ -178,19 +184,30 @@ def analyze(lines, meta):
                                        for m in SRC_REF_RE.findall(sanitize(l))})[:5]
             rules = [sanitize(l) for l in t["out"] if RULE_RE.search(l)]
             item["rule"] = rules[0] if rules else None
-            if REJECT_RE.search(name) or name in expect_reject:
+            named_reject = bool(REJECT_RE.search(name)) or name in expect_reject
+            out_rejects = any(REJECT_EVIDENCE_RE.search(l) for l in t["out"])
+            # F1: an evidenced want/got diff beats the reject name — never
+            # mask a proven mismatch; the name counts as an expected
+            # rejection only with rejection evidence in the output or an
+            # explicit metadata expected_reject entry; otherwise uncertain.
+            if named_reject and ev["status"] == "OK":
+                item["tags"].append("expect-reject override: evidenced diff")
+            elif named_reject and (out_rejects or name in expect_reject):
                 counts["expect_reject"] += 1
                 counts["pass"] += 1
                 item["tags"].append("expect-reject -> PASS")
                 rejects.append(item)
-            else:
-                counts["fail"] += 1
-                failures.append(item)
-                if name in known_fail:
-                    item["tags"].append("known-regression (baseline red)")
-                    known_reg.append(name)
-                if ev["status"] == "UNKNOWN":
-                    missing_ev.append({"pkg": p, "test": name})
+                continue
+            elif named_reject:
+                item["tags"].append(
+                    "expect-reject unconfirmed: no rejection evidence in output")
+            counts["fail"] += 1
+            failures.append(item)
+            if name in known_fail:
+                item["tags"].append("known-regression (baseline red)")
+                known_reg.append(name)
+            if ev["status"] == "UNKNOWN":
+                missing_ev.append({"pkg": p, "test": name})
         elif st == "pass":
             counts["pass"] += 1
         elif st == "skip":

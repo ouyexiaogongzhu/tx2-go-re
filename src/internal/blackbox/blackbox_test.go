@@ -117,6 +117,33 @@ func TestSnapshotFileAndMask(t *testing.T) {
 	}
 }
 
+// F2 審計反例：冒號／空白分隔形敏感值必須全遮；無關欄位不得被砸碎。
+func TestMaskColonAndBareForms(t *testing.T) {
+	fullEnv(t)
+	Record("s1", Event{Op: "note", Dir: "ev",
+		Note: "password: hunter2 token: zebra9xyz account: alice"})
+	Record("s1", Event{Op: "reason", Dir: "ev", Note: "pwd: secret123"})
+	Record("s1", Event{Op: "keep", Dir: "ev",
+		Note: "op=shop_buy denied no_item cash=5000 inv=3"})
+	p, err := Snapshot("s1", "F2 colon leak check")
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatalf("read %s: %v", p, err)
+	}
+	s := string(b)
+	for _, secret := range []string{"hunter2", "zebra9xyz", "alice", "secret123"} {
+		if strings.Contains(s, secret) {
+			t.Fatalf("F2: 冒號/空白形敏感值 %q 外洩:\n%s", secret, s)
+		}
+	}
+	if !strings.Contains(s, "op=shop_buy denied no_item cash=5000 inv=3") {
+		t.Fatalf("F2: 無關內容被過度遮罩:\n%s", s)
+	}
+}
+
 func TestReleaseNoResidual(t *testing.T) {
 	fullEnv(t)
 	Record("s1", Event{Op: "e", Dir: "ev"})

@@ -8,6 +8,7 @@ import (
 
 	"tx2/internal/logg"
 	"tx2/internal/obs"
+	"tx2/internal/obs/rules"
 	"tx2/internal/session"
 	"tx2/internal/store"
 )
@@ -145,6 +146,43 @@ func TestL2StallSellFactsDeny(t *testing.T) {
 	}
 	if fs[1].CashBefore != 100 || fs[1].CashAfter != 100 {
 		t.Fatalf("deny snapshot wrong: %+v", fs[1])
+	}
+}
+
+// F3 審計反例: no_item deny must carry the REAL cash/inventory snapshot —
+// 真現金 5000 不得序列化成 0，R-PUR-01 不得靠偽造零判 PASS。
+func TestL2StallSellFactsNoItemDeny(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	s := New(nil, &logg.Logger{})
+	s.EnableFacts("game")
+	sess := &session.Session{Tag: "l2noitem", CharDBID: 9, Log: &logg.Logger{}}
+	e := &aoiEntry{Name: "L2NoItem", Sess: sess, EID: 4, WireEID: 4, Cash: 5000,
+		Inventory: []store.InvSlot{{Page: 0, Pos: 0, ID: 4001, Count: 5}}}
+	sh := &stallShop{EID: 9103, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+	registerTestShop(t, 9103, sh)
+	// page 0, pos 5 → 沒有這格 → no_item deny
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 5, 1, 0, 0, 0, 0, 0}, 4)
+	if e.Cash != 5000 || len(e.Inventory) != 1 {
+		t.Fatalf("deny must not mutate: cash=%d inv=%d", e.Cash, len(e.Inventory))
+	}
+	fs := readFacts(t, p)
+	if len(fs) != 2 || fs[1].Decision != "deny" || fs[1].Reason != "no_item" {
+		t.Fatalf("no_item chain wrong: %+v", fs)
+	}
+	if fs[1].CashBefore != 5000 || fs[1].CashAfter != 5000 {
+		t.Fatalf("F3: no_item deny 偽造零快照: cash %d→%d, want 5000→5000: %+v",
+			fs[1].CashBefore, fs[1].CashAfter, fs[1])
+	}
+	if fs[1].InvLenBefore != 1 || fs[1].InvLenAfter != 1 {
+		t.Fatalf("F3: no_item deny inv 快照失真: %d→%d, want 1→1", fs[1].InvLenBefore, fs[1].InvLenAfter)
+	}
+	if !fs[1].SnapKnown {
+		t.Fatalf("F3: no_item deny 必須標記快照在場 (snap_known=true)")
+	}
+	// 依真實快照 R-PUR-01 判 PASS（不得靠偽造零）
+	if v := rules.Check(fs)[rules.R01]; v != rules.Pass {
+		t.Fatalf("F3: R-PUR-01 依真實快照應 PASS, got %v", v)
 	}
 }
 

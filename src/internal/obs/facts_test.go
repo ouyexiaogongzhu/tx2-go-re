@@ -44,6 +44,7 @@ func TestL2FactsEmitJSONL(t *testing.T) {
 		"inv_len_before", "inv_len_after", "result_code", "frame_ops",
 		"target", "ok", "err", "rows", "save_id", "snapshot_revision",
 		"covered_action_ids", "side", "counterpart_ref", "trade_id",
+		"snap_known",
 	} {
 		if _, ok := m[k]; !ok {
 			t.Fatalf("missing stable key %q in line %s", k, b)
