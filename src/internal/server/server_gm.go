@@ -1,10 +1,15 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
+	"math/rand"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -12,6 +17,7 @@ import (
 
 	"tx2/internal/config"
 	"tx2/internal/guidenpc"
+	"tx2/internal/monsterdata"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
 	"tx2/internal/store"
@@ -56,14 +62,21 @@ func (s *Server) gmGiveHandler(w http.ResponseWriter, r *http.Request) {
 	gmWriteJSON(w, res)
 }
 // sig-inferred: tx2/internal/server.(*Server).gmSpawnHandler
+// gm-mon server slice: the console form sends no/lv/space/x/y/z/persist;
+// all of them land on the real spawn path (gmSpawnMonsterEx).
 func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
-	no, _ := strconv.Atoi(r.URL.Query().Get("no"))
-	lv, _ := strconv.Atoi(r.URL.Query().Get("lv"))
+	q := r.URL.Query()
+	no, _ := strconv.Atoi(q.Get("no"))
+	lv, _ := strconv.Atoi(q.Get("lv"))
 	if lv == 0 {
 		lv = 1
 	}
-	res := s.gmSpawnMonster(no, lv)
-	gmWriteJSON(w, res)
+	x, _ := strconv.ParseFloat(q.Get("x"), 64)
+	y, _ := strconv.ParseFloat(q.Get("y"), 64)
+	z, _ := strconv.ParseFloat(q.Get("z"), 64)
+	hasPos := q.Get("x") != "" || q.Get("z") != ""
+	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, q.Get("persist") == "1", "gm")
+	gmWriteResult(w, res)
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
 func (s *Server) gmNpcListHandler(w http.ResponseWriter, r *http.Request) {
@@ -524,31 +537,31 @@ func (s *Server) gmSpawnedHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSpawnedDeleteHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmDeleteSpawnedQuery(r))
+	gmWriteResult(w, s.gmDeleteSpawnedQuery(r))
 }
 
 func (s *Server) gmSpawnedPersistHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSetSpawnedPersistQuery(r))
+	gmWriteResult(w, s.gmSetSpawnedPersistQuery(r))
 }
 
 func (s *Server) gmSpawnedPatrolHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSetSpawnedPatrolQuery(r))
+	gmWriteResult(w, s.gmSetSpawnedPatrolQuery(r))
 }
 
 func (s *Server) gmSpawnedRestHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSetSpawnedRestQuery(r))
+	gmWriteResult(w, s.gmSetSpawnedRestQuery(r))
 }
 
 func (s *Server) gmSpawnedBatchHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmBatchSpawnedQuery(r))
+	gmWriteResult(w, s.gmBatchSpawnedQuery(r))
 }
 
 func (s *Server) gmSpawnedRouteHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSetSpawnRouteQuery(r))
+	gmWriteResult(w, s.gmSetSpawnRouteQuery(r))
 }
 
 func (s *Server) gmSpawnedSnapYHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSnapSpawnedYQuery(r))
+	gmWriteResult(w, s.gmSnapSpawnedYQuery(r))
 }
 
 func (s *Server) gmSceneMapHandler(w http.ResponseWriter, r *http.Request) {
@@ -1024,7 +1037,14 @@ func r355SmokeEntry() string {
 // ---- round-4B query helpers (binary wins; shapes per gmMux route table) ----
 
 func gmMonsterCatalogRows() []gmMonsterRow {
-	return []gmMonsterRow{}
+	// gm-mon server slice: real rows from the recovered monster table
+	// (was an empty stub; the console catalog page needs ids/names).
+	all := monsterdata.All()
+	out := make([]gmMonsterRow, 0, len(all))
+	for _, m := range all {
+		out = append(out, gmMonsterRow{ID: m.ID, Name: m.Name, Lv: m.Lv, Prototype: m.Prototype})
+	}
+	return out
 }
 
 func gmSkillCatalogRows() []gmSkillCatalogRow {
@@ -1059,51 +1079,389 @@ func (s *Server) gmSetSkillStateQuery(r *http.Request) gmBatchOpResult {
 	return gmBatchOpResult{OK: true, Msg: "skill state set", Action: "skill", Total: 1, Done: 1}
 }
 
+// gmWriteResult — gm-mon server slice: failed ops are no longer silent 200
+// fakes; a 400 plus {ok:false,error:...} goes back instead.
+func gmWriteResult(w http.ResponseWriter, res gmSpawnResult) {
+	if !res.OK {
+		w.WriteHeader(http.StatusBadRequest)
+	}
+	gmWriteJSON(w, res)
+}
+
+// gmSpaceParam — ?space= (console sends it on every monster op); 0 = default.
+func gmSpaceParam(q url.Values) uint32 {
+	sp, _ := strconv.ParseUint(q.Get("space"), 10, 32)
+	return uint32(sp)
+}
+
+// dist2D — flat xz distance (no y): monsters walk a flat world.
+func dist2D(ax, az, bx, bz float64) float64 {
+	dx, dz := ax-bx, az-bz
+	return math.Sqrt(dx*dx + dz*dz)
+}
+
+func gmEIDParam(q url.Values, m *monsterRec) (int32, string) {
+	eid, err := strconv.ParseInt(q.Get("eid"), 10, 32)
+	if err != nil || eid <= 0 {
+		return 0, "missing or bad eid"
+	}
+	if sp := gmSpaceParam(q); sp != 0 && m != nil && m.Space != sp {
+		return 0, "eid not in space"
+	}
+	return int32(eid), ""
+}
+
+// monsterByEID — registry lookup (monsters map is global, EIDs are unique).
+func monsterByEID(eid int32) *monsterRec {
+	monstersMu.RLock()
+	defer monstersMu.RUnlock()
+	return monsters[eid]
+}
+
+// gmSpaceName — zone roster name for a space, else the plain space id.
+func gmSpaceName(sp uint32) string {
+	if z := ZoneForSpace(sp); z.Space == sp && z.Name != "" {
+		return z.Name
+	}
+	return fmt.Sprintf("space%d", sp)
+}
+
 func (s *Server) gmScenes() []gmScene {
-	return []gmScene{}
+	// gm-mon server slice: real scene list = the zones this process serves
+	// (data/zones*.json via LoadZones, keyed by Space). Spaces without a zone
+	// row still appear under their plain id — this process does own them.
+	out := make([]gmScene, 0, len(s.ownSpaces))
+	for _, sp := range s.ownSpaces {
+		key, name := fmt.Sprintf("space%d", sp), fmt.Sprintf("space%d", sp)
+		if z := ZoneForSpace(sp); z.Space == sp && z.Name != "" {
+			key, name = fmt.Sprintf("zone%d", z.No), z.Name
+		}
+		out = append(out, gmScene{Space: sp, Key: key, Name: name})
+	}
+	return out
 }
 
 func (s *Server) gmSpawnedRowsJSON() []gmSpawnedRow {
-	return []gmSpawnedRow{}
+	// gm-mon server slice: real rows from the server monster registry
+	// (boot spawned_*.json rows + gmSpawnMonsterEx spawns), live world state.
+	monstersMu.RLock()
+	all := make([]*monsterRec, 0, len(monsters))
+	for _, m := range monsters {
+		if m != nil && !m.Dead {
+			all = append(all, m)
+		}
+	}
+	monstersMu.RUnlock()
+	sort.Slice(all, func(i, j int) bool { return all[i].EID < all[j].EID })
+	out := make([]gmSpawnedRow, 0, len(all))
+	for _, m := range all {
+		out = append(out, gmSpawnedRow{
+			EID: m.EID, Space: m.Space, SpaceName: gmSpaceName(m.Space),
+			X: m.Pos[0], Y: m.Pos[1], Z: m.Pos[2],
+			AnchorX: m.HomeX, AnchorZ: m.HomeZ, Patrol: m.LeashM,
+			MonsterNo: m.MonsterNo, Name: m.Name, Lv: m.Lv, Prototype: int(m.Prototype),
+			Persist: m.Persist,
+			CreatedAt: func() string {
+				if m.CreatedAt.IsZero() {
+					return ""
+				}
+				return m.CreatedAt.Format("2006-01-02 15:04:05")
+			}(),
+			Creator:    m.Creator,
+			RestWindow: m.RestWindow, RestFrom: m.RestFrom, RestTo: m.RestTo,
+			Route: m.Route,
+		})
+	}
+	return out
+}
+
+// removeSpawnedMonster — full removal: persist row, LeaveAoI broadcast +
+// registry drop (removeMonsterEntity), then the world entry.
+func (s *Server) removeSpawnedMonster(m *monsterRec) {
+	if m.Persist {
+		gmSpawnedPersistRowRemove(m)
+	}
+	s.removeMonsterEntity(m)
+	s.worldDelete(worldKey(int(m.EID), m.Space))
 }
 
 func (s *Server) gmDeleteSpawnedQuery(r *http.Request) gmSpawnResult {
+	q := r.URL.Query()
+	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
+	m := monsterByEID(int32(eid))
+	if m == nil {
+		return gmSpawnResult{OK: false, Msg: "monster not found", Error: "not_found"}
+	}
+	if _, why := gmEIDParam(q, m); why != "" {
+		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
+	}
+	s.removeSpawnedMonster(m)
 	return gmSpawnResult{OK: true, Msg: "spawned deleted", Count: 1}
 }
 
+// gmSpawnedPersistRowSave — append/replace m's row in spawned_<space>.json so
+// persist=1 monsters survive a reboot (same doc format as loadSpawnedOnce).
+func gmSpawnedPersistRowSave(m *monsterRec) {
+	doc := spawnedPersistLoad(m.Space)
+	if doc == nil {
+		doc = &spawnedPersistDoc{Version: 1, Space: m.Space}
+	}
+	row := spawnedPersistRow{
+		Space: m.Space, X: m.Pos[0], Y: m.Pos[1], Z: m.Pos[2],
+		AnchorX: m.HomeX, AnchorZ: m.HomeZ, Patrol: m.LeashM,
+		MonsterNo: m.MonsterNo, Name: m.Name, Lv: m.Lv, Prototype: int(m.Prototype),
+		Creator:    m.Creator,
+		RestWindow: m.RestWindow, RestFrom: m.RestFrom, RestTo: m.RestTo,
+		Route: m.Route,
+	}
+	if !m.CreatedAt.IsZero() {
+		row.CreatedAt = m.CreatedAt.Format("2006-01-02 15:04:05")
+	}
+	// rows carry no eid (spawnedPersistRow has none); replace by same no + pos.
+	replaced := false
+	for i := range doc.Monsters {
+		r := &doc.Monsters[i]
+		if r.MonsterNo == m.MonsterNo && dist2D(r.X, r.Z, m.Pos[0], m.Pos[2]) < 1.0 {
+			doc.Monsters[i] = row
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		doc.Monsters = append(doc.Monsters, row)
+	}
+	doc.Count = len(doc.Monsters)
+	doc.SavedAt = time.Now().Format("2006-01-02 15:04:05")
+	_ = spawnedPersistSave(doc)
+}
+
+func gmSpawnedPersistRowRemove(m *monsterRec) {
+	doc := spawnedPersistLoad(m.Space)
+	if doc == nil {
+		return
+	}
+	kept := doc.Monsters[:0]
+	for _, r := range doc.Monsters {
+		if r.MonsterNo == m.MonsterNo && dist2D(r.X, r.Z, m.Pos[0], m.Pos[2]) < 1.0 {
+			continue
+		}
+		kept = append(kept, r)
+	}
+	if len(kept) == len(doc.Monsters) {
+		return
+	}
+	doc.Monsters = kept
+	doc.Count = len(kept)
+	doc.SavedAt = time.Now().Format("2006-01-02 15:04:05")
+	_ = spawnedPersistSave(doc)
+}
+
 func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
-	return gmSpawnResult{OK: true, Msg: "persist", Persist: true, Count: 1}
+	q := r.URL.Query()
+	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
+	m := monsterByEID(int32(eid))
+	if m == nil {
+		return gmSpawnResult{OK: false, Msg: "monster not found", Error: "not_found"}
+	}
+	if _, why := gmEIDParam(q, m); why != "" {
+		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
+	}
+	persist := q.Get("persist") == "1"
+	m.Persist = persist
+	if persist {
+		gmSpawnedPersistRowSave(m)
+	} else {
+		gmSpawnedPersistRowRemove(m)
+	}
+	return gmSpawnResult{OK: true, Msg: "persist", Persist: persist, Count: 1}
 }
 
 func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
-	patrol, _ := strconv.ParseFloat(r.URL.Query().Get("patrol"), 64)
+	q := r.URL.Query()
+	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
+	m := monsterByEID(int32(eid))
+	if m == nil {
+		return gmSpawnResult{OK: false, Msg: "monster not found", Error: "not_found"}
+	}
+	if _, why := gmEIDParam(q, m); why != "" {
+		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
+	}
+	patrol, err := strconv.ParseFloat(q.Get("patrol"), 64)
+	if err != nil || patrol < 0 {
+		return gmSpawnResult{OK: false, Msg: "patrol must be >= 0", Error: "bad_request"}
+	}
+	m.LeashM = patrol
 	return gmSpawnResult{OK: true, Msg: "patrol", Patrol: patrol, Count: 1}
 }
 
 func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
-	from, _ := strconv.Atoi(r.URL.Query().Get("from"))
-	to, _ := strconv.Atoi(r.URL.Query().Get("to"))
-	return gmSpawnResult{OK: true, Msg: "rest", RestWindow: true, RestFrom: from, RestTo: to, Count: 1}
+	q := r.URL.Query()
+	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
+	m := monsterByEID(int32(eid))
+	if m == nil {
+		return gmSpawnResult{OK: false, Msg: "monster not found", Error: "not_found"}
+	}
+	if _, why := gmEIDParam(q, m); why != "" {
+		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
+	}
+	from, _ := strconv.Atoi(q.Get("from"))
+	to, _ := strconv.Atoi(q.Get("to"))
+	m.RestWindow = from > 0 || to > 0
+	m.RestFrom, m.RestTo = from, to
+	return gmSpawnResult{OK: true, Msg: "rest", RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
 }
 
 func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
-	return gmSpawnResult{OK: true, Msg: "spawned", Count: 1}
+	// gm-mon server slice: the console sends action=persist_on|persist_off|del
+	// plus items=[{eid,space},...]; apply per item, report real done count.
+	q := r.URL.Query()
+	action := q.Get("action")
+	switch action {
+	case "del", "persist_on", "persist_off":
+	default:
+		return gmSpawnResult{OK: false, Msg: "unsupported action " + action, Error: "unsupported"}
+	}
+	var items []struct {
+		EID   int32  `json:"eid"`
+		Space uint32 `json:"space"`
+	}
+	if err := json.Unmarshal([]byte(q.Get("items")), &items); err != nil || len(items) == 0 {
+		return gmSpawnResult{OK: false, Msg: "missing or bad items", Error: "bad_request"}
+	}
+	done := 0
+	for _, it := range items {
+		m := monsterByEID(it.EID)
+		if m == nil || (it.Space != 0 && m.Space != it.Space) {
+			continue
+		}
+		switch action {
+		case "del":
+			s.removeSpawnedMonster(m)
+			done++
+		case "persist_on":
+			m.Persist = true
+			gmSpawnedPersistRowSave(m)
+			done++
+		case "persist_off":
+			m.Persist = false
+			gmSpawnedPersistRowRemove(m)
+			done++
+		}
+	}
+	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("batch %s done=%d/%d", action, done, len(items)), Count: done}
 }
 
 func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
-	return gmSpawnResult{OK: true, Msg: "route", Count: 1}
+	q := r.URL.Query()
+	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
+	m := monsterByEID(int32(eid))
+	if m == nil {
+		return gmSpawnResult{OK: false, Msg: "monster not found", Error: "not_found"}
+	}
+	if _, why := gmEIDParam(q, m); why != "" {
+		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
+	}
+	ptsStr := q.Get("points")
+	if ptsStr == "" {
+		m.Route = nil
+		return gmSpawnResult{OK: true, Msg: "route cleared", Count: 1}
+	}
+	var pts []SpawnRoutePoint
+	if err := json.Unmarshal([]byte(ptsStr), &pts); err != nil {
+		return gmSpawnResult{OK: false, Msg: "bad points json", Error: "bad_request"}
+	}
+	m.Route = pts
+	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("route set, %d points", len(pts)), Count: 1}
 }
 
 func (s *Server) gmSnapSpawnedYQuery(r *http.Request) gmSpawnResult {
-	return gmSpawnResult{OK: true, Msg: "snap_y", Count: 1}
+	// gm-mon server slice: re-seat every monster in the space onto the terrain
+	// height (terrainYAtSrc) and refresh its world entry.
+	sp := gmSpaceParam(r.URL.Query())
+	n := 0
+	monstersMu.RLock()
+	var targets []*monsterRec
+	for _, m := range monsters {
+		if m != nil && !m.Dead && (sp == 0 || m.Space == sp) {
+			targets = append(targets, m)
+		}
+	}
+	monstersMu.RUnlock()
+	for _, m := range targets {
+		y := terrainYAtSrc(m.Space, m.Pos[0], m.Pos[2])
+		if y == 0 {
+			continue
+		}
+		m.Pos[1] = y
+		if we := s.worldGet(worldKey(int(m.EID), m.Space)); we != nil {
+			we.Pos[1] = y
+		}
+		n++
+	}
+	if n == 0 {
+		return gmSpawnResult{OK: false, Msg: "no monsters to snap (or no terrain height)", Error: "not_found"}
+	}
+	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("snap_y %d monsters", n), Count: n}
 }
 
 func (s *Server) gmSpawnAreaQuery(r *http.Request) gmAreaSpawnResult {
-	count, _ := strconv.Atoi(r.URL.Query().Get("count"))
+	// gm-mon server slice: place count monsters inside the x1/z1..x2/z2 rect
+	// (min gap apart); spawned only counts real spawns, never the request.
+	q := r.URL.Query()
+	no, _ := strconv.Atoi(q.Get("no"))
+	if no <= 0 {
+		return gmAreaSpawnResult{OK: false, Msg: "missing monster no", Failed: 0}
+	}
+	lv, _ := strconv.Atoi(q.Get("lv"))
+	if lv == 0 {
+		lv = 1
+	}
+	x1, _ := strconv.ParseFloat(q.Get("x1"), 64)
+	z1, _ := strconv.ParseFloat(q.Get("z1"), 64)
+	x2, _ := strconv.ParseFloat(q.Get("x2"), 64)
+	z2, _ := strconv.ParseFloat(q.Get("z2"), 64)
+	if x1 > x2 {
+		x1, x2 = x2, x1
+	}
+	if z1 > z2 {
+		z1, z2 = z2, z1
+	}
+	count, _ := strconv.Atoi(q.Get("count"))
 	if count <= 0 {
 		count = 1
 	}
-	return gmAreaSpawnResult{OK: true, Msg: "spawn_area", Spawned: count, Failed: 0}
+	if count > 200 {
+		count = 200
+	}
+	gap, _ := strconv.ParseFloat(q.Get("minGap"), 64)
+	space := gmSpaceParam(q)
+	placed := [][2]float64{}
+	eids := []int32{}
+	failed := 0
+	for try := 0; try < count*30 && len(eids) < count; try++ {
+		x := x1 + rand.Float64()*(x2-x1)
+		z := z1 + rand.Float64()*(z2-z1)
+		ok := true
+		for _, p := range placed {
+			if dist2D(p[0], p[1], x, z) < gap {
+				ok = false
+				break
+			}
+		}
+		if !ok {
+			continue
+		}
+		res := s.gmSpawnMonsterEx(no, lv, space, x, 0, z, true, false, "gm-area")
+		if !res.OK {
+			failed++
+			continue
+		}
+		placed = append(placed, [2]float64{x, z})
+		eids = append(eids, res.EID)
+	}
+	failed = count - len(eids)
+	return gmAreaSpawnResult{OK: len(eids) > 0, Msg: fmt.Sprintf("spawn_area spawned=%d failed=%d", len(eids), failed),
+		Spawned: len(eids), Failed: failed, EIDs: eids}
 }
 
 // gmActCodesJSON — real implementation (actcode GM list): free codes of

@@ -17,18 +17,35 @@ var monsters = map[int32]*monsterRec{}
 var monstersMu sync.RWMutex
 // sig-inferred: tx2/internal/server.(*Server).gmSpawnMonster
 func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
-	gsp := uint32(1)
-	if len(s.ownSpaces) > 0 {
-		gsp = s.ownSpaces[0]
+	return s.gmSpawnMonsterEx(no, lv, 0, 0, 0, 0, false, false, "gm")
+}
+
+// gmSpawnMonsterEx — real spawn with the console form's fields: explicit
+// space (0 = ownSpaces[0]) and pos (hasPos=false keeps the legacy default
+// spot), persist flag and creator tag. Registry + world entry + interest
+// grid, so clients inside AoI actually see the monster.
+func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, hasPos, persist bool, creator string) gmSpawnResult {
+	if no <= 0 {
+		return gmSpawnResult{OK: false, Msg: "missing monster no", Error: "bad_request"}
+	}
+	if space == 0 {
+		space = s.ownSpaces[0]
+	}
+	if !hasPos {
+		x, z = float64(10+len(s.world)%50), float64(10)
+	}
+	if y == 0 {
+		y = terrainYAtSrc(space, x, z)
 	}
 	m := &monsterRec{
-		EID: int32(s.nextGeoEntry()), Space: gsp, Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
+		EID: int32(s.nextGeoEntry()), Space: space, Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
 		MonsterNo: no, Prototype: uint16(no), Star: 0, Expf: 1.0, Dropf: 1.0,
 		Hp: monHpBase(lv), Mhp: monHpBase(lv), HpBase: monHpBase(lv),
 		Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
-		HomeX: 0, HomeZ: 0, LeashM: 30,
+		HomeX: x, HomeZ: z, LeashM: 30,
+		Persist: persist, CreatedAt: time.Now(), Creator: creator,
 	}
-	m.Pos = [3]float64{float64(10 + len(s.world)%50), 0, float64(10)}
+	m.Pos = [3]float64{x, y, z}
 	monApplyMonsterData(m)
 	// G10: HpBase scaled by rate_mul hp tier mul, then Hp/Mhp follow.
 	m.HpBase = monHpBaseTier(m.Lv, m)
@@ -37,18 +54,20 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 	// world entry so the client sees the monster (loadSpawnedOnce parity):
 	// grid.noteCreated arms the interest grid; player movement within AoI
 	// radius fires enter events delivering createEntity.
-	sp := gsp
 	we := &aoiEntry{
-		Key: worldKey(int(m.EID), sp), EID: int(m.EID), WireEID: int(m.EID),
-		Name: m.Name, SpaceID: sp, Pos: m.Pos, Home: m.Pos,
+		Key: worldKey(int(m.EID), space), EID: int(m.EID), WireEID: int(m.EID),
+		Name: m.Name, SpaceID: space, Pos: m.Pos, Home: m.Pos,
 		Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
 	}
 	s.worldSet(we.Key, we)
 	if s.grid != nil {
 		s.grid.noteCreated(we)
 	}
+	if persist {
+		gmSpawnedPersistRowSave(m)
+	}
 	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("spawned %s eid=%d", m.Name, m.EID),
-		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: sp, Count: 1}
+		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: space, Count: 1}
 }
 // sig-inferred: tx2/internal/server.(*Server).registerMonster
 func (s *Server) registerMonster(m *monsterRec) {
