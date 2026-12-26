@@ -2477,7 +2477,7 @@ func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 		payload = append([]byte{byte(len(nb))}, nb...)
 	}
 	out := make([]byte, 0, 8+len(payload))
-	out = append(out, 0x00, doc[1], byte(len(payload)+4)>>8, byte(len(payload)+4))
+	out = append(out, 0x00, doc[1], byte((len(payload)+4)>>8), byte(len(payload)+4))
 	out = append(out, u32le(uint32(e.WireEID))...)
 	return append(out, payload...)
 }

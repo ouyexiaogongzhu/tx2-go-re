@@ -78,3 +78,8 @@
 framelog 驗 op=0xd6 前 15B==`940895089608000041040000000000`、0xd7[1]==01、
 0xd3==GBK("G2P678625")。若頭上名字仍錯／模型仍女 → 客戶端讀 0x07 內嵌
 name@191／physique@221 → 升級方案 A'（obs §5 預案）。
+
+- 返修（Qwen4 審計 auditaspectlive.md Must-fix F-1）：`server_login.go:2480`
+  `byte(len(payload)+4)>>8` 轉型先於位移致 u16 幀長高位恆 0，改為
+  `byte((len(payload)+4)>>8)`（僅此一行）；`go vet ./internal/server` EXIT=0、
+  `go test ./internal/server -run AspectLive -count=1` ok（10.653s）。
