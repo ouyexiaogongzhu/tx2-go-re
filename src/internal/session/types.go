@@ -38,6 +38,9 @@ type Session struct {
     HasEnterPos bool
     AvatarID   int
     Tag        string
+    // obs-l2: process-wide session ordinal from obs.Tracker.BeginSession, set
+    // only at session creation; log-only correlation, business never reads it.
+    ObsEpoch   int64
     CharDBID   int64
     Rejected   bool
     ActCodeRejected bool

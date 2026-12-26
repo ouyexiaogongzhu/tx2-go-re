@@ -71,6 +71,7 @@ func main() {
 	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
+	srv.EnableFacts(*name) // obs-l2: run/facts-server.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 	stop := svclib.Enroll(lg, cluster.KindServer, *name, []uint32{1}, 2000)
 

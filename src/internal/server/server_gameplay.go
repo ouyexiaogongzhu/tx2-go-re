@@ -340,19 +340,35 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 		if e != nil {
 			name = e.Name
 		}
+		if e != nil { // obs-l2: 合理跳過 must be distinguishable from a save
+			s.factPersistSkipped(e, reason)
+		}
 		slog.Printf("persistRoleData skip %q: %s", name, reason)
 		return 0
 	}
 	if s.Store == nil {
+		// obs-l2: record unavailability — never a persist round that could
+		// read as success (現況 return 0 冒充成功 is a known defect, separate
+		// ticket).
+		s.factStoreUnavailable(e)
 		return 0
 	}
 	c := roleToCharacter(e)
 	errs := 0
+	saveID := ""
+	var covered []string
+	if s.facts != nil { // obs-l2: round header drains the covered actions
+		var rev int64
+		saveID, rev = s.facts.NextSaveID()
+		covered = e.factDrainActions()
+		s.factPersistAttempted(e, saveID, rev, covered)
+	}
 	fail := func(what string, err error) {
 		if err != nil {
 			errs++
 			slog.Printf("persistRoleData %s %q: %v", what, e.Name, err)
 		}
+		s.factPersistResult(e, saveID, what, err) // no-op when facts off
 	}
 	fail("quests", s.Store.SaveCharacterQuests(c))
 	fail("questProgress", s.Store.SaveCharacterQuestProgress(c))
@@ -3068,6 +3084,10 @@ func (s *Server) tradeExecuteSwap(ts *tradeSession) {
 	if a == nil || b == nil {
 		return
 	}
+	// obs-l2: capture the swap shape before the session struct is cleared.
+	tradeID := s.factNewAction()
+	itemsA, itemsB := len(ts.AItems), len(ts.BItems)
+	cashA := ts.BCash - ts.ACash // a's net cash delta (b gets the negation)
 	s.tradeDeduct(ts, true)
 	s.tradeDeduct(ts, false)
 	s.tradeGrant(ts, true)
@@ -3086,6 +3106,10 @@ func (s *Server) tradeExecuteSwap(ts *tradeSession) {
 	ts.BItems = nil
 	s.pushCashTo(a)
 	s.pushCashTo(b)
+	// obs-l2: one trade_swap per side, then each side's persist round —
+	// R-PUR-08 judges the pair.
+	s.factTradeSwap("a", a, b, tradeID, cashA, itemsB)
+	s.factTradeSwap("b", b, a, tradeID, -cashA, itemsA)
 	s.persistRoleData(a)
 	s.persistRoleData(b)
 	slog.Printf("tradeExecuteSwap: a=%d b=%d done", ts.AEID, ts.BEID)

@@ -20,6 +20,7 @@ import (
 	"tx2/internal/itemrepair"
 	"tx2/internal/logg"
 	"tx2/internal/monsterdata"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
 	"tx2/internal/randprop"
 	"tx2/internal/session"
@@ -180,6 +181,9 @@ type Server struct {
 	muBoot   sync.Mutex
 	booted   bool
 	wireMode string
+	// obs-l2: fact emission handles; nil in unit tests (EnableFacts opts in).
+	tracker *obs.Tracker
+	facts   *obs.Facts
 	Store              *store.Store
 	bootAt             time.Time
 	actCode            *actcode.Manager
@@ -425,6 +429,8 @@ type aoiEntry struct {
 	RoleLoaded    bool
 	roleSavedFP   uint64
 	roleSavedN    int
+	// obs-l2: pending purchase action_ids the next persist snapshot covers.
+	factActs []string
 	Cash          int
 	PP            int
 	HP            int
