@@ -8,10 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	"tx2/internal/aoi"
 	"tx2/internal/navgrid"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
+	"tx2/internal/session"
 )
 
 // sig-inferred: tx2/internal/server.(*playerGrid).OnEnter
@@ -58,6 +61,9 @@ func (g *playerGrid) dispatch() {
 	g.mu.Lock()
 	ev := g.ev
 	g.ev = nil
+	// read+reset the evtAppend truncation counter under the same lock it
+	// is incremented under, so no drop is counted twice.
+	drops := evtDropN.Swap(0)
 	entries := make(map[uint32]*aoiEntry, len(g.byEID))
 	for k, v := range g.byEID {
 		entries[k] = v
@@ -73,21 +79,36 @@ func (g *playerGrid) dispatch() {
 	dedup := 0
 	spaceSkip := 0
 	for _, e := range ev {
+		obsE, tgtE := entries[e.obs], entries[e.tgt]
+		refSess, refName := (*session.Session)(nil), ""
+		if obsE != nil {
+			refSess, refName = obsE.Sess, obsE.Name
+		} else if tgtE != nil {
+			refSess, refName = tgtE.Sess, tgtE.Name
+		}
+		if e.enter {
+			entFact("aoi_enter", refSess, refName, map[string]any{"obs": e.obs, "tgt": e.tgt})
+		} else {
+			entFact("aoi_leave", refSess, refName, map[string]any{"obs": e.obs, "tgt": e.tgt})
+		}
 		pk := pairKey(int(e.obs), int(e.tgt))
 		if ts, ok := direct[pk]; ok && now-ts < int64(time.Second) {
 			dedup++
+			entFact("dispatch_suppressed", refSess, refName, map[string]any{"pair": []uint32{e.obs, e.tgt}, "reason": "pair_dedup"})
 			continue
 		}
 		obs := entries[e.obs]
 		tgt := entries[e.tgt]
 		if e.enter {
 			if obs == nil || tgt == nil {
+				entFact("dispatch_suppressed", refSess, refName, map[string]any{"pair": []uint32{e.obs, e.tgt}, "reason": "missing_entry"})
 				continue
 			}
 			// G12: single-process multi-space — only deliver within the same space
 			// (zword: one aoi.Space per map process, cross-space pairs impossible).
 			if obs.SpaceID != tgt.SpaceID {
 				spaceSkip++
+				entFact("dispatch_suppressed", refSess, refName, map[string]any{"pair": []uint32{e.obs, e.tgt}, "reason": "cross_space"})
 				continue
 			}
 			// G2: first world entry (PreEntryDone false) — NPC/monster visibility
@@ -107,6 +128,7 @@ func (g *playerGrid) dispatch() {
 			// docs/superpowers/reports/2026-12-20-49b86a-locus.md D1)
 			if (obs.Sess != nil && !obs.Sess.PreEntryDone) ||
 				(tgt.Sess != nil && !tgt.Sess.PreEntryDone) {
+				entFact("dispatch_suppressed", refSess, refName, map[string]any{"pair": []uint32{e.obs, e.tgt}, "reason": "pre_entry_done"})
 				continue
 			}
 			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
@@ -140,6 +162,9 @@ func (g *playerGrid) dispatch() {
 			n, _ = g.sp.Stats()
 		}
 		slog.Printf("grid dispatch: ev=%d sent=%d dedup=%d spaceSkip=%d gridN=%d", len(ev), sent, dedup, spaceSkip, n)
+	}
+	if drops > 0 {
+		entFact("evt_drop", nil, "", map[string]any{"dropped": drops})
 	}
 }
 
@@ -317,9 +342,11 @@ func (s *Server) d1ReentryReconcile(p *aoiEntry) {
 		return
 	}
 	if p.Sess.D1ReconcileDone {
+		entFact("reconcile_done", p.Sess, p.Name, map[string]any{"eid": p.EID, "already_done": true})
 		return
 	}
 	p.Sess.D1ReconcileDone = true
+	entFact("reconcile_done", p.Sess, p.Name, map[string]any{"eid": p.EID, "already_done": false})
 	armed := 0
 	for _, m := range s.worldValues() {
 		if m.Sess != nil || m.StormIn || m.SpaceID != p.SpaceID || m.EID == p.EID {
@@ -423,8 +450,45 @@ func (g *playerGrid) evtAppend(a, b *aoi.Entity, enter bool) {
 	g.ev = append(g.ev, gridEvent{obs: a.ID, tgt: b.ID, enter: enter})
 	if len(g.ev) > 4096 {
 		g.ev = g.ev[2048:]
+		evtDropN.Add(2048) // facts-only counter; the silent truncation itself is unchanged
 	}
 }
+
+// ---------------------------------------------------------------- pilot-B entry/AOI facts (OBS-L2)
+// Records-only observation of the entry/AOI path (pilot-b-rules.md §3).
+// No business branch reads these; behavior is unchanged by construction.
+
+var (
+	factsEntOnce sync.Once
+	factsEntW    *obs.FactsWriter
+)
+
+// factsEnt lazily builds the process-wide facts writer (TW2_FACTS_B_FILE).
+func factsEnt() *obs.FactsWriter {
+	factsEntOnce.Do(func() { factsEntW = obs.NewFactsWriter() })
+	return factsEntW
+}
+
+// entFact records one entry/AOI fact. sess/charName may be empty (pre-
+// session rejects); names are hashed to CharRef inside the writer.
+func entFact(event string, sess *session.Session, charName string, fields map[string]any) {
+	factsEnt().Emit(event, sessTag(sess), charName, fields)
+}
+
+// entPosFinite marks positions the server accepted with no validation —
+// NaN/Inf reaching the grid is exactly what R-ENT-07 must catch.
+func entPosFinite(p [3]float64) bool {
+	for _, v := range p {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+// evtDropN counts evtAppend's silent 2048-event truncation (R-ENT-12
+// evidence); the drop behavior itself is deliberately left unchanged.
+var evtDropN atomic.Int64
 // ---------------------------------------------------------------- terrain WDF
 // decompile-verified: tx2/internal/server.(*terrainWDF).heightAt @ 0xb51ac0,
 // .chunk @ 0xb51660, .readChunk @ 0xb516e0 (tw2server.exe, zword 0.2.2 round-4B).
