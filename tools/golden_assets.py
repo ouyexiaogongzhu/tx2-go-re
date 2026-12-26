@@ -11,6 +11,7 @@ L0 sources (read-only):
   <worktree>/capture/attr-golden/            attr group (2 files)
   <worktree>/protocol.json                   families registry (up 36 / down 145)
   tx2/reports/golden-w1-inventory.json       long_1222 file digests (78 entries)
+  tx2/reports/golden-short37-verdict.md      S1 shape-layer criterion (pinned)
   tx2/reports/golden-census-families.json    census meta (cited as source)
   tx2/reports/golden-w3-gp07-state-machine.md  S0-S7 / A1-A6 (transcribed)
   capture/golden-session-1222/analysis/frames.json          (main checkout)
@@ -42,6 +43,21 @@ EXP_FAMILIES = (36, 145)
 EXP_ACK = 28928
 EXP_9C01 = (50, 119, 11572)
 EXP_SHORT = (37, 3278, 17, 3)
+# S1 shape layer (tx2/reports/golden-short37-verdict.md 最小切片): two-sided
+# (dir,prefix,len) counts re-tallied from L0 each run; drift fails loudly.
+EXP_S1 = [
+    ("down", "00ff", 15, 33, 2),
+    ("up", "a100", 163, 87, 1),
+    ("down", "0005", 3, 209, 4),
+    ("up", "0001", 6, 67, 4),
+    ("up", "0100", 20, 32, 2),
+    ("down", "0006", 10, 39, 6),
+    ("up", "0401", 6, 60, 1),
+    ("down", "9801", 10, 78, 386),
+    ("down", "9c01", 15, 331, 28928),  # ack form only: len 15 + tail 01
+    ("down", "a4ff", 40, 35, 1),
+]
+EXP_PEERS = {"192.168.100.183": 15, "192.168.100.235": 3, "127.0.0.1": 19}
 EXP_SEGMENTS = (14, 14467, 20483, 34950)
 
 REF_FRAMES = "capture/golden-session-1222/analysis/frames.json"
@@ -88,6 +104,40 @@ def golden_ev(frames_sha):
     return {"kind": "golden", "ref": REF_FRAMES, "sha256": frames_sha}
 
 
+def ack_count(frames):
+    # census keying: 9c01|ack = len 15 + trailer byte 01
+    return sum(1 for f in frames if f["dir"] == "down" and f["hex"][:4] == "9c01"
+               and f["len"] == 15 and f["hex"][-2:] == "01")
+
+
+def build_s1_shapes(short_tally, short_ack, frames):
+    # why: the S1 shape layer (golden-short37-verdict.md 最小切片) must be
+    # machine-checked against BOTH corpora from L0 every run; drift fails
+    # loudly instead of publishing stale shape counts.
+    long_tally = collections.Counter(
+        (f["dir"], f["hex"][:4], f["len"]) for f in frames)
+    long_ack = ack_count(frames)
+    assert long_ack == EXP_ACK, long_ack
+    entries = []
+    for d, pre, ln, e_short, e_long in EXP_S1:
+        if pre == "9c01":
+            # short_37 9c01 is 331/331 ack form (verdict); assert that fully
+            total = sum(c for (dd, pp, _), c in short_tally.items()
+                        if dd == d and pp == pre)
+            assert total == short_ack, ("short_37 9c01 non-ack frames", total, short_ack)
+            got = (short_ack, long_ack)
+        else:
+            got = (short_tally[(d, pre, ln)], long_tally[(d, pre, ln)])
+        assert got == (e_short, e_long), ("%s|%d" % (pre, ln), got, (e_short, e_long))
+        entries.append({
+            "key": "9c01|ack" if pre == "9c01" else "%s|%d" % (pre, ln),
+            "dir": d,
+            "count_short_37": got[0],
+            "count_long_1222": got[1],
+        })
+    return entries
+
+
 # ---------------------------------------------------------------- inventory
 def build_inventory():
     w1_path = os.path.join(REPORTS, "golden-w1-inventory.json")
@@ -105,12 +155,20 @@ def build_inventory():
 
     sessions = []
     tot_frames = tot_bc = bc_files = 0
+    peers = collections.Counter()
+    short_tally = collections.Counter()  # (up/down, prefix4, len) over short_37 L0
+    short_ack = 0
     for p in sorted(glob.glob(os.path.join(WT, "capture", "golden", "session-*.json"))):
         d = load_json(p)
         bc = sum(1 for f in d["frames"] if f["hex"].startswith("bc01"))
         tot_frames += len(d["frames"])
         tot_bc += bc
         bc_files += 1 if bc else 0
+        peers[d["peer"].rsplit(":", 1)[0]] += 1
+        for f in d["frames"]:
+            short_tally[(("up" if f["dir"] == "c2s" else "down"), f["hex"][:4], f["len"])] += 1
+            if f["hex"][:4] == "9c01" and f["len"] == 15 and f["hex"][-2:] == "01":
+                short_ack += 1
         sessions.append({
             "name": os.path.basename(p),
             "account": d["account"],
@@ -122,14 +180,19 @@ def build_inventory():
         })
     assert len(sessions) == EXP_SHORT[0], len(sessions)
     assert (tot_frames, tot_bc, bc_files) == EXP_SHORT[1:], (tot_frames, tot_bc, bc_files)
+    assert dict(peers) == EXP_PEERS, dict(peers)
 
     frames, frames_sha = load_frames()
+    s1_entries = build_s1_shapes(short_tally, short_ack, frames)
     up = sum(1 for f in frames if f["dir"] == "up")
     bc1222 = sum(1 for f in frames if f["hex"].startswith("bc01"))
     assert (len(frames), up, len(frames) - up) == EXP_FRAMES
     assert bc1222 == 0, bc1222
 
-    sources = [src("tx2/reports/golden-w1-inventory.json", w1_path)]
+    sources = [src("tx2/reports/golden-w1-inventory.json", w1_path),
+               # why pinned: shapes_s1 的形狀判準來自此審計報告，漂移即 fail
+               src("tx2/reports/golden-short37-verdict.md",
+                   os.path.join(REPORTS, "golden-short37-verdict.md"))]
     sources += [src("capture/golden/" + s["name"],
                     os.path.join(WT, "capture", "golden", s["name"])) for s in sessions]
     sources += [src("capture/" + e["path"], os.path.join(WT, "capture", e["path"]))
@@ -161,7 +224,14 @@ def build_inventory():
                     "bc01_frames": tot_bc,
                     "bc01_files": bc_files,
                 },
-                "note": "輔助：稀有樣本、變體、登入族（a100 87）與角色表變體候選；版本未對齊（會話 json 無 version 欄）→ 不得升 verified、不入 sync test、不回灌抽取器",
+                "peer_breakdown": dict(sorted(peers.items())),
+                "shapes_s1": {
+                    "provenance": "short_37",
+                    "status": "inferred",
+                    "note": "形狀層 shape only（verdict S1 最小切片）：兩組 (dir,prefix,len) 版位/長度一致；不升 verified、不入 sync test、不回灌抽取器，欄位語義不得由 short_37 升格",
+                    "entries": s1_entries,
+                },
+                "note": "輔助：稀有樣本、變體、登入族（a100 87）與角色表變體候選；版本未對齊（會話 json 無 version 欄）→ 不得升 verified、不入 sync test、不回灌抽取器；peer 127.0.0.1×19 會話疑似腳本流量（verdict：uniform 46 幀完整登入序列），入任何語料前須標註來源性質",
             },
             "attr": {
                 "path": "capture/attr-golden/",
