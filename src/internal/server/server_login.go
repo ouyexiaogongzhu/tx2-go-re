@@ -2867,6 +2867,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 
 	sess.PreEntryDone = true
+	// D1 inworld black hole: entry-time AoI pairs were dropped by the
+	// PreEntryDone guard after aoi marked seen — repair the missed spawned
+	// monsters now that the guard is open (inworld-triage-monsters.md §4).
+	s.d1ReentryReconcile(e)
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
 
 	// D11 paced delivery: all entry frames above are prebuilt; this single

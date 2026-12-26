@@ -44,6 +44,7 @@ SL = "src/internal/server/server_login.go"
 # handler anchors verified against 1b9819c working tree (grep -n "func ...")
 # — except enableEnt: it is the case-0x08 branch inside onB8Channel (D11),
 # not a func, pinned at its switch-case line.
+# R6 rework: dispatchIE (:1027) call sites = onBaseAppPacket :309 + onBaseAppPacketLocked :892 (audit listed only its snapshot's :1065).
 HANDLER = {
     "onLoginPacket": f"{SL}:28",
     "onBaseAppPacket": f"{SL}:221",
