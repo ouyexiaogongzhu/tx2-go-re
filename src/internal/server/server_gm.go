@@ -85,7 +85,11 @@ func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	hasPos := q.Get("x") != "" || q.Get("z") != ""
-	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, hasY, q.Get("persist") == "1", "gm")
+	creator := q.Get("creator")
+	if creator == "" {
+		creator = "gm"
+	}
+	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, hasY, q.Get("persist") == "1", creator)
 	gmWriteResult(w, res)
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
