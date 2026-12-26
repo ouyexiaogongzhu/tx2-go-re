@@ -233,7 +233,7 @@ x <input name="x" type="number" step="0.1" style="width:70px"> y <input name="y"
 </form>
 <form id="md-attr" class="inline" onsubmit="modApply();return false">
 <label class="f">str <input name="str" type="number" style="width:60px" oninput="modPreview()"></label>
-<label class="f">con <input name="str" name="con" type="number" style="width:60px" oninput="modPreview()"></label>
+<label class="f">con <input name="con" type="number" style="width:60px" oninput="modPreview()"></label>
 <label class="f">dex <input name="dex" type="number" style="width:60px" oninput="modPreview()"></label>
 <label class="f">iq <input name="iq" type="number" style="width:60px" oninput="modPreview()"></label>
 <label class="f">vit <input name="vit" type="number" style="width:60px" oninput="modPreview()"></label>

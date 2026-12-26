@@ -84,3 +84,18 @@ tw2gm proxy（`cmd/tw2gm/main.go`）：give/notice/ratemul/npc/models/actcode(/g
 - `go build ./...`：OK；`go test -run 'GMConsole\|GM\|Gm\|RateMul' ./internal/server -count=1`：ok。
 
 回滾：`git revert <本 commit>`。
+
+## R-A：重複 name 屬性致腳本中止、四鈕全死（auditgmd2 返工，2026-12-27）
+
+**根因**：Modify 表單 con input（原 :236）寫成 `<input name="str" name="con">`。HTML 解析重複屬性只取第一個 → 該元素實為第二個 `name="str"`、`con` 落空 → `modPreview()` 內 `fa.elements["con"]` 為 undefined → 頂層呼叫（原 :685）擲 TypeError → 整個腳本區塊（:552-1143）自該點中止 → D2 委派註冊（原 :1055-1058，位於中止點之後）從不執行，選/lock/delete/tele-del 四鈕全死；`/healthz` srvinfo 初始化（原 :1141）同死。`monMode()` 本身為 hoisted 宣告、且由 inline onchange 觸發，未受中止影響，但所屬腳本區塊語境曾處中止態。
+
+**修法**：:236 改為單一 `name="con"`（`ATTR_NAMES` 以 `fa.elements["con"]` 取值、`modApply` 以 `el.name` 作 payload 鍵，label 為 con，`con` 是正確歸屬；`str` 已有專屬 input）。僅此一行，無其他改動。
+
+**驗證到什麼程度**（worktree src/，feat/gm-third-tabs）：
+- 新增 `TestGMD2RAScriptExecDelegation`（gmconsole_r_a_script_exec_test.go）＝腳本執行級：釘源碼無 `name="str" name="con"`；google-chrome headless（--virtual-time-budget，唯讀重現法同 auditgmd2 §8）實跑 `GMConsoleHTML()` 產物——fetch/confirm stub 先於正式腳本注入、餵惡意名 `x';window.__inj=1;//`，真實 `.click()` 四鈕：`pageErrors=0`、givepick 落表單值＝完整惡名、lock/delete/del 三條委派 API 呼叫 URL 編碼精確、無注入。修復前該測試真紅（重現 → FAIL），修復後真綠。
+- `node --check` 抽出之正式腳本：OK；`go build ./...` OK；`go test -run 'GMConsole|GM|Gm|RateMul|GMD2' ./internal/server -count=1` ok（既有紅 boats 未觸發）。
+- monMode/healthz 修復後狀態：腳本全程無錯走完（pageErrors=0）；harness 呼叫紀錄含 `/healthz?`＝srvinfo 初始化已實際執行；monMode 為函式宣告＋inline 觸發，中止解除後語境完整。本測試未單獨點擊 mon 頁互動元素（monMode 行為屬互動態，既有 gmconsole_mon_tab_test 覆蓋結構層）。
+
+**gofmt 備註**：`gofmt -l` 對 base 9892259 的 `server_gmconsole.go` 本就標記（既有狀態，非本切片引入），本次 diff 僅 1 行、未做格式重排。
+
+回滾：`git revert <本 commit>` 或 `git checkout 9892259 -- src/internal/server/server_gmconsole.go`（測試與本節為新增檔／文件，可獨立移除）。
