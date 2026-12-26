@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/hex"
+	"math"
 	"math/rand"
 	"time"
 	"tx2/internal/config"
@@ -40,6 +41,26 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		// order (dispatch also runs from the ticker for later events).
 		s.grid.dispatch()
 		slog.Printf("aoiEnter grid: eid=%d space=%d gridN=%d", e.EID, e.SpaceID, s.grid.spLen())
+		// OBS-L2 pilot-B: record the post-reconcile visibility snapshot
+		// (R-ENT-03/R-ENT-06 evidence). Records-only; geometry untouched.
+		// sp is nil in minimal test servers (no aoi.Space built).
+		if s.grid.sp != nil {
+			if vis := s.grid.sp.VisibleOf(uint32(e.EID)); vis != nil {
+				radius := math.Sqrt(s.aoiR2)
+				ents := make([]map[string]any, 0, len(vis))
+				for _, o := range vis {
+					dx, dz := o.Pos.X-e.Pos[0], o.Pos.Z-e.Pos[2]
+					ents = append(ents, map[string]any{
+						"eid": o.ID, "space": o.SpaceID,
+						"dist2":  dx*dx + dz*dz,
+						"forced": s.grid.sp.IsForced(o.ID),
+					})
+				}
+				entFact("aoi_visible_snapshot", e.Sess, e.Name, map[string]any{
+					"eid": e.EID, "space_id": e.SpaceID, "radius": radius, "entities": ents,
+				})
+			}
+		}
 	}
 	e.EnteredAt = time.Now()
 	// D3 (d2d3-persist-20261221): ORIG aoiEnter seeds the runtime quest-kill
@@ -82,6 +103,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 	// vitals/exp/position reach the store at leave time, not only on the 5s
 	// roleSaveTick.
 	s.persistRoleData(e)
+	entFact("world_leave", e.Sess, e.Name, map[string]any{"eid": e.EID, "watchers": n})
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
 

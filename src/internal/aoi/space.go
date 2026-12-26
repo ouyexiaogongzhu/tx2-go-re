@@ -276,6 +276,16 @@ func (s *Space) SetForced(id uint32, on bool) {
 	s.relinkLocked(e)
 }
 
+// IsForced reports whether an entity is pinned visible regardless of
+// range, so OBS-L2 fact snapshots can annotate out-of-radius entries
+// (R-ENT-03) without exposing the unexported forced map.
+func (s *Space) IsForced(id uint32) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.byID[id]
+	return ok && len(e.forced) > 0
+}
+
 // VisibleOf returns entities e currently sees (sorted by order).
 func (s *Space) VisibleOf(id uint32) []*Entity {
 	s.mu.Lock()

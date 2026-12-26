@@ -2218,18 +2218,23 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	_, span := obstrace.StartSpan(context.Background(), "session.enter_world",
 		attribute.Bool("tx2.dedupe", tryDedupe))
 	defer span.End()
+	// OBS-L2 pilot-B: entry requested (records-only; each later reject
+	// records its own decision with a reason).
+	entFact("entry_requested", sess, name, map[string]any{"try_dedupe": tryDedupe})
 	if s.Store == nil || name == "" {
 		span.SetStatus(codes.Error, "blank_name")
 		// D3 (ORIG live 2026-12-20): ORIG draws no error frame for a blank
 		// select — the 0080 loginFail re-armed the client's empty-name loop
 		// (M0 pk-0f5d8b3f). Log only, no reply.
 		slog.Printf("selectCharacter: blank name from %q dropped (no reply, ORIG-parity)", sess.Account)
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "blank_name"})
 		return
 	}
 	c, err := s.Store.FindCharacterByNameGlobal(name)
 	if err != nil || c == nil {
 		span.SetStatus(codes.Error, "no_char")
 		s.sendLoginFail(sess, "select: no char "+name)
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "no_char"})
 		return
 	}
 	// G15: char-name ban gate (ch16 "ban <char>" / HTTP ban by char name).
@@ -2237,6 +2242,7 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		span.SetStatus(codes.Error, "banned")
 		sess.Rejected = true
 		s.sendLoginFail(sess, "char banned until "+ban.Until.Format("2006-01-02 15:04"))
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "banned"})
 		return
 	}
 	// names are global but accounts are not: when several chars share the name,
@@ -2255,6 +2261,7 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	// (lowercase) while sess.Account keeps the wire casing.
 	if c.Account != "" && !strings.EqualFold(c.Account, sess.Account) {
 		s.sendLoginFail(sess, "select: not your char")
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "not_your_char"})
 		return
 	}
 	// D8 (m0v30 2026-12-20): the real client polls EMPTY 0xC3 selects
@@ -2268,10 +2275,12 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	// session entry entity is live, a repeat select for the SAME char is
 	// a poll - no replay.
 	if tryDedupe && s.c3DedupeSuppress(sess, c.ID) {
+		entFact("entry_poll_no_replay", sess, c.Name, map[string]any{"reason": "c3_dedupe"})
 		return
 	}
 	if cur := s.sessionEntity(sess); cur != nil && cur.Name == c.Name {
 		slog.Printf("selectCharacter: repeat select %q while entry entity live - poll, no replay (D8)", c.Name)
+		entFact("entry_poll_no_replay", sess, c.Name, map[string]any{"reason": "entity_live_poll"})
 		return
 	}
 	sess.Selected = c.Name
@@ -2373,6 +2382,11 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	s.gridAfterTeleportLocked(e)
 	s.ensureNPCsSpawned(e.SpaceID)
 	s.aoiEnter(e)
+	// OBS-L2 pilot-B: own entity registered (R-ENT-02/07 evidence). valid
+	// flags positions the store handed us with zero boundary checking.
+	entFact("entity_registered", sess, e.Name, map[string]any{
+		"eid": eid, "space_id": e.SpaceID, "pos": e.Pos, "valid": entPosFinite(e.Pos),
+	})
 	sess.AvatarID = eid
 	sess.InWorldAt = time.Now()
 	obstrace.SetAttrs(span,
@@ -2436,6 +2450,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		fn func()
 	}
 	var steps []pacedStep
+	var bundleFrames []string // pilot-B: labels of synth frames, for the entry_bundle_sent fact
 	emit := func(atMs int, fs ...[]byte) {
 		steps = append(steps, pacedStep{time.Duration(atMs) * time.Millisecond,
 			func() {
@@ -2477,6 +2492,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		resetAt = 0 // cold C3 select: immediate RESET already sent at select (B9)
 		s.Log.Infof("B9: cold C3 select — skipping paced 0005 duplicate (immediate RESET already sent at select)")
 	} else {
+		bundleFrames = append(bundleFrames, "0005_reset")
 		emit(resetAt, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, golden-1222 crel 947 = goroutine-rel resetAt (frames.json C2+1010)
 	}
 
@@ -2498,6 +2514,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
 	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0006")
 		emit(resetAt+208, mercFrame(0x06, baseBody))
 	}
 
@@ -2541,6 +2558,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// golden-1222 frames.json @361.740 walk order: 0008-Tod (24B) precedes
 	// 0008-spaceData (95B) inside the same bundle — swap done 2026-12-24.
 	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0008", "0008_tod")
 		emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
 		emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
 	}
@@ -2577,6 +2595,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
 	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0007")
 		emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
 	}
 
@@ -2584,6 +2603,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// bundle-end +222ms after 0005 (frames.json 361.754) → 放行 +0.41s
 	// after C3 — kills the dup-C3 retry pump (deviation #1).
 	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0080_flag6")
 		emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
 	}
 
@@ -2632,6 +2652,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
 		emit(1161, selfPos)
 		emit(1311, selfEd)
+		bundleFrames = append(bundleFrames, "9c33", "9ed")
 	}
 
 	// Visible NPCs: same space, within AoI radius, no session.
@@ -2925,11 +2946,25 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 
 	sess.PreEntryDone = true
+	entFact("pre_entry_done", sess, e.Name, map[string]any{"value": true})
 	// D1 inworld black hole: entry-time AoI pairs were dropped by the
 	// PreEntryDone guard after aoi marked seen — repair the missed spawned
 	// monsters now that the guard is open (inworld-triage-monsters.md §4).
 	s.d1ReentryReconcile(e)
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+	// OBS-L2 pilot-B: the planned paced bundle (R-ENT-02 evidence). When the
+	// entryReplay doc already carries the head, the synth frames above are
+	// suppressed — recorded here with its reason instead of silently.
+	if docHasHead {
+		entFact("entry_bundle_sent", sess, e.Name, map[string]any{
+			"eid": e.EID, "frames": bundleFrames, "suppressed": true,
+			"head_from_replay": true, "reason": "entry_replay_doc_has_head",
+		})
+	} else {
+		entFact("entry_bundle_sent", sess, e.Name, map[string]any{
+			"eid": e.EID, "frames": bundleFrames, "suppressed": false,
+		})
+	}
 
 	// D11 paced delivery: all entry frames above are prebuilt; this single
 	// goroutine releases them on the ORIG live schedule. After the last
@@ -3518,7 +3553,11 @@ func (s *Server) onC2SSubSlot(sess *session.Session, body []byte) {
 	}
 	// move-stream sub-packet: position update -> broadcast to watchers
 	if ms, err := protocol.ParseMoveStream(body); err == nil && ms.HasPos {
+		before := e.Pos
 		e.Pos = ms.Pos
+		entFact("pos_updated", sess, e.Name, map[string]any{
+			"before": before, "after": ms.Pos, "source": "c2s_subslot", "valid": entPosFinite(ms.Pos),
+		})
 		e.HasLastPos = true
 		e.LastPosSent = ms.Pos
 		s.aoiBroadcastPos(e)
@@ -3573,7 +3612,13 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 		s.logUnknownIe(0x2A, len(body))
 		return
 	}
+	before := e.Pos
 	e.Pos = pos
+	// OBS-L2 pilot-B: client-reported position accepted with no boundary/
+	// chunk validation — valid flags finite-ness only (R-ENT-01/07 evidence).
+	entFact("pos_updated", sess, e.Name, map[string]any{
+		"before": before, "after": pos, "source": "avatar_update", "valid": entPosFinite(pos),
+	})
 	e.YawB = yawB
 	e.PitchB = pitchB
 	e.HasPoseDir = true
