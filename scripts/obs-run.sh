@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# usage: scripts/obs-run.sh <run-id>
+#
+# 一鍵帶齊 L1 framelog / L2 facts / L5 OTel env 啟動 cluster——env 靠手抄易漏項。
+# 產物：run/framelog-<id>.log run/facts-<id>.jsonl run/facts-ent-<id>.jsonl
+#       run/cluster-manual-<id>.log run/<id>.pid
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+    echo "usage: scripts/obs-run.sh <run-id>" >&2
+    exit 2
+fi
+
+cd "$(dirname "$0")/.."
+run_id="$1"
+mkdir -p run
+
+if [ -e "run/${run_id}.pid" ] || [ -e "run/tw2cluster.lock" ]; then
+    echo "error: run/${run_id}.pid 或 run/tw2cluster.lock 已存在，先確認舊 run 已停再啟" >&2
+    exit 1
+fi
+
+export TW2_RUN_ID="$run_id"
+export TW2_FRAMELOG=1
+export TW2_FRAMELOG_FILE="run/framelog-${run_id}.log"
+export TW2_FRAMELOG_ECHO=1
+export TW2_FACTS_FILE="run/facts-${run_id}.jsonl"
+export TW2_FACTS_B_FILE="run/facts-ent-${run_id}.jsonl"
+export TW2_OTEL_ENDPOINT=127.0.0.1:4317
+export TW2_OTEL_SAMPLING=1
+
+nohup ./bin/tw2cluster run --conf conf-test/cluster.ini > "run/cluster-manual-${run_id}.log" 2>&1 &
+echo $! > "run/${run_id}.pid"
+echo "started run-id=${run_id} pid=$(cat "run/${run_id}.pid") log=run/cluster-manual-${run_id}.log"
