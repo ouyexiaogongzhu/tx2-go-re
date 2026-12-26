@@ -568,21 +568,25 @@ func bc01TailZeros(b []byte) bool {
 }
 
 // isOpaqueMovementBundle reports whether the seq-stripped inner region is
-// a client movement/compound frame: the 31B/39B heads 02 00/03 01/03 02/
-// 05 02 and the bd 00 10 compound family. ORIG never splits these uplink
-// frames (golden-1222: 03 01 x11516 / 03 02 x13356 / 02 00 x2620 -> plain
-// echoes only, zero IE dispatch); ghost-IE splitting on them mis-fires
-// onAccountLogin/onSelectCharacter and drops the session (live sid=45890
-// 02:10:41-43). Family cases pinned by b8_opaque_movement_test.go.
+// a client movement/compound frame: the 31B/39B movement heads — ANY
+// [02|03|05] head byte — and the bd 00 10 compound family. The 31B family
+// is [02][X f32][Y f32][Z f32][8B][seq4]: inner[1] is a big-endian float
+// prefix that varies with position, so a 02 XX pair match caught only
+// 20% of golden (31B inner[:2]: 02 39 x1050 / 02 00 x526 / 02 2c x520 /
+// 02 2b x138 / 02 7d x90 / 02 56 x14 + an x2-x6 tail; live sid=36145
+// 08:03:45 X=1557.25 -> 02 11 slipped through to the ghost-IE split).
+// ORIG never splits these uplink frames (golden-1222: 03 01 x11516 /
+// 03 02 x13356 -> plain echoes only, zero IE dispatch); ghost-IE
+// splitting on them mis-fires onAccountLogin/onSelectCharacter, draws
+// the key=0 ghost push and drops the session (live sid=45890
+// 02:10:41-43, sid=36145 08:03:48.674). Family cases pinned by
+// b8_opaque_movement_test.go.
 func isOpaqueMovementBundle(ieRegion []byte) bool {
 	if len(ieRegion) < 2 {
 		return false
 	}
-	switch {
-	case ieRegion[0] == 0x02 && ieRegion[1] == 0x00,
-		ieRegion[0] == 0x03 && ieRegion[1] == 0x01,
-		ieRegion[0] == 0x03 && ieRegion[1] == 0x02,
-		ieRegion[0] == 0x05 && ieRegion[1] == 0x02:
+	switch ieRegion[0] {
+	case 0x02, 0x03, 0x05:
 		return true
 	}
 	return len(ieRegion) >= 3 &&

@@ -437,6 +437,19 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	if sess == nil || len(pkt) == 0 {
 		return
 	}
+	// KEY0 GATE 2026-12-26 (live sid=36145 08:03:48.675): a zero-key
+	// envelope from a session that owns a real channel key is never
+	// legitimate downlink — golden-1222 down frames carry key=00000000
+	// in 0 of 40,967 — and the real-machine ghost push (session key
+	// 5bec55ec, frame key 00000000) crashed the client C0000005@0x460CB3
+	// ~2s later. Keyless sessions (pre-b801, direct-dispatch tests)
+	// legitimately emit key0 clientInterface frames — rawSend counts
+	// those (audit_c3r2_signal_test.go) — so the gate only arms once
+	// ChannelKey is set.
+	if sess.ChannelKey != 0 && dropKeyZeroEnvelope(pkt) {
+		s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
+		return
+	}
 	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
 		s.Log.Infof("wire-gate %s(擋=%v) len=%d hex=%x %s",
 			mode, mode == protocol.GateEnforce, len(pkt), pkt,
@@ -473,6 +486,18 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 }
 
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
+
+// dropKeyZeroEnvelope reports whether pkt is a reliable-channel envelope
+// ([b8|9c|bc] 01) carrying the all-zero channel key: the ghost-IE split
+// synthesized exactly these pushes (14B op=0x05 sid=36145 framelog
+// n=1449; 18B op=0x0b sid=57190 n=1449) and the client dies parsing
+// them (C0000005@0x460CB3). Belt-and-braces behind the opaque-movement
+// discriminator so no send path can emit one.
+func dropKeyZeroEnvelope(pkt []byte) bool {
+	return len(pkt) >= 6 && pkt[1] == 0x01 &&
+		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
+		pkt[2] == 0 && pkt[3] == 0 && pkt[4] == 0 && pkt[5] == 0
+}
 
 // sendClientInterface wraps a body in the client-interface envelope
 // (A4 ordered envelope, pk-e60ec2d5).
