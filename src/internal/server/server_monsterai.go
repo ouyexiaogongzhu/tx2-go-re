@@ -169,9 +169,14 @@ func (s *Server) monsterAIStep(m *monsterRec, now time.Time, dt float64) {
 		return
 	}
 	// leash gate: distance from anchor beyond the leash radius → walk home.
+	// F-D auditgmf2b: LeashM is written under monstersMu by GM patrol
+	// handlers; this tick path runs outside the registry lock.
+	monstersMu.RLock()
+	leash := m.LeashM
+	monstersMu.RUnlock()
 	dx := m.HomeX - m.Pos[0]
 	dz := m.HomeZ - m.Pos[2]
-	if math.Hypot(dx, dz) > m.LeashM {
+	if math.Hypot(dx, dz) > leash {
 		s.monsterLeashBack(m, now, dt)
 		return
 	}
@@ -354,7 +359,9 @@ func (s *Server) monsterIdleHealTick(m *monsterRec, now time.Time) {
 // rest on arrival, then pick the next one.
 func (s *Server) monsterHomeStep(m *monsterRec, now time.Time, dt float64) {
 	w := s.monWanderOf(m)
+	monstersMu.RLock()
 	r := m.LeashM
+	monstersMu.RUnlock()
 	if r <= 0 {
 		r = 10
 	}
@@ -443,7 +450,10 @@ func (s *Server) monsterFleeStep(m *monsterRec, now time.Time, dt float64) {
 	// leash clamp: never flee beyond 2× the leash radius.
 	hx := m.HomeX - m.Pos[0]
 	hz := m.HomeZ - m.Pos[2]
-	if math.Hypot(hx, hz) > m.LeashM*2 {
+	monstersMu.RLock()
+	leash2 := m.LeashM * 2
+	monstersMu.RUnlock()
+	if math.Hypot(hx, hz) > leash2 {
 		m.FleeUntil = now
 	}
 	s.monsterSyncPos(m, now)
