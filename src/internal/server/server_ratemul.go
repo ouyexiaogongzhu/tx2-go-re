@@ -115,14 +115,14 @@ func rateMulLoaded() bool {
 // exp/drop/atk/hp/dodge/cha_atk query params set them at runtime under the
 // same mutex the gameplay getters read. Setting atk/hp/dodge also resets the
 // three tiers to the new base (LoadRateMul semantics for a tag-less XML).
-// Bad or non-positive values return ok:false — no silent no-op.
+// Bad, non-positive, NaN or Inf values return ok:false — no silent no-op.
 func gmRateMulQuery(r *http.Request) map[string]any {
 	q := r.URL.Query()
 	sets := map[string]float64{}
 	for _, k := range []string{"exp", "drop", "atk", "hp", "dodge", "cha_atk"} {
 		if v := q.Get(k); v != "" {
 			f, err := strconv.ParseFloat(v, 64)
-			if err != nil || f <= 0 {
+			if err != nil || f <= 0 || math.IsNaN(f) || math.IsInf(f, 0) {
 				return map[string]any{"ok": false, "error": "bad " + k + ": " + v}
 			}
 			sets[k] = f

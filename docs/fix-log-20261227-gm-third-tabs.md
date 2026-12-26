@@ -44,3 +44,27 @@ tw2gm proxy（`cmd/tw2gm/main.go`）：give/notice/ratemul/npc/models/actcode(/g
 ## 回滾
 
 `git checkout 0dd300b -- src/internal/server/server_gmconsole.go src/internal/server/server_gm.go src/internal/server/server_ratemul.go && rm src/internal/server/gmconsole_third_tabs_test.go`
+
+
+## 審計返工（auditgmthird D1/D2/D3，2026-12-27）
+
+依 Qwen4 `reports/obs-v3.2/auditgmthird.md`（Verdict: FAIL，範圍限定）最小修正：
+
+| 項 | 檔案 | 變更 |
+|---|---|---|
+| D1 | `src/internal/server/server_ratemul.go:126` | setter 拒收條件加 `math.IsNaN(f) \|\| math.IsInf(f, 0)`；NaN/±Inf 與其他壞值同路回 `ok:false`，不再污染全域倍率／回空 body |
+| D2 | `src/internal/server/server_gmconsole.go:568` | `esc()` 字元類加 `'`，映射加 `"'" -> "&#39;"`；giveOnline onclick 單引號 JS 字串不可再被角色名逃逸 |
+| D3 | `gmconsole_third_tabs_test.go` | 測試設 exp=3.5 前保存原值，`t.Cleanup` 還原全域 exp（不再洩漏狀態） |
+| D3 | `src/internal/server/server_gm.go:393` | 註解：`npc/models` 的 TypeNo 取組內首列目錄行，一模型多 typeNo 時屬任意（apply 另收 typeNo） |
+
+新測試：
+- `TestGMThirdTabAPIs`：`exp=NaN/Inf/-Inf/-0` → 全部 `ok:false`，且 `ExpMultiplier()` 維持 3.5 不變（bad set 後斷言未變）。
+- `TestGMConsoleThirdTabs` 表驅動加 2 條：`&#39;` 映射與 `/[&<>"']/g` regex 存在性。
+
+驗證（worktree src/，go1.26.0）：
+- `go build ./...`：OK
+- `go test -run 'GMConsole\|GM\|Gm\|RateMul' ./internal/server -count=1`：ok（全 PASS；已知紅 boats 未觸發）
+- TDD：還原 `server_ratemul.go`／`server_gmconsole.go` 至 HEAD 53295d9 → 新案例 RED（NaN/Inf 案與 esc 兩案皆 FAIL）；套回修正 → GREEN
+- `gofmt -l`：本機 gofmt(go1.26) 對 base 0dd300b 即標 45 檔（含全部既有檔），本次 4 個改動檔無新增格式違規（gofmt -d 差異均為既有段落）；非本切片回歸
+
+回滾：`git revert <本 commit>` 或 `git checkout 53295d9 -- src/internal/server/server_ratemul.go src/internal/server/server_gmconsole.go src/internal/server/server_gm.go src/internal/server/gmconsole_third_tabs_test.go`

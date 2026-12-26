@@ -565,7 +565,7 @@ function api(path,params){
 }
 function flash(m,cls){var e=document.getElementById("msg");e.textContent=m;e.className=cls||"ok";clearTimeout(e._t);e._t=setTimeout(function(){e.className=""},4200)}
 function okerr(r){if(r&&r.ok){flash(r.msg||"ok","ok")}else{flash((r&&(r.msg||r.error))||JSON.stringify(r),"err")}return r}
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function gv(form,name){var f=document.forms[name]||document.getElementById(name);return f?(f.elements[name]?f.elements[name].value.trim():""):""}
 function fv(form,name){var f=(typeof form==="string")?(document.forms[form]||document.getElementById(form)):form;return f&&f.elements[name]?f.elements[name].value.trim():""}
 // nav

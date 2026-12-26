@@ -390,6 +390,8 @@ func (s *Server) gmNpcModelsHandler(w http.ResponseWriter, r *http.Request) {
 		key := strconv.Itoa(n.Model) + "/" + n.ModelTable
 		m, ok := seen[key]
 		if !ok {
+			// typeNo is whichever catalog row hits first — arbitrary when a
+			// model spans several typeNo (npc/apply passes its own typeNo).
 			m = &gmNpcModel{Model: n.Model, TypeNo: n.TypeNo,
 				ModelTable: n.ModelTable, ModelSource: n.ModelSource}
 			seen[key] = m

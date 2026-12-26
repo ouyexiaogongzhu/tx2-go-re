@@ -48,6 +48,8 @@ func TestGMConsoleThirdTabs(t *testing.T) {
 		{"npc models api in npc tab", `api("/gm/api/npc/models",{})`},
 		{"npc apply api", `api("/gm/api/npc/apply",p)`},
 		{"show hooks", `if(pg==="rate")rateLoad();if(pg==="act")actLoad();if(pg==="bot")botLoad();if(pg==="npc")npcLoad();`},
+		{"esc escapes single quote", `&#39;`},
+		{"esc regex includes quote", `/[&<>"']/g`},
 	}
 	for _, c := range cases {
 		if !strings.Contains(html, c.want) {
@@ -92,7 +94,16 @@ func TestGMThirdTabAPIs(t *testing.T) {
 	}
 
 	// rate: read returns current multipliers; set changes the exp getter;
-	// bad value -> transparent ok:false.
+	// bad value -> transparent ok:false. Restore the global exp afterwards so
+	// the test does not leak state into other tests.
+	gRateMul.mu.RLock()
+	origExp := gRateMul.exp
+	gRateMul.mu.RUnlock()
+	t.Cleanup(func() {
+		gRateMul.mu.Lock()
+		gRateMul.exp = origExp
+		gRateMul.mu.Unlock()
+	})
 	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul"); r["ok"] != true || r["exp"] == nil {
 		t.Errorf("ratemul read: want ok=true exp set, got %v", r)
 	}
@@ -107,6 +118,14 @@ func TestGMThirdTabAPIs(t *testing.T) {
 	}
 	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp=0"); r["ok"] != false {
 		t.Errorf("ratemul set exp=0: want ok=false, got %v", r)
+	}
+	for _, bad := range []string{"NaN", "Inf", "-Inf", "-0"} {
+		if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp="+bad); r["ok"] != false {
+			t.Errorf("ratemul set exp=%s: want ok=false, got %v", bad, r)
+		}
+	}
+	if got := ExpMultiplier(); got != 3.5 {
+		t.Errorf("ExpMultiplier after bad sets: want 3.5 unchanged, got %v", got)
 	}
 
 	// act: list ok; grant without name -> transparent failure.
