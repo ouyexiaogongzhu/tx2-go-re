@@ -498,5 +498,13 @@ func DefaultGate() *WireGate {
 
 // CheckOutbound：套件級入口（server 發幀路徑呼叫）。
 func CheckOutbound(frame []byte) ([]Violation, string) {
-	return DefaultGate().CheckOutbound(frame)
+	mode := GateMode()
+	if mode == GateOff {
+		return nil, mode
+	}
+	viols := DefaultGate().ValidateFrameShape(frame)
+	if len(viols) > 0 {
+		bbWireViolation(frame, viols, mode)
+	}
+	return viols, mode
 }

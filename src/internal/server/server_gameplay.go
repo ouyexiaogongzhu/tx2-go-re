@@ -1489,6 +1489,7 @@ func (s *Server) onUseSkill(sess *session.Session, body []byte) {
 	if len(e.Souls) > 0 && !s.soulSkillUnlocked(e, skillID) {
 		slog.Printf("onUseSkill: soul skill %d locked for %q", skillID, e.Name)
 		s.pushCombatNotice(e, skillDisplayName(skillID))
+		bbRecordAnomaly(e.Sess, "skill_soul_locked", fmt.Sprintf("skill=%d", skillID))
 		return
 	}
 	// ORIG step: skillEquipGate — failure logs (concat g_d1f907) +
@@ -1496,6 +1497,7 @@ func (s *Server) onUseSkill(sess *session.Session, body []byte) {
 	if ok, detail := s.skillEquipGate(e, skillID, level); !ok {
 		slog.Printf("onUseSkill: skill=%d equip gate: %s", skillID, detail)
 		s.pushCombatNotice(e, detail)
+		bbRecordAnomaly(e.Sess, "skill_equip_gate", detail)
 		return
 	}
 	if skillID == 0xd3 {
@@ -1504,6 +1506,7 @@ func (s *Server) onUseSkill(sess *session.Session, body []byte) {
 		if ok, detail := s.qiXingGate(e, level, targetEID); !ok {
 			slog.Printf("onUseSkill: qiXing gate skill=%d: %s", skillID, detail)
 			s.pushCombatNotice(e, detail)
+			bbRecordAnomaly(e.Sess, "skill_qixing_gate", detail)
 			return
 		}
 	}
@@ -1513,6 +1516,7 @@ func (s *Server) onUseSkill(sess *session.Session, body []byte) {
 	if ok, reason, kind := s.skillGate(e, skillID, level, targetEID); !ok {
 		slog.Printf("onUseSkill: skill=%d gate: %s", skillID, reason)
 		s.pushCombatNotice(e, reason)
+		bbRecordAnomaly(e.Sess, "skill_gate", reason)
 		if kind == 4 && reason == "face" {
 			s.faceTarget(e, targetEID)
 		}

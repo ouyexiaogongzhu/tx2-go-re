@@ -153,6 +153,7 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	}
 	if !s.actCodeGateCheck(sess, acct, actCodeFromLoginTail(tail)) {
 		sess.Rejected = true
+		bbRecordAnomaly(sess, "actcode_gate", "actcode rejected")
 		s.sendLoginFail(sess, "actcode rejected")
 		return
 	}
