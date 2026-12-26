@@ -563,14 +563,6 @@ func (s *Server) sendClientInterfaceFixed(sess *session.Session, msgID uint32, b
 	s.rawSend(sess, protocol.BuildClientInterfaceFixed(msgID, body, len(body), len(body), 0, 0))
 }
 
-func (s *Server) entityMethod(sess *session.Session, msgID uint32, eid uint32, body []byte) {
-	s.rawSend(sess, protocol.BuildEntityClientMethod(msgID, eid, body, 0, 0, 0))
-}
-
-func (s *Server) entityMethodSub(sess *session.Session, msgID uint32, eid uint32, sub uint8, body []byte) {
-	s.rawSend(sess, protocol.BuildEntityClientMethodSub(msgID, eid, sub, body, 0, 0, 0))
-}
-
 // ---------------------------------------------------------------- world map
 
 func worldKey(eid int, space uint32) string { return fmt.Sprintf("%d/%d", space, eid) }
