@@ -348,13 +348,14 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 	}
 	if s.Store == nil {
 		// obs-l2: record unavailability — never a persist round that could
-		// read as success (現況 return 0 冒充成功 is a known defect, separate
-		// ticket).
+		// read as success. D1 (fix-w1): return a failure count, not 0 — 0 is
+		// the clean-save contract and let roleSaveTick commit the roleSaved
+		// fingerprint for a save that never happened.
 		s.factStoreUnavailable(e)
-		return 0
+		return 1
 	}
 	c := roleToCharacter(e)
-	errs := 0
+	errs, attempted := 0, 0
 	saveID := ""
 	var covered []string
 	if s.facts != nil { // obs-l2: round header drains the covered actions
@@ -364,6 +365,7 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 		s.factPersistAttempted(e, saveID, rev, covered)
 	}
 	fail := func(what string, err error) {
+		attempted++
 		if err != nil {
 			errs++
 			slog.Printf("persistRoleData %s %q: %v", what, e.Name, err)
@@ -391,6 +393,11 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 	}
 	fail("monsterSouls", s.Store.SaveCharacterMonsterSouls(c))
 	fail("friends", s.Store.SaveCharacterFriends(c))
+	if errs > 0 { // D3 (fix-w1): a round with failed tables is a partial save,
+		// never a clean one — mark it so R-PUR-02 can judge without a
+		// transaction (the store API has none).
+		s.factPersistPartial(e, saveID, attempted-errs, errs)
+	}
 	slog.Printf("persistRoleData %q id=%d errs=%d level=%d cash=%d pp=%d hp=%d sp=%d exp=%d inv=%d equip=%d skills=%d shortcut=%d souls=%d friends=%d",
 		e.Name, e.Sess.CharDBID, errs, e.Level, e.Cash, e.PP, e.HP, e.SP, e.Exp,
 		len(e.Inventory), len(e.Equipment), len(e.Skills), len(e.Shortcut),
@@ -3110,8 +3117,18 @@ func (s *Server) tradeExecuteSwap(ts *tradeSession) {
 	// R-PUR-08 judges the pair.
 	s.factTradeSwap("a", a, b, tradeID, cashA, itemsB)
 	s.factTradeSwap("b", b, a, tradeID, -cashA, itemsA)
-	s.persistRoleData(a)
-	s.persistRoleData(b)
+	errsA := s.persistRoleData(a)
+	errsB := s.persistRoleData(b)
+	if errsA > 0 || errsB > 0 { // D4 (fix-w1): items/cash already moved — a
+		// failed post-swap save must not stay silent; R-PUR-08 judges the pair.
+		slog.Printf("tradeExecuteSwap: persist FAILED a=%d(errs=%d) b=%d(errs=%d)", ts.AEID, errsA, ts.BEID, errsB)
+	}
+	if errsA > 0 {
+		s.factTradePersistFailed("a", a, tradeID, errsA)
+	}
+	if errsB > 0 {
+		s.factTradePersistFailed("b", b, tradeID, errsB)
+	}
 	slog.Printf("tradeExecuteSwap: a=%d b=%d done", ts.AEID, ts.BEID)
 }
 

@@ -411,22 +411,55 @@ func (s *Server) dialogShopOpen(sess *session.Session, e *aoiEntry, placeID int)
 	slog.Printf("dialog shop open: place=%d eid=%d name=%q goods=%d", placeID, eid, sh.Name, len(sh.Goods))
 }
 
-// shopBuy grants the purchased item straight into the inventory (legacy
-// direct-grant path; the dialog flag-2 option now rides dialogShopOpen).
+// shopBuy is the legacy dialog purchase path (the dialog flag-2 option now
+// rides dialogShopOpen). D6 (fix-w1): it used to grant free; it now charges
+// the stall-path price (registerStallShop's Buy table) with a balance check.
 func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int) {
 	if e == nil || itemID <= 0 {
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
-	// obs-l2: this legacy path grants without debiting (現況缺陷, recorded
-	// only — fixing it is a separate ticket).
+	unit := 0
+	stallShopsMu.Lock()
+	if eid, ok := stallByPlace[placeID]; ok {
+		if sh := stallShops[eid]; sh != nil {
+			unit = sh.Buy[itemID]
+		}
+	}
+	stallShopsMu.Unlock()
 	act := s.factNewAction()
 	e.factNoteAction(act)
 	invBefore := len(e.Inventory)
+	deny := func(reason string) {
+		d := s.factCtx(sess, e, act, "", obs.FactPurchaseDecision)
+		d.Decision, d.Reason, d.ItemID = "deny", reason, int64(itemID)
+		d.Unit, d.Count, d.Total = int64(unit), 1, int64(unit)
+		d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
+		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(invBefore)
+		d.SnapKnown = true
+		s.factEmit(d)
+		slog.Printf("shop buy DENY %s: char=%q place=%d item=%d price=%d cash=%d", reason, e.Name, placeID, itemID, unit, e.Cash)
+		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	}
+	if unit <= 0 { // no registered price -> refuse instead of the old free grant
+		deny("no_price")
+		return
+	}
+	if e.Cash < unit {
+		deny("insufficient_cash")
+		return
+	}
 	d := s.factCtx(sess, e, act, "", obs.FactPurchaseDecision)
-	d.Decision, d.Reason, d.ItemID = "accept", "legacy_shopbuy_direct_grant", int64(itemID)
-	d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
+	d.Decision, d.Reason, d.ItemID = "accept", "legacy_shopbuy", int64(itemID)
+	d.Unit, d.Count, d.Total = int64(unit), 1, int64(unit)
+	d.CashBefore, d.InvLenBefore = int64(e.Cash), int64(invBefore)
+	d.SnapKnown = true
 	s.factEmit(d)
+	e.Cash -= unit
+	db := s.factCtx(sess, e, act, "", obs.FactCurrencyDebited)
+	db.ItemID, db.Unit, db.Count, db.Total = int64(itemID), int64(unit), 1, int64(unit)
+	db.CashBefore, db.CashAfter, db.DeltaCash = int64(e.Cash+unit), int64(e.Cash), int64(-unit)
+	s.factEmit(db)
 	slot := shopSlotFor(e, itemID)
 	e.Inventory = append(e.Inventory, slot)
 	gr := s.factCtx(sess, e, act, "", obs.FactInventoryGranted)
@@ -436,7 +469,7 @@ func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int
 	if e.Sess != nil {
 		s.sendInvMoveAck(e.Sess, slot)
 	}
-	slog.Printf("shop buy: char=%q place=%d item=%d slots=%d", e.Name, placeID, itemID, len(e.Inventory))
+	slog.Printf("shop buy: char=%q place=%d item=%d price=%d slots=%d", e.Name, placeID, itemID, unit, len(e.Inventory))
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
