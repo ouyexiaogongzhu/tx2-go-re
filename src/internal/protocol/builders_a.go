@@ -504,11 +504,16 @@ func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
 // Recovered at 0x7dd857; round-2 re-decompile (tw2server 0x7feb37) confirms
 // the 36B body: u32@0 entityID, u32@4, u32@8, f32@0xc..0x20 (6 floats —
 // pos3f + dir3f; dial2 pk-c77bb8f5: 0x34 body eid|space|0|pos3f|dir0).
-// methodID: a5>0 -> u8(a5); a5<=0 -> ciID("forcedPosition") with the glob
+// methodID: methodSel>0 -> u8(methodSel); methodSel<=0 -> ciID("forcedPosition") with the glob
 // default 0x34 (binary server knob s.forcedPosID @0x420, env
-// TW2_FORCED_POS_ID; go-re glob.forcedPosDef). a5==0 also falls to the
-// default: ORIG never emits msgID 0 downlink (golden 0x00 count = 0).
-func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, dx, dy float32, a5, a6 uint64) []byte {
+// TW2_FORCED_POS_ID; go-re glob.forcedPosDef). methodSel==0 also falls to
+// the default: ORIG never emits msgID 0 downlink (golden 0x00 count = 0).
+// ORIG tail is three params (0x7fe9e0 decomp: frame a5 slot=param_7,
+// a6 slot=param_8, methodSel=param_9@stack+0x58); 17585db conflated the a5
+// slot with methodSel, so the method id (or 0xffffffff) landed in the frame
+// key slot — key0-audit §4-G blind spot. golden-1222 b8/9c 0x34 frames
+// carry the session channel key (e.g. 0x8a3d85ba) in the a5 slot.
+func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz float32, dx, dy float32, key, a6, methodSel uint64) []byte {
 	body := make([]byte, 0, 36)
 	body = append(body, le32(entityID)...)
 	body = append(body, le32(x)...)
@@ -519,11 +524,11 @@ func BuildForcedPosition(entityID uint32, x, y uint32, z float32, fx, fy, fz flo
 	body = append(body, f32bits(fz)...)
 	body = append(body, f32bits(dx)...)
 	body = append(body, f32bits(dy)...)
-	methodID := uint8(a5)
-	if int64(a5) <= 0 {
+	methodID := uint8(methodSel)
+	if int64(methodSel) <= 0 {
 		methodID = uint8(ciID("forcedPosition", glob.forcedPosDef))
 	}
-	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), key, a6)
 }
 
 // BuildDetailedPosition: [u32 LE entityID][f32 x][f32 y][f32 z][f32 hx]

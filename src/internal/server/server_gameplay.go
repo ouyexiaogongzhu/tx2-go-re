@@ -1702,7 +1702,7 @@ func (s *Server) pushCombatOff(e *aoiEntry) {
 		return
 	}
 	s.rawSend(e.Sess, s.chanWrap(protocol.BuildTargetIDProp(uint32(e.WireEID), nil, 0, 0, 0)))
-	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, sessKeyOf(e.Sess), 1, 0)))
 	slog.Printf("pushCombatOff: eid=%d wireEID=%d", e.EID, e.WireEID)
 }
 
@@ -1772,7 +1772,7 @@ func (s *Server) pushCombatOffIdle(e *aoiEntry) bool {
 	if e.Sess == nil {
 		return true
 	}
-	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, 1, 1, 0)))
+	s.rawSend(e.Sess, s.chanWrap(protocol.BuildEntityProperty(uint32(e.WireEID), 0, []byte{0}, sessKeyOf(e.Sess), 1, 0)))
 	slog.Printf("pushCombatOffIdle: eid=%d wireEID=%d idleSecs=%v", e.EID, e.WireEID, combatIdleSeconds)
 	return true
 }

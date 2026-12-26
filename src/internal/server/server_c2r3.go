@@ -51,7 +51,7 @@ func (s *Server) pushCorpseIsEmpty(e *aoiEntry, eid uint32, flag byte, name stri
 	if e == nil || e.Sess == nil || eid == 0 || !corpsePushEmptyGate {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEntityProperty(eid, 0x1a, []byte{flag}, 1, 1, 0))
+	s.rawSend(e.Sess, protocol.BuildEntityProperty(eid, 0x1a, []byte{flag}, sessKeyOf(e.Sess), 1, 0))
 	slog.Printf("corpse isEmpty eid=%d flag=%d (%s)", eid, flag, name)
 }
 
