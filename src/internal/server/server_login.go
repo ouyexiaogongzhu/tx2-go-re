@@ -2429,6 +2429,14 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		attribute.Int("tx2.eid", eid),
 		attribute.Int("tx2.space_id", int(e.SpaceID)))
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
+	// bind2 (0x491533 crash, VM 76b31ae4): ORIG sends a 0x82 characterDetail
+	// row on EVERY select/create completion (golden-1222 create: frames.json
+	// #1205 C2 -> #1218 row). The client LoginReplyHandler (0x48eb90)
+	// stores the row first byte - entityID u32 LE, must be 1 - into the
+	// bind record at [0x21]; on timeout it writes 2 (0x48c0f0) and bind
+	// 0x490b90 skips the copy path, leaving [esi+0x1ddc] null so the first
+	// own-avatar client method (0xa6 npc dialog) crashes at 0x491533.
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
 }
