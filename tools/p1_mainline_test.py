@@ -48,8 +48,8 @@ def good_run_frames():
         tx("s1", b"\x00\x06" + b"\x00" * 10),
         tx("s1", b"\x00\x07" + b"\x00" * 10),
         tx("s1", b"\x00\x08" + b"\x00" * 10),
-        tx("s1", b"\x9c\x01" + K + b"\x0a" + b"\x00" * 42),   # 9c01|0a|48
-        tx("s1", b"\x9c\x01" + K + b"\x0a" + b"\x00" * 75),   # 9c01|0a|80
+        tx("s1", b"\x9c\x01" + K + b"\x0a" + b"\x00" * 42),   # 9c01|0a|49
+        tx("s1", b"\x9c\x01" + K + b"\x0a" + b"\x00" * 75),   # 9c01|0a|82
         tx("s1", b"\xa6\x00" + b"\x8c\x02\x00\x00\x00"),
         tx("s1", b"\xb8\x01" + K + b"\xa6\x00" + b"\x00" * 3),  # keyed companion
         tx("s2", b"\x9c\x01" + K + b"\x0a" + b"\x00" * 42),   # second session enter
@@ -106,6 +106,12 @@ bad = [m for m, ok, _ in judge(analyze(lines_of(good_run_frames())), 0,
 assert bad == ["key0-drop"] and "non-ghost:1" in [
     r for m, ok, r in judge(analyze(lines_of(good_run_frames())), 0,
                             key0_drops(CL)) if m == "key0-drop"], bad
+
+# F1: cluster log missing (kd=None) -> key0-drop fail-closed
+res = {mid: (ok, reason) for mid, ok, reason
+       in judge(analyze(lines_of(good_run_frames())), 0, None)}
+assert not res["key0-drop"][0], res["key0-drop"]
+assert res["key0-drop"][1] == "missing:cluster-log", res["key0-drop"]
 
 # ghost-only key0-drop stays clean
 res = {mid: (ok, reason) for mid, ok, reason

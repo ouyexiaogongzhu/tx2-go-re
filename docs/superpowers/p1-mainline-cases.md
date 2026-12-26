@@ -34,6 +34,13 @@ exit code：全過 0，任一敗 1（可當閘）。
    屬不同長度變體，本判定器按工單只認 `9801|33`。
 4. **ghost 定義**：14B 且 `hex[12:14]=="05"`、18B 且 `hex[12:14]=="0b"`
    的 key0-drop 視為 ghost 排除；其餘 drop 皆計 non-ghost，要求 ==0。
+5. **判定簡化（計劃表偏離披露）**：M3 只驗相異 `9c01|0a|*` 族 ≥2，
+   未實作「數量與 golden 範圍一致」（任何長度皆收，自測自身用
+   49/82B）；M4 只驗 `9801|33`/`0008`/`000f` 出現，未查幀是否
+   keyed；M5 只數 facts `entry_requested`，未查幀仍 keyed／
+   extra=0／facts 有實體決策。緩解：key0-drop non-ghost==0 閘
+   間接保證送達幀帶 key（推論）；extra=0 屬 parity_gate 職責，
+   不在本工具。
 
 ## 實跑證據（2026-12-27，base 1f135c9）
 
@@ -63,7 +70,7 @@ P1 MAINLINE: FAIL key0-drop reason=non-ghost:5
 `obs-6bb39c6c`：登入在選角前中斷（facts 1 筆 entry_requested 後
 `entry_decision deny no_char`），無任何主線 tx → M1–M5 全敗。
 `30b456d`：M1/M2/M3/M5 有完整證據（3 個 session 進世界、a600+keyed b801、
-17 個 `9c01|0a|*` 族），敗在 M4（無 33B chan98 幀、無 `000f`）與
+15 個 `9c01|0a|*` 族），敗在 M4（無 33B chan98 幀、無 `000f`）與
 key0-drop（8 drop 中 3 ghost，5 筆 non-ghost：44B×2、49B×3）。
 
 自測：`python3 tools/p1_mainline_test.py` →

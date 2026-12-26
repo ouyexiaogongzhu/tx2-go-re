@@ -121,6 +121,10 @@ def judge(a, facts_requested, kd):
               or (not a["has_sid"] and a["aoi_frames"] >= 2))
     res.append(("M5", second, "" if second else "missing:second-enterWorld"))
 
+    if kd is None:
+        # cluster log missing = no evidence -> fail-closed (audit F1)
+        res.append(("key0-drop", False, "missing:cluster-log"))
+        return res
     total, ghost, non_ghost = kd
     res.append(("key0-drop", non_ghost == 0,
                 "" if non_ghost == 0 else "non-ghost:%d" % non_ghost))
@@ -142,14 +146,16 @@ def main():
         with open(facts, encoding="utf-8", errors="replace") as fh:
             facts_requested = sum(1 for l in fh if '"entry_requested"' in l)
     clus = find_like(repo, a.run, "cluster-manual-%s.log")
-    kd = key0_drops(open(clus, encoding="utf-8", errors="replace")) if clus \
-        else (0, 0, 0)
+    kd = None
+    if clus:
+        kd = key0_drops(open(clus, encoding="utf-8", errors="replace"))
     print("p1_mainline run=%s framelog=%s facts=%s cluster=%s"
           % (a.run, log, facts, clus))
     for mid, ok, reason in judge(an, facts_requested, kd):
         print("%s %s%s" % (mid, "PASS" if ok else "FAIL",
                            "" if ok else " " + reason))
-    print("key0-drop total=%d ghost=%d non-ghost=%d" % kd)
+    if kd is not None:
+        print("key0-drop total=%d ghost=%d non-ghost=%d" % kd)
     bad = [(m, r) for m, ok, r in judge(an, facts_requested, kd) if not ok]
     if not bad:
         print("P1 MAINLINE: PASS M1..M5")
