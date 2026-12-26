@@ -1,9 +1,22 @@
 #!/usr/bin/env python3
-"""GP-04 golden family census — W1 rules-book v1 (R2/R3/R5/R6/R7).
+"""GP-04/GP-08 golden family census — R2 v1.1 (golden-rules-v1.1.md).
 
 Reads capture/golden-session-1222/analysis/frames.json (L1 derivative,
-sha256-locked), groups frames into protocol families, classifies each family
-per the 1b9819c code rules, writes the census JSON + the GP-05 stats MD.
+sha256-locked), groups frames into protocol families under the R2 v1.1
+keying, classifies each family per the 1b9819c code rules, writes the
+census JSON + the W2 stats MD. The census JSON is the direct input for
+the protocol.json families.* build (tools/golden_protocol_build.py).
+
+Keying (R2 v1.1 §2, supersedes the W1 R2 literal):
+  up    prefix4|len                       -> 36 (inner0 kept as refine stat)
+  down  9c01|ack (15B trailer 01)         -> 1
+        9c01|<op>|<len>                   -> 119 (50 ops)
+        9801|<len>                        -> 2
+        plain/mercury msg-id (prefix4)    -> 23 (len_variants[])
+                                        = 145
+count_recorded = frames.json rows; count_logical = (t,dir,hex) dedup
+(proxy 32201<->56519 mirrors phase1/phase2 byte-for-byte — flow is not
+a family dimension, golden-rules-v1.1.md §1).
 
 Stdlib only; deterministic output (no timestamps, fixed sort order).
 Per R6 this never reads our server output — golden capture only.
@@ -17,9 +30,13 @@ import sys
 
 EXPECT_SHA = "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
 EXPECT_TOTAL, EXPECT_UP, EXPECT_DOWN = 72054, 31087, 40967
-EXPECT_FAM_UP, EXPECT_FAM_DOWN = 36, 83  # golden-w1-baseline.json primary.families
+# R2 v1.1 canon (golden-rules-v1.1.md §2): up 36; down 145 = 9c01 120
+# (ack 1 + 50 ops x 119 forms) + 9801 2 + plain/mercury msg-id 23.
+EXPECT_FAM_UP, EXPECT_FAM_DOWN = 36, 145
+EXPECT_FAM_DOWN_9C01, EXPECT_FAM_DOWN_9801, EXPECT_FAM_DOWN_ID = 120, 2, 23
+# §1 mirror dedup: proxy 32201<->56519 mirrors phase1/phase2 byte-for-byte.
+EXPECT_LOGICAL_UP, EXPECT_LOGICAL_DOWN = 21209, 22863
 SRC_REF = "capture/golden-session-1222/analysis/frames.json"
-SRC_SHA16 = EXPECT_SHA[:16]  # R7: evidence sha is first 16 hex
 OUT_JSON = "/home/vincent/rea-work/tx2/reports/golden-census-families.json"
 OUT_MD = "/home/vincent/rea-work/tx2/reports/golden-w2-census.md"
 
@@ -115,24 +132,39 @@ def classify_up(p):
 def classify_down(p):
     if p[0] == 0x9C and p[1] == 0x01:
         if len(p) == 15 and p[14] == 0x01:  # framelog.go isAck9c01
-            return "opaque-ack", HANDLER["b8AckFrame"], None
+            return "opaque-ack", HANDLER["b8AckFrame"]
         if len(p) >= 7:  # nested mercury op at pkt[6] (framelog.go frameOp)
             op = p[6]
             cls = "dispatch:" + FRAME_NAMES[op] if op in FRAME_NAMES else "unknown"
-            return cls, "", "%02x" % op
-        return "unknown", "", ""
+            return cls, ""
+        return "unknown", ""
     if p[0] == 0x98 and p[1] == 0x01:
         if len(p) == 10:  # chan98Frame 10B builder shape
-            return "dispatch:chan98Frame", HANDLER["chan98Frame"], None
-        return "unknown", "", None
+            return "dispatch:chan98Frame", HANDLER["chan98Frame"]
+        return "unknown", ""
     if p[0] == 0xA4:
         # a4ff loginReply echoes the a1 requestId (server_login.go:44)
-        return "dispatch:onLoginPacketLocked", HANDLER["onLoginPacketLocked"], None
+        return "dispatch:onLoginPacketLocked", HANDLER["onLoginPacketLocked"]
     if p[0] == 0x00:
         if p[1] in FRAME_NAMES:
-            return "dispatch:" + FRAME_NAMES[p[1]], "", None
-        return "unknown", "", None
-    return "unknown", "", None
+            return "dispatch:" + FRAME_NAMES[p[1]], ""
+        return "unknown", ""
+    return "unknown", ""
+
+
+def down_group(p, flen):
+    """R2 v1.1 §2 downlink family key: channel families carry len in the
+    key; the remaining plain/mercury frames key by msg-id (prefix4) and
+    list their length variants instead."""
+    if p[0] == 0x9C and p[1] == 0x01:
+        if len(p) == 15 and p[14] == 0x01:
+            return "9c01|ack"
+        if len(p) >= 7:
+            return "9c01|%02x|%d" % (p[6], flen)
+        return "9c01|%d" % flen  # sub-ack short frame (none in golden-1222)
+    if p[0] == 0x98 and p[1] == 0x01:
+        return "9801|%d" % flen
+    return p[:2].hex()  # plain / mercury msg-id
 
 
 def main():
@@ -153,85 +185,101 @@ def main():
     if bad:
         die("len/hex mismatch on %d frames" % len(bad))
 
-    fams = {}  # group key -> record being accumulated
-    mix = {}  # group key -> Counter of per-frame inner0 (up) / op (down 9c01)
+    fams = {}  # ("up"|"down", family key) -> record being accumulated
+    logical = {"up": set(), "down": set()}
     n_up = n_down = 0
-    for idx, f in enumerate(frames):
+    for f in frames:
         p = bytes.fromhex(f["hex"])
         d = f["dir"]
+        logical[d].add((f["t"], f["hex"]))
+        i0 = -1
         if d == "up":
             n_up += 1
             env = p[:2].hex()
             inner = b8_inner(p)
             i0 = inner[0] if inner else (p[1] if len(p) > 1 else -1)
-            gkey = (env, f["len"])  # baseline parity: up families = env x len
-            key = "%s|%02x|%d" % (env, i0, f["len"])
+            key = "%s|%d" % (env, f["len"])  # R2 v1.1: prefix4|len, no inner0
             cls, handler = classify_up(p)
-            op = None
-            mix.setdefault(gkey, {})[i0] = mix.get(gkey, {}).get(i0, 0) + 1
         else:
             n_down += 1
-            env = p[:2].hex()
-            if p[0] == 0x00:
-                gkey = (env,)  # mercury: msg id is the family; len is per-instance
-                key = env
-            else:
-                gkey = (env, f["len"])
-                key = "%s|%d" % (env, f["len"])
-            cls, handler, op = classify_down(p)
-            if op:  # 9c01 non-ack inner op histogram (acks/short frames skip)
-                v = int(op, 16)
-                mix.setdefault(gkey, {})[v] = mix.get(gkey, {}).get(v, 0) + 1
-        r = fams.get(gkey)
+            key = down_group(p, f["len"])
+            cls, handler = classify_down(p)
+        r = fams.get((d, key))
         if r is None:
-            r = fams[gkey] = {
-                "key": key, "dir": d, "count": 0, "first_t": f["t"],
-                "last_t": f["t"], "sample_hex": f["hex"],
-                "inner_prefix": f["hex"][:16], "class": cls, "handler": handler,
-                "status": "inferred", "sample_idx": idx,
+            r = fams[(d, key)] = {
+                "key": key, "dir": d, "count_recorded": 0,
+                "first_t": f["t"], "last_t": f["t"], "sample_hex": f["hex"],
+                "class": cls, "handler": handler, "status": "inferred",
+                "_seen": set(),
             }
-            if op is not None:
-                r["op"] = op
-            elif d == "down" and p[0] == 0x9C and p[1] == 0x01:
-                r["op"] = ""  # ack family: op field present but empty
-        r["count"] += 1
+            if d == "up":
+                r["inner0"] = {}  # R2 v1.1: refine stat, not a key component
+            elif r["key"] == p[:2].hex() and p[0] not in (0x9C, 0x98):
+                r["len_variants"] = []  # plain/mercury msg-id family
+        r["count_recorded"] += 1
         r["last_t"] = f["t"]
+        r["_seen"].add((f["t"], f["hex"]))
+        if d == "up":
+            i0s = "%02x" % i0 if i0 >= 0 else str(i0)
+            r["inner0"][i0s] = r["inner0"].get(i0s, 0) + 1
+        elif "len_variants" in r and f["len"] not in r["len_variants"]:
+            r["len_variants"].append(f["len"])
 
     if n_up != EXPECT_UP or n_down != EXPECT_DOWN:
         die("up/down %d/%d != %d/%d" % (n_up, n_down, EXPECT_UP, EXPECT_DOWN))
+    log_up, log_down = len(logical["up"]), len(logical["down"])
+    if log_up != EXPECT_LOGICAL_UP or log_down != EXPECT_LOGICAL_DOWN:
+        die("logical dedup %d/%d != R2 v1.1 %d/%d"
+            % (log_up, log_down, EXPECT_LOGICAL_UP, EXPECT_LOGICAL_DOWN))
+    for r in fams.values():
+        r["count_logical"] = len(r["_seen"])
+        del r["_seen"]
+        if "len_variants" in r:
+            r["len_variants"].sort()
     up_f = [r for r in fams.values() if r["dir"] == "up"]
     dn_f = [r for r in fams.values() if r["dir"] == "down"]
     if len(up_f) != EXPECT_FAM_UP or len(dn_f) != EXPECT_FAM_DOWN:
-        die("family counts %d/%d != baseline %d/%d"
+        die("family counts %d/%d != R2 v1.1 %d/%d"
             % (len(up_f), len(dn_f), EXPECT_FAM_UP, EXPECT_FAM_DOWN))
+    n9c01 = sum(1 for r in dn_f if r["key"].startswith("9c01"))
+    n9801 = sum(1 for r in dn_f if r["key"].startswith("9801"))
+    nid = len(dn_f) - n9c01 - n9801
+    if (n9c01, n9801, nid) != (EXPECT_FAM_DOWN_9C01, EXPECT_FAM_DOWN_9801,
+                               EXPECT_FAM_DOWN_ID):
+        die("down composition %d/%d/%d (9c01/9801/msg-id) != R2 v1.1 %d/%d/%d"
+            % (n9c01, n9801, nid, EXPECT_FAM_DOWN_9C01, EXPECT_FAM_DOWN_9801,
+               EXPECT_FAM_DOWN_ID))
 
     for r in sorted(fams.values(), key=lambda r: (r["dir"], r["key"])):
         r["evidence"] = [{
-            "kind": "golden", "ref": "%s:frame%d" % (SRC_REF, r.pop("sample_idx")),
-            "sha256": SRC_SHA16,
+            "kind": "golden", "ref": SRC_REF, "sha256": EXPECT_SHA,
         }]
     families = sorted(fams.values(), key=lambda r: (r["dir"], r["key"]))
     out = {
         "meta": {
             "tool": "tools/golden_census.py",
             "repo": "tx2-go-re @ 1b9819c",
-            "rules": "W1 rules-book v1 (golden-w1-20261226.md R2/R3/R5/R6/R7)",
+            "rules": "R2 v1.1 (golden-rules-v1.1.md 2026-12-26; "
+                     "golden-w1-20261226.md R1/R3-R8)",
             "source": SRC_REF, "source_sha256": EXPECT_SHA,
             "session": "golden-session-1222 (ORIG 1222, account v) — single "
                        "session, do not generalize (R6)",
             "frames_total": EXPECT_TOTAL, "up": n_up, "down": n_down,
+            "logical_up": log_up, "logical_down": log_down,
             "families_up": len(up_f), "families_down": len(dn_f),
             "status_rule": "R4: golden-only source -> all inferred; promotion "
                            "is Manager+Qwen4 scope",
-            "keying_note": "up: group (env,len), key=env|inner0(sample)|len; "
-                           "down channel: (prefix4,len); down [00][id] mercury: "
-                           "id-only key (len is per-instance). R2-literal "
-                           "prefix4|len would give down 89 — the id merge (-6: "
-                           "0008/0080/0081/0082 len variants) is required to "
-                           "reproduce baseline families down=83; flagged for "
-                           "rules-book amendment. 9c01 non-ack carries op=sample "
-                           "pkt[6] (50 distinct ops in this session); 10B b801 "
-                           "polls have inner0=seq LSB, not an op byte.",
+            "keying_note": "R2 v1.1 §2: up prefix4|len (36; inner0 kept as "
+                           "refine stat — b8 envelopes share one envelope per "
+                           "op set, keying by env|inner0|len would explode 36 "
+                           "into 236). down 9c01|ack (15B trailer 01, 28928) + "
+                           "9c01|<op>|<len> (50 ops, 119 forms, 11572) + "
+                           "9801|<len> (10 x386, 39 x2) + plain/mercury "
+                           "msg-id prefix4 (22 00xx ids + a4ff, 79 frames, "
+                           "len_variants[]) = 145. count_logical = (t,dir,hex)"
+                           " dedup — flow proxy 32201<->56519 mirrors "
+                           "phase1/phase2 byte-for-byte; flow is NOT a family "
+                           "dimension.",
         },
         "families": families,
     }
@@ -239,15 +287,15 @@ def main():
         json.dump(out, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
 
-    # GP-05 stats MD
+    # W2 stats MD
     def top20(rows):
-        rows = sorted(rows, key=lambda r: (-r["count"], r["key"]))[:20]
-        lines = ["| key | count | first_t | last_t | class | handler |",
-                 "|---|---|---|---|---|---|"]
+        rows = sorted(rows, key=lambda r: (-r["count_recorded"], r["key"]))[:20]
+        lines = ["| key | count_recorded | count_logical | first_t | last_t | class | handler |",
+                 "|---|---|---|---|---|---|---|"]
         for r in rows:
-            lines.append("| `%s` | %d | %s | %s | %s | %s |" % (
-                r["key"], r["count"], r["first_t"], r["last_t"],
-                r["class"], r["handler"] or "—"))
+            lines.append("| `%s` | %d | %d | %s | %s | %s | %s |" % (
+                r["key"], r["count_recorded"], r["count_logical"],
+                r["first_t"], r["last_t"], r["class"], r["handler"] or "—"))
         return lines
 
     cls_rows = {}
@@ -255,18 +303,20 @@ def main():
         c = cls_rows.setdefault(r["class"], [0, 0, 0])  # up_f, dn_f, frames
         c[0] += r["dir"] == "up"
         c[1] += r["dir"] == "down"
-        c[2] += r["count"]
+        c[2] += r["count_recorded"]
     md = []
-    md.append("# Golden W2 Census（GP-04/GP-05）\n")
+    md.append("# Golden W2 Census（GP-04/GP-05，R2 v1.1 重算）\n")
     md.append("- 產出：`tools/golden_census.py`（tx2-go-re @ `1b9819c`，worktree "
-              "`tx2-go-re-wt-gp04` / `chore/golden-census`）；規則：W1 規則書 v1 "
-              "（`golden-w1-20261226.md` R2/R3/R5/R6/R7）")
+              "`tx2-go-re-wt-gp04` / `chore/golden-census`）；規則：**R2 v1.1** "
+              "（`golden-rules-v1.1.md` 2026-12-26 Manager 裁定，取代 W1 R2；"
+              "其餘 R1/R3-R8 續用）")
     md.append("- 來源：`%s` sha256 `%s`（已驗）" % (SRC_REF, EXPECT_SHA))
     md.append("- 驗證：frames 72054 ✓、up 31087 ✓、down 40967 ✓、len*2==len(hex) "
-              "×72054 ✓、家族 up **36** ＋ down **83** ＝ 119 ✓（＝ "
-              "`golden-w1-baseline.json` primary.families）\n")
+              "×72054 ✓、logical（(t,dir,hex) 去重）up **21209** / down **22863** ✓"
+              "（＝ R2 v1.1 §1 鏡像去重）、家族 up **36** ＋ down **145** ＝ 181 ✓"
+              "（＝ R2 v1.1 正典；組成 9c01 120 ＋ 9801 2 ＋ plain/mercury msg-id 23）\n")
     md.append("## 家族計數與分類分佈\n")
-    md.append("| class | up 族 | down 族 | 幀數 |")
+    md.append("| class | up 族 | down 族 | 幀數(recorded) |")
     md.append("|---|---|---|---|")
     for c in sorted(cls_rows, key=lambda c: (-cls_rows[c][2], c)):
         u, d, n = cls_rows[c]
@@ -278,34 +328,48 @@ def main():
     md.append("## 下行前 20 族\n")
     md += top20(dn_f)
     md.append("")
-    md.append("## 混合族（族內 inner0/op 不唯一；key/class/op 取樣本幀，細化屬 GP-08）\n")
-    md.append("| key | 族內分佈 |")
-    md.append("|---|---|")
-    mixed = []
-    for gkey, c in mix.items():
-        if len(c) > 1:
-            r = fams[gkey]
-            dist = " ".join("%s×%d" % (v, c[v]) for v in sorted(c, key=lambda v: (-c[v], v)))
-            mixed.append((r["dir"], r["key"], dist))
-    for d, k, dist in sorted(mixed, key=lambda t: (t[0], t[1])):
-        md.append("| `%s` | %s |" % (k, dist))
+    md.append("## 上行族 inner0 分佈（R2 v1.1 refine 欄；>1 個 inner0 的族，"
+              "每族顯示前 8 個）\n")
+    md.append("| key | 族數 | inner0 分佈 |")
+    md.append("|---|---|---|")
+    for r in sorted(up_f, key=lambda r: r["key"]):
+        if len(r["inner0"]) > 1:
+            items = sorted(r["inner0"].items(),
+                           key=lambda kv: (-kv[1], kv[0]))
+            shown = " ".join("`%s`×%d" % (k, v) for k, v in items[:8])
+            if len(items) > 8:
+                shown += " …+%d more" % (len(items) - 8)
+            md.append("| `%s` | %d | %s |" % (r["key"], len(items), shown))
     md.append("")
-    md.append("## 口徑註記（R5/R6/R7）\n")
-    md.append("- keying：見 JSON `meta.keying_note`；下行 mercury 以 msg-id 為族是"
-              "重現 baseline 83 的唯一原則性口徑（R2 字面 `prefix4|len` 得 89），"
-              "已列規則書待修條目，由 Manager 定奪。")
+    md.append("## plain/mercury msg-id 族（len 變體不入 key，列 len_variants）\n")
+    md.append("| key | count_recorded | count_logical | len_variants | class |")
+    md.append("|---|---|---|---|---|")
+    for r in sorted(dn_f, key=lambda r: r["key"]):
+        if "len_variants" in r:
+            md.append("| `%s` | %d | %d | %s | %s |" % (
+                r["key"], r["count_recorded"], r["count_logical"],
+                "/".join(str(v) for v in r["len_variants"]), r["class"]))
+    md.append("")
+    md.append("## 口徑註記（R5/R6/R7，R2 v1.1）\n")
+    md.append("- keying：見 JSON `meta.keying_note`。R2 v1.1 下行三空間：9c01（ack "
+              "與 op|len 分族）、9801（len 分族）、其餘 plain／mercury 以 msg-id 為族"
+              "（len 變體列 `len_variants[]`，如 0082 有 37/38/47/49 四變體）；"
+              "23 個 msg-id 含 a4ff。flow（proxy/phase1/phase2）不是分族維度。")
     md.append("- class＝R3 閉集；判別照 1b9819c：`isAck9c01`（framelog.go:355）、"
               "`b8Inner`（:336）、`isOpaqueMovementBundle`（server_login.go:584）、"
               "b8 switch（server_login.go:693）、`frameNames`（framelog.go:31）。"
               "handler＝已定位的 1b9819c 函數 file:line，未定位者空串（提案欄，R5）。")
-    md.append("- status 全數 `inferred`（R4：單側 golden 來源）；evidence 按 R7 帶 "
-              "frames.json 指紋（前 16 hex）與樣本幀號。")
-    md.append("- 本票不改 protocol.json（GP-08 範圍）、不改 Go 碼、不碰 capture/**（R6）。")
+    md.append("- status 全數 `inferred`（R4：單側 golden 來源）；evidence 帶 "
+              "frames.json 完整 sha256（R7）。")
+    md.append("- 本票不改 protocol.json 結構以外的 Go 碼／測試、不碰 capture/**（R6）；"
+              "protocol.json v2 由 `tools/golden_protocol_build.py` 自本報告生成。")
     with open(OUT_MD, "w") as fh:
         fh.write("\n".join(md) + "\n")
 
-    print("census OK: %d frames (up %d / down %d), families up %d + down %d = %d"
-          % (len(frames), n_up, n_down, len(up_f), len(dn_f), len(families)))
+    print("census OK: %d frames (up %d / down %d), logical up %d / down %d, "
+          "families up %d + down %d = %d"
+          % (len(frames), n_up, n_down, log_up, log_down,
+             len(up_f), len(dn_f), len(families)))
     print("wrote %s" % OUT_JSON)
     print("wrote %s" % OUT_MD)
 

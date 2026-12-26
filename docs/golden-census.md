@@ -52,3 +52,55 @@ python3 tools/golden_census.py /home/vincent/rea-work/tx2-go-re/capture/golden-s
 ## 禁則
 
 本工具唯讀 `capture/**` 與源碼；不改 `protocol.json`（GP-08 範圍）、不改 Go 碼、不用我們 server 輸出反推（R6）。
+
+## GP-08：protocol.json v2 候選生成（R2 v1.1 ＋ v1.2 golden_groups，2026-12-26）
+
+生成鏈：`capture/golden-session-1222/analysis/frames.json`（sha256 鎖）
+→ `tools/golden_census.py`（R2 v1.1 keying，報告落 `~/rea-work/tx2/reports/golden-census-families.json`）
+→ `tools/golden_protocol_build.py`（冪等，重驗 frames.json＋sniff.log sha256）
+→ `protocol.json` v2。本票不改 Go 碼、不改測試（GP-10/11 才寫機器閘）。
+
+### schema v2 變更
+
+- `meta.schema_version` 1 → 2；`meta.notes` 記口徑正典：W1 83／GLM 89 為歷史值，正典＝R2 v1.1（up 36 / down 145）。
+- `meta.golden_baseline`（`group: long_1222`）：frames.json／sniff.log sha256、
+  72054/31087/40967/2082095、t_range、flows、up_prefixes、`families {up 36, down 145}`、
+  `logical {up 21209, down 22863}`（(t,dir,hex) 去重；proxy 32201↔56519 是 phase1/phase2
+  逐幀鏡像，flow 不是分族維度）。
+- `meta.golden_groups`（v1.2 §1，三組**禁止相加**，任何 count 必須標 group）：
+  `long_1222`（primary，72,054 幀，families/sync test 只鎖這組）、
+  `short_37`（auxiliary，37 會話／3,278 幀／bc01 17 幀・3 檔，account=v，
+  `version_alignment: unknown` → 不入 families、不入 sync test、不回灌抽取器、不得升 verified）、
+  `attr`（separate，不進族統計）。
+- `meta.golden_groups_note`：bc01 在 long_1222 觀測為 0 → families 無 bc01（bc01 特徵
+  全來自 live，記 coverage.gaps[]）。
+- `families.uplink` 36 族（key＝`prefix4|len`；`inner0` 為 refine 分佈欄，不作 key——
+  env|inner0|len 會把 36 炸成 236）；`families.downlink` 145 族＝
+  `9c01|ack` 1（15B 尾 01，28,928）＋`9c01|<op>|<len>` 119 形（50 op，11,572）＋
+  `9801|<len>` 2（10×386、39×2）＋plain／mercury msg-id 23（22 個 00xx＋`a4ff`，79 幀，
+  `len_variants[]` 不入 key，如 0082 有 37/38/47/49）。
+- 每族欄：`key, dir, count_recorded, count_logical, first_t, last_t, sample_hex,
+  inner0(僅上行), len_variants(僅 msg-id 族), class, handler, status:"inferred",
+  evidence:[{kind:"golden", ref:"capture/golden-session-1222/analysis/frames.json",
+  sha256:<完整 64 hex>}]`。
+- `defects[]`：`b801-ghost-14B` 自 envelopes 搬入，evidence 改依 1b9819c
+  head-byte 判別（`isOpaqueMovementBundle` server_login.go:584，[02|03|05]/bd 00 10
+  ack-only 先於任何 IE walk）＋KEY0 GATE（`dropKeyZeroEnvelope` server_core.go:496；
+  真值表 `b8_opaque_movement_test.go:155`），不再引 STRICT-SPLIT。envelopes 餘 5 條
+  逐字保留。
+
+### 驗收證據（親跑，2026-12-26 @ worktree tx2-go-re-wt-gp04 / chore/golden-census）
+
+- `python3 tools/golden_census.py <frames.json>` → `census OK: 72054 frames (up 31087 /
+  down 40967), logical up 21209 / down 22863, families up 36 + down 145 = 181`
+  （工具內建 die 閘：sha256、總數、logical 21209/22863、族數 36/145、組成 120/2/23）。
+- `go build ./...` exit 0；`go test ./internal/server/ -run
+  'TestFrameWireMapSyncWithCode|TestProtocolJSONRegistryFields' -count=1` → 2/2 PASS。
+- `python3 -c` 驗：protocol.json 合法 JSON；families 36/145 全帶 status/evidence 且
+  status 全 inferred；envelopes 與 HEAD 逐字一致；bc01 不在 families。
+
+### 口徑差異（對本檔上半 GP-04/GP-05 節）
+
+上半的 83 口徑（下行 `(prefix4,len)` ＋ 00xx 合併）已被 R2 v1.1 取代：9c01 拆 ack/op|len、
+msg-id 族改列 `len_variants[]`（83 → 145）。`tools/golden_census.py` 已同步改 keying
+（GP-08 驗收要求該工具重算得出 36/145）。 class 判別、handler 錨點、R4/R6/R7 不變。
