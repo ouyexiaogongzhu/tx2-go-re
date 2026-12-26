@@ -1429,6 +1429,7 @@ type spawnedPersistDoc struct {
 
 type spawnedPersistRow struct {
 	Space        uint32            `json:"space"`
+	EID          int32             `json:"eid,omitempty"`
 	X            float64           `json:"x"`
 	Y            float64           `json:"y"`
 	Z            float64           `json:"z"`
