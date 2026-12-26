@@ -55,11 +55,17 @@ func TestFactsWriterEmitKeys(t *testing.T) {
 	}
 }
 
-// FactsPathFromEnv: default run/facts-ent.jsonl, env override, "off" kill switch.
+// FactsPathFromEnv: opt-in only — unset/empty disables (F5: the old
+// run/facts-ent.jsonl default wrote ~17MB of monster-AI facts in ~20s live),
+// explicit path enables, "off" disables.
 func TestFactsPathFromEnv(t *testing.T) {
 	t.Setenv("TW2_FACTS_B_FILE", "")
-	if got := FactsPathFromEnv(); got != filepath.Join("run", "facts-ent.jsonl") {
-		t.Fatalf("default path wrong: %q", got)
+	if got := FactsPathFromEnv(); got != "" {
+		t.Fatalf("empty must disable (got %q)", got)
+	}
+	os.Unsetenv("TW2_FACTS_B_FILE")
+	if got := FactsPathFromEnv(); got != "" {
+		t.Fatalf("unset must disable (got %q)", got)
 	}
 	t.Setenv("TW2_FACTS_B_FILE", "/tmp/x.jsonl")
 	if got := FactsPathFromEnv(); got != "/tmp/x.jsonl" {
@@ -68,5 +74,37 @@ func TestFactsPathFromEnv(t *testing.T) {
 	t.Setenv("TW2_FACTS_B_FILE", "off")
 	if got := FactsPathFromEnv(); got != "" {
 		t.Fatalf("off must disable, got %q", got)
+	}
+}
+
+// F5: monster-AI / sessionless events (tag "" or "-", blank name) must not
+// reach the sink; real player events keep landing.
+func TestFactsWriterSkipsSessionless(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	fw := NewFactsWriter()
+	fw.path = p
+	fw.Emit("aoi_enter", "-", "", map[string]any{"obs": 9001, "tgt": 9002})
+	fw.Emit("dispatch_suppressed", "-", "", map[string]any{"pair": []int{9001, 9002}})
+	fw.Emit("evt_drop", "-", "", map[string]any{"dropped": 53248})
+	fw.Emit("aoi_enter", "s9", "", nil) // tag ok but no character
+	if _, err := os.Stat(p); err == nil {
+		b, _ := os.ReadFile(p)
+		t.Fatalf("sessionless facts landed: %s", b)
+	}
+	fw.Emit("entry_requested", "s1", "張三", nil)
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+	if len(lines) != 1 {
+		t.Fatalf("want exactly 1 player line, got %d: %s", len(lines), b)
+	}
+	var first map[string]any
+	if err := json.Unmarshal([]byte(lines[0]), &first); err != nil {
+		t.Fatal(err)
+	}
+	if first["event"] != "entry_requested" || first["session_id"] != "s1" {
+		t.Fatalf("player line wrong: %v", first)
 	}
 }
