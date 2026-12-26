@@ -75,6 +75,12 @@ type Session struct {
     ChatChannelSetArmAt time.Time
     LoadRepushArmed bool
     PreEntryDone bool
+    // F1 (inworld-fix-audit.md §4): d1ReentryReconcile is once-per-session —
+    // its Unsee clears seen for already-delivered pairs and dispatch stamps
+    // no direct[] dedup key, so a second call would re-send their
+    // createEntity. The sticky flag turns any future second call site into
+    // a no-op.
+    D1ReconcileDone bool
     // B9 (audit/b9-2122): cold C3 select already fired the immediate 0005
     // RESET; autoEnterAfterCreate consumes this to skip its create-ack-paced
     // (+1.17s) duplicate 0005 (re/b9-out/report.md §4 double-0005 divergence).

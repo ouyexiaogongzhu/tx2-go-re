@@ -53,3 +53,27 @@
   dispatch 現行 guard/dedup 路徑，無新幀形。回滾：revert 本分支唯一 commit
   （無資料/協議變更）。
 - 環境註記：build 走 `TMPDIR=/home/vincent/tmp-go`（沿 c5 票 quota 對策）。
+
+## F1 返工（2026-12-26，audit `reports/inworld-fix-audit.md` §4 FAIL＋§2 漏項 L1）
+- 根因：上段「已送達對的 seen 保留 → no-op，天然冪等」機械上為假——
+  `aoi/space.go Unsee` 無條件清所有 in-range pair 的 seen（含已送達對），而 dispatch
+  交付不 stamp `direct[]`（僅 `gridNotePair` stamp）→ 1s dedup 不保護，第二呼叫必重送
+  同一批 createEntity。當前 wiring 單呼叫點（server_login.go:2901）不可達，生產無重複；
+  屬合約修誤＋防未來第二呼叫點踩雷（重入/傳送/遷移）。
+- 修法（3 檔，ponytail 最小 diff；取「註釋改真實合約＋呼叫端保護」低風險選項，
+  不動 dispatch/aoi 語義）：
+  - `src/internal/session/types.go`：`Session` 新增 `D1ReconcileDone bool`（why 註解）。
+  - `src/internal/server/server_grid.go`：`d1ReentryReconcile` 註釋改為「NOT re-callable：
+    Unsee 清全部 in-range seen、dispatch 無 direct[] stamp，二呼叫必重送（F1）」；
+    函式頭加 sticky guard——已呼叫即 return，任何未來第二呼叫點為 no-op。
+  - `src/internal/server/server_login.go`（L1）：headerless 0x80 rescue 丢 rec2/rec3+tail
+    時補 1 行 `slog`（`headerless-0x80-rescue: dropped tail len=%d op=0x%02x`），
+    純 log、無新依賴、不變行為。
+- 測試（紅→綠）：`TestD1ReconcileSecondCallNoOp`（d1_inworld_test.go）——
+  同 session 連呼兩次 reconcile：修前第二次 `grid dispatch: ev=1 sent=1 dedup=0`
+  → FAIL "second reconcile re-sent 1 frame(s)"；修後第二次 sent=0 → PASS。
+  T1/T2（`TestD1EntryBlackHoleRepaired`/`TestD1HealthyPathMovementDelivers`）仍 PASS。
+- `go build ./...` OK；`go test ./internal/server/... ./internal/aoi/... -count=1` 唯 FAIL
+  `TestCheckBoatsLoopBodyGolden`——pristine 510031e 臨時 worktree 重跑同 FAIL → 既有紅。
+- 風險：flag 為一次性——未來若需 teleport 重入強制 re-reconcile，須顯式 reset
+  `D1ReconcileDone` 或另立入口（合約已寫進函式註釋）。回滾：revert 本 commit。

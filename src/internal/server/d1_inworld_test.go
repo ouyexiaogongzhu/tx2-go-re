@@ -152,3 +152,40 @@ func TestD1HealthyPathMovementDelivers(t *testing.T) {
 		t.Fatalf("createEntity bytes mismatch:\n got % X\nwant % X", got, want)
 	}
 }
+
+// TestD1ReconcileSecondCallNoOp — F1 (inworld-fix-audit.md §4): the first
+// reconcile repairs the black hole (exactly 1 createEntity); a second call
+// must be a no-op. Before the once-per-session guard the second call
+// re-sent the same createEntity: Unsee clears seen unconditionally and
+// dispatch delivery stamps no direct[] dedup key (only gridNotePair does).
+func TestD1ReconcileSecondCallNoOp(t *testing.T) {
+	s := New(nil, nil)
+	d1GridInit(s)
+	sess := session.New(&logg.Logger{}, 1)
+	ln := d1UDPCapture(t, s, sess)
+	defer ln.Close()
+
+	p := &aoiEntry{Key: worldKey(2, 1), Sess: sess, EID: 2, WireEID: 2,
+		SpaceID: 1, Type: 4, Name: "D1Player", Pos: [3]float64{1582, 0, -302}}
+	m := d1Monster(101, 1602, -302)
+	s.worldSet(p.Key, p)
+	s.worldSet(m.Key, m)
+	s.grid.noteCreated(m)
+	// prod entry order: the pair is marked seen while the G2 guard is still
+	// closed (frames suppressed) — the state reconcile must repair.
+	s.aoiEnter(p)
+	s.grid.dispatch()
+
+	before := sess.AvatarUpdates
+	sess.PreEntryDone = true
+	s.d1ReentryReconcile(p)
+	if got := sess.AvatarUpdates - before; got != 1 {
+		t.Fatalf("first reconcile sent=%d, want 1", got)
+	}
+	_ = d1ReadFrame(t, ln) // drain the repair createEntity
+
+	s.d1ReentryReconcile(p)
+	if got := sess.AvatarUpdates - before; got != 1 {
+		t.Fatalf("second reconcile re-sent %d frame(s), want 0 (F1 duplication)", got-1)
+	}
+}

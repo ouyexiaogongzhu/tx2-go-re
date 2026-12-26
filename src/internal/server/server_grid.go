@@ -307,12 +307,19 @@ func (g *playerGrid) gridRemove(eid int) {
 // server_npc.go D10) inside aoiR2 never get createEntity. Re-arm those
 // pairs and re-reconcile the player now that the guard is open; StormIn
 // entities are skipped (the storm already delivered them — re-firing
-// would duplicate). Already-delivered pairs keep their seen marks, so a
-// re-entry with the guard never closed is a no-op.
+// would duplicate). NOT re-callable: Unsee clears seen for ALL in-range
+// pairs (already-delivered ones included) and dispatch stamps no direct[]
+// dedup key on delivery, so a second call would re-send every delivered
+// createEntity (F1, inworld-fix-audit.md §4) — the once-per-session flag
+// below makes any future second call site a no-op.
 func (s *Server) d1ReentryReconcile(p *aoiEntry) {
 	if s.grid == nil || s.grid.sp == nil || p == nil || p.Sess == nil {
 		return
 	}
+	if p.Sess.D1ReconcileDone {
+		return
+	}
+	p.Sess.D1ReconcileDone = true
 	armed := 0
 	for _, m := range s.worldValues() {
 		if m.Sess != nil || m.StormIn || m.SpaceID != p.SpaceID || m.EID == p.EID {
