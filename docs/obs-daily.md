@@ -12,7 +12,7 @@
 （例：`run/framelog-20261227-1.log:123`、`run/facts-20261227-1.jsonl`、Jaeger run `20261227-1`）。
 
 族／域台帳：`python3 tools/parity_ledger.py --check`（每個 commit 後必 0 problems）
-run 簽收閘：`python3 tools/parity_gate.py --run <run-id>`（extras=0 PASS；無 TX 幀 FAIL）
+run 簽收閘：`python3 tools/parity_gate.py --run <run-id>`（extras=0 PASS；無 TX 幀 FAIL）＋ `python3 tools/p1_mainline.py --run <run-id>`（五主線判定）
 新 opcode／未知族先填入 `docs/orig-parity-domains.json`（附證據）再開票
 
 ## 族＋圖聯查（OBS→族→圖→碼）

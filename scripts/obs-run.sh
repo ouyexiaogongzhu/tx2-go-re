@@ -32,3 +32,4 @@ export TW2_OTEL_SAMPLING=1
 nohup ./bin/tw2cluster run --conf conf-test/cluster.ini > "run/cluster-manual-${run_id}.log" 2>&1 &
 echo $! > "run/${run_id}.pid"
 echo "started run-id=${run_id} pid=$(cat "run/${run_id}.pid") log=run/cluster-manual-${run_id}.log"
+echo "verify: python3 tools/parity_gate.py --run ${run_id} && python3 tools/p1_mainline.py --run ${run_id}"
