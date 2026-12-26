@@ -853,6 +853,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// sub-slot) keep the legacy lenient treatment.
 	if ieStart == 0 && len(ieRegion) >= 9 &&
 		ieRegion[0] == 0x80 && ieRegion[1] == 0x00 && ieRegion[2] == 0x06 {
+		// L1 (inworld-fix-audit.md §2): rec2/rec3+tail are dropped with no
+		// consumer today — keep a live evidence trail instead of silence.
+		if tail := len(ieRegion) - 9; tail > 0 {
+			slog.Printf("headerless-0x80-rescue: dropped tail len=%d op=0x%02x", tail, ieRegion[9])
+		}
 		ies = []*protocol.IE{{ID: 0x80, Len: 6, Body: ieRegion[3:9], Offset: 0, End: 9}}
 		consumed = 9
 	}
