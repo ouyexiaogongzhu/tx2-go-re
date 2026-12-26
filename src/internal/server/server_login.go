@@ -865,15 +865,25 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// "unknown IE 0x06 len=81" — and the accept payload never reached
 	// onAcceptQuestIE. Recover the first record only; rec2/rec3 (0xbd
 	// sub-slot) keep the legacy lenient treatment.
-	if ieStart == 0 && len(ieRegion) >= 9 &&
-		ieRegion[0] == 0x80 && ieRegion[1] == 0x00 && ieRegion[2] == 0x06 {
-		// L1 (inworld-fix-audit.md §2): rec2/rec3+tail are dropped with no
-		// consumer today — keep a live evidence trail instead of silence.
-		if tail := len(ieRegion) - 9; tail > 0 {
-			slog.Printf("headerless-0x80-rescue: dropped tail len=%d op=0x%02x", tail, ieRegion[9])
+	// GUIDE-DIALOG FIX 2026-12-26 (live 21:55:44.830, trader 王得力 tap,
+	// frame b8 01 c3 0c 85 32 80 00 04 87 00 21 00): the same headerless
+	// shape carries len=4 = [eid u32 LE] for plain NPC use (eid 0x00210087
+	// = guide trader, place 135); the lenient walk made the live pair
+	// "onAcceptQuestIE: short body len=0" + "unknown IE 0x04 len=135".
+	if ieStart == 0 && len(ieRegion) >= 3 &&
+		ieRegion[0] == 0x80 && ieRegion[1] == 0x00 &&
+		(ieRegion[2] == 0x06 || ieRegion[2] == 0x04) {
+		recLen := int(ieRegion[2])
+		end := 3 + recLen
+		if len(ieRegion) >= end {
+			// L1 (inworld-fix-audit.md §2): rec2/rec3+tail are dropped with no
+			// consumer today — keep a live evidence trail instead of silence.
+			if tail := len(ieRegion) - end; tail > 0 {
+				slog.Printf("headerless-0x80-rescue: dropped tail len=%d op=0x%02x", tail, ieRegion[end])
+			}
+			ies = []*protocol.IE{{ID: 0x80, Len: recLen, Body: ieRegion[3:end], Offset: 0, End: end}}
+			consumed = end
 		}
-		ies = []*protocol.IE{{ID: 0x80, Len: 6, Body: ieRegion[3:9], Offset: 0, End: 9}}
-		consumed = 9
 	}
 	// Post-fix unreachable for 02 00 heads (isOpaqueMovementBundle returns
 	// them opaque above); kept for the evidence trail.

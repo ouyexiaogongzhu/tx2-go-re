@@ -94,6 +94,18 @@ func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
 		return
 	}
 
+	s.sendNpcDialogOpen(sess, e, spawnID, row)
+}
+
+// sendNpcDialogOpen opens the NPC dialog for a spawn row: family options,
+// grounded greeting, the 0xA6 text channel + NpcDialog push and the
+// "npc dialog:" log. Shared open-dialog tail of onNpcDialogC2S (IE 0x23
+// touch) and onGuideUse (guide-range 0x80 use).
+func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID int, row npcdata.Spawn) {
+	roleName := row.RoleName
+	if roleName == "" {
+		roleName = "?"
+	}
 	opts := s.npcDialogOptions(e, spawnID, row)
 	// G5 tail: dialog.sqlite grounding — real cdata text replaces the
 	// generic 「再見」 default, and the 0xA6 text channel carries it to

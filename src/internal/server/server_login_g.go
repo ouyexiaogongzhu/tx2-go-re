@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/binary"
+	"tx2/internal/npcdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/textenc"
@@ -470,12 +471,44 @@ func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideUse
 func (s *Server) onGuideUse(sess *session.Session, body []byte) {
+	// Same lazy wiring contract as onNpcDialogC2S: a guide NPC click is a
+	// first NPC interaction and boots the world services.
+	s.ZwordPortWiring()
 	e := s.entryOfSession(sess)
 	slog.Printf("onGuideUse: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
 	}
+	// GUIDE-DIALOG FIX 2026-12-26 (live 21:55:44.830 eid 0x210087): the
+	// client's click on a guide-range NPC (0x210000-0x210FFF shop/stall
+	// traders + skill masters) rides 0x80 use and NO IE 0x23 follows —
+	// open the same dialog as onNpcDialogC2S. The eid low bits are the
+	// npcdata placeId (135 = 王得力), not the clientIndex key BySpawnID
+	// uses (王得力's is 122), so the row is looked up by placeId in the
+	// player's space; no row → keep the legacy stub ack.
+	if isGuideEIDBodyLen(body) && e != nil {
+		placeID := int(eidOfBody(body)) & 0xFFF
+		if row, ok := guideSpawnByPlace(e, placeID); ok {
+			if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
+				s.faceEntryAt(npcE, e)
+			}
+			s.sendNpcDialogOpen(sess, e, placeID, row)
+			return
+		}
+	}
 	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+}
+
+// guideSpawnByPlace finds the npcdata spawn row whose placeId == placeID
+// in the player's space (guide eids encode the placeId, not the BySpawnID
+// clientIndex key).
+func guideSpawnByPlace(e *aoiEntry, placeID int) (npcdata.Spawn, bool) {
+	for _, id := range npcdata.Spaces()[e.SpaceID] {
+		if row, ok := npcdata.BySpawnID(id); ok && row.PlaceID == placeID {
+			return row, true
+		}
+	}
+	return npcdata.Spawn{}, false
 }
 // sig-inferred: tx2/internal/server.(*Server).onInquireStone
 func (s *Server) onInquireStone(sess *session.Session, body []byte) {
