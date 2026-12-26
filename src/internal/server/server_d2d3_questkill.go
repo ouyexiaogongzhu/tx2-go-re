@@ -204,7 +204,8 @@ func (s *Server) creditSceneKill(e *aoiEntry, m *monsterRec) {
 		payload := questProgressPayload(e, qid)
 		if len(payload) > 0 {
 			if e.Sess != nil {
-				s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0, payload, 0, 0))
+				// a6 key slot — key0 would be gate-dropped (see questAccept).
+				s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0, payload, 0, uint64(e.Sess.ChannelKey)))
 			}
 			slog.Printf("questKill credit %q lv=%d q=%d mon=%d count=%d need=%d payload=%d",
 				e.Name, e.Level, qid, m.MonsterNo, cnt, need, len(payload))

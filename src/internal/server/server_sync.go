@@ -770,7 +770,8 @@ func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	// a5 key slot — key0 would be gate-dropped (see questAccept).
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
 }
 
@@ -782,7 +783,8 @@ func (s *Server) pushQuestList(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	// a5 key slot — key0 would be gate-dropped (see questAccept).
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
 }
 
