@@ -1424,7 +1424,6 @@ func (s *Server) onCancelSkill(sess *session.Session, body []byte) {
 	if e != nil {
 		e.SpeedAttackSent++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onKeepSkill
@@ -1434,7 +1433,6 @@ func (s *Server) onKeepSkill(sess *session.Session, body []byte) {
 	if e != nil {
 		e.SpeedAttackSent++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onSkillMasterAnswer
@@ -1444,7 +1442,6 @@ func (s *Server) onSkillMasterAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.SpeedAttackSent++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // onSkillMasterForgetAll / onSkillMasterForgetOne: ported to
@@ -1456,7 +1453,6 @@ func (s *Server) onSkillMasterStrengthen(sess *session.Session, body []byte) {
 	if e != nil {
 		e.SpeedAttackSent++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onSkillMasterUse
@@ -1466,7 +1462,6 @@ func (s *Server) onSkillMasterUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.SpeedAttackSent++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified chain: tx2/internal/server.(*Server).onUseSkill @ 0xb16fa0
 // (extract/decompiled/server--__*Server.onUseSkill.c, 18911B). IE 0x0D dispatch
@@ -1687,7 +1682,9 @@ func (s *Server) chanWrap(pkt []byte) []byte {
 
 // decompile-verified: pushCombatOff @ 0x9a6760 — combat state {on,target}
 // both zero → no-op; else clear both and push BuildTargetIDProp(wireEID,0)
-// + BuildEntityProperty(wireEID,0,{0},1,1) to the entry's session.
+// + BuildEntityProperty(wireEID,0,{0},sessKeyOf,1,0) to the entry's session
+// (key slot = session key since fix/keystamp key-blind; comment updated
+// 2026-12-27 stub05).
 func (s *Server) pushCombatOff(e *aoiEntry) {
 	if e == nil {
 		return
@@ -1757,7 +1754,9 @@ func (s *Server) pushCombatItemGain(e *aoiEntry, who, item string) {
 
 // decompile-verified: pushCombatOffIdle @ 0x9a62c0 (partial) — wireEID==0
 // or combat off or target set → false; clear CombatOn and push
-// BuildEntityProperty(wireEID,0,{0},1,1); returns whether cleared. The
+// BuildEntityProperty(wireEID,0,{0},sessKeyOf,1,0) (key slot = session
+// key since fix/keystamp key-blind; comment updated 2026-12-27 stub05);
+// returns whether cleared. The
 // ORIG idle-time gate (combatSnapshotOf last-combat vs g_19d71d0
 // threshold) is a separate ledger entry — not ported here.
 func (s *Server) pushCombatOffIdle(e *aoiEntry) bool {

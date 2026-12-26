@@ -435,7 +435,6 @@ func (s *Server) onAttribUp(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onDiscardEquipment
@@ -445,7 +444,6 @@ func (s *Server) onDiscardEquipment(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onDoEmote
@@ -455,7 +453,6 @@ func (s *Server) onDoEmote(sess *session.Session, body []byte) {
 	if e != nil {
 		s.pushEmote(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onExchangeInv
@@ -465,7 +462,6 @@ func (s *Server) onExchangeInv(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onExchangeInvEqu
@@ -475,7 +471,6 @@ func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onFriendApply
@@ -485,7 +480,6 @@ func (s *Server) onFriendApply(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onSaveShortcut
@@ -495,7 +489,6 @@ func (s *Server) onSaveShortcut(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onShapeShift
@@ -506,7 +499,6 @@ func (s *Server) onShapeShift(sess *session.Session, body []byte) {
 		e.Henshin = int(u32at(body, 0))
 		s.pushShapeshift(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onTeamApply
@@ -516,7 +508,6 @@ func (s *Server) onTeamApply(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).portProxyPush

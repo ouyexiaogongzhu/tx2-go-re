@@ -174,9 +174,10 @@ func TestParity3FriendTPNoticeOffDefault(t *testing.T) {
 	e.Level = 25
 
 	before := sess.AvatarUpdates
-	// direct friendTeleportAct call: the onFriendTeleport 0x05 ack frame
-	// bumps AvatarUpdates by itself, so "no notice sent" is asserted at the
-	// act level (dispatch route is covered by the other Parity3 tests).
+	// direct friendTeleportAct call (stub05: the onFriendTeleport 0x05 ack
+	// frame is gone, dispatch would no longer bump AvatarUpdates either);
+	// "no notice sent" is asserted at the act level (dispatch route is
+	// covered by the other Parity3 tests).
 	s.friendTeleportAct(sess, tpBody("Stranger"), 0)
 	if sess.AvatarUpdates != before {
 		t.Fatalf("notice sent with TW2_FRIEND_TP_NOTICE unset (ORIG default off)")

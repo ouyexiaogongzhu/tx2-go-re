@@ -39,7 +39,7 @@
 - `go build ./...`（src/）→ PASS
 - `go test ./internal/server -run 'Key|Forced|Property' -count=1` → `ok tx2/internal/server`
 - `go test ./internal/protocol -count=1` → ok（golden169/wire_spec/reverse_gate 簽名變更全綠）
-- 新增 `TestKeyblind*` 12 條：builder 槽位語義 2＋站級 UDP 捕包斷言 10（8 EntityProperty 站全蓋＋ForcedPosition 3 站；capture 斷言 b8 槽==`0x5bec55ec`、msgID 正確）
+- 新增 `TestKeyblind*` 13 條：builder 槽位語義 2＋站級 UDP 捕包斷言 11（EntityProperty 直接 7 站＋ForcedPosition 直接 3 站；`TestKeyblindPortalForcedPosMethod` 蓋 space:782/797 knob，corpse:156 間接——8 EntityProperty 站＝7 直接＋1 間接；capture 斷言 b8 槽==`0x5bec55ec`、msgID 正確）〔2026-12-27 stub05 勘誤：原記 12 條、「8 站全蓋」與覆蓋表 7 直接＋1 間接矛盾；實數 keyblind_test.go = 13 func Test〕
 - 全包 `go test ./internal/server -count=1`：見 commit 前回報（既有紅 boats 為已知，不算）
 
 ### 覆蓋度（13 站）

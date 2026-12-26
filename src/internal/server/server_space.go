@@ -504,7 +504,6 @@ func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onWorldChatIE
@@ -518,7 +517,6 @@ func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).playerAttackDamageOf

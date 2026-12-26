@@ -244,7 +244,6 @@ func questNpcRowsFor(placeID int) [][]byte {
 func (s *Server) boatTravelOpt(sess *session.Session, e *aoiEntry, npcID, opt int) {
 	leg, ok := legForOpt(npcID, opt)
 	if !ok {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	land, ok := boatdata.LandingFor(npcID, opt)
@@ -272,7 +271,6 @@ func (s *Server) boatTravelOpt(sess *session.Session, e *aoiEntry, npcID, opt in
 		s.worldSet(e.Key, e)
 		s.aoiBroadcastPos(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	slog.Printf("boat travel: char=%q npc=%d opt=%d -> city=%d space=%d money=-%d",
 		e.Name, npcID, opt, leg.CityNo, dest, leg.Money)
 }
