@@ -21,7 +21,9 @@ package server
 import (
 	"encoding/xml"
 	"math"
+	"net/http"
 	"os"
+	"strconv"
 	"sync"
 
 	"tx2/internal/config"
@@ -107,6 +109,51 @@ func rateMulLoaded() bool {
 	gRateMul.mu.RLock()
 	defer gRateMul.mu.RUnlock()
 	return gRateMul.loaded
+}
+
+// gmRateMulQuery — GM rate tab backend: GET returns the current multipliers;
+// exp/drop/atk/hp/dodge/cha_atk query params set them at runtime under the
+// same mutex the gameplay getters read. Setting atk/hp/dodge also resets the
+// three tiers to the new base (LoadRateMul semantics for a tag-less XML).
+// Bad or non-positive values return ok:false — no silent no-op.
+func gmRateMulQuery(r *http.Request) map[string]any {
+	q := r.URL.Query()
+	sets := map[string]float64{}
+	for _, k := range []string{"exp", "drop", "atk", "hp", "dodge", "cha_atk"} {
+		if v := q.Get(k); v != "" {
+			f, err := strconv.ParseFloat(v, 64)
+			if err != nil || f <= 0 {
+				return map[string]any{"ok": false, "error": "bad " + k + ": " + v}
+			}
+			sets[k] = f
+		}
+	}
+	st := &gRateMul
+	st.mu.Lock()
+	for k, f := range sets {
+		switch k {
+		case "exp":
+			st.exp = f
+		case "drop":
+			st.drop = f
+		case "atk":
+			st.atk, st.atkNormal, st.atkElite, st.atkBoss = f, f, f, f
+		case "hp":
+			st.hp, st.hpNormal, st.hpElite, st.hpBoss = f, f, f, f
+		case "dodge":
+			st.dodge, st.dodgeNormal, st.dodgeElite, st.dodgeBoss = f, f, f, f
+		case "cha_atk":
+			st.chaAtk = f
+		}
+	}
+	out := map[string]any{"ok": true, "ratemul": st.exp,
+		"exp": st.exp, "drop": st.drop, "atk": st.atk, "hp": st.hp,
+		"dodge": st.dodge, "chaAtk": st.chaAtk}
+	st.mu.Unlock()
+	if len(sets) > 0 {
+		slog.Printf("gm ratemul set: %v", sets)
+	}
+	return out
 }
 
 // monTier — 0 normal, 1 elite, 2 boss.

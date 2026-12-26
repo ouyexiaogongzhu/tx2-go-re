@@ -444,11 +444,114 @@ space <input name="space" id="mn-snap-space" style="width:70px">
 </div>
 </section>
 
+<section id="pg-give">
+<h2>Give 道具發放 <span class="dim small">ORIG give tab 復刻：/gm/api/give</span></h2>
+<div class="card">
+<form class="inline" onsubmit="giveSend();return false">
+<label class="f">角色 <input name="name" required placeholder="線上角色名"></label>
+<label class="f">item id <input name="item" placeholder="1"></label>
+<label class="f">數量 <input name="count" value="1" style="width:60px"></label>
+<button class="b p" type="submit">發放</button>
+<button class="b" type="button" onclick="giveOnline()">線上清單</button>
+</form>
+<div id="give-online" style="display:none"></div>
+<div id="give-out" class="dim small"></div>
+</div>
+</section>
+
+<section id="pg-notice">
+<h2>Notice 公告廣播 <span class="dim small">ORIG notice tab 復刻：/gm/api/notice（廣播給全部線上角色）</span></h2>
+<div class="card">
+<form class="inline" onsubmit="noticeSend();return false">
+<label class="f">公告內容 <input name="msg" required style="width:420px" placeholder="【公告】…"></label>
+<button class="b p" type="submit">廣播</button>
+</form>
+<div id="notice-out" class="dim small"></div>
+</div>
+</section>
+
+<section id="pg-rate">
+<h2>Rate 倍率 <span class="dim small">ORIG rate tab 復刻：/gm/api/ratemul（讀取＋運行時設定）</span></h2>
+<div class="card">
+<form class="inline" onsubmit="rateLoad();return false"><button class="b" type="submit">重新整理</button></form>
+<form class="inline" onsubmit="rateSet();return false">
+<label class="f">exp <input name="exp" style="width:70px"></label>
+<label class="f">drop <input name="drop" style="width:70px"></label>
+<label class="f">atk <input name="atk" style="width:70px"></label>
+<label class="f">hp <input name="hp" style="width:70px"></label>
+<label class="f">dodge <input name="dodge" style="width:70px"></label>
+<label class="f">cha_atk <input name="cha_atk" style="width:70px"></label>
+<button class="b p" type="submit">設定（留空=不變）</button>
+</form>
+<div id="rate-out" class="dim small"></div>
+</div>
+</section>
+
+<section id="pg-act">
+<h2>Act 激活碼 <span class="dim small">ORIG act tab 復刻：/gm/api/actcode 列表＋/gm/api/actcode/grant 發放</span></h2>
+<div class="card">
+<form class="inline" onsubmit="actLoad();return false"><button class="b" type="submit">重新整理清單</button></form>
+<form class="inline" onsubmit="actGrant();return false">
+<label class="f">帳號 <input name="name" required placeholder="account"></label>
+<button class="b p" type="submit">發放一枚激活碼</button>
+</form>
+<div id="act-out"></div>
+</div>
+</section>
+
+<section id="pg-kick">
+<h2>Kick 強下線 <span class="dim small">ORIG kick tab 復刻：/gm/api/kick（?name= 單人；留空=全部已選角）</span></h2>
+<div class="card">
+<form class="inline" onsubmit="kickSend();return false">
+<label class="f">角色名 <input name="name" placeholder="留空＝踢全部已選角"></label>
+<button class="b d" type="submit">強制下線</button>
+</form>
+<div id="kick-out" class="dim small"></div>
+</div>
+</section>
+
+<section id="pg-bot">
+<h2>Bot 模擬玩家 <span class="dim small">ORIG bot tab 復刻：/gm/api/bots＋bot/spawn＋bot/clear</span></h2>
+<div class="card">
+<form class="inline" onsubmit="botLoad();return false"><button class="b" type="submit">重新整理</button></form>
+<form class="inline" onsubmit="botSpawn();return false">
+<label class="f">名字 <input name="name" placeholder="留空=隨機"></label>
+<label class="f">Lv <input name="lv" style="width:60px"></label>
+<label class="f">門派 <input name="school" style="width:60px" placeholder="0-8"></label>
+<button class="b p" type="submit">生成</button>
+<button class="b d" type="button" onclick="botClear()">全部清除</button>
+</form>
+<div id="bot-out"></div>
+</div>
+</section>
+
+<section id="pg-npc">
+<h2>NPC 外觀 <span class="dim small">ORIG npc tab 復刻：/gm/api/npcs＋npc/models＋npc/apply（運行時 override）</span></h2>
+<div class="card">
+<form class="inline" onsubmit="npcLoad();return false"><button class="b" type="submit">重新整理 NPC 清單</button>
+<button class="b" type="button" onclick="npcModels()">模型目錄</button></form>
+<form class="inline" onsubmit="npcApply();return false">
+<label class="f">placeId <input name="placeId" required style="width:80px"></label>
+<label class="f">model <input name="model" style="width:80px"></label>
+<label class="f">typeNo <input name="typeNo" style="width:80px"></label>
+<label class="f">dir <input name="dir" style="width:70px"></label>
+<label class="f">x <input name="x" style="width:70px"></label>
+<label class="f">y <input name="y" style="width:70px"></label>
+<label class="f">z <input name="z" style="width:70px"></label>
+<label class="f">entityType <input name="entityType" style="width:90px"></label>
+<button class="b p" type="submit">套用外觀</button>
+<button class="b d" type="button" onclick="npcClear()">清 override</button>
+</form>
+<div id="npc-models-out" class="dim small"></div>
+<div id="npc-out"></div>
+</div>
+</section>
+
 </main>
 <div id="msg"></div>
 <script>
 "use strict";
-var PAGES=[["online","Online 線上"],["accounts","Accounts 帳號"],["chars","Characters 角色"],["tele","Teleport 傳送"],["modify","Modify 改屬"],["skills","Skills 技能"],["dak","Dak 拍賣"],["item","Item-attr 裝備"],["server","Server 伺服器"],["mon","Mon 場景怪物"]];
+var PAGES=[["online","Online 線上"],["accounts","Accounts 帳號"],["chars","Characters 角色"],["tele","Teleport 傳送"],["modify","Modify 改屬"],["skills","Skills 技能"],["dak","Dak 拍賣"],["item","Item-attr 裝備"],["server","Server 伺服器"],["mon","Mon 場景怪物"],["give","Give 發放"],["notice","Notice 公告"],["rate","Rate 倍率"],["act","Act 激活碼"],["kick","Kick 強下線"],["bot","Bot 模擬玩家"],["npc","NPC 外觀"]];
 var tok=localStorage.getItem("gm_token")||new URLSearchParams(location.search).get("token")||"";
 document.getElementById("tok").value=tok;
 function saveTok(){tok=document.getElementById("tok").value.trim();localStorage.setItem("gm_token",tok);authState();flash("token saved","ok")}
@@ -469,7 +572,7 @@ function fv(form,name){var f=(typeof form==="string")?(document.forms[form]||doc
 var nav=document.getElementById("nav");
 PAGES.forEach(function(p,i){var b=document.createElement("button");b.textContent=p[1];b.dataset.pg=p[0];b.onclick=function(){show(p[0])};nav.appendChild(b)});
 function show(pg){document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.pg===pg)});document.querySelectorAll("main section").forEach(function(s){s.classList.toggle("on",s.id==="pg-"+pg)});location.hash=pg;
-  if(pg==="online")loadOnline();if(pg==="accounts")loadAccounts();if(pg==="tele")loadTele();if(pg==="skills")loadSkillCat();if(pg==="dak")loadDak();if(pg==="server")loadAudit();if(pg==="mon")monLoad();
+  if(pg==="online")loadOnline();if(pg==="accounts")loadAccounts();if(pg==="tele")loadTele();if(pg==="skills")loadSkillCat();if(pg==="dak")loadDak();if(pg==="server")loadAudit();if(pg==="mon")monLoad();if(pg==="rate")rateLoad();if(pg==="act")actLoad();if(pg==="bot")botLoad();if(pg==="npc")npcLoad();
 }
 show(location.hash.replace("#","")||"online");
 
@@ -934,6 +1037,99 @@ function monBatch(){
     if(act==="del")items.forEach(function(it){delete monSel[it.space+":"+it.eid]});
     monLoadSpawned()})}
 monMode();
+
+// ---------- give 道具發放 ----------
+function giveSend(){
+  var f=document.querySelector("#pg-give form");var e=f.elements;
+  api("/gm/api/give",{name:e.name.value,item:e.item.value,count:e.count.value||"1"}).then(function(r){
+    document.getElementById("give-out").textContent=esc(r.msg||(r.ok?"ok":JSON.stringify(r)));
+    okerr(r)});
+}
+function giveOnline(){api("/gm/api/online",{}).then(function(r){
+  var d=document.getElementById("give-online");d.style.display="block";
+  d.innerHTML=(r.chars||[]).length?("<table><tr><th>名稱</th><th>Lv</th><th>動作</th></tr>"+r.chars.map(function(c){
+    return "<tr><td>"+esc(c.name)+"</td><td>"+c.level+"</td><td><button class='b' onclick=\"var f=document.querySelector('#pg-give form');f.elements.name.value='"+esc(c.name)+"'\">選</button></td></tr>"}).join("")+"</table>"):"(無線上角色)"})}
+
+// ---------- notice 公告 ----------
+function noticeSend(){
+  var e=document.querySelector("#pg-notice form").elements;
+  api("/gm/api/notice",{msg:e.msg.value}).then(function(r){
+    document.getElementById("notice-out").textContent=esc(r.msg||(r.ok?"ok":JSON.stringify(r)));
+    okerr(r)});
+}
+
+// ---------- rate 倍率 ----------
+function rateShow(r){
+  document.getElementById("rate-out").innerHTML="<table><tr><th>exp</th><th>drop</th><th>atk</th><th>hp</th><th>dodge</th><th>cha_atk</th></tr><tr><td>"+r.exp+"</td><td>"+r.drop+"</td><td>"+r.atk+"</td><td>"+r.hp+"</td><td>"+r.dodge+"</td><td>"+r.chaAtk+"</td></tr></table>";
+}
+function rateLoad(){api("/gm/api/ratemul",{}).then(function(r){
+  if(!r||!r.ok){flash((r&&r.error)||"ratemul read failed","err");return}
+  rateShow(r);var f=document.querySelector("#pg-rate form:nth-of-type(2)").elements;
+  f.exp.value=r.exp;f.drop.value=r.drop;f.atk.value=r.atk;f.hp.value=r.hp;f.dodge.value=r.dodge;f.cha_atk.value=r.chaAtk})}
+function rateSet(){
+  var f=document.querySelector("#pg-rate form:nth-of-type(2)"),p={};
+  ["exp","drop","atk","hp","dodge","cha_atk"].forEach(function(k){var v=f.elements[k].value.trim();if(v)p[k]=v});
+  if(!Object.keys(p).length){flash("rate：沒有要設定的倍率","err");return}
+  api("/gm/api/ratemul",p).then(function(r){
+    if(!r||!r.ok){okerr(r);return}
+    rateShow(r);flash("ratemul updated","ok")});
+}
+
+// ---------- act 激活碼 ----------
+function actLoad(){api("/gm/api/actcode",{}).then(function(r){
+  var cs=r.actcodes||[],tb=document.getElementById("act-out");
+  tb.innerHTML=cs.length?("<table><tr><th>code</th><th>batch</th><th>free</th></tr>"+cs.map(function(c){
+    return "<tr><td>"+esc(c.code)+"</td><td>"+esc(c.batch)+"</td><td>"+(c.free?"<span class='badge ok'>free</span>":"<span class='badge err'>used</span>")+"</td></tr>"}).join("")+"</table>"):("<span class='dim small'>無激活碼（r.ok="+(r&&r.ok)+"）</span>")})}
+function actGrant(){
+  var e=document.querySelector("#pg-act form:nth-of-type(2)").elements;
+  api("/gm/api/actcode/grant",{name:e.name.value}).then(okerr).then(actLoad);
+}
+
+// ---------- kick 強下線 ----------
+function kickSend(){
+  var e=document.querySelector("#pg-kick form").elements;
+  var p={};if(e.name.value)p.name=e.name.value;
+  api("/gm/api/kick",p).then(function(r){
+    document.getElementById("kick-out").textContent=r&&r.ok?("kicked "+r.kicked+"： "+(r.rows||[]).map(function(x){return x.name||x.Name||JSON.stringify(x)}).join(", ")):"";
+    okerr(r)});
+}
+
+// ---------- bot 模擬玩家 ----------
+function botLoad(){api("/gm/api/bots",{}).then(function(r){
+  var bs=r.bots||[],tb=document.getElementById("bot-out");
+  tb.innerHTML="<h3>bots "+(r.count!=null?r.count:bs.length)+"</h3>"+(bs.length?("<table><tr><th>name</th><th>lv</th><th>school</th><th>space</th></tr>"+bs.map(function(b){
+    return "<tr><td>"+esc(b.name||b.Name)+"</td><td>"+(b.lv||b.level||b.Lv||"")+"</td><td>"+esc(b.schoolName||b.school||b.School||"")+"</td><td>"+(b.space!=null?b.space:(b.Space!=null?b.Space:""))+"</td></tr>"}).join("")+"</table>"):("<span class='dim small'>無 bot（ok="+(r&&r.ok)+"）</span>"))})}
+function botSpawn(){
+  var e=document.querySelector("#pg-bot form:nth-of-type(2)").elements;
+  api("/gm/api/bot/spawn",{name:e.name.value,lv:e.lv.value,school:e.school.value}).then(okerr).then(botLoad);
+}
+function botClear(){api("/gm/api/bot/clear",{}).then(okerr).then(botLoad)}
+
+// ---------- npc 外觀 ----------
+function npcLoad(){api("/gm/api/npcs",{}).then(function(r){
+  var ns=r.npcs||[],tb=document.getElementById("npc-out");
+  tb.innerHTML=ns.length?("<table><tr><th>placeId</th><th>roleName</th><th>map</th><th>place</th><th>model</th><th>typeNo</th><th>dir</th><th>live</th><th>動作</th></tr>"+ns.map(function(n){
+    return "<tr><td>"+n.placeId+"</td><td>"+esc(n.roleName)+"</td><td>"+esc(n.map||n.spaceName||"")+"</td><td>"+esc(n.place||"")+"</td><td>"+n.model+"</td><td>"+n.typeNo+"</td><td>"+n.dirDeg+"</td><td>"+(n.live||0)+"</td><td><button class='b' onclick='npcPick("+n.placeId+","+n.model+","+n.typeNo+","+n.dirDeg+")'>選</button>"+(n.overridden?" <span class='badge warn'>ovr</span>":"")+"</td></tr>"}).join("")+"</table>"):("<span class='dim small'>無 NPC（ok="+(r&&r.ok)+"）</span>")})}
+function npcPick(pid,model,typeNo,dir){
+  var f=document.querySelector("#pg-npc form:nth-of-type(2)"),e=f.elements;
+  e.placeId.value=pid;e.model.value=model;e.typeNo.value=typeNo;e.dir.value=dir;
+}
+function npcModels(){api("/gm/api/npc/models",{}).then(function(r){
+  var ms=r.models||[],d=document.getElementById("npc-models-out");
+  d.innerHTML=ms.length?("模型目錄 "+ms.length+"：<table><tr><th>model</th><th>typeNo</th><th>table</th><th>source</th><th>NPC 數</th></tr>"+ms.map(function(m){
+    return "<tr><td>"+m.model+"</td><td>"+m.typeNo+"</td><td>"+esc(m.modelTable)+"</td><td>"+esc(m.modelSource)+"</td><td>"+m.count+"</td></tr>"}).join("")+"</table>"):("<span class='dim small'>無模型目錄（ok="+(r&&r.ok)+"）</span>")})}
+function npcApply(){
+  var f=document.querySelector("#pg-npc form:nth-of-type(2)"),p={};
+  ["placeId","model","typeNo","dir","x","y","z","entityType"].forEach(function(k){var v=f.elements[k].value.trim();if(v)p[k]=v});
+  if(!p.placeId){flash("npc：placeId 必填","err");return}
+  api("/gm/api/npc/apply",p).then(okerr).then(npcLoad);
+}
+function npcClear(){
+  var f=document.querySelector("#pg-npc form:nth-of-type(2)");
+  var pid=f.elements.placeId.value.trim();
+  if(!pid){flash("npc：先填 placeId 再清 override","err");return}
+  api("/gm/api/npc/apply",{placeId:pid,clear:"1"}).then(okerr).then(npcLoad);
+}
 
 // srvinfo
 api("/healthz",{}).then(function(){document.getElementById("srvinfo").textContent=location.host}).catch(function(){document.getElementById("srvinfo").textContent=location.host});
