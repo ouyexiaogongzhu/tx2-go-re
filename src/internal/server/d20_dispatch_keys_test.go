@@ -37,14 +37,13 @@ func d20AvatarBody(x, y float64) []byte {
 	return b
 }
 
-// d20PoseBody builds a 24B poseUpdate body (ParsePoseUpdate >=0x14, pos
-// f32bits at 12/16/20, yaw/pitch ride 0x14/0x15).
+// d20PoseBody builds a 28B poseUpdate body (ParsePoseUpdate 0x803520:
+// >=0x1c, EID u32 @0, pos f32bits @8/12/16, yaw/pitch @0x14/0x15).
 func d20PoseBody(x, y float32) []byte {
-	b := make([]byte, 24)
-	b[0] = 0x01 // kind
-	binary.LittleEndian.PutUint32(b[4:8], 2) // eid
-	binary.LittleEndian.PutUint32(b[12:16], math.Float32bits(x))
-	binary.LittleEndian.PutUint32(b[16:20], math.Float32bits(y))
+	b := make([]byte, 28)
+	binary.LittleEndian.PutUint32(b[0:4], 2) // eid
+	binary.LittleEndian.PutUint32(b[8:12], math.Float32bits(x))
+	binary.LittleEndian.PutUint32(b[12:16], math.Float32bits(y))
 	return b
 }
 
@@ -98,7 +97,7 @@ func TestD20A2PoseKey(t *testing.T) {
 	sess := session.New(&logg.Logger{}, 1)
 	e := d20WorldEntry(s, sess)
 
-	s.dispatchIE(sess, &protocol.IE{ID: 0x03, Body: d20PoseBody(6.5, 8.25), Len: 24})
+	s.dispatchIE(sess, &protocol.IE{ID: 0x03, Body: d20PoseBody(6.5, 8.25), Len: 28})
 	if sess.PoseUpdates != 1 {
 		t.Fatalf("raw 0x03 did not reach onPoseUpdate (PoseUpdates=%d)", sess.PoseUpdates)
 	}
