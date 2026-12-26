@@ -40,17 +40,19 @@ func TestNpcDialogKeyedPushReachesLoopback(t *testing.T) {
 	}
 }
 
-// TestNpcDialogKey0CanaryDropped — deliberately emitting the pre-fix shape
-// (a5=0, a6=0) on a keyed session must be dropped by the KEY0 GATE: proves
-// the assertion above can actually fail.
-func TestNpcDialogKey0CanaryDropped(t *testing.T) {
+// TestNpcDialogKey0CanaryStamped — deliberately emitting the pre-npckey
+// shape (a5=0, a6=0) on a keyed session is no longer dropped by the KEY0
+// GATE (fix/keystamp stamps the channel key at the rawSend layer); the
+// frame must arrive with the session key in the slot.
+func TestNpcDialogKey0CanaryStamped(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	e := d20WorldEntry(s, sess)
 
 	s.rawSend(sess, protocol.BuildNpcDialog(uint32(e.WireEID), 415, nil, 0, 0))
 
 	frames := key0Capture(t, rx)
-	if len(frames) != 0 {
-		t.Fatalf("canary: key0 envelope was NOT dropped by the KEY0 GATE (captured %d):%s", len(frames), key0Hexes(frames))
+	if len(frames) != 1 {
+		t.Fatalf("canary: want exactly 1 stamped frame, captured %d:%s", len(frames), key0Hexes(frames))
 	}
+	wantKeySlot(t, frames[0], key0TestKey, "canary")
 }

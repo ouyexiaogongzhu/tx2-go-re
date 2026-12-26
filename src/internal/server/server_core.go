@@ -468,9 +468,22 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	// legitimately emit key0 clientInterface frames — rawSend counts
 	// those (audit_c3r2_signal_test.go) — so the gate only arms once
 	// ChannelKey is set.
+// 通道蓋章層 (fix/keystamp)：ORIG 在通道層蓋 key（server_sync.go:42-57 註記），
+// 不靠呼叫端參數。keyed session 的 b8/9c/bc 信封 key 槽 pkt[2..5] 在蓋章前
+// 檢查；ghost 黑名單（14B op=0x05／18B op=0x0b key0）仍丟。蓋章要改 bytes，
+// 先複製避免污染呼叫端共享 slice；蓋章在 CheckOutbound 之前，讓 wire-gate
+// 看的是實際送出的 bytes。
 	if sess.ChannelKey != 0 && dropKeyZeroEnvelope(pkt) {
 		s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
 		return
+	}
+	if sess.ChannelKey != 0 && len(pkt) >= 6 && pkt[1] == 0x01 &&
+		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
+		binary.LittleEndian.Uint32(pkt[2:6]) != sess.ChannelKey {
+		stamped := make([]byte, len(pkt))
+		copy(stamped, pkt)
+		binary.LittleEndian.PutUint32(stamped[2:6], sess.ChannelKey)
+		pkt = stamped
 	}
 	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
 		s.Log.Infof("wire-gate %s(擋=%v) len=%d hex=%x %s",
@@ -509,13 +522,16 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
 
-// dropKeyZeroEnvelope reports whether pkt is a reliable-channel envelope
-// ([b8|9c|bc] 01) carrying the all-zero channel key: the ghost-IE split
-// synthesized exactly these pushes (14B op=0x05 sid=36145 framelog
+// dropKeyZeroEnvelope reports whether pkt is a key0 reliable-channel
+// envelope ([b8|9c|bc] 01) in the ghost-blacklist shapes: the ghost-IE
+// split synthesized exactly these pushes (14B op=0x05 sid=36145 framelog
 // n=1449; 18B op=0x0b sid=57190 n=1449) and the client dies parsing
-// them (C0000005@0x460CB3). Belt-and-braces behind the opaque-movement
-// discriminator so no send path can emit one.
+// them (C0000005@0x460CB3). Other key0 envelopes from keyed sessions are
+// channel-stamped by rawSend instead of dropped (fix/keystamp).
 func dropKeyZeroEnvelope(pkt []byte) bool {
+	if !(len(pkt) == 14 && pkt[6] == 0x05) && !(len(pkt) == 18 && pkt[6] == 0x0b) {
+		return false
+	}
 	return len(pkt) >= 6 && pkt[1] == 0x01 &&
 		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
 		pkt[2] == 0 && pkt[3] == 0 && pkt[4] == 0 && pkt[5] == 0
