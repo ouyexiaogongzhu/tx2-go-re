@@ -1,0 +1,801 @@
+{
+ "schema": "golden-behavior-cases-v1",
+ "date": "2026-12-26",
+ "rules_version": "1.2",
+ "status": "inferred",
+ "sources": [
+  {
+   "ref": "capture/golden-session-1222/analysis/action-segments.json",
+   "sha256": "d6bb13a0610a5103e1122e0e834843817761bba60602da64f84e765eda97a2f9"
+  },
+  {
+   "ref": "capture/golden/session-v-20261218T002816.json",
+   "sha256": "ac08be1fe1f4f52c0c229b7172ce1fb325ef562fd2f8b1aee1ac97faeaec9787"
+  },
+  {
+   "ref": "capture/golden/session-v-20261218T005537.json",
+   "sha256": "136f306ef436439ff8057e79c8b1374b0c922a191edbfbfcd8923f00146397e5"
+  },
+  {
+   "ref": "capture/golden/session-v-20261218T010821.json",
+   "sha256": "2b290241d31964c4621fa7b3979f6b14685c9d56ed3cc7f57d26b0d0db3dd651"
+  },
+  {
+   "ref": "capture/golden/session-v-20261218T210444.json",
+   "sha256": "ce5ea2aa321ea0acf39c0a3f847f42b48460f1afe7dc2a46302d5b50f072ce91"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T062719.json",
+   "sha256": "f74cb07abfd3cd971378dc1b634ba05ab3b09197036314ad2b0999be74a94525"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T062830.json",
+   "sha256": "3f1ee28ad008a30d216410062111485897f3b708f14e1f7cdbf27c1111a5c8b0"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T100239.json",
+   "sha256": "67086669c78467a93a69df62b6ec5fb29d1f7d9fa7cfd2721b620429f16966ab"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T102041.json",
+   "sha256": "be64a13483ac9d371b0be3ce0842d167c6699502706a781e97046736d030484d"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T191014.json",
+   "sha256": "97a403be2804256f19d60f6022e49ef0c71c3e5f96b6f95025e79ec35e5b1d45"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T191749.json",
+   "sha256": "13e355cbfabfe93451501ba32017231ed594a38badc8791066e76f268a569a59"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T191823.json",
+   "sha256": "78e44cfee4a4776b34484966b8c9f07a3d2040b52b99d85b1083909df8b43b77"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T204841.json",
+   "sha256": "2fcbb123c9c05f11bb867f26f8c064acbff9b0548eaa0b443d0ae1ae0b5db2e9"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T205050.json",
+   "sha256": "c619a2611bae0fae969f9630f9d443c4f135b335cdc1ede55dc3c0ee422dcc54"
+  },
+  {
+   "ref": "capture/golden/session-v-20261219T220334.json",
+   "sha256": "4dcdf0fbdf329a452166494bbad3d97cba01e9bb7a159f93049ace9ec0382f60"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T115745.json",
+   "sha256": "09d34087469a6f201e7360bd319c683b7c108007eec4372a54d5a248d6305672"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T121941.json",
+   "sha256": "d4b854d0c9f153ebebf2cbd41d6c67931ad60667ec97469cac5a21fa3c6fc033"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T123028.json",
+   "sha256": "ff8d59d29b92364bc91b0826a9c4c72349a4a9c9a218de073c9d5c9e7f33cb48"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T124900.json",
+   "sha256": "98c6d257c1b6aa78ddf5630f2fe77b3ef512133ae67e1b3ea93c02b2e3e9540d"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T143916.json",
+   "sha256": "5d1685b531f366ffd2b729227bfe9e628dfbb8182b7ba1e158752acd6d39dea4"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T143941.json",
+   "sha256": "b34f3fd59df1d21fa60538dca326e629159c5b279b620892dd9223b9f21eaa16"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144030.json",
+   "sha256": "642c90fc983093484f544e4f2442d5ea91bd113f5d16d8a5e7566e5eb96e3060"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144054.json",
+   "sha256": "d424d93eb949037a04ea7287d22163594317870e7fe705654788a3280d978a32"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144119.json",
+   "sha256": "3afdaa3074d0fc6bc8ebc2314ea97a0166f257ccc7722a0eb4932e49301e119a"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144147.json",
+   "sha256": "acc7f81fa55e88d22bdfe4aec8a5aa1bccc72820904004050f729215450d5c33"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144212.json",
+   "sha256": "31bd9978be5b9a062e7d81a498c687fa327660e43b836188874014313716d6bf"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144248.json",
+   "sha256": "c677c71063b490a96d73250659e7cb4830b0e3af1a0bd4dad9de370df8ca66fa"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T144313.json",
+   "sha256": "4accda08b4425cfcf453504337dc10a4fa15bcd40d343858eda46aa4fff835f5"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T153508.json",
+   "sha256": "08b48ae7f19a796fa57878c05e643f72d6c58cf79428d73a7540538d8a3a824b"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T153533.json",
+   "sha256": "233cb3e4ec82a57cc68e98ce8107df9ef5f2dc7ad2c9d8c4abb5a82de57558cf"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T154258.json",
+   "sha256": "7e0350e90cc5f872ebc974150b6bb09f47f3af7aea1ddd4234ad0ffa66afe9a9"
+  },
+  {
+   "ref": "capture/golden/session-v-20261220T154323.json",
+   "sha256": "a725897ccc784efc7ae0d13e412ae0bf3bcaa0e2bc6414fe0308197a4a8baeff"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T071852.json",
+   "sha256": "3798991a04246861a863af2da1e6cb9c11065c8b8a8227288bae89b1a501ca7a"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T073041.json",
+   "sha256": "a444464c48b0f1f26847f8562e8e87e711a47ae4649885088dd7732c591f92e8"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T073152.json",
+   "sha256": "a375d8b73caac58f6bca8c766698868e4775aced3d614162003e6c3269870ef8"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T075930.json",
+   "sha256": "c7c362f4af8f211a09267c51333cd34eb89cdbddded9d2d31b764b29eca86f1b"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T082242.json",
+   "sha256": "9e81bcb71610d28a85b40ae810c0b6ab57a10eda9a6a05a074012db64f8a10a1"
+  },
+  {
+   "ref": "capture/golden/session-v-20261221T085619.json",
+   "sha256": "91ae33372b53a0f269eaced2c0b591e646271316793cc4c94a71e260eb38b6ef"
+  }
+ ],
+ "group": "long_1222（action segments）＋ short_37（s2c_classes）",
+ "note": "粗粒度語義、非逐幀（rules v1.2 §2）；動作切段不得用於推狀態轉移（見 state-transitions.json）",
+ "action_segments": {
+  "session": "golden-session-1222",
+  "t0_note": "sniff t0 = 2026-12-22T08:52:56.443Z; t=341.68 ↔ 登入請求",
+  "coverage": {
+   "t_start": 341.68,
+   "t_end": 1309.881,
+   "gaps": [],
+   "frames_in_segments": 34950,
+   "frames_in_session": 34950,
+   "note": "切段覆蓋 t=341.680–1309.881 無空洞"
+  },
+  "self_check": "自驗：14 段連續覆蓋 t=341.680–1309.881（968.201s），無空洞無重疊；段內幀合計 34950，會話實際幀 34950（差=邊界外無）",
+  "cases": [
+   {
+    "id": "seg-01",
+    "label": "登入與選角列表",
+    "t_start": 341.68,
+    "t_end": 360.585,
+    "frames": {
+     "uplink": 185,
+     "downlink": 194
+    },
+    "count": 379,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-02",
+    "label": "創角（頂頂頂頂地方）",
+    "t_start": 360.585,
+    "t_end": 361.617,
+    "frames": {
+     "uplink": 20,
+     "downlink": 25
+    },
+    "count": 45,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-03",
+    "label": "進世界·圖1（含聊天頻道自報）",
+    "t_start": 361.617,
+    "t_end": 364.0,
+    "frames": {
+     "uplink": 26,
+     "downlink": 638
+    },
+    "count": 664,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-04",
+    "label": "靜止觀察與NPC互動·蜜蜂",
+    "t_start": 364.0,
+    "t_end": 458.693,
+    "frames": {
+     "uplink": 1313,
+     "downlink": 1489
+    },
+    "count": 2802,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-05",
+    "label": "移動爆發·圖1",
+    "t_start": 458.693,
+    "t_end": 862.712,
+    "frames": {
+     "uplink": 5934,
+     "downlink": 8571
+    },
+    "count": 14505,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-06",
+    "label": "過圖窗口（圖1→圖2）",
+    "t_start": 862.712,
+    "t_end": 864.0,
+    "frames": {
+     "uplink": 15,
+     "downlink": 411
+    },
+    "count": 426,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-07",
+    "label": "過圖後·跑圖",
+    "t_start": 864.0,
+    "t_end": 916.255,
+    "frames": {
+     "uplink": 819,
+     "downlink": 1452
+    },
+    "count": 2271,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-08",
+    "label": "接任務×2（智孤子/飛星子）",
+    "t_start": 916.255,
+    "t_end": 973.345,
+    "frames": {
+     "uplink": 891,
+     "downlink": 942
+    },
+    "count": 1833,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-09",
+    "label": "商店瀏覽（方玄 stall_open）",
+    "t_start": 973.345,
+    "t_end": 1032.848,
+    "frames": {
+     "uplink": 928,
+     "downlink": 1275
+    },
+    "count": 2203,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-10",
+    "label": "商店購買×5",
+    "t_start": 1032.848,
+    "t_end": 1085.0,
+    "frames": {
+     "uplink": 797,
+     "downlink": 1272
+    },
+    "count": 2069,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-11",
+    "label": "持續跑圖·背景GM改境界×8",
+    "t_start": 1085.0,
+    "t_end": 1197.693,
+    "frames": {
+     "uplink": 1784,
+     "downlink": 2056
+    },
+    "count": 3840,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-12",
+    "label": "跑圖與雷獸採購",
+    "t_start": 1197.693,
+    "t_end": 1250.0,
+    "frames": {
+     "uplink": 818,
+     "downlink": 1171
+    },
+    "count": 1989,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-13",
+    "label": "施法與騎寵被打斷",
+    "t_start": 1250.0,
+    "t_end": 1270.0,
+    "frames": {
+     "uplink": 314,
+     "downlink": 354
+    },
+    "count": 668,
+    "annotation_coarse": true,
+    "status": "inferred"
+   },
+   {
+    "id": "seg-14",
+    "label": "尾段移動至斷線（下線）",
+    "t_start": 1270.0,
+    "t_end": 1309.881,
+    "frames": {
+     "uplink": 623,
+     "downlink": 633
+    },
+    "count": 1256,
+    "annotation_coarse": true,
+    "status": "inferred"
+   }
+  ]
+ },
+ "short_window_s2c_classes": [
+  {
+   "name": "session-v-20261218T002816.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok",
+    "charlist",
+    "charcount",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261218T005537.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261218T010821.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261218T210444.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T062719.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T062830.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T100239.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T102041.json",
+   "s2c_classes": [
+    "charlist",
+    "reset",
+    "charcount",
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T191014.json",
+   "s2c_classes": [
+    "charcount",
+    "loginreply",
+    "createok",
+    "charlist",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T191749.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T191823.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T204841.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T205050.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261219T220334.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T115745.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T121941.json",
+   "s2c_classes": [
+    "charlist",
+    "reset",
+    "charcount",
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T123028.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T124900.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T143916.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T143941.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144030.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144054.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144119.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144147.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144212.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144248.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T144313.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T153508.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok",
+    "charlist",
+    "charcount",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T153533.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok",
+    "charlist",
+    "charcount",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T154258.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok",
+    "charlist",
+    "charcount",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261220T154323.json",
+   "s2c_classes": [
+    "loginreply",
+    "createok",
+    "charlist",
+    "charcount",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T071852.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T073041.json",
+   "s2c_classes": [
+    "charlist",
+    "reset",
+    "charcount",
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T073152.json",
+   "s2c_classes": [
+    "charlist",
+    "reset",
+    "charcount",
+    "loginreply",
+    "createok"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T075930.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T082242.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  },
+  {
+   "name": "session-v-20261221T085619.json",
+   "s2c_classes": [
+    "charlist",
+    "charcount",
+    "loginreply",
+    "createok",
+    "reset"
+   ],
+   "annotation_coarse": true,
+   "status": "inferred"
+  }
+ ]
+}

@@ -1,0 +1,2690 @@
+{
+ "schema": "golden-protocol-variants-v1",
+ "date": "2026-12-26",
+ "rules_version": "1.2",
+ "status": "inferred",
+ "sources": [
+  {
+   "ref": "tx2/reports/golden-census-families.json",
+   "sha256": "0e9c165352dd46be757bb0ae00e70e3e8a2507462470fd99d05ec6ed983c83ed"
+  },
+  {
+   "ref": "capture/golden-session-1222/analysis/frames.json",
+   "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  {
+   "ref": "protocol.json",
+   "sha256": "38c1792a1040086ff05cd9465ae8ce9d5d3c9bdf594f7f79970f2d6d6babdbf3"
+  }
+ ],
+ "group": "long_1222",
+ "note": "觀測變體（L1，rules v1.2 §2）；count 口徑 = frames.json recorded（含 proxy 鏡像，與 protocol.json count_recorded 同口徑）。反例另欄 counterexamples（owner Qwen4 GP-09），不得與觀測混放",
+ "families_summary": {
+  "uplink": 36,
+  "downlink": 145,
+  "frames_json_sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+  "protocol_json_sha256": "38c1792a1040086ff05cd9465ae8ce9d5d3c9bdf594f7f79970f2d6d6babdbf3"
+ },
+ "variants": {
+  "len_variants": [
+   {
+    "family_key": "0005",
+    "variant": "len=3",
+    "count": 4,
+    "sample_hex": "000500",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0006",
+    "variant": "len=10",
+    "count": 6,
+    "sample_hex": "00060006010000000200",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0007",
+    "variant": "len=625",
+    "count": 4,
+    "sample_hex": "0007026d010000000000000000c0c5440000803f000097c300000000000000000000000000010200000000005c000000f0000000020000000000000000000000000000803f030000004a01300000000300000000000000000006000000030003000600040004000600030000000600060000000800000006000600000000000000000000000000030000000000000000001800000000000000000000000000000000000000000000000000000000000000ff000000000000000000000000000cb6a5b6a5b6a5b6a5b5d8b7bd00000000000000000000000000000000000902010000803f0002000000000000780001000000000000000000000000000000000000000000000000000000000000000000000000000106000600060006000600060006000600060006000600060006005c000000f0000000000000000000000000000000000002000000000000000000000000020000000580024b002e0580024b002e00000000000000000680027d71002e000000000000000000000680027d71002e0000000000000000000000000680027d71002e00000000000000000000000000000000060000001a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e0680027d71002e04000000000000000000000000000000000000000000000000000000000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0008",
+    "variant": "len=26",
+    "count": 4,
+    "sample_hex": "000800160100000000000000000000000000c9b8ad4600000041",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0008",
+    "variant": "len=97",
+    "count": 4,
+    "sample_hex": "0008005d01000000000000000000000001000000803f000000000000000000000000000000000000803f000000000000000000000000000000000000803f000000000000000000000000000000000000803f756e697665727365732f65672f6a6e",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "000f",
+    "variant": "len=8",
+    "count": 4,
+    "sample_hex": "000f000402000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0080",
+    "variant": "len=10",
+    "count": 8,
+    "sample_hex": "00800006010000000200",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0080",
+    "variant": "len=22",
+    "count": 2,
+    "sample_hex": "0080001201000000020cbdc7c9abb4b4bda8b3c9b9a6",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0081",
+    "variant": "len=23",
+    "count": 2,
+    "sample_hex": "008100130100000005010cb6a5b6a5b6a5b6a5b5d8b7bd",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0081",
+    "variant": "len=25",
+    "count": 2,
+    "sample_hex": "008100150100000004020eb0a2cbb9b6d9b7a2cbb9b5d9b7d2",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0082",
+    "variant": "len=37",
+    "count": 2,
+    "sample_hex": "0082002101000000025831469d089e089f080000440400000000000602030000803f020101",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0082",
+    "variant": "len=38",
+    "count": 4,
+    "sample_hex": "0082002201000000035431300a0000000000000000000000000000000802030000803f000301",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0082",
+    "variant": "len=47",
+    "count": 2,
+    "sample_hex": "0082002b010000000cb6a5b6a5b6a5b6a5b5d8b7bd010000000000000000000000000000000902010000803f000201",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "0082",
+    "variant": "len=49",
+    "count": 2,
+    "sample_hex": "0082002d010000000eb0a2cbb9b6d9b7a2cbb9b5d9b7d20a00000000000000004e0400000000000902020000803f020103",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00c1",
+    "variant": "len=9",
+    "count": 2,
+    "sample_hex": "00c100050200000001",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00c3",
+    "variant": "len=12",
+    "count": 2,
+    "sample_hex": "00c30008020000005c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00c4",
+    "variant": "len=12",
+    "count": 2,
+    "sample_hex": "00c4000802000000f0000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00cb",
+    "variant": "len=24",
+    "count": 2,
+    "sample_hex": "00cb00140200000006000000030003000600040004000600",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00cc",
+    "variant": "len=18",
+    "count": 2,
+    "sample_hex": "00cc000e0200000003000000060006000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00cd",
+    "variant": "len=28",
+    "count": 2,
+    "sample_hex": "00cd0018020000000800000006000600000000000000000000000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00d3",
+    "variant": "len=21",
+    "count": 2,
+    "sample_hex": "00d30011020000000cb6a5b6a5b6a5b6a5b5d8b7bd",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00d6",
+    "variant": "len=23",
+    "count": 2,
+    "sample_hex": "00d6001302000000000000000000000000000000000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00d7",
+    "variant": "len=17",
+    "count": 2,
+    "sample_hex": "00d7000d020000000902010000803f0002",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00e3",
+    "variant": "len=9",
+    "count": 2,
+    "sample_hex": "00e300050200000001",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00e4",
+    "variant": "len=34",
+    "count": 2,
+    "sample_hex": "00e4001e020000000600060006000600060006000600060006000600060006000600",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00e5",
+    "variant": "len=12",
+    "count": 2,
+    "sample_hex": "00e50008020000005c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00e6",
+    "variant": "len=12",
+    "count": 2,
+    "sample_hex": "00e6000802000000f0000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "00ff",
+    "variant": "len=15",
+    "count": 2,
+    "sample_hex": "00ff00000009b81f0100ba853d8aa5",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "a4ff",
+    "variant": "len=40",
+    "count": 1,
+    "sample_hex": "a4ff0000001994520000017f0000017dc900000151e551d3d3d3d3d4d4d4d4010000000100000001",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   }
+  ],
+  "9c01_op_len_forms": [
+   {
+    "family_key": "9c01|<op>|<len>",
+    "variant": "op|len：50 ops／119 形",
+    "count": 11572,
+    "sample_hex": "9c01ba853d8a330200000000c0c5440000803f000097c3000000000000000000000000d0000000cb00000001",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   }
+  ],
+  "b801_39_sub": [
+   {
+    "family_key": "b801|39",
+    "variant": "sub=01",
+    "count": 11516,
+    "sample_hex": "b801ba853d8a030100000000000000a603c344ae727fbf25f580c3d9ea000118fffe3905060000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|39",
+    "variant": "sub=02",
+    "count": 13356,
+    "sample_hex": "b801ba853d8a03020000000000000033a3304400800743295c0b4500000000c287b569381d0000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   }
+  ],
+  "b801_inner0_dist": [
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=00",
+    "count": 2,
+    "sample_hex": "b801ba853d8a00000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=03",
+    "count": 2,
+    "sample_hex": "b801ba853d8a03000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=04",
+    "count": 2,
+    "sample_hex": "b801ba853d8a04000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=05",
+    "count": 2,
+    "sample_hex": "b801ba853d8a05000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=06",
+    "count": 2,
+    "sample_hex": "b801ba853d8a06000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=07",
+    "count": 2,
+    "sample_hex": "b801ba853d8a07000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=08",
+    "count": 2,
+    "sample_hex": "b801ba853d8a08000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=09",
+    "count": 2,
+    "sample_hex": "b801ba853d8a09000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=0f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a0f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=10",
+    "count": 2,
+    "sample_hex": "b801ba853d8a10000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=11",
+    "count": 2,
+    "sample_hex": "b801ba853d8a11000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=12",
+    "count": 2,
+    "sample_hex": "b801ba853d8a12000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=13",
+    "count": 2,
+    "sample_hex": "b801ba853d8a13000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=14",
+    "count": 2,
+    "sample_hex": "b801ba853d8a14000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=15",
+    "count": 2,
+    "sample_hex": "b801ba853d8a15000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=16",
+    "count": 2,
+    "sample_hex": "b801ba853d8a16000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=17",
+    "count": 2,
+    "sample_hex": "b801ba853d8a17000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=18",
+    "count": 2,
+    "sample_hex": "b801ba853d8a18000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=19",
+    "count": 2,
+    "sample_hex": "b801ba853d8a19000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=1f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a1f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=20",
+    "count": 2,
+    "sample_hex": "b801ba853d8a20000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=21",
+    "count": 2,
+    "sample_hex": "b801ba853d8a21000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=22",
+    "count": 2,
+    "sample_hex": "b801ba853d8a22000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=23",
+    "count": 2,
+    "sample_hex": "b801ba853d8a23000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=24",
+    "count": 2,
+    "sample_hex": "b801ba853d8a24000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=25",
+    "count": 2,
+    "sample_hex": "b801ba853d8a25000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=26",
+    "count": 2,
+    "sample_hex": "b801ba853d8a26000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=27",
+    "count": 2,
+    "sample_hex": "b801ba853d8a27000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=28",
+    "count": 2,
+    "sample_hex": "b801ba853d8a28000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=29",
+    "count": 2,
+    "sample_hex": "b801ba853d8a29000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=2f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a2f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=30",
+    "count": 2,
+    "sample_hex": "b801ba853d8a30000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=31",
+    "count": 2,
+    "sample_hex": "b801ba853d8a31000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=32",
+    "count": 2,
+    "sample_hex": "b801ba853d8a32000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=33",
+    "count": 2,
+    "sample_hex": "b801ba853d8a33000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=34",
+    "count": 4,
+    "sample_hex": "b801ba853d8a34000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=35",
+    "count": 4,
+    "sample_hex": "b801ba853d8a35000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=36",
+    "count": 2,
+    "sample_hex": "b801ba853d8a36000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=37",
+    "count": 2,
+    "sample_hex": "b801ba853d8a37000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=38",
+    "count": 2,
+    "sample_hex": "b801ba853d8a38000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=39",
+    "count": 2,
+    "sample_hex": "b801ba853d8a39000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=3f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a3f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=40",
+    "count": 2,
+    "sample_hex": "b801ba853d8a40000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=41",
+    "count": 2,
+    "sample_hex": "b801ba853d8a41000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=42",
+    "count": 2,
+    "sample_hex": "b801ba853d8a42000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=43",
+    "count": 2,
+    "sample_hex": "b801ba853d8a43000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=44",
+    "count": 2,
+    "sample_hex": "b801ba853d8a44000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=45",
+    "count": 2,
+    "sample_hex": "b801ba853d8a45000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=46",
+    "count": 2,
+    "sample_hex": "b801ba853d8a46000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=47",
+    "count": 2,
+    "sample_hex": "b801ba853d8a47000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=48",
+    "count": 2,
+    "sample_hex": "b801ba853d8a48000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=49",
+    "count": 2,
+    "sample_hex": "b801ba853d8a49000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=4f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a4f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=50",
+    "count": 2,
+    "sample_hex": "b801ba853d8a50000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=51",
+    "count": 2,
+    "sample_hex": "b801ba853d8a51000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=52",
+    "count": 2,
+    "sample_hex": "b801ba853d8a52000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=53",
+    "count": 2,
+    "sample_hex": "b801ba853d8a53000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=54",
+    "count": 2,
+    "sample_hex": "b801ba853d8a54000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=55",
+    "count": 2,
+    "sample_hex": "b801ba853d8a55000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=56",
+    "count": 2,
+    "sample_hex": "b801ba853d8a56000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=57",
+    "count": 2,
+    "sample_hex": "b801ba853d8a57000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=58",
+    "count": 2,
+    "sample_hex": "b801ba853d8a58000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=59",
+    "count": 2,
+    "sample_hex": "b801ba853d8a59000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=5f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a5f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=60",
+    "count": 2,
+    "sample_hex": "b801ba853d8a60000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=61",
+    "count": 2,
+    "sample_hex": "b801ba853d8a61000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=62",
+    "count": 2,
+    "sample_hex": "b801ba853d8a62000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=63",
+    "count": 2,
+    "sample_hex": "b801ba853d8a63000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=64",
+    "count": 2,
+    "sample_hex": "b801ba853d8a64000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=65",
+    "count": 2,
+    "sample_hex": "b801ba853d8a65000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=66",
+    "count": 2,
+    "sample_hex": "b801ba853d8a66000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=67",
+    "count": 2,
+    "sample_hex": "b801ba853d8a67000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=68",
+    "count": 2,
+    "sample_hex": "b801ba853d8a68000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=69",
+    "count": 2,
+    "sample_hex": "b801ba853d8a69000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=6f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a6f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=70",
+    "count": 2,
+    "sample_hex": "b801ba853d8a70000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=71",
+    "count": 2,
+    "sample_hex": "b801ba853d8a71000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=72",
+    "count": 2,
+    "sample_hex": "b801ba853d8a72000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=73",
+    "count": 2,
+    "sample_hex": "b801ba853d8a73000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=74",
+    "count": 2,
+    "sample_hex": "b801ba853d8a74000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=75",
+    "count": 2,
+    "sample_hex": "b801ba853d8a75000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=76",
+    "count": 2,
+    "sample_hex": "b801ba853d8a76000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=77",
+    "count": 2,
+    "sample_hex": "b801ba853d8a77000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=78",
+    "count": 2,
+    "sample_hex": "b801ba853d8a78000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=79",
+    "count": 2,
+    "sample_hex": "b801ba853d8a79000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=7f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a7f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=80",
+    "count": 2,
+    "sample_hex": "b801ba853d8a80000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=81",
+    "count": 2,
+    "sample_hex": "b801ba853d8a81000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=82",
+    "count": 2,
+    "sample_hex": "b801ba853d8a82000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=83",
+    "count": 2,
+    "sample_hex": "b801ba853d8a83000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=84",
+    "count": 2,
+    "sample_hex": "b801ba853d8a84000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=85",
+    "count": 2,
+    "sample_hex": "b801ba853d8a85000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=86",
+    "count": 2,
+    "sample_hex": "b801ba853d8a86000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=87",
+    "count": 2,
+    "sample_hex": "b801ba853d8a87000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=88",
+    "count": 2,
+    "sample_hex": "b801ba853d8a88000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=89",
+    "count": 2,
+    "sample_hex": "b801ba853d8a89000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=8f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a8f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=90",
+    "count": 2,
+    "sample_hex": "b801ba853d8a90000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=91",
+    "count": 2,
+    "sample_hex": "b801ba853d8a91000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=92",
+    "count": 2,
+    "sample_hex": "b801ba853d8a92000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=93",
+    "count": 2,
+    "sample_hex": "b801ba853d8a93000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=94",
+    "count": 2,
+    "sample_hex": "b801ba853d8a94000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=95",
+    "count": 2,
+    "sample_hex": "b801ba853d8a95000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=96",
+    "count": 2,
+    "sample_hex": "b801ba853d8a96000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=97",
+    "count": 2,
+    "sample_hex": "b801ba853d8a97000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=98",
+    "count": 2,
+    "sample_hex": "b801ba853d8a98000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=99",
+    "count": 2,
+    "sample_hex": "b801ba853d8a99000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9a",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9a000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9b",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9b000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9c",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9c000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9d",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9d000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9e",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9e000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=9f",
+    "count": 2,
+    "sample_hex": "b801ba853d8a9f000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a0",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa0000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a1",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa1000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a2",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa2000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a3",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa3000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a4",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa4000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a5",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa5000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a6",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa6000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a7",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa7000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a8",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa8000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=a9",
+    "count": 2,
+    "sample_hex": "b801ba853d8aa9000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=aa",
+    "count": 2,
+    "sample_hex": "b801ba853d8aaa000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ab",
+    "count": 2,
+    "sample_hex": "b801ba853d8aab000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ac",
+    "count": 2,
+    "sample_hex": "b801ba853d8aac000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ad",
+    "count": 2,
+    "sample_hex": "b801ba853d8aad000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ae",
+    "count": 2,
+    "sample_hex": "b801ba853d8aae000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=af",
+    "count": 2,
+    "sample_hex": "b801ba853d8aaf000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b0",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab0000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b1",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab1000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b2",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab2000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b3",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab3000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b4",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab4000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b5",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab5000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b7",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab7000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b8",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab8000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=b9",
+    "count": 2,
+    "sample_hex": "b801ba853d8ab9000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ba",
+    "count": 2,
+    "sample_hex": "b801ba853d8aba000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=bb",
+    "count": 2,
+    "sample_hex": "b801ba853d8abb000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=bc",
+    "count": 2,
+    "sample_hex": "b801ba853d8abc000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=bd",
+    "count": 2,
+    "sample_hex": "b801ba853d8abd000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=be",
+    "count": 2,
+    "sample_hex": "b801ba853d8abe000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=bf",
+    "count": 2,
+    "sample_hex": "b801ba853d8abf000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c0",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac0000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c1",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac1000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c2",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac2000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c3",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac3000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c4",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac4000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c5",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac5000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c6",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac6000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c7",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac7000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=c9",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac9000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=ca",
+    "count": 2,
+    "sample_hex": "b801ba853d8aca000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|10",
+    "variant": "inner0=cb",
+    "count": 2,
+    "sample_hex": "b801ba853d8acb000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|46",
+    "variant": "inner0=07",
+    "count": 38,
+    "sample_hex": "b801ba853d8a070004b70c5000030100000000000000ba06b3443074e93fca1f87c3c60400019801f1b37f080000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|46",
+    "variant": "inner0=80",
+    "count": 18,
+    "sample_hex": "b801ba853d8a800004870021000301000000000000003cb3c244000080bf131580c3d900000115ffff430f060000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|46",
+    "variant": "inner0=81",
+    "count": 2,
+    "sample_hex": "b801ba853d8a810004b70c5000030100000000000000ceb5a6446146f940ec6682c34ff600013507fb14e00a0000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|48",
+    "variant": "inner0=80",
+    "count": 4,
+    "sample_hex": "b801ba853d8a800006434811009d030302000000000000000eb12f44a8d30743d97f0b45c2000000be87b7a675200000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|48",
+    "variant": "inner0=81",
+    "count": 4,
+    "sample_hex": "b801ba853d8a8100066c00900003050301000000000000007fc0634423dfa54172dd2dc45a0400018f144867331d0000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|48",
+    "variant": "inner0=82",
+    "count": 68,
+    "sample_hex": "b801ba853d8a8200068700210000030301000000000000003cb3c244000080bf131580c3d900000115ffff5723060000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|48",
+    "variant": "inner0=c0",
+    "count": 2,
+    "sample_hex": "b801ba853d8ac00023203965333636396431396236373562643537303538666434363634323035643261000002000000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|49",
+    "variant": "inner0=82",
+    "count": 2,
+    "sample_hex": "b801ba853d8a820007b70c5000000000030100000000000000ceb5a6446146f940ec6682c34ff600013507fb13df0a0000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   },
+   {
+    "family_key": "b801|49",
+    "variant": "inner0=93",
+    "count": 2,
+    "sample_hex": "b801ba853d8a930007000000000003010302000000000000000e3b3444000008430b070e4579000001d088e05322340000",
+    "evidence": {
+     "kind": "golden",
+     "ref": "capture/golden-session-1222/analysis/frames.json",
+     "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+    }
+   }
+  ]
+ },
+ "counterexamples": []
+}

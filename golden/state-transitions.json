@@ -1,0 +1,206 @@
+{
+ "schema": "golden-state-transitions-v1",
+ "date": "2026-12-26",
+ "rules_version": "1.2",
+ "status": "inferred",
+ "sources": [
+  {
+   "ref": "tx2/reports/golden-w3-gp07-state-machine.md",
+   "sha256": "8983ade5e8450dbdddf1ae68f5116ce5e1cc55e7271b0f3f29313e6521f333e2"
+  },
+  {
+   "ref": "capture/golden-session-1222/analysis/frames.json",
+   "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  }
+ ],
+ "group": "long_1222（instances 另含 live 對照）",
+ "note": "依 GP-07 md 轉 JSON；轉移一律以幀為證，不得用動作切段推狀態轉移（rules v1.2 §2）；proxy 流（32201↔56519）為 phase1/phase2 逐字節鏡像，不另列",
+ "states": [
+  {
+   "id": "S0",
+   "name": "登入",
+   "entry": "login 埠 32200：上行 2 幀（163B a1…）＋下行 1 幀",
+   "golden_evidence": "login flow 3 幀 t 341.614–341.679",
+   "live": "sid=45890 02:10:41.383 onAccountLogin"
+  },
+  {
+   "id": "S1",
+   "name": "通道交握",
+   "entry": "up 20B 01000008b81f… → down 15B 00ff… → up 6B 0001<sess> ×2 → down 9c01 ACK 15B",
+   "golden_evidence": "t 341.680–341.790",
+   "live": "每場相同"
+  },
+  {
+   "id": "S2",
+   "name": "角色表",
+   "entry": "down 0082 ×多（角色行）→ 0080（count）→ 0081（detail）",
+   "golden_evidence": "t 341.922–341.996",
+   "live": "sid=45890 02:10:41.450 selectCharacter: blank name → 02:10:43.071 sendLoginFail \"select: no char\""
+  },
+  {
+   "id": "S3",
+   "name": "進世界",
+   "entry": "up ~81（48B）→ down 45B → down 9801 39B（座標）→ 000f → 0005 → 0006 → 0008 ×2 → 0007（625B）→ 0080 status=6",
+   "golden_evidence": "t 862.712–862.743",
+   "live": "sid=36145 08:03:06 spawn OK（1582, 1, −302）"
+  },
+  {
+   "id": "S4",
+   "name": "世界內（phase1）",
+   "entry": "進世界後：up inner 03 move ×24,876、02 pos ×2,620、bd 屬性/動作 ×792、07 goto ×56",
+   "golden_evidence": "t 341.68–862.712（埠 32301↔53417）",
+   "live": "sid=36145 08:03:45 移動 X=1557.25"
+  },
+  {
+   "id": "S5",
+   "name": "過圖",
+   "entry": "up ~81（48B 8100066c0090000305…）→ down 45B（t 862.715）→ phase1 流停 → phase2 首幀 9801 39B（t 862.722）→ 進世界 bundle（t 862.741–.743）",
+   "golden_evidence": "t 862.712 → 862.722",
+   "live": "未測（P3）"
+  },
+  {
+   "id": "S6",
+   "name": "世界內（phase2）",
+   "entry": "同 S4；埠 32302↔65198",
+   "golden_evidence": "t 862.722–1309.880",
+   "live": "未測"
+  },
+  {
+   "id": "S7",
+   "name": "斷線／重連",
+   "entry": "踢線 → 重連（新 sid）→ S0；或超時",
+   "golden_evidence": "—",
+   "live": "sid=45890 02:10:46.44 drop → .51 重連 → 3,173 顆凍結位置幀 1445.56,-1.78,-274.2"
+  }
+ ],
+ "transitions": [
+  {
+   "from": "*",
+   "to": "S0",
+   "trigger": "連線至 login 埠 32200",
+   "frames": "up 163B a1… ×2 → down 1 幀",
+   "measured": "3 幀 t 341.614–341.679"
+  },
+  {
+   "from": "S0",
+   "to": "S1",
+   "trigger": "up 20B 01000008b81f…",
+   "frames": "down 15B 00ff… → up 6B 0001<sess> ×2 → down 9c01 ACK 15B",
+   "measured": "t 341.680–341.790"
+  },
+  {
+   "from": "S1",
+   "to": "S2",
+   "trigger": "交握完成",
+   "frames": "down 0082 ×多（角色行）→ 0080（count）→ 0081（detail）",
+   "measured": "t 341.922–341.996"
+  },
+  {
+   "from": "S2",
+   "to": "S3",
+   "trigger": "up ~81（48B）",
+   "frames": "down 45B → down 9801 39B（座標）→ 000f → 0005 → 0006 → 0008 ×2 → 0007（625B）→ 0080 status=6",
+   "measured": "t 862.712–862.743"
+  },
+  {
+   "from": "S3",
+   "to": "S4",
+   "trigger": "進世界完成（埠 32301↔53417）",
+   "frames": "up inner 03 move／02 pos／bd 屬性/動作／07 goto 世界內流",
+   "measured": "t 341.68–862.712；03 ×24,876／02 ×2,620／bd ×792／07 ×56"
+  },
+  {
+   "from": "S4",
+   "to": "S5",
+   "trigger": "up ~81（48B 8100066c0090000305…）過圖",
+   "frames": "down 45B（t 862.715）→ phase1 流停 → phase2 首幀 9801 39B（t 862.722）→ 進世界 bundle（t 862.741–.743）",
+   "measured": "t 862.712 → 862.722"
+  },
+  {
+   "from": "S5",
+   "to": "S6",
+   "trigger": "過圖 bundle 完成（埠 32302↔65198）",
+   "frames": "同 S3 進世界 bundle",
+   "measured": "t 862.722–1309.880"
+  },
+  {
+   "from": "*",
+   "to": "S7",
+   "trigger": "踢線 → 重連（新 sid）→ S0；或超時",
+   "frames": "—",
+   "measured": "golden 1222 無 S7 實測；live sid=45890 02:10:46.44 drop → .51 重連 → 3,173 顆凍結位置幀"
+  }
+ ],
+ "invariants": [
+  {
+   "id": "A1",
+   "claim": "運動族上行（inner 03／02／07／bd）之後 200 ms 內，唯一回應是 15B 9c01 ACK",
+   "measured": {
+    "03": "24826/24876",
+    "02": "2605/2620",
+    "07": "54/56",
+    "bd": "789/792"
+   },
+   "note": "其餘是其他流量（33／9801…）混入，非針對該幀"
+  },
+  {
+   "id": "A2",
+   "claim": "進世界 bundle 固定序：000f → 0005 → 0006 → 0008×2 → 0007 → 0080 status=6",
+   "measured": {
+    "window": "t 862.741–862.743（phase2 入口）"
+   }
+  },
+  {
+   "id": "A3",
+   "claim": "過圖 = 上行 ~81 → 新埠首幀 9801 39B → bundle；舊流（phase1）在 862.715 後無幀",
+   "measured": {
+    "window": "t 862.712–862.722"
+   }
+  },
+  {
+   "id": "A4",
+   "claim": "進世界前必須有角色表三件套 0082／0080／0081",
+   "measured": {
+    "window": "t 341.922–341.996"
+   }
+  },
+  {
+   "id": "A5",
+   "claim": "通道交握固定 3 步：up 20B 0100… → down 15B 00ff… → up 6B 0001<sess> ×2",
+   "measured": {
+    "window": "t 341.680–341.790"
+   }
+  },
+  {
+   "id": "A6",
+   "claim": "世界內上行 99.8% 首字節 b8；非 b8 全場僅 6 幀（全是 S1 握手與 proxy 鏡像）",
+   "measured": {
+    "phase1_phase2": "14464/14467",
+    "session_non_b8_frames": 6
+   }
+  }
+ ],
+ "instances": [
+  {
+   "session": "golden-1222（ORIG）",
+   "reached": "S6",
+   "path": "S0→S6 全程",
+   "break_point": "—",
+   "root_cause": "—（基準；1,309.9 s 無錯）"
+  },
+  {
+   "session": "live sid=45890（02:06–02:11）",
+   "reached": "S7",
+   "path": "S0→S1→S2→（假 S3）→S7",
+   "break_point": "02:10:46.44 踢線",
+   "root_cause": "已定 43b900a 前：39B 03 01/03 02 誤拆走 dispatchIE → 假 onAccountLogin/onSelectCharacter → sendLoginFail \"select: no char\" → 踢；重連後只回 ACK → 3,173 凍結位置幀"
+  },
+  {
+   "session": "live sid=36145（08:03）",
+   "reached": "S4",
+   "path": "S0→S4→崩",
+   "break_point": "08:03:50.316 rx 停（n=730）→ C0000005 @00460CB3",
+   "root_cause": "已定 1b9819c 前：31B 位置幀字面 02 00 判別失效（X=1557.25 → float 0x44c2a811 → inner 02 11 …）→ legacy 拆分 → 08:03:48.674 onDiscardEquipment: len=0 → 14B key=0 幽靈幀 ×1449 → client 定格"
+  }
+ ]
+}
