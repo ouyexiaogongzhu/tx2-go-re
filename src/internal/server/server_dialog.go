@@ -138,7 +138,7 @@ func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID i
 		qGBK = []byte(grounded)
 	}
 	s.rawSend(sess, protocol.BuildNpcDialog2Text(playerEID, entityID, qGBK, 0, opts))
-	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), opts, 0, 0))
+	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), opts, 0, uint64(sess.ChannelKey)))
 	src := "generic"
 	if grounded != "" {
 		src = "dialog.sqlite"
