@@ -2033,6 +2033,22 @@ func aspectFromEquipCharlist(equips []store.EquipSlot) [15]byte {
 	return aspect
 }
 
+// entryAspect15B is the world-entry d6 aspect source, byte-equal to the
+// charlist detail card: the stored appearance blob when it carries a
+// non-zero 15B APPEARANCE_INFO, else the equipment-derived aspect
+// (aspectFromEquipCharlist — ship-side stored blobs are zeros).
+func entryAspect15B(appearanceHex string, equips []store.EquipSlot) [15]byte {
+	aspect := aspectFromEquipCharlist(equips)
+	if b, err := hexBytes(appearanceHex); err == nil && len(b) >= 15 {
+		var stored [15]byte
+		copy(stored[:], b[:15])
+		if stored != ([15]byte{}) {
+			return stored
+		}
+	}
+	return aspect
+}
+
 // displayWeaponIDCharlist ports ORIG server.displayWeaponID (zword 0x946b20):
 // weapon alias lookup; kind "quiver" swaps when TW2_WEAPON_ALIAS is not off
 // (default on), kind "nosset" (zword byte-exact 6e 6f 73 73 65 74) swaps when
@@ -3269,9 +3285,12 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0xc1, []byte{byte(lv)})
 		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
 		mk(0xd3, append([]byte{byte(len(nb))}, nb...))
-		// d6 aspect: 15B APPEARANCE_INFO — fresh char no-equip ⇒ zeros
-		// (ORIG orv4 12:07:10.411: 15B zeros); equip-derived upgrade on a diff.
-		mk(0xd6, make([]byte, 15))
+		// d6 aspect: 15B APPEARANCE_INFO — same source as the charlist card:
+		// stored appearance blob when non-zero 15B, else equipment-derived
+		// aspectFromEquipCharlist; hardcoded zeros switched an equipped char
+		// to the default model after entry (acct v id=11/12, 2026-12-26).
+		d6 := entryAspect15B(e.AppearanceHex, e.Equipment)
+		mk(0xd6, d6[:])
 		// d7 physique: stored 9B with byte0 = school (ORIG
 		// PhysiqueWithSchoolHex); fallback literal = ORIG orv4 09 01 03 …
 		phys := [9]byte{byte(e.School), 1, 3, 0x00, 0x00, 0x80, 0x3f, 2, 3}

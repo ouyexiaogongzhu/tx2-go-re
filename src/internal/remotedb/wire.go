@@ -193,7 +193,7 @@ func int64bytes(v int64) []byte {
 
 func float64bytes(v float64) []byte {
 	var b [8]byte
-	binary.LittleEndian.PutUint64(b[:], uint64(v)) // bits
+	binary.LittleEndian.PutUint64(b[:], math.Float64bits(v))
 	return b[:]
 }
 
