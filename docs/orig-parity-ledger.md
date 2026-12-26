@@ -33,8 +33,8 @@ total=181 up=36 down=145 unclassified=0 verified=0 inferred=181
 | 0008 | down | 8 | dispatch:spaceData | — | inferred | spaceData (dispatch) | golden:capture/golden-session-1222/analysis/frames.json:0008 |
 | 000f | down | 4 | unknown | — | inferred | leaveAoI (0x0f) at map transition | decomp:re/decomp/tw2server/protocol.BuildLeaveAoI__7fe780.c:1|golden:behavior-cases.json:seg-06 |
 | 0080 | down | 10 | dispatch:loginReply | — | inferred | loginReply (dispatch) | golden:capture/golden-session-1222/analysis/frames.json:0080 |
-| 0081 | down | 4 | dispatch:characterCount | — | inferred | characterCount (dispatch) | golden:capture/golden-session-1222/analysis/frames.json:0081 |
-| 0082 | down | 10 | dispatch:characterDetail | — | inferred | characterDetail (dispatch) | golden:capture/golden-session-1222/analysis/frames.json:0082 |
+| 0081 | down | 4 | dispatch:characterCount | — | inferred | characterCount (dispatch; P1 fixture 角見 docs/superpowers/p1-fixture-char.md) | golden:capture/golden-session-1222/analysis/frames.json:0081 |
+| 0082 | down | 10 | dispatch:characterDetail | — | inferred | characterDetail (dispatch; P1 fixture 角見 docs/superpowers/p1-fixture-char.md) | golden:capture/golden-session-1222/analysis/frames.json:0082 |
 | 00d3 | down | 2 | unknown | — | inferred | self roleName (dataID 19, GBK name) | src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03 |
 | 00d6 | down | 2 | unknown | — | inferred | self aspect/appearance (dataID 22) | src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03 |
 | 00d7 | down | 2 | unknown | — | inferred | self physique (dataID 23, sex/school) | src:src/internal/server/server_login.go:2435|golden:behavior-cases.json:seg-03 |
