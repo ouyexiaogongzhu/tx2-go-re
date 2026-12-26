@@ -5,7 +5,7 @@
 1. **啟動**：`scripts/obs-run.sh <run-id>` —— 自動帶齊 L1 framelog／L2 facts／L5 OTel env 啟動 cluster；pid 寫 `run/<run-id>.pid`，主 log 在 `run/cluster-manual-<run-id>.log`。同 id 已有 pid 檔或 `run/tw2cluster.lock` 在（舊 run 未停）會報錯退出。
 2. **L1 幀日誌**：看 `run/framelog-<run-id>.log`；echo 到 stdout 的部分同步在 `run/cluster-manual-<run-id>.log`。
 3. **L2 facts**：看 `run/facts-<run-id>.jsonl`；實體層在 `run/facts-ent-<run-id>.jsonl`。（L2 寫入接線由 fix/l2facts 票負責，本檔只管使用面。）
-4. **L5 trace**：開 Jaeger `http://127.0.0.1:16686` 查 trace（現有 span：`session.auth`、`session.enter_world`、`game.stall_op`）。
+4. **L5 trace**：開 Jaeger `http://127.0.0.1:16686` 查 trace（現有 span：`session.auth`、`session.enter_world`、`game.ie_op`、`db.query`、`db.exec`；後三者 l5spans 合入後上線。跨服務無 trace 槽，皆 root span。`server_stall.go:242` 仍有 `game.stall_op` span site，未見於實測 run）。
 5. **L3 診斷**：`(cd src && go test -json ./...) > run/test-<run-id>.json`，再 `python3 tools/obs_diag.py --run-id <run-id> run/test-<run-id>.json` 取診斷摘要。
 
 **證據規則**：每條派工票／修復報告必附對應證據行——明寫哪個檔／哪個 run-id

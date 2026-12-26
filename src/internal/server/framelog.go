@@ -203,10 +203,12 @@ func logTxFrame(log *logg.Logger, peer string, pkt []byte) {
 // verbatim. pfx=="" reproduces the pre-branch byte-identical log form.
 func logTxFramePfx(log *logg.Logger, pfx, peer string, pkt []byte) {
 	title := frameTitle(pkt)
+	var lines []string
 	if pkt[0] != 0x00 {
 		// b801 client-interface envelope — structural title only.
-		log.Infof("%s发 clientInterface(b801) %dB → %s", pfx, len(pkt), peer)
-		log.Infof("%s发 clientInterface(b801) (%dB)", pfx, len(pkt))
+		lines = append(lines,
+			fmt.Sprintf("%s发 clientInterface(b801) %dB → %s", pfx, len(pkt), peer),
+			fmt.Sprintf("%s发 clientInterface(b801) (%dB)", pfx, len(pkt)))
 	} else {
 		id := pkt[1]
 		if title == "" {
@@ -217,10 +219,14 @@ func logTxFramePfx(log *logg.Logger, pfx, peer string, pkt []byte) {
 				title = name
 			}
 		}
-		log.Infof("%s发 id=%x %s %dB → %s", pfx, id, title, len(pkt), peer)
-		log.Infof("%s发 id=%x %s (%dB)", pfx, id, title, len(pkt))
+		lines = append(lines,
+			fmt.Sprintf("%s发 id=%x %s %dB → %s", pfx, id, title, len(pkt), peer),
+			fmt.Sprintf("%s发 id=%x %s (%dB)", pfx, id, title, len(pkt)))
 	}
-	logHexBlock(log, pkt)
+	// One WriteBlock per record: per-line Infof let concurrent frame records
+	// interleave mid-record, and family_parity then forged mixed frames
+	// (fake 9c01|05|63, framelog-30b456d.log:41604).
+	log.WriteBlock(appendHexLines(lines, pkt))
 }
 
 // logRxFrame emits the go.exe-style receive record: 收 envelope line + raw
@@ -231,19 +237,22 @@ func logRxFrame(log *logg.Logger, which, peer string, pkt []byte) {
 
 // logRxFramePfx is logRxFrame with the frame-fields per-frame prefix.
 func logRxFramePfx(log *logg.Logger, pfx, which, peer string, pkt []byte) {
-	log.Infof("%s收 %s 包 %s len=%d", pfx, which, peer, len(pkt))
-	log.Infof("%s收包原文 (%dB)", pfx, len(pkt))
-	logHexBlock(log, pkt)
+	lines := []string{
+		fmt.Sprintf("%s收 %s 包 %s len=%d", pfx, which, peer, len(pkt)),
+		fmt.Sprintf("%s收包原文 (%dB)", pfx, len(pkt)),
+	}
+	log.WriteBlock(appendHexLines(lines, pkt))
 }
 
-func logHexBlock(log *logg.Logger, pkt []byte) {
+func appendHexLines(lines []string, pkt []byte) []string {
 	for off := 0; off < len(pkt); off += 16 {
 		end := off + 16
 		if end > len(pkt) {
 			end = len(pkt)
 		}
-		log.Infof("    % x", pkt[off:end])
+		lines = append(lines, fmt.Sprintf("    % x", pkt[off:end]))
 	}
+	return lines
 }
 
 // ---------------------------------------------------------------------

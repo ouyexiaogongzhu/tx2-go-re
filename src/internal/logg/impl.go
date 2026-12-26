@@ -114,11 +114,29 @@ func (s *Logger) Close() {
 }
 
 func (s *Logger) write(level, msg string) {
+	s.emitBlock(fmt.Sprintf("%s %s %s %s\n", time.Now().Format("2006-01-02T15:04:05.000"), level, s.prefix, msg))
+}
+
+// WriteBlock emits a multi-line record as ONE file Write under the mutex,
+// every line keeping the usual timestamp/level/prefix header. Per-line Infof
+// let concurrent frame records interleave mid-record, which family_parity
+// then parsed into forged frames (fake 9c01|05|63, framelog-30b456d.log:41604).
+func (s *Logger) WriteBlock(msgs []string) {
+	now := time.Now().Format("2006-01-02T15:04:05.000")
+	var b strings.Builder
+	for _, m := range msgs {
+		b.WriteString(now + " INFO " + s.prefix + " " + m + "\n")
+	}
+	s.emitBlock(b.String())
+}
+
+// emitBlock writes one pre-rendered block (echo + rotate + append) under the
+// logger mutex.
+func (s *Logger) emitBlock(block string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	line := fmt.Sprintf("%s %s %s %s\n", time.Now().Format("2006-01-02T15:04:05.000"), level, s.prefix, msg)
 	if s.echo {
-		fmt.Fprint(os.Stdout, line)
+		fmt.Fprint(os.Stdout, block)
 	}
 	if !s.fileOK || s.f == nil {
 		return
@@ -126,7 +144,7 @@ func (s *Logger) write(level, msg string) {
 	if s.size+s.maxB > 0 && s.size > s.maxB {
 		s.rollLocked()
 	}
-	n, err := s.f.WriteString(line)
+	n, err := s.f.WriteString(block)
 	if err != nil {
 		s.fileErr = err
 		s.fileOK = false
