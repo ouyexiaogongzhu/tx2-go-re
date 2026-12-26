@@ -431,6 +431,10 @@ type aoiEntry struct {
 	roleSavedN    int
 	// obs-l2: pending purchase action_ids the next persist snapshot covers.
 	factActs []string
+	// D5 (fix-w1): last accepted 0x84 buy attempt (deterministic attempt id)
+	// and when — an identical re-send inside stallDupWindow is refused.
+	lastBuyAtt string
+	lastBuyAt  time.Time
 	Cash          int
 	PP            int
 	HP            int

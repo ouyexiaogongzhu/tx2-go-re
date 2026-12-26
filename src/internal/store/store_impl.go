@@ -1804,8 +1804,17 @@ func rowToCharacter(row *sql.Row, cols []string) (*Character, error) {
 // ---------------------------------------------------------------------------
 
 func updateCharCol(id int64, col string, val interface{}) error {
-	_, err := globalDB.Exec(fmt.Sprintf(`UPDATE characters SET %s = ? WHERE id = ?`, col), val, id)
-	return err
+	res, err := globalDB.Exec(fmt.Sprintf(`UPDATE characters SET %s = ? WHERE id = ?`, col), val, id)
+	if err != nil {
+		return err
+	}
+	// D2 (fix-w1): a zero-row UPDATE used to pass as success; surface it so
+	// callers can tell "nothing written" from "written". Unknown (driver
+	// reports no count) keeps the old pass-through.
+	if n, rerr := res.RowsAffected(); rerr == nil && n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 // globalDB is a package-level escape hatch used by the upsert helper when no

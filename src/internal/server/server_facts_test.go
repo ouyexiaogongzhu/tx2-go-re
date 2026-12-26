@@ -245,8 +245,11 @@ func TestL2NilStoreFacts(t *testing.T) {
 	s.EnableFacts("game")
 	e := &aoiEntry{Name: "L2Nil", Sess: &session.Session{Tag: "n1", CharDBID: 42}}
 	e.factNoteAction("act-n")
-	if errs := s.persistRoleData(e); errs != 0 {
-		t.Fatalf("nil store must keep the (fake-success) return contract: errs=%d", errs)
+	// D1 (fix-w1): nil store must fail loudly — the old fake-success return 0
+	// let roleSaveTick commit the roleSaved fingerprint for a save that never
+	// happened.
+	if errs := s.persistRoleData(e); errs == 0 {
+		t.Fatalf("nil store must report failure, got errs=0 (fake success)")
 	}
 	fs := readFacts(t, p)
 	if len(fs) != 1 || fs[0].Event != obs.FactStoreUnavailable {
@@ -262,6 +265,58 @@ func TestL2NilStoreFacts(t *testing.T) {
 
 // Trade: one trade_swap per side, refs and cash deltas honest, then each
 // side's persist round follows (Store-backed so rounds are real).
+// D1 (fix-w1): with no store, roleSaveTick must not commit the roleSaved
+// fingerprint — a save that failed must look unsaved so the next tick retries.
+func TestNilStoreSaveTickNoFingerprintCommit(t *testing.T) {
+	s := New(nil, &logg.Logger{})
+	e := &aoiEntry{
+		Key: worldKey(2, 9), Sess: &session.Session{Tag: "n1", CharDBID: 42},
+		EID: 2, WireEID: 2, Name: "NilTick", RoleLoaded: true, Cash: 5,
+	}
+	s.worldSet(e.Key, e)
+	s.roleSaveTick()
+	if e.roleSavedN != 0 || e.roleSavedFP != 0 {
+		t.Fatalf("nil-store tick must not commit roleSaved fp/n, got n=%d fp=%d", e.roleSavedN, e.roleSavedFP)
+	}
+}
+
+// D3 (fix-w1): a persist round where writes fail must be marked partially
+// saved — the store API has no transaction, so the honest minimum is an
+// explicit partial marker plus a non-zero error count (never a fake clean
+// save). Injection seam: closing the store fails every write of the round.
+func TestPartialSaveMarkedNotFakeSuccess(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2part.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	e, _ := d1SeedEntry(t, st, s, "L2Partial", 1)
+	st.Close() // failure injection: the store API has no per-table fault seam
+	if errs := s.persistRoleData(e); errs == 0 {
+		t.Fatalf("failed save round must report errors, got 0")
+	}
+	fs := readFacts(t, p)
+	var partial *obs.Fact
+	for i := range fs {
+		if fs[i].Event == obs.FactPersistPartial {
+			partial = &fs[i]
+		}
+	}
+	if partial == nil {
+		t.Fatalf("failed round must emit partially_saved, got %+v", fs)
+	}
+	if partial.OK {
+		t.Fatalf("partially_saved must be ok=false: %+v", partial)
+	}
+	if partial.Total == 0 || partial.Count >= partial.Total {
+		t.Fatalf("partial counters dishonest: saved=%d total=%d", partial.Count, partial.Total)
+	}
+}
+
 func TestL2TradeSwapFacts(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "facts.jsonl")
 	t.Setenv("TW2_FACTS_FILE", p)
@@ -304,5 +359,128 @@ func TestL2TradeSwapFacts(t *testing.T) {
 	}
 	if swaps[0].TradeID != swaps[1].TradeID {
 		t.Fatalf("sides must share the trade id: %+v vs %+v", swaps[0], swaps[1])
+	}
+}
+
+
+// D4 (fix-w1): tradeExecuteSwap must not swallow the persist results — when a
+// side's save fails after items/cash already moved, that must surface as one
+// trade_persist_failed per failing side (R-PUR-08 pair input).
+func TestTradeSwapPersistFailureReported(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2trf.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	ea, _ := d1SeedEntry(t, st, s, "L2TradeFA", 1)
+	eb, _ := d1SeedEntry(t, st, s, "L2TradeFB", 2)
+	eb.EID, eb.WireEID = 3, 3
+	s.worldSet(eb.Key, eb)
+	ea.Cash, eb.Cash = 100, 300
+	st.Close() // both persist rounds fail after the swap mutated state
+	ts := &tradeSession{AEID: int32(ea.EID), BEID: int32(eb.EID), BCash: 40, ACash: 0}
+	s.tradeExecuteSwap(ts)
+	fs := readFacts(t, p)
+	sides := map[string]bool{}
+	for _, f := range fs {
+		if f.Event == obs.FactTradePersistFailed {
+			sides[f.Side] = true
+		}
+	}
+	if !sides["a"] || !sides["b"] {
+		t.Fatalf("trade persist failure must be reported for both sides, got %+v", fs)
+	}
+}
+
+// D5 (fix-w1): the same 0x84 request re-sent in a burst must not double-charge
+// — the deterministic attempt id (session|item|page|pos|count) marks the
+// retry, so a second identical debit inside the dedup window is refused.
+func TestStallSellDuplicateResendNoDoubleDebit(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2dup.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	defer st.Close()
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	sess := &session.Session{Tag: "l2dup", CharDBID: 7, Log: &logg.Logger{}}
+	e := &aoiEntry{Name: "L2Dup", Sess: sess, EID: 2, WireEID: 2, Cash: 5000}
+	sh := &stallShop{EID: 9102, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+	registerTestShop(t, 9102, sh)
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, 2)
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, 2) // resend
+	if e.Cash != 4880 {
+		t.Fatalf("duplicate resend must not double-debit: cash=%d want 4880", e.Cash)
+	}
+	if len(e.Inventory) != 1 {
+		t.Fatalf("duplicate resend must not double-grant: inv=%d", len(e.Inventory))
+	}
+	fs := readFacts(t, p)
+	debits := 0
+	for _, f := range fs {
+		if f.Event == obs.FactCurrencyDebited {
+			debits++
+		}
+	}
+	if debits != 1 {
+		t.Fatalf("want exactly 1 debit, got %d", debits)
+	}
+}
+
+// D6 (fix-w1): the legacy direct-grant shopBuy path must charge like the main
+// stall path — price from the shop's Buy table, insufficient cash denied, a
+// grant only ever paired with a debit under the same action.
+func TestShopBuyChargesLikeMainPath(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	s := New(nil, &logg.Logger{}) // shopBuy never persists; no store needed
+	s.EnableFacts("game")
+	sess := &session.Session{Tag: "l2shop", CharDBID: 7, Log: &logg.Logger{}}
+	e := &aoiEntry{Name: "L2Shop", Sess: sess, EID: 2, WireEID: 2, Cash: 5000}
+	sh := &stallShop{EID: 9103, PlaceID: 410, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+	registerTestShop(t, 9103, sh)
+	stallShopsMu.Lock()
+	stallByPlace[410] = 9103
+	stallShopsMu.Unlock()
+	t.Cleanup(func() {
+		stallShopsMu.Lock()
+		delete(stallByPlace, 410)
+		stallShopsMu.Unlock()
+	})
+	// afford: 5000 - 120 = 4880 (golden price flow)
+	s.shopBuy(sess, e, 410, 4001)
+	if e.Cash != 4880 {
+		t.Fatalf("legacy shopBuy must debit: cash=%d want 4880", e.Cash)
+	}
+	if len(e.Inventory) != 1 {
+		t.Fatalf("item must be granted: inv=%d", len(e.Inventory))
+	}
+	// cannot afford: state unchanged
+	e2 := &aoiEntry{Name: "L2Shop2", Sess: sess, EID: 5, WireEID: 5, Cash: 100}
+	s.shopBuy(sess, e2, 410, 4001)
+	if e2.Cash != 100 || len(e2.Inventory) != 0 {
+		t.Fatalf("insufficient cash must deny unchanged: cash=%d inv=%d", e2.Cash, len(e2.Inventory))
+	}
+	fs := readFacts(t, p)
+	debits, denies, accepts := 0, 0, 0
+	for _, f := range fs {
+		switch {
+		case f.Event == obs.FactCurrencyDebited:
+			debits++
+		case f.Event == obs.FactPurchaseDecision && f.Decision == "deny":
+			denies++
+		case f.Event == obs.FactPurchaseDecision && f.Decision == "accept":
+			accepts++
+		}
+	}
+	if debits != 1 || accepts != 1 || denies < 1 {
+		t.Fatalf("want 1 accept+debit and >=1 deny, got accept=%d debit=%d deny=%d", accepts, debits, denies)
 	}
 }

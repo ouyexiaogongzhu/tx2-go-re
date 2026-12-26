@@ -2,7 +2,8 @@
 // — one JSON object per line, stable key set. LOG ONLY: emission never
 // alters business behavior and write failures are swallowed (best-effort
 // evidence). rows is *int64: nil means "rows unknown" — 未知絕不記成 0
-// (updateCharCol discards sql.Result today; separate future ticket).
+// (since D2 fix-w1 a zero-row write surfaces as sql.ErrNoRows in the store,
+// but the fact layer still carries only ok/err, so unknown stays nil).
 package obs
 
 import (
@@ -16,15 +17,17 @@ import (
 
 // Fact event names — stable discriminator values of the "event" key.
 const (
-	FactPurchaseRequested = "purchase_requested"
-	FactPurchaseDecision  = "purchase_decision"
-	FactCurrencyDebited   = "currency_debited"
-	FactInventoryGranted  = "inventory_granted"
-	FactResponseSent      = "response_sent"
-	FactPersistAttempted  = "persist_attempted"
-	FactPersistResult     = "persist_result"
-	FactStoreUnavailable  = "store_unavailable"
-	FactTradeSwap         = "trade_swap"
+	FactPurchaseRequested  = "purchase_requested"
+	FactPurchaseDecision   = "purchase_decision"
+	FactCurrencyDebited    = "currency_debited"
+	FactInventoryGranted   = "inventory_granted"
+	FactResponseSent       = "response_sent"
+	FactPersistAttempted   = "persist_attempted"
+	FactPersistResult      = "persist_result"
+	FactStoreUnavailable   = "store_unavailable"
+	FactPersistPartial     = "partially_saved"
+	FactTradeSwap          = "trade_swap"
+	FactTradePersistFailed = "trade_persist_failed"
 )
 
 // Fact: struct order = JSON key order = the stable line format. Zero values

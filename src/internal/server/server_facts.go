@@ -111,15 +111,34 @@ func (s *Server) factPersistAttempted(e *aoiEntry, saveID string, rev int64, cov
 	s.factEmit(f)
 }
 
-// factPersistResult records one table write. rows stays nil: the store API
-// returns only error today and 未知絕不記成 0 (updateCharCol discards
-// sql.Result — fixing that is a separate ticket).
+// factPersistResult records one table write. rows stays nil: the fact layer
+// carries only ok/err (未知絕不記成 0); a zero-row write surfaces as
+// err=sql.ErrNoRows since D2 (fix-w1).
 func (s *Server) factPersistResult(e *aoiEntry, saveID, target string, err error) {
 	f := s.factCtx(e.Sess, e, "", "", obs.FactPersistResult)
 	f.SaveID, f.Target, f.OK = saveID, target, err == nil
 	if err != nil {
 		f.Err = err.Error()
 	}
+	s.factEmit(f)
+}
+
+// factPersistPartial marks a persist round where at least one table write
+// failed (D3 fix-w1); saved/failed are honest counters over the attempted
+// tables.
+func (s *Server) factPersistPartial(e *aoiEntry, saveID string, saved, failed int) {
+	f := s.factCtx(e.Sess, e, "", "", obs.FactPersistPartial)
+	f.SaveID, f.OK, f.Reason = saveID, false, "persist_partial"
+	f.Count, f.Total = int64(saved), int64(saved+failed)
+	s.factEmit(f)
+}
+
+// factTradePersistFailed reports a trade side whose post-swap persist failed
+// (D4 fix-w1); the swap already moved items/cash, so the failure must surface.
+func (s *Server) factTradePersistFailed(side string, e *aoiEntry, tradeID string, errs int) {
+	f := s.factCtx(e.Sess, e, tradeID, "", obs.FactTradePersistFailed)
+	f.Side, f.TradeID, f.OK, f.Reason = side, tradeID, false, "persist_failed"
+	f.Count = int64(errs)
 	s.factEmit(f)
 }
 

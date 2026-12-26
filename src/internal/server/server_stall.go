@@ -219,6 +219,11 @@ func (s *Server) onStallOrAttackIE(sess *session.Session, body []byte) {
 	s.onAttackIE(sess, body)
 }
 
+// stallDupWindow bounds the 0x84 resend dedup (D5 fix-w1): long enough to
+// catch double-click/network retries, short enough to allow an intentional
+// identical repurchase right after.
+const stallDupWindow = time.Second
+
 // stallOpName maps the 0x80-0x85 mid to a short op label for span attrs
 // (enums only — never item ids or names).
 func stallOpName(mid byte) string {
@@ -439,6 +444,21 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	// obs-l2: request/decision facts — snapshot before any mutation.
 	act := s.factNewAction()
 	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count)
+	now := time.Now()
+	if att == e.lastBuyAtt && now.Sub(e.lastBuyAt) < stallDupWindow {
+		// D5 (fix-w1): identical (session,item,page,pos,count) inside the
+		// window is a resend, not a repurchase — refuse before any mutation.
+		dup := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		dup.Decision, dup.Reason = "deny", "duplicate_attempt"
+		dup.ItemID, dup.Unit, dup.Count, dup.Total = int64(itemID), int64(unit), int64(count), int64(total)
+		dup.Page, dup.Pos = int64(page), int64(pos)
+		dup.CashBefore, dup.CashAfter = int64(e.Cash), int64(e.Cash)
+		dup.InvLenBefore, dup.InvLenAfter = int64(len(e.Inventory)), int64(len(e.Inventory))
+		dup.SnapKnown = true
+		s.factEmit(dup)
+		slog.Printf("stall sell DUP: char=%q att=%s item=%d count=%d within %v, no re-charge", e.Name, att, itemID, count, stallDupWindow)
+		return
+	}
 	e.factNoteAction(act)
 	cashBefore, invBefore := e.Cash, len(e.Inventory)
 	req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
@@ -467,6 +487,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	db.ItemID, db.Unit, db.Count, db.Total = int64(itemID), int64(unit), int64(count), int64(total)
 	db.CashBefore, db.CashAfter, db.DeltaCash = int64(cashBefore), int64(e.Cash), int64(e.Cash-cashBefore)
 	s.factEmit(db)
+	e.lastBuyAtt, e.lastBuyAt = att, now // D5 (fix-w1): arm the resend window
 	// 背包入账：堆叠先找同 item 的 slot，否则新格。
 	slot := stallFindSlot(e, itemID, int(count))
 	var newPage, newPos int
