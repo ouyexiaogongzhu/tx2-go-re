@@ -142,12 +142,16 @@ func TestGolden169ForcedPosition(t *testing.T) {
 	// server path: a5<=0 → default forcedPosID 0x34 (a5==0 must never yield
 	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class, pk-df05c962);
 	// Fixed frame a5=0 → [0x00][msgID][body 36B].
-	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0)
+	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0, 0)
 	goldenHex(t, got, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
-	// server path: method=-1 encoded as a5=0xffffffffffffffff → msgID 0x34;
-	// Fixed frame a5!=0 → [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
-	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
+	// server path: key slot (ORIG param_7) 0xffffffff → b8 frame with the
+	// slot verbatim; methodSel<=0 → default 0x34. Fixed frame a5!=0 →
+	// [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
+	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0, 0)
 	goldenHex(t, got2, "b801ffffffff340700000064000000c80000000000003f0000803f0000004000004040000080400000a04000000000", "ForcedPosition srv")
+	// methodSel=-1 (ORIG param_9) → msgID 0x34; key0 stays the bare frame.
+	got3 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0, 0xffffffffffffffff)
+	goldenHex(t, got3, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition methodSel")
 }
 
 func TestGolden169DetailedPosition(t *testing.T) {

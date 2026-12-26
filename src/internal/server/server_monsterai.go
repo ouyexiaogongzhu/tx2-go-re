@@ -728,7 +728,9 @@ func (s *Server) monsterSendCombat(m *monsterRec) {
 	if m.CombatOn {
 		flag = 1
 	}
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, []byte{flag}, 1, 1, 0)
+	// key slot 0: one pkt is shared by all viewers — rawSend keystamp stamps
+	// each viewer's channel key (any non-zero slot would leak viewer #1's key).
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, []byte{flag}, 0, 1, 0)
 	for _, o := range s.worldValues() {
 		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
 			continue
@@ -778,7 +780,8 @@ func (s *Server) pushMonsterCombatOn(m *monsterRec) {
 	m.CombatAt = time.Now()
 	var b [4]byte
 	binary.LittleEndian.PutUint32(b[:], 1)
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	// key slot 0: broadcast pkt shared by viewers — keystamp stamps per sess.
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 0, 0, 0)
 	s.spawnedBroadcastRaw(pkt)
 	slog.Printf("pushMonsterCombatOn eid=%d %s", m.EID, m.Name)
 }
@@ -791,7 +794,8 @@ func (s *Server) pushMonsterCombatOff(m *monsterRec) {
 	m.CombatOn = false
 	var b [4]byte
 	binary.LittleEndian.PutUint32(b[:], 0)
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	// key slot 0: broadcast pkt shared by viewers — keystamp stamps per sess.
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 0, 0, 0)
 	s.spawnedBroadcastRaw(pkt)
 	slog.Printf("pushMonsterCombatOff eid=%d %s", m.EID, m.Name)
 }

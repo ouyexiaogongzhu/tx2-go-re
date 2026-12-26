@@ -524,6 +524,16 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
 
+// sessKeyOf — b8-frame key-slot value for sess: the session channel key, or
+// 0 when nil/keyless (rawSend keystamp stamps zero slots per viewer; a
+// non-zero wrong slot was the key0-audit §4-G gate blind spot).
+func sessKeyOf(sess *session.Session) uint64 {
+	if sess == nil {
+		return 0
+	}
+	return uint64(sess.ChannelKey)
+}
+
 // dropKeyZeroEnvelope reports whether pkt is a key0 reliable-channel
 // envelope ([b8|9c|bc] 01 with the key slot pkt[2..5] all zero). Kept as
 // the pure predicate (TestDropKeyZeroEnvelope pins it); rawSend stamps
@@ -1583,7 +1593,7 @@ func (s *Server) afterEnterForcedPosition(e *aoiEntry) {
 	}
 	pkt := protocol.BuildForcedPosition(uint32(e.WireEID),
 		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-		0, 0, 0, 0, 0, uint64(method), 0)
+		0, 0, 0, 0, 0, sessKeyOf(e.Sess), 0, uint64(method))
 	s.rawSend(e.Sess, pkt)
 }
 

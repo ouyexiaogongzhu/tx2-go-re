@@ -235,7 +235,7 @@ func (s *Server) sendForcedPositionSelfID(sess *session.Session, wireEID uint32,
 	_ = id
 	s.rawSend(sess, protocol.BuildForcedPosition(wireEID,
 		uint32(sess.EnterPos[0]*100), uint32(sess.EnterPos[2]*100), float32(sess.EnterPos[1]),
-		0, 0, 0, 0, 0, uint64(method), 0))
+		0, 0, 0, 0, 0, sessKeyOf(sess), 0, uint64(method)))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).findEntryByName
@@ -781,7 +781,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		// func2 world-entry burst (decompile-verified order).
 		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
 			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+			0, 0, 0, 0, 0, sessKeyOf(sess), 0, s.portalForcedPosMethod()))
 		s.rawSend(sess, protocol.BuildLeaveAoIBatch([]uint32{uint32(e.WireEID)}, -1, 0, 0))
 		if s.grid != nil {
 			s.grid.clientReset()
@@ -796,7 +796,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		s.rawSend(sess, cell)
 		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
 			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+			0, 0, 0, 0, 0, sessKeyOf(sess), 0, s.portalForcedPosMethod()))
 		s.rawSend(sess, protocol.BuildLoginStatus(1, 6, "127.0.0.1", 0, 0))
 		s.portalGhostRetryPush(e)
 		s.aoiForgetWatchersOf(e)
