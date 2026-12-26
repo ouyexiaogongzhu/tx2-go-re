@@ -42,5 +42,37 @@ go build ./... → OK
 需 Manager/Qwen4 決定：更新三個 golden 至「通道蓋章」新合約，或縮限蓋章條件。
 （`TestCheckBoatsLoopBodyGolden` 在 base 上本來就紅，非本票造成。）
 
+## 修正（Manager 裁定 2026-12-27：不改 golden、不降門檻，縮限蓋章範圍為「只蓋零槽」）
+裁定：三個 golden 的「ack 回顯入帧自身 key」合約保留（蓋掉會破 golden）；
+`dropKeyZeroEnvelope` 還原為純零 key 信封判斷（TestDropKeyZeroEnvelope 維持原樣）。
+改動（`server_core.go` + `key_stamp_test.go`，@ bbcacc7 之上）：
+- `rawSend`：keyed session 且 b8/9c/bc（len≥6、pkt[1]==0x01）且 **pkt[2..5] 全零**
+  時：ghost 黑名單（14B op=0x05／18B op=0x0b，新 helper
+  `isGhostBlacklistEnvelope`）→ 仍丟、仍記 `key0-drop`；否則複製後蓋
+  `sess.ChannelKey`。
+- **pkt[2..5] 非零一律不動**：ack 回顯與既有非零 key 行為保留，三個 golden
+  （`TestBc01SeqAckAndStrictSplit`、`TestFix9c01C0TokenAckOnce`、
+  `TestB8OpaqueMovement*`）回綠。
+- **位元序**：key 槽為 LE（`binary.LittleEndian.PutUint32(pkt[2:6])`，與
+  protocol builder a5/a6 槽同序；工單首版「大端」說法不成立）。
+- **ORIG 對照**：蓋章對應 ORIG 通道層蓋 key（server_sync.go:42-57 註記）——
+  ORIG 在通道層填 key 槽，本實作等價於「呼叫端留零時由發送層補蓋」，非零槽
+  即呼叫端已自填 key（如 ack 回顯），ORIG 同樣不覆寫。
+- `key_stamp_test.go`：案 (f) 改為 `TestKeyStampNonZeroKeyKept`——非零 key
+  （0x00000001）保持原值；其餘案（零槽蓋章、14B/18B ghost 丟、keyless 不變、
+  裸幀不變、caller-buffer 不被改）不變。`npc_dialog_key_test.go` 蓋章期望保留。
+
+## 修正後測試（235 實跑，PATH=/home/vincent/go/bin）
+```
+go build ./... → OK
+go test ./internal/server -count=1 → 僅 TestCheckBoatsLoopBodyGolden FAIL
+  （stash 本票修改後在 base bbcacc7 上驗證：boats 同紅，非本票造成）
+go test ./internal/server -run 'TestKeyStamp|TestNpcDialog|TestDropKeyZeroEnvelope|TestRawSendKeyZeroGate' -count=1 -v
+  → 11/11 PASS（含 TestDropKeyZeroEnvelope 原樣回綠）
+三 golden：TestBc01SeqAckAndStrictSplit / TestFix9c01C0TokenAckOnce /
+  TestB8OpaqueMovementAckOnly → PASS
+```
+回滾：`git revert` 本 commit 即回到 bbcacc7 行為（僅兩檔、無資料相依）。
+
 ## 未驗證項
 未實機；需新 run 登入驗 key0-drop=0 且 dak/聊天/HP 幀到達。

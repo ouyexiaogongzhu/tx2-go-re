@@ -468,18 +468,20 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	// legitimately emit key0 clientInterface frames — rawSend counts
 	// those (audit_c3r2_signal_test.go) — so the gate only arms once
 	// ChannelKey is set.
-// 通道蓋章層 (fix/keystamp)：ORIG 在通道層蓋 key（server_sync.go:42-57 註記），
-// 不靠呼叫端參數。keyed session 的 b8/9c/bc 信封 key 槽 pkt[2..5] 在蓋章前
-// 檢查；ghost 黑名單（14B op=0x05／18B op=0x0b key0）仍丟。蓋章要改 bytes，
-// 先複製避免污染呼叫端共享 slice；蓋章在 CheckOutbound 之前，讓 wire-gate
-// 看的是實際送出的 bytes。
+// 通道蓋章層 (fix/keystamp，Manager 裁定 2026-12-27「只蓋零槽」)：ORIG 在
+// 通道層蓋 key（server_sync.go:42-57 註記），不靠呼叫端參數。keyed session
+// 的 b8/9c/bc 信封僅在 key 槽 pkt[2..5] 全零時處理：ghost 黑名單
+// （14B op=0x05／18B op=0x0b）丟，其餘蓋 sess.ChannelKey（LE）；非零槽
+// 一律不動（ack 回顯／既有非零 key 行為，三個 golden 依此 PASS）。
 	if sess.ChannelKey != 0 && dropKeyZeroEnvelope(pkt) {
-		s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
-		return
-	}
-	if sess.ChannelKey != 0 && len(pkt) >= 6 && pkt[1] == 0x01 &&
-		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
-		binary.LittleEndian.Uint32(pkt[2:6]) != sess.ChannelKey {
+		if isGhostBlacklistEnvelope(pkt) {
+			s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
+			return
+		}
+		// 只蓋零槽 (Manager 裁定 2026-12-27)：非零 key 槽不動 — ack 回顯
+		// 帶的是入帧自身的 key（bc01/9c01/b8 golden 斷言），蓋掉會破 golden。
+		// 蓋章要改 bytes，先複製避免污染呼叫端共享 slice；蓋章在
+		// CheckOutbound 之前，讓 wire-gate 看的是實際送出的 bytes。
 		stamped := make([]byte, len(pkt))
 		copy(stamped, pkt)
 		binary.LittleEndian.PutUint32(stamped[2:6], sess.ChannelKey)
@@ -523,18 +525,22 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
 
 // dropKeyZeroEnvelope reports whether pkt is a key0 reliable-channel
-// envelope ([b8|9c|bc] 01) in the ghost-blacklist shapes: the ghost-IE
-// split synthesized exactly these pushes (14B op=0x05 sid=36145 framelog
-// n=1449; 18B op=0x0b sid=57190 n=1449) and the client dies parsing
-// them (C0000005@0x460CB3). Other key0 envelopes from keyed sessions are
-// channel-stamped by rawSend instead of dropped (fix/keystamp).
+// envelope ([b8|9c|bc] 01 with the key slot pkt[2..5] all zero). Kept as
+// the pure predicate (TestDropKeyZeroEnvelope pins it); rawSend stamps
+// those slots instead of dropping (fix/keystamp「只蓋零槽」), except the
+// ghost blacklist below.
 func dropKeyZeroEnvelope(pkt []byte) bool {
-	if !(len(pkt) == 14 && pkt[6] == 0x05) && !(len(pkt) == 18 && pkt[6] == 0x0b) {
-		return false
-	}
 	return len(pkt) >= 6 && pkt[1] == 0x01 &&
 		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
 		pkt[2] == 0 && pkt[3] == 0 && pkt[4] == 0 && pkt[5] == 0
+}
+
+// isGhostBlacklistEnvelope reports the ghost-IE split's synthetic pushes
+// (14B op=0x05 sid=36145 framelog n=1449; 18B op=0x0b sid=57190 n=1449):
+// the client dies parsing them (C0000005@0x460CB3), so these stay dropped
+// even though other zero-key envelopes are channel-stamped (fix/keystamp).
+func isGhostBlacklistEnvelope(pkt []byte) bool {
+	return (len(pkt) == 14 && pkt[6] == 0x05) || (len(pkt) == 18 && pkt[6] == 0x0b)
 }
 
 // sendClientInterface wraps a body in the client-interface envelope

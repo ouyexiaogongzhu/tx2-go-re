@@ -1,11 +1,12 @@
 package server
 
-// Ticket A channel-stamp layer regression (fix/keystamp): keyed-session
-// b8/9c/bc envelopes whose key slot pkt[2..5] was left 0 by the caller were
-// dropped by the KEY0 GATE (server_core.go rawSend); the ORIG stamps the key
-// at the channel layer. rawSend must stamp sess.ChannelKey into pkt[2..5]
-// on a copy (little-endian, same order as protocol builders' a5/a6 slots),
-// while the 14B op=0x05 / 18B op=0x0b ghost blacklist still drops.
+// Ticket A channel-stamp layer regression (fix/keystamp, Manager ruling
+// 2026-12-27「只蓋零槽」): keyed-session b8/9c/bc envelopes whose key slot
+// pkt[2..5] is all zero are channel-stamped with sess.ChannelKey on a copy
+// (little-endian, same order as protocol builders' a5/a6 slots), except the
+// 14B op=0x05 / 18B op=0x0b ghost blacklist which still drops. Non-zero key
+// slots are never touched: ack echoes carry the frame's own key
+// (bc01_seq_ack / fix9c01_bookkeeping / b8_opaque_movement goldens).
 
 import (
 	"bytes"
@@ -109,15 +110,19 @@ func TestKeyStampNonEnvelopeUntouched(t *testing.T) {
 	}
 }
 
-// (f) keyed session, wrong nonzero key in slot: overwritten with ChannelKey.
-func TestKeyStampWrongKeyOverwritten(t *testing.T) {
+// (f) keyed session, non-zero key in slot (e.g. 0x00000001): kept verbatim —
+// non-zero slots are never stamped.
+func TestKeyStampNonZeroKeyKept(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	pkt := protocol.BuildClientInterface(0x51, []byte{0x00, 0x24}, 2, 2, 1, 0)
+	want := append([]byte(nil), pkt...)
 
 	s.rawSend(sess, pkt)
 
-	f := wantFrame(t, key0Capture(t, rx), "wrong-key envelope")
-	wantKeySlot(t, f, key0TestKey, "wrong-key envelope")
+	f := wantFrame(t, key0Capture(t, rx), "nonzero-key envelope")
+	if !bytes.Equal(f, want) {
+		t.Fatalf("non-zero key slot modified: got %x want %x", f, want)
+	}
 }
 
 // Caller buffers must not be mutated through the shared slice.
