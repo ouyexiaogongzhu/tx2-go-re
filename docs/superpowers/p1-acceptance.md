@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | 1 | 登入（帳密送出） | M1 | `grep entry_requested run/facts-ent-<id>.jsonl`；Jaeger `session.auth` span 存在 | ＿ | ＿ |
 | 2 | 選角（fixture 角，0xc3 select） | M1 | `grep entry_decision run/facts-ent-<id>.jsonl` → `allow`（fixture ref `d9bf012a2f15`）；若見 `deny reason=no_char` → 停，回六步流程開缺陷票 | ＿ | ＿ |
-| 3 | 進世界（角色落地） | M1 | `python3 tools/p1_mainline.py --run <id>` → M1 PASS（0005/0006/0007/0008/9c01\|0a 各族齊）；Jaeger `session.enter_world` span 存在 | ＿ | ＿ |
+| 3 | 進世界（角色落地） | M1 | `python3 tools/p1_mainline.py --run <id>` → M1 PASS（0080/0081/0082 uplink、0005/0006/0007/0008/9c01\|0a 各族齊）；Jaeger `session.enter_world` span 存在 | ＿ | ＿ |
 | 4 | 看場景物件（AoI 進場物件渲染） | M3 | `python3 tools/p1_mainline.py --run <id>` → M3 PASS（aoi-families>=2、9c01\|0a 數量與 golden 範圍一致、無 key0-drop） | ＿ | ＿ |
 | 5 | 開 NPC 對話（0xA6） | M2 | `python3 tools/p1_mainline.py --run <id>` → M2 PASS（a600 文字幀 + keyed-b801 同幀帶非 0 ChannelKey） | ＿ | ＿ |
 | 6 | 走動（WASD 移動） | M4 | `python3 tools/p1_mainline.py --run <id>` → M4 的 9801\|33 keyed、實體決策行出現 | ＿ | ＿ |
@@ -29,7 +29,7 @@ PARITY GATE: FAIL run=obs-0dd300b reason=no TX frames
 （exit 1）
 
 $ python3 tools/p1_mainline.py --run obs-0dd300b
-p1_mainline run=obs-0dd300b framelog=run/framelog-obs-0dd300b.log facts=None cluster=run/cluster-manual-obs-0dd300b.log
+p1_mainline run=obs-0dd300b framelog=/home/vincent/rea-work/tx2-go-re/run/framelog-obs-0dd300b.log facts=None cluster=/home/vincent/rea-work/tx2-go-re/run/cluster-manual-obs-0dd300b.log
 M1 FAIL missing:0080,0081,0082,0005,0006,0007,0008,9c01|0a
 M2 FAIL missing:a600,keyed-b801
 M3 FAIL missing:aoi-families>=2
@@ -48,12 +48,18 @@ P1 MAINLINE: FAIL M5 reason=missing:second-enterWorld
 ## 3. Fixture 角指引（詳細見 `docs/superpowers/p1-fixture-char.md`）
 
 - 角色：`characters.id=13`，帳號 **botv43**，名 江南·流雲渡（charref `d9bf012a2f15`），level 1，space 1 / (1582.0, 1.0, -302.0)。
-- 帳密：**[REDACTED]**（不落檔，指針 `src/cmd/botv43/main.go:33`）；密碼任意放行（cluster 測試模式）。
+- 帳密：**[REDACTED]**（不落檔；憑證指針 `src/cmd/botv43/main.go:33`）。botv43 在 DB 有 pbkdf2 密碼，**非任意放行**：client 有送 digest 時，錯密碼會被拒 `bad password`（`src/internal/server/server_login.go:108-121`）；wire digest 形見 `tools/probe_botv43.py:120`。
 - 已知坑：e2e probe 預設選 `SeedChar`（live DB 無此列）必撞 `entry_deny no_char`——上機請選 botv43 名下角色，勿用 probe 預設名。
-- **重登流程（步驟 8）**：先 kill cluster（清掉舊 run 的連線與 span 上下文），再起新 run：
+- **重登流程（步驟 8）**：先停舊 cluster（清掉舊 run 的連線與 span 上下文），再起新 run（2026-12-26 實測：進程全部為 `bin/tw2*` 前綴——tw2cluster/tw2gate/tw2map/tw2dbmgr/tw2game/tw2chat/tw2team，共 17 個）：
   ```
-  # 殺掉現行 cluster 進程（obs-run.sh 起的那組）
-  pkill -f 'bin/(gate|base|cell|dbmgr|bots)'   # 或對應 supervisor 停法
+  # 1) 列出現行 cluster 進程
+  pgrep -af 'bin/tw2'
+  # 2) 對上面列出的每個 pid 逐一 kill（勿 pkill 整批，避免誤殺）
+  kill <pid> <pid> ...
+  # 3) 確認 lock/pid 檔已清；未清則手動刪除，否則 obs-run.sh 拒啟
+  ls run/tw2cluster.lock run/obs-<舊id>.pid 2>/dev/null   # 應無輸出
+  rm -f run/tw2cluster.lock run/obs-<舊id>.pid            # 僅在進程已停但仍殘留時執行
+  # 4) 起新 run
   cd /home/vincent/rea-work/tx2-go-re && scripts/obs-run.sh obs-<new-id>
   ```
   新 run-id 換進上表所有命令再重跑。
