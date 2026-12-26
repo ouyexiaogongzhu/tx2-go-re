@@ -2438,6 +2438,50 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 	return nil
 }
 
+// replaySelfIdentityRewrite masks the entry doc's captured self-identity
+// accounts (wire shape [00][op][len u16be][eid u32le][payload]; capture char
+// 「顶顶顶顶地方」: d7 sex=02, d6 aspect 15×00, d3 captured name) with the live
+// player's identity, re-pointing the account eid to the live wire eid (the
+// second login's eid drift, obs F5). Fires only for ops 0xd3/0xd6/0xd7 whose
+// account eid is the capture player's (2); every other replay account stays
+// byte-verbatim. Payload semantics = charlist card (entryAspect15B /
+// PhysiqueWithSchoolHex byte0 forced to the live school / NameBytes GBK).
+func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
+	if e == nil || len(doc) < 8 || doc[0] != 0x00 {
+		return nil
+	}
+	switch doc[1] {
+	case 0xd3, 0xd6, 0xd7:
+	default:
+		return nil
+	}
+	n := int(doc[2])<<8 | int(doc[3])
+	if len(doc) != 4+n || n < 4 ||
+		binary.LittleEndian.Uint32(doc[4:8]) != 2 { // 2 = capture player eid (doc #586-#588)
+		return nil
+	}
+	var payload []byte
+	switch doc[1] {
+	case 0xd6:
+		a := entryAspect15B(e.AppearanceHex, e.Equipment)
+		payload = a[:]
+	case 0xd7:
+		phys := [9]byte{9, 1, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f}
+		if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
+			copy(phys[:min(9, len(b))], b)
+		}
+		phys[0] = byte(e.School)
+		payload = phys[:]
+	case 0xd3:
+		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
+		payload = append([]byte{byte(len(nb))}, nb...)
+	}
+	out := make([]byte, 0, 8+len(payload))
+	out = append(out, 0x00, doc[1], byte(len(payload)+4)>>8, byte(len(payload)+4))
+	out = append(out, u32le(uint32(e.WireEID))...)
+	return append(out, payload...)
+}
+
 func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
@@ -2770,6 +2814,13 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			b = append(b, 0x01)
 			emit(rf.At, b)
 		} else {
+			// aspect-live (2026-12-26, obs-v3.2 §5 方案 A): the doc's captured
+			// self-identity accounts replay as the LIVE player's identity
+			// (hardcoded zeros/sex=2/capture name switched the client model);
+			// every other account stays byte-verbatim.
+			if m := replaySelfIdentityRewrite(data, e); m != nil {
+				data = m
+			}
 			emitFn(rf.At, func() { s.rawSend(sess, data) })
 		}
 	}
