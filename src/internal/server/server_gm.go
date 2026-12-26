@@ -500,7 +500,7 @@ func gmKickRowsBrief() []string {
 // links it; route /gm/mapimg/). Serves map tile images from the terrain res dir.
 func (s *Server) gmMapImgHandler(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/gm/mapimg/")
-	dir := terrainResDirPath()
+	dir := gmMapImgDir()
 	p := filepath.Join(dir, filepath.Base(name))
 	b, err := os.ReadFile(p)
 	if err != nil {
@@ -535,6 +535,31 @@ var (
 	terrainResOnce sync.Once
 	terrainResPath string
 )
+
+// gmMapImgDir: terrainResDirPath (@0xb50590) resolves <root>/res, but on this
+// deployment TW2_TERRAIN_RES is unset and the mapimg assets live in
+// <root>/data/mapimg. An existing TW2_TERRAIN_RES / res dir keeps the binary
+// behaviour; only a missing dir falls back to data/mapimg. Not via
+// terrainResOnce so tests can vary the env per case.
+func gmMapImgDir() string {
+	if v := os.Getenv("TW2_TERRAIN_RES"); v != "" && dirExists(v) {
+		return v
+	}
+	if root := os.Getenv("TW2_ROOT"); root != "" {
+		if d := filepath.Join(root, "data", "mapimg"); dirExists(d) {
+			return d
+		}
+	}
+	if d := terrainResDirPath(); dirExists(d) {
+		return d
+	}
+	return filepath.Join("data", "mapimg")
+}
+
+func dirExists(p string) bool {
+	info, err := os.Stat(p)
+	return err == nil && info.IsDir()
+}
 
 // ---- round-4B gmMux route handlers (binary route table @ 0xa029a0) ----
 
