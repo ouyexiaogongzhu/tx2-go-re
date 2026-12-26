@@ -1,10 +1,103 @@
 {
   "meta": {
-    "schema_version": 1,
+    "schema_version": 2,
     "note": "REGISTRY/QUERY INDEX ONLY — truth lives in src/internal/server: framelog.go frameNames/clientOpNames/isAck9c01 and server_login.go onB8Channel (seq/ack rules). On any divergence the source wins. This file is pinned to the code by src/internal/server/framewiremap_sync_test.go (drift = red). Behavioral wire pins: bc01_seq_ack_golden_test.go, c0_token_ack_golden_test.go, c2c3_nameack_golden_test.go. status legend: verified = shape matched on both the golden capture and a live capture; inferred = single-source evidence (see the entry's evidence array).",
     "generated": "2026-12-25",
     "updated": "2026-12-26",
-    "supersedes": "docs/frame-wire-map.json (deleted 2026-12-25; 6 envelopes migrated 1:1 with status/evidence upgrade, branch chore/protocol-json)"
+    "supersedes": "docs/frame-wire-map.json (deleted 2026-12-25; 6 envelopes migrated 1:1 with status/evidence upgrade, branch chore/protocol-json)",
+    "notes": "W1 83 與 GLM 89 為歷史口徑，正典＝R2 v1.1（up 36 / down 145；golden-rules-v1.1.md 2026-12-26）。families.* 由 tools/golden_census.py 自 frames.json（sha256 d8c16d73…）重算生成（GP-08），全數 status=inferred（R4：單側 golden 來源；晉升 verified 須 golden+live 同形＋回歸綠＋Qwen4 複核）。",
+    "golden_baseline": {
+      "group": "long_1222",
+      "id": "golden-session-1222",
+      "root": "capture/golden-session-1222",
+      "account": "v",
+      "frames_json": {
+        "path": "capture/golden-session-1222/analysis/frames.json",
+        "size": 10209285,
+        "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+      },
+      "sniff_log": {
+        "path": "capture/golden-session-1222/sniff.log",
+        "size": 8147443,
+        "sha256": "d95f53290df692e7c19f5fc0ec38016e26d03bb8042248070f612c1e33f90294"
+      },
+      "frames_total": 72054,
+      "up": 31087,
+      "down": 40967,
+      "bytes": 2082095,
+      "bad_len_lines": 0,
+      "t_range_s": [
+        2.078,
+        1309.881
+      ],
+      "flows": {
+        "login": 3,
+        "proxy": 34950,
+        "phase1": 18398,
+        "phase2": 16552,
+        "internal": 2151
+      },
+      "logical": {
+        "up": 21209,
+        "down": 22863,
+        "rule": "(t,dir,hex) dedup — proxy 32201<->56519 mirrors phase1/phase2 byte-for-byte; flow is not a family dimension (golden-rules-v1.1.md §1)"
+      },
+      "up_prefixes": {
+        "b801": 28928,
+        "f754": 2151,
+        "0001": 4,
+        "0100": 2,
+        "a100": 1,
+        "0401": 1
+      },
+      "down_prefixes_count": 25,
+      "down_prefixes_top": {
+        "9c01": 40500,
+        "9801": 388,
+        "0082": 10,
+        "0080": 10,
+        "0008": 8,
+        "0006": 6,
+        "0081": 4,
+        "0005": 4,
+        "0007": 4,
+        "000f": 4
+      },
+      "families": {
+        "up": 36,
+        "down": 145,
+        "canon": "R2 v1.1 (golden-rules-v1.1.md); W1 83 / GLM 89 are historical keyings"
+      },
+      "derived_from": "sniff.log via analysis/parse_frames.py (re-runnable); families via tools/golden_census.py (R2 v1.1)"
+    },
+    "golden_groups": {
+      "long_1222": {
+        "path": "capture/golden-session-1222/",
+        "role": "primary",
+        "frames": 72054,
+        "up": 31087,
+        "down": 40967,
+        "frames_json_sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+        "note": "主分母：族統計、protocol.json families、sync test 只鎖這組；proxy 為 phase1/phase2 逐幀鏡像，recorded/logical 並列"
+      },
+      "short_37": {
+        "path": "capture/golden/",
+        "role": "auxiliary",
+        "sessions": 37,
+        "frames": 3278,
+        "bc01_frames": 17,
+        "bc01_files": 3,
+        "account": "v",
+        "version_alignment": "unknown",
+        "note": "輔助：稀有樣本/登入族（a100 87）/角色表變體（0082 655/0080 412/0005 209）候選；不入 families、不入 sync test、不回灌抽取器"
+      },
+      "attr": {
+        "path": "capture/attr-golden/",
+        "role": "separate",
+        "note": "屬性語義候選；不進族統計"
+      }
+    },
+    "golden_groups_note": "三組禁止相加，任何 count 必須標 group（golden-rules-v1.2.md §1）。bc01 在 long_1222 觀測為 0，故 families 無 bc01（bc01 特徵全來自 live 觀測，記 coverage.gaps[]）；short_37 版本未對齊（會話 json 無 version 欄），其樣本僅 inferred 候選、不得升 verified。families 只收 long_1222（up 36 / down 145）。"
   },
   "envelopes": [
     {
@@ -114,7 +207,3842 @@
         "live: run/framelog-c0ack.log sid=45535 op=0x9801 frames (18 lines)",
         "kb: pk-95805232 (ORIG live 5s heartbeat kind=00 post-claim; WORLD bucket census round-7)"
       ]
-    },
+    }
+  ],
+  "families": {
+    "uplink": [
+      {
+        "key": "0001|6",
+        "dir": "up",
+        "count_recorded": 4,
+        "first_t": 341.789,
+        "last_t": 341.79,
+        "sample_hex": "0001ba853d8a",
+        "class": "other:onBaseAppPacket",
+        "handler": "src/internal/server/server_login.go:221",
+        "status": "inferred",
+        "inner0": {
+          "01": 4
+        },
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0100|20",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 341.68,
+        "last_t": 341.68,
+        "sample_hex": "01000008b81f010000000151e551000000000100",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "inner0": {
+          "00": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0401|6",
+        "dir": "up",
+        "count_recorded": 1,
+        "first_t": 341.679,
+        "last_t": 341.679,
+        "sample_hex": "040100000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "inner0": {
+          "01": 1
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "a100|163",
+        "dir": "up",
+        "count_recorded": 1,
+        "first_t": 341.614,
+        "last_t": 341.614,
+        "sample_hex": "a10000939452000000002276000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000374145453634433731384544384200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010483e441b288b5cc2f6ec2ab083066b52010001000000",
+        "class": "dispatch:onLoginPacket",
+        "handler": "src/internal/server/server_login.go:28",
+        "status": "inferred",
+        "inner0": {
+          "00": 1
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|10",
+        "dir": "up",
+        "count_recorded": 404,
+        "first_t": 341.79,
+        "last_t": 862.764,
+        "sample_hex": "b801ba853d8a00000000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "00": 2,
+          "03": 2,
+          "04": 2,
+          "05": 2,
+          "06": 2,
+          "07": 2,
+          "08": 2,
+          "09": 2,
+          "0a": 2,
+          "0b": 2,
+          "0c": 2,
+          "0d": 2,
+          "0e": 2,
+          "0f": 2,
+          "10": 2,
+          "11": 2,
+          "12": 2,
+          "13": 2,
+          "14": 2,
+          "15": 2,
+          "16": 2,
+          "17": 2,
+          "18": 2,
+          "19": 2,
+          "1a": 2,
+          "1b": 2,
+          "1c": 2,
+          "1d": 2,
+          "1e": 2,
+          "1f": 2,
+          "20": 2,
+          "21": 2,
+          "22": 2,
+          "23": 2,
+          "24": 2,
+          "25": 2,
+          "26": 2,
+          "27": 2,
+          "28": 2,
+          "29": 2,
+          "2a": 2,
+          "2b": 2,
+          "2c": 2,
+          "2d": 2,
+          "2e": 2,
+          "2f": 2,
+          "30": 2,
+          "31": 2,
+          "32": 2,
+          "33": 2,
+          "34": 4,
+          "35": 4,
+          "36": 2,
+          "37": 2,
+          "38": 2,
+          "39": 2,
+          "3a": 2,
+          "3b": 2,
+          "3c": 2,
+          "3d": 2,
+          "3e": 2,
+          "3f": 2,
+          "40": 2,
+          "41": 2,
+          "42": 2,
+          "43": 2,
+          "44": 2,
+          "45": 2,
+          "46": 2,
+          "47": 2,
+          "48": 2,
+          "49": 2,
+          "4a": 2,
+          "4b": 2,
+          "4c": 2,
+          "4d": 2,
+          "4e": 2,
+          "4f": 2,
+          "50": 2,
+          "51": 2,
+          "52": 2,
+          "53": 2,
+          "54": 2,
+          "55": 2,
+          "56": 2,
+          "57": 2,
+          "58": 2,
+          "59": 2,
+          "5a": 2,
+          "5b": 2,
+          "5c": 2,
+          "5d": 2,
+          "5e": 2,
+          "5f": 2,
+          "60": 2,
+          "61": 2,
+          "62": 2,
+          "63": 2,
+          "64": 2,
+          "65": 2,
+          "66": 2,
+          "67": 2,
+          "68": 2,
+          "69": 2,
+          "6a": 2,
+          "6b": 2,
+          "6c": 2,
+          "6d": 2,
+          "6e": 2,
+          "6f": 2,
+          "70": 2,
+          "71": 2,
+          "72": 2,
+          "73": 2,
+          "74": 2,
+          "75": 2,
+          "76": 2,
+          "77": 2,
+          "78": 2,
+          "79": 2,
+          "7a": 2,
+          "7b": 2,
+          "7c": 2,
+          "7d": 2,
+          "7e": 2,
+          "7f": 2,
+          "80": 2,
+          "81": 2,
+          "82": 2,
+          "83": 2,
+          "84": 2,
+          "85": 2,
+          "86": 2,
+          "87": 2,
+          "88": 2,
+          "89": 2,
+          "8a": 2,
+          "8b": 2,
+          "8c": 2,
+          "8d": 2,
+          "8e": 2,
+          "8f": 2,
+          "90": 2,
+          "91": 2,
+          "92": 2,
+          "93": 2,
+          "94": 2,
+          "95": 2,
+          "96": 2,
+          "97": 2,
+          "98": 2,
+          "99": 2,
+          "9a": 2,
+          "9b": 2,
+          "9c": 2,
+          "9d": 2,
+          "9e": 2,
+          "9f": 2,
+          "a0": 2,
+          "a1": 2,
+          "a2": 2,
+          "a3": 2,
+          "a4": 2,
+          "a5": 2,
+          "a6": 2,
+          "a7": 2,
+          "a8": 2,
+          "a9": 2,
+          "aa": 2,
+          "ab": 2,
+          "ac": 2,
+          "ad": 2,
+          "ae": 2,
+          "af": 2,
+          "b0": 2,
+          "b1": 2,
+          "b2": 2,
+          "b3": 2,
+          "b4": 2,
+          "b5": 2,
+          "b7": 2,
+          "b8": 2,
+          "b9": 2,
+          "ba": 2,
+          "bb": 2,
+          "bc": 2,
+          "bd": 2,
+          "be": 2,
+          "bf": 2,
+          "c0": 2,
+          "c1": 2,
+          "c2": 2,
+          "c3": 2,
+          "c4": 2,
+          "c5": 2,
+          "c6": 2,
+          "c7": 2,
+          "c9": 2,
+          "ca": 2,
+          "cb": 2
+        },
+        "count_logical": 274,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|19",
+        "dir": "up",
+        "count_recorded": 6,
+        "first_t": 341.79,
+        "last_t": 862.764,
+        "sample_hex": "b801ba853d8a08d3d3d3d3d3d3d3d301000000",
+        "class": "dispatch:enableEnt",
+        "handler": "src/internal/server/server_login.go:886",
+        "status": "inferred",
+        "inner0": {
+          "08": 6
+        },
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|31",
+        "dir": "up",
+        "count_recorded": 2620,
+        "first_t": 362.491,
+        "last_t": 458.569,
+        "sample_hex": "b801ba853d8a0200c0c5440000803f000097c30000002e01d20100cd000000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "02": 2620
+        },
+        "count_logical": 1674,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|35",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 360.522,
+        "last_t": 360.585,
+        "sample_hex": "b801ba853d8ac200160cb6a5b6a5b6a5b6a5b5d8b7bd02010000803f000201b6000000",
+        "class": "dispatch:onCreateRoleWrapped",
+        "handler": "src/internal/server/server_login.go:3738",
+        "status": "inferred",
+        "inner0": {
+          "c2": 2
+        },
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|39",
+        "dir": "up",
+        "count_recorded": 24872,
+        "first_t": 458.693,
+        "last_t": 1309.88,
+        "sample_hex": "b801ba853d8a030100000000000000a603c344ae727fbf25f580c3d9ea000118fffe3905060000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "03": 24872
+        },
+        "count_logical": 16469,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|40",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 397.88,
+        "last_t": 397.88,
+        "sample_hex": "b801ba853d8a800006513d11001505023943c544aaa8bcbe7e5d90c3eb00002affdfca0696020000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "80": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|41",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 402.253,
+        "last_t": 402.253,
+        "sample_hex": "b801ba853d8a810007513d1100150500023943c544aaa8bcbe7e5d90c3eb00002affdf0e90da020000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "81": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|410",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 865.227,
+        "last_t": 865.227,
+        "sample_hex": "b801ba853d8a070004c2002100070004bd002100070004b9002100070004bc002100070004ba002100070004b60021000700047400210007000475002100070004b8002100070004be002100070004740121000700044c012100070004c1002100070004bb002100070004bf002100070004c0002100070004b700210007000486012100070004a7002100070004a9002100070004a8002100070004a5002100070004a60021000700048301210007000484012100070004840021000700043f012100070004ac002100070004ad002100070004ae0021000700044b002100070004ab002100070004c4002100070004af002100070004b00021000700045f00210007000465012100070004640121000700045e0021000700040700210007000408002100070004090021000700040c002100070004730021000700040b0021000700040a00210007000461012100070004580121000700045e0121000700045b01210007000454012100070004870121000700048a01210003020000000000000033a3304400800743295c0b4500000000c287b586551d0000",
+        "class": "dispatch:manifestBurstWalk",
+        "handler": "src/internal/server/server_login.go:542",
+        "status": "inferred",
+        "inner0": {
+          "07": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|44",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 495.63,
+        "last_t": 495.63,
+        "sample_hex": "b801ba853d8ac1000202020301000000000000004a04b7442904453ff1a189c3c6030001b800ec4d19080000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "c1": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|46",
+        "dir": "up",
+        "count_recorded": 58,
+        "first_t": 459.351,
+        "last_t": 1239.288,
+        "sample_hex": "b801ba853d8a800004870021000301000000000000003cb3c244000080bf131580c3d900000115ffff430f060000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "80": 18,
+          "07": 38,
+          "81": 2
+        },
+        "count_logical": 39,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|479",
+        "dir": "up",
+        "count_recorded": 4,
+        "first_t": 362.547,
+        "last_t": 363.132,
+        "sample_hex": "b801ba853d8a0700046b3d11000700040235110007000482371100070004d7351100070004c1351100070004513511000700042b3711000700042a371100070004a33911000700042d37110007000429371100070004903711000700042e371100070004bf39110007000453351100070004523511000700042c37110007000454351100070004e5561100070004561c110007000429391100070004571c11000700044648110007000437371100070004e4561100070004713d1100070004733d1100070004373d1100070004b6351100070004773d11000700049b351100070004993511000700049a351100070004a4351100070004283c110007000458371100070004283711000700047c3611000700045b371100070004803d11000700047f3d1100070004f83d11000700045737110007000471361100070004d13e11000700045d3711000700045a3711000700040c3711000700045c37110007000438361100070004fc351100070004b85611000700045637110007000459371100070004833d11000700040e37110007000400371100070004fe361100070004693611000700046b36110007000463361100070004313c11000700040d3711000700040a3711000200c0c5440000803f000097c30000002e01d20200ce000000",
+        "class": "dispatch:manifestBurstWalk",
+        "handler": "src/internal/server/server_login.go:542",
+        "status": "inferred",
+        "inner0": {
+          "07": 4
+        },
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|48",
+        "dir": "up",
+        "count_recorded": 78,
+        "first_t": 341.849,
+        "last_t": 1240.476,
+        "sample_hex": "b801ba853d8ac00023203965333636396431396236373562643537303538666434363634323035643261000002000000",
+        "class": "dispatch:onAccountLogin",
+        "handler": "src/internal/server/server_login.go:1630",
+        "status": "inferred",
+        "inner0": {
+          "c0": 2,
+          "82": 68,
+          "81": 4,
+          "80": 4
+        },
+        "count_logical": 52,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|487",
+        "dir": "up",
+        "count_recorded": 6,
+        "first_t": 863.75,
+        "last_t": 864.739,
+        "sample_hex": "b801ba853d8a070004323f1100070004193f1100070004a6471100070004213f1100070004db401100070004a0471100070004ee4111000700041b3f11000700049f4711000700045c3f11000700049e471100070004183f11000700049d4711000700044f1c1100070004f03e1100070004163f1100070004173f11000700041c3f11000700041e3f11000700044e1c1100070004203f1100070004ba411100070004b74111000700041d3f1100070004ec44110007000496471100070004393f110007000497471100070004383f110007000498471100070004b9561100070004fa591100070004fb591100070004373f11000700049a47110007000499471100070004403f1100070004ab471100070004363f1100070004353f1100070004104311000700043f3f1100070004333f1100070004514311000700043c3f11000700043e3f110007000407431100070004433f1100070004b45611000700040a4311000700043a3f1100070004423f11000700043b3f1100070004453f1100070004413f11000700043d3f1100070004443f110007000476451100070004013f1100070004463f1100070004ab431100070004a8431100070004574211000700047745110003020000000000000033a3304400800743295c0b4500000000c287b56f3e1d0000",
+        "class": "dispatch:manifestBurstWalk",
+        "handler": "src/internal/server/server_login.go:542",
+        "status": "inferred",
+        "inner0": {
+          "07": 6
+        },
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|49",
+        "dir": "up",
+        "count_recorded": 4,
+        "first_t": 543.507,
+        "last_t": 1238.536,
+        "sample_hex": "b801ba853d8a820007b70c5000000000030100000000000000ceb5a6446146f940ec6682c34ff600013507fb13df0a0000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "82": 2,
+          "93": 2
+        },
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|50",
+        "dir": "up",
+        "count_recorded": 20,
+        "first_t": 392.568,
+        "last_t": 458.13,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012e023f47c544aaa8bcbe5b7a90c3eb00002affdf7fc94b020000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 20
+        },
+        "count_logical": 13,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|51",
+        "dir": "up",
+        "count_recorded": 50,
+        "first_t": 463.374,
+        "last_t": 1240.883,
+        "sample_hex": "b801ba853d8a8400098700210000030100000301000000000000003cb3c244000080bf131580c3d900000115ffff622e060000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "84": 50
+        },
+        "count_logical": 31,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|55",
+        "dir": "up",
+        "count_recorded": 12,
+        "first_t": 459.435,
+        "last_t": 1239.363,
+        "sample_hex": "b801ba853d8a81000d870021000000000000000000000301000000000000003cb3c244000080bf131580c3d900000115ffff4410060000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "81": 12
+        },
+        "count_logical": 9,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|58",
+        "dir": "up",
+        "count_recorded": 88,
+        "first_t": 458.631,
+        "last_t": 1250.513,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012e0301000000000000008f0bc34429de6cbf320b81c3d9f4000118fffd3804060000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 88
+        },
+        "count_logical": 58,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|65",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 859.611,
+        "last_t": 859.611,
+        "sample_hex": "b801ba853d8a070004c90c5000bd001000000000830a80024b004b008671012e0301000000000000007bae6344ecb9a541d0cf2dc45a0400018e1448400c1d0000",
+        "class": "dispatch:manifestBurstWalk",
+        "handler": "src/internal/server/server_login.go:542",
+        "status": "inferred",
+        "inner0": {
+          "07": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|68",
+        "dir": "up",
+        "count_recorded": 14,
+        "first_t": 466.038,
+        "last_t": 1076.633,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012e990007000000000000050301000000000000003cb3c244000080bf131580c3d900000115ffff8b57060000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 14
+        },
+        "count_logical": 9,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|688",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 362.455,
+        "last_t": 362.455,
+        "sample_hex": "b801ba853d8ac500020701bd0005000000007e890006000000000301890006000000000401890006000000000501c500020601c500020701c50002110107000401004000070004a20f3000070004513d110007000401002000070004543d110007000402002000070004533d1100070004a30f300007000403002000070004523d110007000404002000070004a40f3000070004583d1100070004a50f300007000405002000070004553d110007000406002000070004573d1100070004a60f3000070004a70f300007000407002000070004563d1100070004593d1100070004a90f300007000408002000070004b656110007000409002000070004aa0f30000700045e3d11000700040a0020000700045c3d1100070004ab0f30000700045a3d11000700040b0020000700040c0020000700045d3d11000700045b3d110007000485351100070004e0331100070004333d11000700045f3d1100070004e0351100070004673d1100070004623d110007000455351100070004633d1100070004541c1100070004613d11000700048035110007000488351100070004643d1100070004551c110007000470351100070004603d1100070004653d1100070004663d11000700046c351100070004353d1100070004c63511000700046f3d11000700041f3511000700046d3d11000700046c3d110007000438371100070004343d11000700046a3d1100070004203711000700041f3711000700041e3711000700041c3711000700041e3511000700041837110007000415371100070004693d110007000426371100070004273711000700042537110007000421371100070004243711000700042337110007000422371100070004013511000700040c351100070004363d110007000403351100070004af3c11000200c0c5440000803f000097c30000002e01d20000cc000000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "c5": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|69",
+        "dir": "up",
+        "count_recorded": 20,
+        "first_t": 384.325,
+        "last_t": 454.514,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e02afbfc544aaa8bcbe30f996c3f900002dffd20b00d7010000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 20
+        },
+        "count_logical": 15,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|72",
+        "dir": "up",
+        "count_recorded": 8,
+        "first_t": 1012.07,
+        "last_t": 1253.969,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012e83000b00000000bd0000020000000302000000000000009e9d3044d9f10a438a8c114581000000c28a187c4b260000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 8
+        },
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|745",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 863.267,
+        "last_t": 863.268,
+        "sample_hex": "b801ba853d8ac500020701bd0005000000007e890006000000000301890006000000000401890006000000000501c500020601c500020701c50002110107000443481100070004531c1100070004ad0f3000070004160020000700041700200007000402004000070004501c1100070004ae0f30000700040a004000070004b20f30000700041800200007000437591100070004b30f3000070004190020000700041a002000070004ad471100070004b40f30000700041b002000070004ac4c1100070004b50f30000700041c0020000700041d0020000700047b4f1100070004b60f30000700041e002000070004813d1100070004b80f30000700041f002000070004200020000700047f4f1100070004b90f30000700044b4b1100070004ba0f300007000421002000070004913f1100070004220020000700041143110007000423002000070004094311000700042400200007000425002000070004d73e110007000426002000070004903f11000700047d3f1100070004c25b11000700047c3f1100070004b33f1100070004ad3f1100070004b43f1100070004ac3f1100070004b13f1100070004af3f1100070004b03f1100070004b23f11000700048b421100070004273f1100070004233f1100070004223f1100070004c64011000700042f3f1100070004283f1100070004d9401100070004da401100070004263f1100070004253f11000700042b3f1100070004a5471100070004293f1100070004524311000700042a3f1100070004a4471100070004673f1100070004a34711000700048e4211000700042c3f11000700042d3f1100070004243f11000700042e3f1100070004343f1100070004a1471100070004a2471100070004313f11000700040843110007000472411100070004303f1100070004bb561100070004054311000700041a3f1100070004ac4711000700041f3f1100070004eb4111000700047e45110003020000000000000033a3304400800743295c0b4500000000c287b568371d0000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "c5": 2
+        },
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|75",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 543.193,
+        "last_t": 543.193,
+        "sample_hex": "b801ba853d8a030100000000000000ceb5a6446146f940ec6682c34ff600013507fb0e800004b70c5000030100000000000000ceb5a6446146f940ec6682c34ff600013507fb0eda0a0000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "03": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|77",
+        "dir": "up",
+        "count_recorded": 598,
+        "first_t": 468.912,
+        "last_t": 1250.426,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e030100000000000000cbb2c244ffff7fbf361980c39700000115ffffb581060000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 598
+        },
+        "count_logical": 392,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|81",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 1004.037,
+        "last_t": 1004.037,
+        "sample_hex": "b801ba853d8a860006000000000001bd001000000000830a80024b004b008671012e83000b00000000c50000aa0021000302000000000000009e9d3044d9f10a438a8c114521000000c28a18fecd250000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "86": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|84",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 549.569,
+        "last_t": 549.569,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e070004bf0c500003010000000000000048bda3443b1125410f507ec3c4ff00011d0a01723e0b0000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|86",
+        "dir": "up",
+        "count_recorded": 40,
+        "first_t": 990.79,
+        "last_t": 1243.099,
+        "sample_hex": "b801ba853d8abd001000000000830a80024b004b008671012ebd001000000000830a80024b004b008671012e9500060000000000010302000000000000009e9d3044d9f10a438a8c114521000000c28a1830ff240000",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "bd": 40
+        },
+        "count_logical": 25,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|88",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 527.826,
+        "last_t": 527.826,
+        "sample_hex": "b801ba853d8a86000600000000000103010000000000000078ffa644c571ef40093282c3a20200013707fb2e82000800000000b70c500003010000000000000078ffa644c571ef40093282c3a20200013707fb2efa090000",
+        "class": "other:onB8Channel",
+        "handler": "src/internal/server/server_login.go:598",
+        "status": "inferred",
+        "inner0": {
+          "86": 2
+        },
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "b801|94",
+        "dir": "up",
+        "count_recorded": 2,
+        "first_t": 363.511,
+        "last_t": 363.512,
+        "sample_hex": "b801ba853d8a0700040100210007000445012100070004550121000700045c0121000700045201210007000459012100070004880121000700045f012100070004890121000200c0c5440000803f000097c30000002e01d21000dc000000",
+        "class": "dispatch:manifestBurstWalk",
+        "handler": "src/internal/server/server_login.go:542",
+        "status": "inferred",
+        "inner0": {
+          "07": 2
+        },
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "f754|8",
+        "dir": "up",
+        "count_recorded": 2151,
+        "first_t": 2.078,
+        "last_t": 1309.512,
+        "sample_hex": "f754573252445001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "inner0": {
+          "54": 2151
+        },
+        "count_logical": 2112,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      }
+    ],
+    "downlink": [
+      {
+        "key": "0005",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 361.532,
+        "last_t": 862.742,
+        "sample_hex": "000500",
+        "class": "dispatch:resetEntities",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          3
+        ],
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0006",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 341.79,
+        "last_t": 862.742,
+        "sample_hex": "00060006010000000200",
+        "class": "dispatch:createBasePlayer",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          10
+        ],
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0007",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 361.754,
+        "last_t": 862.743,
+        "sample_hex": "0007026d010000000000000000c0c5440000803f000097c300000000000000000000000000010200000000005c000000f0000000020000000000000000000000000000803f030000004a01300000000300000000000000000006000000030003000600040004000600030000000600060000000800000006000600000000000000000000000000030000000000000000001800000000000000000000000000000000000000000000000000000000000000ff000000000000000000000000000cb6a5b6a5b6a5b6a5b5d8b7bd00000000000000000000000000000000000902010000803f0002000000000000780001000000000000000000000000000000000000000000000000000000000000000000000000000106000600060006000600060006000600060006000600060006005c000000f0000000000000000000000000000000000002000000000000000000000000020000000580024b002e0580024b002e00000000000000000680027d71002e000000000000000000000680027d71002e0000000000000000000000000680027d71002e00000000000000000000000000000000060000001a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e1a80025d7100285d7101284b004b00655d7102284b004b0065652e0680027d71002e04000000000000000000000000000000000000000000000000000000000000",
+        "class": "dispatch:createCellPlayer",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          625
+        ],
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0008",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 361.74,
+        "last_t": 862.742,
+        "sample_hex": "0008005d01000000000000000000000001000000803f000000000000000000000000000000000000803f000000000000000000000000000000000000803f000000000000000000000000000000000000803f756e697665727365732f65672f6a6e",
+        "class": "dispatch:spaceData",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          26,
+          97
+        ],
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "000f",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 862.741,
+        "last_t": 862.742,
+        "sample_hex": "000f000402000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          8
+        ],
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0080",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 341.996,
+        "last_t": 862.744,
+        "sample_hex": "00800006010000000200",
+        "class": "dispatch:loginReply",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          10,
+          22
+        ],
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0081",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 341.996,
+        "last_t": 360.655,
+        "sample_hex": "008100150100000004020eb0a2cbb9b6d9b7a2cbb9b5d9b7d2",
+        "class": "dispatch:characterCount",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          23,
+          25
+        ],
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "0082",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 341.922,
+        "last_t": 360.655,
+        "sample_hex": "0082002201000000035431300a0000000000000000000000000000000802030000803f000301",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          37,
+          38,
+          47,
+          49
+        ],
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00c1",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00c100050200000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          9
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00c3",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00c30008020000005c000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          12
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00c4",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00c4000802000000f0000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          12
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00cb",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.696,
+        "sample_hex": "00cb00140200000006000000030003000600040004000600",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          24
+        ],
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00cc",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.696,
+        "last_t": 363.696,
+        "sample_hex": "00cc000e0200000003000000060006000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          18
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00cd",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.696,
+        "last_t": 363.696,
+        "sample_hex": "00cd0018020000000800000006000600000000000000000000000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          28
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00d3",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00d30011020000000cb6a5b6a5b6a5b6a5b5d8b7bd",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          21
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00d6",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00d6001302000000000000000000000000000000000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          23
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00d7",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.694,
+        "last_t": 363.694,
+        "sample_hex": "00d7000d020000000902010000803f0002",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          17
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00e3",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00e300050200000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          9
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00e4",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00e4001e020000000600060006000600060006000600060006000600060006000600",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          34
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00e5",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00e50008020000005c000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          12
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00e6",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 363.695,
+        "last_t": 363.695,
+        "sample_hex": "00e6000802000000f0000000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          12
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "00ff",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 341.681,
+        "last_t": 341.681,
+        "sample_hex": "00ff00000009b81f0100ba853d8aa5",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "len_variants": [
+          15
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9801|10",
+        "dir": "down",
+        "count_recorded": 386,
+        "first_t": 344.472,
+        "last_t": 1305.177,
+        "sample_hex": "9801ba853d8a0f000000",
+        "class": "dispatch:chan98Frame",
+        "handler": "src/internal/server/server_login.go:358",
+        "status": "inferred",
+        "count_logical": 215,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9801|39",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 862.722,
+        "last_t": 862.722,
+        "sample_hex": "9801ba853d8a330200000033a3304400800743295c0b45000000000000000000000000872a0000",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|48",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 361.993,
+        "last_t": 863.191,
+        "sample_hex": "9c01ba853d8a0a001e0b0020007700000014c40000a0410080ca44000000020004cfc4d4b7010014010000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|50",
+        "dir": "down",
+        "count_recorded": 42,
+        "first_t": 361.985,
+        "last_t": 863.19,
+        "sample_hex": "9c01ba853d8a0a002001002000770000c07c446666aa41004047c4000000020006d3c0c4fed5f20100d8000000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 21,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|51",
+        "dir": "down",
+        "count_recorded": 272,
+        "first_t": 361.985,
+        "last_t": 864.203,
+        "sample_hex": "9c01ba853d8a0a0021010040002a0079a128c4142e924152f02c45000000020006d4c6ceedcfc9010000d6000000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 153,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|52",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 361.992,
+        "last_t": 863.19,
+        "sample_hex": "9c01ba853d8a0a0022090020007700002003c57b143e4200c07544000000020008b1b1d6d0d4adbde7010009010000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|53",
+        "dir": "down",
+        "count_recorded": 234,
+        "first_t": 361.986,
+        "last_t": 864.214,
+        "sample_hex": "9c01ba853d8a0a0023523d11006100a448ca44ae4761bf664691c300009403005a020106b2dcb4f3baa30200e7000000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 128,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|55",
+        "dir": "down",
+        "count_recorded": 140,
+        "first_t": 361.989,
+        "last_t": 865.196,
+        "sample_hex": "9c01ba853d8a0a0025a60f30001300cdcc04c59a990942cdcc3ac20000000300a60f0108c4cfd6d0d4adbde70200f7000000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 75,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|57",
+        "dir": "down",
+        "count_recorded": 42,
+        "first_t": 362.004,
+        "last_t": 865.205,
+        "sample_hex": "9c01ba853d8a0a00276a3d11006100713d8842713da8410ad7afc100007503007102010ac4bee4c2d5f2d5f2c3f1020055010000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 26,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|59",
+        "dir": "down",
+        "count_recorded": 104,
+        "first_t": 361.997,
+        "last_t": 865.207,
+        "sample_hex": "9c01ba853d8a0a0029623d1100610033834f4448e1b041c3d5d1c30000a003006a02010cd3c0c4fed5f2d5f2c3f1bcd7020029010000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 57,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|60",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 362.989,
+        "last_t": 864.678,
+        "sample_hex": "9c01ba853d8a0a002a510121006b00711d8044ec51b0413dca18c4000002040004c7e0d6ee0108c4beb9a4bdcccaa6020f030869020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|61",
+        "dir": "down",
+        "count_recorded": 100,
+        "first_t": 361.99,
+        "last_t": 865.202,
+        "sample_hex": "9c01ba853d8a0a002b563d1100610000f8b0448fc2754014ee79c300003803005e02010ebfd7cee4d3d0c1a6b5c4b4e5c8cb0200fc000000cb00000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 59,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|62",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 362.989,
+        "last_t": 864.728,
+        "sample_hex": "9c01ba853d8a0a002c4b0121006b0000e07e44ec51b041294c18c4000068040006b0d7c3eec2de0108b7c4d6afbdcccaa6020d03026b020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|63",
+        "dir": "down",
+        "count_recorded": 58,
+        "first_t": 362.991,
+        "last_t": 865.199,
+        "sample_hex": "9c01ba853d8a0a002d720121007a00292c63449a99bd41660628c400005f030004b9d8d4b4010cd6afc6f7c5e4b7bdc9ccc8cb02230071020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 38,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|64",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 362.99,
+        "last_t": 865.186,
+        "sample_hex": "9c01ba853d8a0a002e500121006b0014fe68440000c841a44021c40000c2040004c0eed0db010cc4bec1cfb2c9b7a5bdcccaa6020503076d020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|65",
+        "dir": "down",
+        "count_recorded": 62,
+        "first_t": 362.988,
+        "last_t": 865.199,
+        "sample_hex": "9c01ba853d8a0a002f7f0121007a0085bb80440000b041716d18c400000e030006cee2c3f7cae9010cc4bebcd7c5e4b7bdc9ccc8cb02260067020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 36,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|67",
+        "dir": "down",
+        "count_recorded": 26,
+        "first_t": 363.015,
+        "last_t": 865.204,
+        "sample_hex": "9c01ba853d8a0a0031040021006f0085cbd243aec733c3ec31b544000066030092000106bbaacef7b2b7020ec6dfc6b7b1f9d0c4d7d3cee7d5ebbd020000d500000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 13,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|69",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 864.695,
+        "last_t": 865.201,
+        "sample_hex": "9c01ba853d8a0a00331d0021006f00e1faeb42713d8a3ea458eb440000e50300c6000108cebeb3d9bec5d9e2020eccecbbfad3aaccecd5f3b4f3b7f20e2d00004c1d000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|78",
+        "dir": "down",
+        "count_recorded": 22,
+        "first_t": 502.05,
+        "last_t": 556.056,
+        "sample_hex": "9c01ba853d8a0a003cb70c50005a008035a944d2853d41fb5b95c30000610a0102038c0000000478000000132527146a0c1501168c00000017780000001804c3dbb7e41900a80b00007e08000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 11,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|80",
+        "dir": "down",
+        "count_recorded": 14,
+        "first_t": 663.044,
+        "last_t": 859.557,
+        "sample_hex": "9c01ba853d8a0a003ec30c50005a0051254344f49a9341c71aeac20000580a010603a401000004a000000013132714e00b150116a401000017a00000001806c0eec4bebeab1900051e00001e12000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 9,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0a|94",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1018.085,
+        "last_t": 1208.676,
+        "sample_hex": "9c01ba853d8a0a004c0100700078009edd3044d9f10a438a9c11450000000a014603800c0000131109141109150116800c0000170000000018020000001908d0a1d0cdd0b0d3b01a0cb6a5b6a5b6a5b6a5b5d8b7bd0a390000aa26000001",
+        "class": "dispatch:createEntity",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0b|158",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 527.827,
+        "last_t": 1208.677,
+        "sample_hex": "9c01ba853d8a0b008c02000000180000010a03b50000000404020000080000803f11ff000000000000000000130cb6a5b6a5b6a5b6a5b5d8b7bd140015001e001f00200000000000000000000000000000000000220000000000000000230125b500000026040200002a002b002d02000000000000002e0000000030020000000580024b002e0580024b002e49004a004c01000000bb0e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0b|169",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1005.05,
+        "last_t": 1255.926,
+        "sample_hex": "9c01ba853d8a0b009702000000180000014603bd0d0000042e0a0000080000803f11ff010000000a80024b0c4b008671002e0000000000130cb6a5b6a5b6a5b6a5b5d8b7bd140015001e001f00200000000000000000000000000000000000220000000000000000230125bd0d000026100a00002a002b002d02000000000000002e0000000030020000000580024b002e0580024b002e49004a004c010000002d380000dc25000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0c|21",
+        "dir": "down",
+        "count_recorded": 1164,
+        "first_t": 361.985,
+        "last_t": 1208.676,
+        "sample_hex": "9c01ba853d8a0c010040000ad2000000cb00000001",
+        "class": "dispatch:enterAoI",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 655,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0e|25",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1246.927,
+        "last_t": 1246.927,
+        "sample_hex": "9c01ba853d8a0e020000001100000009ab4b0000a534000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|0f|22",
+        "dir": "down",
+        "count_recorded": 78,
+        "first_t": 545.064,
+        "last_t": 1208.926,
+        "sample_hex": "9c01ba853d8a0f0004b70c5000cc110000f70a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 44,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|33|44",
+        "dir": "down",
+        "count_recorded": 7696,
+        "first_t": 361.755,
+        "last_t": 1251.605,
+        "sample_hex": "9c01ba853d8a330200000000c0c5440000803f000097c3000000000000000000000000d0000000cb00000001",
+        "class": "dispatch:detailedPosition",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4479,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|80|30",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 459.353,
+        "last_t": 1239.289,
+        "sample_hex": "9c01ba853d8a80000c870021008700010000803f00170900000f06000001",
+        "class": "dispatch:loginReply",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|80|33",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 1004.039,
+        "last_t": 1253.916,
+        "sample_hex": "9c01ba853d8a80000f02000000aa002100c500000000803f1d380000cd25000001",
+        "class": "dispatch:loginReply",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|82|112",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1046.71,
+        "last_t": 1067.822,
+        "sample_hex": "9c01ba853d8a82005eb1002100b10000d74a2af500d2be5f4e80025d7100284b004d24044b018771014b014d25044b018771024b024d26044b018771034b034d27044b018771044b044d28044b018771054b054d29044b018771064b064d2a044b01877107652eac3b00006628000001",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|82|182",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1032.927,
+        "last_t": 1032.927,
+        "sample_hex": "9c01ba853d8a8200a4b4002100b400003f03f39c3829b5049480025d7100284b004d4c084b018771014b014d4f084b018771024b024d52084b018771034b034d55084b018771044b044d58084b018771054b054d5b084b018771064b064d5e084b018771074b074d4e084b018771084b084d51084b018771094b094d54084b0187710a4b0a4d57084b0187710b4b0b4d5a084b0187710c4b0c4d5d084b0187710d4b0d4d60084b0187710e652e733a00009127000001",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|82|222",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 973.335,
+        "last_t": 973.335,
+        "sample_hex": "9c01ba853d8a8200ccaa002100aa0000aad61ebb0ed82206bc80025d7100284b004db7124b018771014b014db8124b018771024b024db9124b018771034b034dba124b018771044b044dbb124b018771054b054dbc124b018771064b064dbd124b018771074b074dbe124b018771084b084dbf124b018771094b094dc0124b0187710a4b0a4dc1124b0187710b4b0b4dc2124b0187710c4b0c4dc3124b0187710d4b0d4dc4124b0187710e4b0e4dc5124b0187710f4b0f4dc6124b018771104b104dc7124b018771114b114dc8124b01877112652e71350000ef23000001",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|82|51",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1239.364,
+        "last_t": 1239.364,
+        "sample_hex": "9c01ba853d8a82002143012100430100c83760e90012e4c41180025d71004b004d80134b01877101612e064b00002f34000001",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|82|82",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 459.436,
+        "last_t": 459.436,
+        "sample_hex": "9c01ba853d8a82004087002100870000171b9a10861e52163080025d7100284b004d4d044b018771014b014d4f044b018771024b024d4e044b018771034b034d50044b01877104652e190900001006000001",
+        "class": "dispatch:characterDetail",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|45",
+        "dir": "down",
+        "count_recorded": 28,
+        "first_t": 527.828,
+        "last_t": 538.658,
+        "sample_hex": "9c01ba853d8a83001b02000000b70c50000100000e000000048002292e00048002292e00c10e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 16,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|56",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 460.775,
+        "last_t": 1240.476,
+        "sample_hex": "9c01ba853d8a83002687002100870000030104c4beb9ad5004010afa0000003e0000003200050100010000000000002e0900002306000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|58",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 1035.038,
+        "last_t": 1047.726,
+        "sample_hex": "9c01ba853d8a830028b4002100b400000c0106b0cbb7e2c2c45d080204b80b0000ee0200000a003c0100010000000000009d3a0000b127000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|60",
+        "dir": "down",
+        "count_recorded": 36,
+        "first_t": 974.51,
+        "last_t": 1040.704,
+        "sample_hex": "9c01ba853d8a83002aaa002100aa0000000108d0feb9ead5e6d1d4b7120407ee020000bb00000005000a1e0001000000000000863500000224000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 21,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|62",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 974.258,
+        "last_t": 986.041,
+        "sample_hex": "9c01ba853d8a83002caa002100aa00000d010accabd2f5d4aad5e6b7fbc4120407d0070000f401000005000a1e000100000000000081350000fe23000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|83|64",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1068.864,
+        "last_t": 1068.864,
+        "sample_hex": "9c01ba853d8a83002eb5002100b5000006010cd5e6cee4b7fcc4a7b5c0c5db5f080201622a0000980a0000460046010001000000000000093e0000be29000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|84|38",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1005.052,
+        "last_t": 1005.052,
+        "sample_hex": "9c01ba853d8a84001402000000aa002100c50000000680025d71002e0030380000dc25000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|84|52",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 1018.086,
+        "last_t": 1255.927,
+        "sample_hex": "9c01ba853d8a8400220200000000000000bd0000001480025d710028284b025d4b00894b005d8974652e0015390000aa26000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|84|56",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 530.557,
+        "last_t": 530.557,
+        "sample_hex": "9c01ba853d8a840026b70c500002000000a50600001880025d710028284b025d284b01654b00894b005d8974652e014a0f00001b0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|8b|53",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 543.194,
+        "last_t": 543.194,
+        "sample_hex": "9c01ba853d8a8b0023b70c50001e80025d28634974656d0a4974656d0a284abf1600004a010000007452652e77110000da0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|8c|23",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 543.508,
+        "last_t": 543.508,
+        "sample_hex": "9c01ba853d8a8c0005b70c50000083110000df0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|8c|30",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 364.709,
+        "last_t": 383.705,
+        "sample_hex": "9c01ba853d8a8c000c020000002a3b2a6bd53b2a6b84030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|8d|24",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 530.24,
+        "last_t": 530.24,
+        "sample_hex": "9c01ba853d8a8d0006b70c50001800320f0000170a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|99|61",
+        "dir": "down",
+        "count_recorded": 24,
+        "first_t": 990.793,
+        "last_t": 998.164,
+        "sample_hex": "9c01ba853d8a99002b0200000026c4e3d1a7bbe1c1cbd0c2bcbcc4dca1b8d0feb9ead5e6d1d4a1b9a3a8bcbcc4dc20313837a3a9f5360000ff24000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 13,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|99|63",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 994.85,
+        "last_t": 997.375,
+        "sample_hex": "9c01ba853d8a99002d0200000028c4e3d1a7bbe1c1cbd0c2bcbcc4dca1b8ccabd1f4cec2bbf0b7fba1b9a3a8bcbcc4dc20313935a3a9623700003f25000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|99|79",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 931.98,
+        "last_t": 931.98,
+        "sample_hex": "9c01ba853d8a99003d0200000038c4e3d2d1b0ddc8ebccabd0e9b9dba3acb4d3cfd6d4dabfaacabca3acc4e3cbe3d5fdcabdcca4c8ebc1cbd5e2b8f6b7d7d5f9c2d2cac0a1a3cf3200006c21000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|102",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 538.635,
+        "last_t": 538.636,
+        "sample_hex": "9c01ba853d8a9a0054020000004f2359b5c8bcb6d2d120313020c8b4c9d0ceb4b0ddc8ebc3c5c5c9a3a8c7ebb5bdc3c5c5c9a1b8c8ebc3c5caa6b8b5a1b9b4a6b0ddcaa6a3a9236ea3acb1beb4ceb4f2b9d6beadd1e9203120ceb4bbf1c6100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|37",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 538.634,
+        "last_t": 538.634,
+        "sample_hex": "9c01ba853d8a9a0013020000000e2357c4e3bbf7b0dcc1cbc3dbb7e4c3100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|43",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 543.508,
+        "last_t": 543.508,
+        "sample_hex": "9c01ba853d8a9a001902000000142363303044443030c4e3bbf1b5c3c1cbb7e4d5eb82110000df0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|45",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 862.715,
+        "last_t": 862.716,
+        "sample_hex": "9c01ba853d8a9a001b0200000016b4abcbcdcfc9bdabc4e3cbcdcdf9ccabd0e9b9dba1a3872a0000331d000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|47",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1018.087,
+        "last_t": 1208.677,
+        "sample_hex": "9c01ba853d8a9a001d02000000182359c4e3d5d9bbbdb3f6c1cba1b8d0a1d0cdd0b0d3b0a1b916390000aa26000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|48",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1253.969,
+        "last_t": 1253.969,
+        "sample_hex": "9c01ba853d8a9a001e0200000019bcbcc4dcc0e4c8b4d6d0a3a8bbb9d0e820302e3920c3eba3a95c4c00001435000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|51",
+        "dir": "down",
+        "count_recorded": 26,
+        "first_t": 527.828,
+        "last_t": 1255.927,
+        "sample_hex": "9c01ba853d8a9a0021020000001c2357bbf7d6d0c1cbc3dbb7e4a3acd4ecb3c9c1cb3134b5e3c9cbbaa6c20e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 15,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|52",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 463.378,
+        "last_t": 463.38,
+        "sample_hex": "9c01ba853d8a9a0022020000001dc2f2cfc220c4beb9ad20a1c131a3acbba8b7d12032d2f83530cdada1a33b0900002e06000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|53",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 975.572,
+        "last_t": 980.948,
+        "sample_hex": "9c01ba853d8a9a0023020000001ec2f2cfc220d0dec9edd5e6bef720a1c131a3acbba8b7d1203130d2f8a1a3a13500001324000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|54",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 979.018,
+        "last_t": 979.018,
+        "sample_hex": "9c01ba853d8a9a0024020000001fc2f2cfc220ccabd1f4cec2bbf0b7fb20a1c131a3acbba8b7d12035d2f8a1a3de3500004a24000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|55",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 979.759,
+        "last_t": 1037.257,
+        "sample_hex": "9c01ba853d8a9a00250200000020c2f2cfc220ccabd2f5d4aad5e6b7fb20a1c131a3acbba8b7d1203230d2f8a1a3ef3500005624000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|56",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 974.888,
+        "last_t": 983.79,
+        "sample_hex": "9c01ba853d8a9a00260200000021c2f2cfc220d0feb9ead5e6d1d420a1c131a3acbba8b7d12037d2f83530cdada1a38e3500000824000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|57",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 984.357,
+        "last_t": 1039.385,
+        "sample_hex": "9c01ba853d8a9a00270200000022c2f2cfc220d1d7b7efd5e6d1d420a1c131a3acbba8b7d1203234bdf03330d2f8a1a36d3600009d24000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|58",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 530.557,
+        "last_t": 1048.629,
+        "sample_hex": "9c01ba853d8a9a002802000000232363464633333333c3dbb7e4bbf7d6d0c1cbc4e3a3acd4ecb3c9c1cb31b5e3c9cbbaa64b0f00001b0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|59",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 985.697,
+        "last_t": 986.509,
+        "sample_hex": "9c01ba853d8a9a00290200000024c2f2cfc220ccabb3e5cac9c1e9b7fb20a1c131a3acbba8b7d1203136bdf03230d2f8a1a38f360000b224000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|63",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1069.326,
+        "last_t": 1069.327,
+        "sample_hex": "9c01ba853d8a9a002d0200000028c2f2cfc220d5e6cee4b7fcc4a7b5c0c5db20a1c131a3acbba8b7d12031bdf038d2f83530cdada1a3123e0000c529000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|9a|71",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1208.678,
+        "last_t": 1208.678,
+        "sample_hex": "9c01ba853d8a9a003502000000302363383841414646c1e9b9e2d2bbc9c1a3acc4e3caa9d5b9b3f6c1cbb8fcb8dfbeb3bde7b5c42359b5a4bad7d5e6d1d42e4800004c32000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|ack",
+        "dir": "down",
+        "count_recorded": 28928,
+        "first_t": 341.79,
+        "last_t": 1309.881,
+        "sample_hex": "9c01ba853d8a000000000000000001",
+        "class": "opaque-ack",
+        "handler": "src/internal/server/server_login.go:521",
+        "status": "inferred",
+        "count_logical": 15929,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|b3|217",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 930.572,
+        "last_t": 930.698,
+        "sample_hex": "9c01ba853d8ab300c70200000060002100962450a3acc4e3cfebb0ddc8eb2363464644373030ccabd0e9b9db236ec3c5cfc2c2f0a3bf23722363454531313232d0e8d2aad7a2d2e2b5c4cac7a3ba236ebcd3c8ebc3c5c5c9baf3a3acc4e3bdabb2bbd4d9cadcb5bdcfc9b7a8b1a3bba4a3acc3bfb4ceb1bbbbf7b0dcb6bcbbe1d2bbb6a8cbf0caa7a3acb2a2c7d2d3d0bfc9c4dccadcb5bdc6e4cbfccde6bcd2b5c4b9a5bbf7a1a3022680025d28284b015508b0ddcaa6c8ebc3c54b02550074284b025504c0ebbfaa4b03550074652ead3200005621000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|b3|71",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 931.98,
+        "last_t": 931.98,
+        "sample_hex": "9c01ba853d8ab30035020000006000210016c4e3d2d1beadcac7ccabd0e9b9dbb5c4b5dcd7d3c1cb021480025d28284b025504c0ebbfaa4b03550074652ed03200006c21000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|b4|208",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 859.701,
+        "last_t": 859.702,
+        "sample_hex": "9c01ba853d8ab400be020000006c0090001600000003b080025d28284b055506ccabd0e9b9db4b025514c8b7b6a8d2aac7b0cdf9ccabd0e9b9dbc2f0a3bf74284b065508d4c6c2b4cfc9bed34b025516c8b7b6a8d2aac7b0cdf9d4c6c2b4cfc9bed3c2f0a3bf74284b075506b1f9d0c4ccc34b025514c8b7b6a8d2aac7b0cdf9b1f9d0c4ccc3c2f0a3bf74284b08550adec4bda3ccfdd3eab8f34b025518c8b7b6a8d2aac7b0cdf9dec4bda3ccfdd3eab8f3c2f0a3bf74284b005504c0ebbfaa4b03550074652e062a00000d1d000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bb|85",
+        "dir": "down",
+        "count_recorded": 14,
+        "first_t": 463.378,
+        "last_t": 1240.884,
+        "sample_hex": "9c01ba853d8abb004302000000000104c4beb9ad5004010afa0000003e00000032000501000100000000000000000000000000000000000000000000000000000000000000000000000000003a0900002e06000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 7,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bb|87",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 1037.257,
+        "last_t": 1075.387,
+        "sample_hex": "9c01ba853d8abb004502000000000106b7fcc4a7c2c4600802042c1000000b0400000f00460100010000000000000001000000000000000000000000000000000000000000000000000000000000c33a0000d227000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bb|89",
+        "dir": "down",
+        "count_recorded": 34,
+        "first_t": 974.888,
+        "last_t": 1076.635,
+        "sample_hex": "9c01ba853d8abb004702000000000108d0feb9ead5e6d1d4b7120407ee020000bb00000005000a1e000100000000000000010000000000000000000000000000000000000000000000000000000000008d3500000824000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 20,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bb|91",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 979.018,
+        "last_t": 986.508,
+        "sample_hex": "9c01ba853d8abb00490200000000010accabd1f4cec2bbf0b7fbc3120407f40100007d00000005000a1e00010000000000000003000000000000000000000000000000000000000000000000000000000000dd3500004a24000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bb|93",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 967.321,
+        "last_t": 1076.079,
+        "sample_hex": "9c01ba853d8abb004b0200000000010cceb4b4e3bbf0b5c4bdf0b5a41c500900000000000000000000000501000100000000000003000000000000000000000000000000000000000000000000000000000000000e3500009023000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bc|25",
+        "dir": "down",
+        "count_recorded": 46,
+        "first_t": 466.041,
+        "last_t": 1238.537,
+        "sample_hex": "9c01ba853d8abc0007020000000000006a0900005706000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 25,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|23",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 424.889,
+        "last_t": 1208.678,
+        "sample_hex": "9c01ba853d8abd0005020000002d240700003004000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|24",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1243.101,
+        "last_t": 1246.116,
+        "sample_hex": "9c01ba853d8abd0006020000002b00634b00006b34000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|27",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 538.658,
+        "last_t": 538.658,
+        "sample_hex": "9c01ba853d8abd00090200000020b70c5000cc100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|30",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1005.052,
+        "last_t": 1255.926,
+        "sample_hex": "9c01ba853d8abd000c020000002c0c0000090000002e380000dc25000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|32",
+        "dir": "down",
+        "count_recorded": 16,
+        "first_t": 466.041,
+        "last_t": 1076.635,
+        "sample_hex": "9c01ba853d8abd000e020000000605820082003e0000006c0900005706000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 8,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|33",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 1242.98,
+        "last_t": 1243.101,
+        "sample_hex": "9c01ba853d8abd000f020000002a00004040010000000000604b00006934000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|55",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 397.886,
+        "last_t": 967.321,
+        "sample_hex": "9c01ba853d8abd0025020000005d15050000000000000000000000000000000000000000000000000000000000006d0500009602000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|57",
+        "dir": "down",
+        "count_recorded": 36,
+        "first_t": 990.793,
+        "last_t": 998.164,
+        "sample_hex": "9c01ba853d8abd0027020000001dbb0001000e80025d7100284b004b004b00652e0e80025d7100284b004b004b00652ef3360000ff24000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 19,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|bd|60",
+        "dir": "down",
+        "count_recorded": 20,
+        "first_t": 1169.45,
+        "last_t": 1208.678,
+        "sample_hex": "9c01ba853d8abd002a020000001db80001000e80025d7100284b0a4b0a4b0a652e1180025d7100284dd8044dd8044dd804652e66450000e62f000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 10,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c0|23",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 527.828,
+        "last_t": 538.635,
+        "sample_hex": "9c01ba853d8ac00005b70c500001bd0e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c1|23",
+        "dir": "down",
+        "count_recorded": 50,
+        "first_t": 424.889,
+        "last_t": 1209.08,
+        "sample_hex": "9c01ba853d8ac10005020000000a230700003004000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 27,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c3|26",
+        "dir": "down",
+        "count_recorded": 38,
+        "first_t": 364.707,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ac30008020000005c0000007a030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 21,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c4|26",
+        "dir": "down",
+        "count_recorded": 40,
+        "first_t": 364.708,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ac4000802000000f00000007b030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 21,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c7|26",
+        "dir": "down",
+        "count_recorded": 24,
+        "first_t": 364.709,
+        "last_t": 1076.638,
+        "sample_hex": "9c01ba853d8ac70008020000000000000083030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 13,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|c9|32",
+        "dir": "down",
+        "count_recorded": 12,
+        "first_t": 367.462,
+        "last_t": 1246.926,
+        "sample_hex": "9c01ba853d8ac9000e02000000030000004a0130000000ba0300001a01000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 8,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|cb|38",
+        "dir": "down",
+        "count_recorded": 30,
+        "first_t": 364.708,
+        "last_t": 1076.637,
+        "sample_hex": "9c01ba853d8acb001402000000060000000300030006000400040006007f030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 18,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|cc|32",
+        "dir": "down",
+        "count_recorded": 30,
+        "first_t": 364.708,
+        "last_t": 1076.637,
+        "sample_hex": "9c01ba853d8acc000e020000000300000006000600000080030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 16,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d0|26",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 527.828,
+        "last_t": 538.635,
+        "sample_hex": "9c01ba853d8ad0000802000000b70c5000bf0e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d3|24",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 1018.086,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ad300060100700011090d390000aa26000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d4|24",
+        "dir": "down",
+        "count_recorded": 8,
+        "first_t": 1018.086,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ad400060100700011090e390000aa26000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 4,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d5|23",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 538.658,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ad50005b70c500000cb100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 6,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d6|26",
+        "dir": "down",
+        "count_recorded": 28,
+        "first_t": 527.828,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ad60008b70c50007e000000c00e0000fa09000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 17,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d6|37",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 466.043,
+        "last_t": 1076.08,
+        "sample_hex": "9c01ba853d8ad60013020000000000000000000000500400000000006d0900005706000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d7|26",
+        "dir": "down",
+        "count_recorded": 10,
+        "first_t": 530.557,
+        "last_t": 1209.081,
+        "sample_hex": "9c01ba853d8ad70008b70c500064000000470f00001b0a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d7|31",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 931.978,
+        "last_t": 931.978,
+        "sample_hex": "9c01ba853d8ad7000d020000000502010000803f0002c63200006c21000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d8|26",
+        "dir": "down",
+        "count_recorded": 54,
+        "first_t": 402.257,
+        "last_t": 1240.885,
+        "sample_hex": "9c01ba853d8ad80008020000000a000000b8050000da02000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 30,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|d9|24",
+        "dir": "down",
+        "count_recorded": 96,
+        "first_t": 367.462,
+        "last_t": 1241.099,
+        "sample_hex": "9c01ba853d8ad90006020000000000b80300001a01000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 55,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|da|23",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 538.656,
+        "last_t": 543.508,
+        "sample_hex": "9c01ba853d8ada0005b70c500000c7100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 5,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|da|24",
+        "dir": "down",
+        "count_recorded": 96,
+        "first_t": 367.462,
+        "last_t": 1241.1,
+        "sample_hex": "9c01ba853d8ada0006020000007800b90300001a01000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 56,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|da|26",
+        "dir": "down",
+        "count_recorded": 22,
+        "first_t": 364.708,
+        "last_t": 1076.638,
+        "sample_hex": "9c01ba853d8ada0008020000007800000081030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 14,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|db|26",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 538.657,
+        "last_t": 538.657,
+        "sample_hex": "9c01ba853d8adb0008b70c500002000000c8100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|dc|30",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 538.657,
+        "last_t": 538.657,
+        "sample_hex": "9c01ba853d8adc000cb70c50000000000000000000c9100000940a000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e4|48",
+        "dir": "down",
+        "count_recorded": 30,
+        "first_t": 364.708,
+        "last_t": 1076.637,
+        "sample_hex": "9c01ba853d8ae4001e0200000006000600060006000600060006000600060006000600060006007e030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 16,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e5|26",
+        "dir": "down",
+        "count_recorded": 72,
+        "first_t": 364.551,
+        "last_t": 1076.637,
+        "sample_hex": "9c01ba853d8ae50008020000000100000075030000ec00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 47,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e6|26",
+        "dir": "down",
+        "count_recorded": 114,
+        "first_t": 364.551,
+        "last_t": 1260.257,
+        "sample_hex": "9c01ba853d8ae60008020000000200000076030000ec00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 69,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e7|24",
+        "dir": "down",
+        "count_recorded": 66,
+        "first_t": 374.544,
+        "last_t": 1305.255,
+        "sample_hex": "9c01ba853d8ae70006020000000100450400008a01000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 44,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e8|26",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 402.259,
+        "last_t": 947.809,
+        "sample_hex": "9c01ba853d8ae800080200000014000000b9050000da02000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|e9|24",
+        "dir": "down",
+        "count_recorded": 30,
+        "first_t": 364.709,
+        "last_t": 1076.638,
+        "sample_hex": "9c01ba853d8ae9000602000000000082030000ef00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 19,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|ed|30",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 361.905,
+        "last_t": 1246.927,
+        "sample_hex": "9c01ba853d8aed000c020000000200000000000000d1000000cb00000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|ee|26",
+        "dir": "down",
+        "count_recorded": 6,
+        "first_t": 1018.086,
+        "last_t": 1208.677,
+        "sample_hex": "9c01ba853d8aee0008020000000100700013390000aa26000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|f0|38",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 1250.427,
+        "last_t": 1250.427,
+        "sample_hex": "9c01ba853d8af0001402000000020000000580024b012e0580024b002e0f4c0000dd34000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|f1|26",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 402.254,
+        "last_t": 862.885,
+        "sample_hex": "9c01ba853d8af100080200000000000000b6050000da02000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|f1|30",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 397.885,
+        "last_t": 916.259,
+        "sample_hex": "9c01ba853d8af1000c0200000001000000150500006c0500009602000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 3,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|f1|34",
+        "dir": "down",
+        "count_recorded": 2,
+        "first_t": 967.32,
+        "last_t": 967.321,
+        "sample_hex": "9c01ba853d8af1001002000000020000009d030000e10900000c3500009023000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "9c01|f2|190",
+        "dir": "down",
+        "count_recorded": 4,
+        "first_t": 402.255,
+        "last_t": 862.885,
+        "sample_hex": "9c01ba853d8af200ac02000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000b7050000da02000001",
+        "class": "unknown",
+        "handler": "",
+        "status": "inferred",
+        "count_logical": 2,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      },
+      {
+        "key": "a4ff",
+        "dir": "down",
+        "count_recorded": 1,
+        "first_t": 341.617,
+        "last_t": 341.617,
+        "sample_hex": "a4ff0000001994520000017f0000017dc900000151e551d3d3d3d3d4d4d4d4010000000100000001",
+        "class": "dispatch:onLoginPacketLocked",
+        "handler": "src/internal/server/server_login.go:51",
+        "status": "inferred",
+        "len_variants": [
+          40
+        ],
+        "count_logical": 1,
+        "evidence": [
+          {
+            "kind": "golden",
+            "ref": "capture/golden-session-1222/analysis/frames.json",
+            "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+          }
+        ]
+      }
+    ]
+  },
+  "defects": [
     {
       "prefix": "b801-ghost-14B",
       "dir": "down",
@@ -122,10 +4050,11 @@
       "seq_offset": "n/a (fabricated: key=0)",
       "ack_shape": "n/a (NOT an ack — forbidden shape)",
       "op_names": {},
-      "golden_seen": "0 — down b801 = 0 in golden-1222 (72054 frames); live sid=45535: 4 frames (the defect; STRICT-SPLIT FIX forbids)",
+      "golden_seen": "0 — down b801 = 0 in golden-1222 (72054 frames); live sid=45535: 4 frames (the defect; KEY0 GATE forbids)",
       "status": "inferred",
       "evidence": [
-        "code: src/internal/server/server_sync.go onSaveShortcut; server_login.go dispatchIE case 0xc0 (STRICT-SPLIT FIX: 02 00 bundles require a strict IE walk, else ack-only)",
+        "code: src/internal/server/server_sync.go:492 onSaveShortcut (ghost IE 0xC0 emitter); 1b9819c head-byte discriminator isOpaqueMovementBundle (src/internal/server/server_login.go:584 — [02|03|05]/bd 00 10 movement heads route ack-only BEFORE any IE split, OPAQUE MOVEMENT FIX server_login.go:819) + KEY0 GATE dropKeyZeroEnvelope (src/internal/server/server_core.go:496 — key=00000000 envelope never reaches the wire); both supersede the STRICT-SPLIT strict-walk framing",
+        "test: src/internal/server/b8_opaque_movement_test.go:155 TestDropKeyZeroEnvelope (KEY0 GATE truth table: 14B ghost op05 sid=36145 / 18B ghost op0b sid=57190 -> dropped; golden 31B position frame -> kept)",
         "live (defect, pre-fix): run/framelog-c0ack.log sid=45535 — 4 frames; wire-gate A/B on base a57702f observed 14B `b801000000000500010000000000` on the wire (fixed binary: 0)",
         "golden (negative): capture/golden-session-1222/analysis/frames.json — down b801 = 0 in 72054 frames",
         "doc: docs/fix-log-20261225-worldentry-bc01.md §B"
