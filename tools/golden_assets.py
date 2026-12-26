@@ -32,11 +32,11 @@ REPORTS = os.path.join(REA, "tx2", "reports")
 MAIN_CAP = os.path.join(REA, "tx2-go-re", "capture")
 
 DATE = "2026-12-26"
-RULES_VERSION = "1.2"
+RULES_VERSION = "1.3"
 
 # pinned L0 digests / census numbers (re-asserted every run)
 FRAMES_SHA = "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
-GP07_MD_SHA = "8983ade5e8450dbdddf1ae68f5116ce5e1cc55e7271b0f3f29313e6521f333e2"
+GP07_MD_SHA = "7dea2592daea793342c342848fc7ba8dc2f24894d954c6dcc587cae86eb53403"
 EXP_FRAMES = (72054, 31087, 40967)
 EXP_FAMILIES = (36, 145)
 EXP_ACK = 28928
@@ -136,7 +136,10 @@ def build_inventory():
                 for e in attr_files]
 
     return head("golden-inventory-v1", sources) | {
-        "note": "三組分母不可相加，任何 count 必須標 group（rules v1.2 §1）；sha256/size/mtime 取自 W1 inventory 並逐檔對盤重驗",
+        "path_base": "capture/",
+        "note": "三組分母不可相加，任何 count 必須標 group（rules v1.2 §1）；"
+                "files[].path 一律相對於 path_base（capture/）解析（rules v1.3 勘誤 5）；"
+                "sha256/size/mtime 取自 W1 inventory 並逐檔對盤重驗",
         "groups": {
             "long_1222": {
                 "path": "capture/golden-session-1222/",
@@ -264,7 +267,11 @@ def build_variants():
         src("tx2/reports/golden-census-families.json",
             os.path.join(REPORTS, "golden-census-families.json")),
         src(REF_FRAMES, os.path.join(MAIN_CAP, "golden-session-1222/analysis/frames.json")),
-        src("protocol.json", os.path.join(WT, "protocol.json")),
+        # why repo@commit not bare filename: the main checkout's protocol.json
+        # has a different sha — the pin must resolve to exactly the file whose
+        # sha256 follows (rules v1.3 勘誤 4); 46a0200 is the D11 rework commit.
+        src("tx2-go-re-wt-gp04@46a0200dd97217c9024ddc38f4f954db8364e568:protocol.json",
+            os.path.join(WT, "protocol.json")),
     ]
     return head("golden-protocol-variants-v1", sources) | {
         "group": "long_1222",
@@ -350,8 +357,12 @@ TRANSITIONS = [
 INVARIANTS = [
     {"id": "A1",
      "claim": "運動族上行（inner 03／02／07／bd）之後 200 ms 內，唯一回應是 15B 9c01 ACK",
-     "measured": {"03": "24826/24876", "02": "2605/2620", "07": "54/56", "bd": "789/792"},
-     "note": "其餘是其他流量（33／9801…）混入，非針對該幀"},
+     "measured": {"denominator": {"03": 24876, "02": 2620, "07": 56, "bd": 792},
+                  "numerator": {"03": 24826, "02": 2605, "07": 54, "bd": 789},
+                  "numerator_status": "unverified"},
+     "note": "分子窗定義未載明，Qwen4 以 84 種定義×窗口×範圍組合無法重現"
+             "（最接近 anyack@200ms 03=24850、bd=788）→ 不得當門檻用"
+             "（rules v1.3 勘誤 2）；分母已核精確（GP-09）"},
     {"id": "A2",
      "claim": "進世界 bundle 固定序：000f → 0005 → 0006 → 0008×2 → 0007 → 0080 status=6",
      "measured": {"window": "t 862.741–862.743（phase2 入口）"}},
@@ -365,8 +376,13 @@ INVARIANTS = [
      "claim": "通道交握固定 3 步：up 20B 0100… → down 15B 00ff… → up 6B 0001<sess> ×2",
      "measured": {"window": "t 341.680–341.790"}},
     {"id": "A6",
-     "claim": "世界內上行 99.8% 首字節 b8；非 b8 全場僅 6 幀（全是 S1 握手與 proxy 鏡像）",
-     "measured": {"phase1_phase2": "14464/14467", "session_non_b8_frames": 6}},
+     "claim": "遊戲通道世界內上行 99.98% 首字節 b8（14,464/14,467）；非 b8 限遊戲通道"
+              "（phase1/phase2/proxy）僅 6 幀（S1 握手 0100×1、0001×2、proxy 鏡像×3）；"
+              "全場非 b8＝2,159（另含 internal f754|8×2,151、login a100×1、0401×1）",
+     "measured": {"game_channel": "14464/14467", "game_channel_non_b8_frames": 6,
+                  "session_non_b8_frames": 2159,
+                  "recount": "op_histogram：phase1+phase2 上行 14,467 中 14,464 為 b8"
+                             "（GP-09 已核）"}},
 ]
 
 INSTANCES = [
@@ -374,11 +390,26 @@ INSTANCES = [
      "break_point": "—", "root_cause": "—（基準；1,309.9 s 無錯）"},
     {"session": "live sid=45890（02:06–02:11）", "reached": "S7",
      "path": "S0→S1→S2→（假 S3）→S7", "break_point": "02:10:46.44 踢線",
-     "root_cause": "已定 43b900a 前：39B 03 01/03 02 誤拆走 dispatchIE → 假 onAccountLogin/onSelectCharacter → sendLoginFail \"select: no char\" → 踢；重連後只回 ACK → 3,173 凍結位置幀"},
+     "root_cause": "已定 43b900a 前：39B 03 01/03 02 誤拆走 dispatchIE → 假 onAccountLogin/onSelectCharacter → sendLoginFail \"select: no char\" → 踢；重連後只回 ACK → 3,173 凍結位置幀",
+     "status": "INSUFFICIENT"},
     {"session": "live sid=36145（08:03）", "reached": "S4", "path": "S0→S4→崩",
      "break_point": "08:03:50.316 rx 停（n=730）→ C0000005 @00460CB3",
-     "root_cause": "已定 1b9819c 前：31B 位置幀字面 02 00 判別失效（X=1557.25 → float 0x44c2a811 → inner 02 11 …）→ legacy 拆分 → 08:03:48.674 onDiscardEquipment: len=0 → 14B key=0 幽靈幀 ×1449 → client 定格"},
+     "root_cause": "已定 1b9819c 前：31B 位置幀字面 02 00 判別失效（X=1557.25 → float 0x44c2a811 → inner 02 11 …）→ legacy 拆分 → 08:03:48.674 onDiscardEquipment: len=0 → 14B key=0 幽靈幀 ×1449 → client 定格",
+     "status": "INSUFFICIENT"},
 ]
+
+# md §6 (GP-09 audit, Qwen4 2026-12-26): transcribed verdict + the two
+# conditions this rework implements; full detail lives in the audit report.
+GP09_AUDIT = {
+    "date": "2026-12-26", "auditor": "Qwen4",
+    "verdict": "PASS（有條件）",
+    "data_layer_counterexamples": 0,
+    "text_layer_counterexamples": 2,
+    "text_layer_fix": "A6 兩條文字層反例已於本檔 invariants A6 修正",
+    "a1_numerator": "INSUFFICIENT → 改標 unverified（rules v1.3 勘誤 2）",
+    "live_instances": "無 L0 原件，sid=45890／36145 固定 INSUFFICIENT，不得升 verified（rules v1.3 勘誤 6）",
+    "report": "tx2/reports/golden-w3-gp09-audit.md（48 行）＋同名 .json（34 項）",
+}
 
 
 def build_transitions():
@@ -391,11 +422,12 @@ def build_transitions():
                  src(REF_FRAMES, os.path.join(MAIN_CAP,
                      "golden-session-1222/analysis/frames.json"))]) | {
         "group": "long_1222（instances 另含 live 對照）",
-        "note": "依 GP-07 md 轉 JSON；轉移一律以幀為證，不得用動作切段推狀態轉移（rules v1.2 §2）；proxy 流（32201↔56519）為 phase1/phase2 逐字節鏡像，不另列",
+        "note": "依 GP-07 md 轉 JSON；轉移一律以幀為證，不得用動作切段推狀態轉移（rules v1.2 §2）；proxy 流（32201↔56519）為 phase1/phase2 逐字節鏡像，不另列；live instances 無 L0 原件固定 INSUFFICIENT，不得升 verified（rules v1.3 勘誤 6）",
         "states": STATES,
         "transitions": TRANSITIONS,
         "invariants": INVARIANTS,
         "instances": INSTANCES,
+        "gp09_audit": GP09_AUDIT,
     }
 
 

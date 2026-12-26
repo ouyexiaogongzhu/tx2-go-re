@@ -1,7 +1,7 @@
 {
  "schema": "golden-behavior-cases-v1",
  "date": "2026-12-26",
- "rules_version": "1.2",
+ "rules_version": "1.3",
  "status": "inferred",
  "sources": [
   {

@@ -1,20 +1,20 @@
 {
  "schema": "golden-protocol-variants-v1",
  "date": "2026-12-26",
- "rules_version": "1.2",
+ "rules_version": "1.3",
  "status": "inferred",
  "sources": [
   {
    "ref": "tx2/reports/golden-census-families.json",
-   "sha256": "0e9c165352dd46be757bb0ae00e70e3e8a2507462470fd99d05ec6ed983c83ed"
+   "sha256": "d9a94da71bbf92c2944759f0afce8c610612882e78f1b2ba62f084b39179a7d3"
   },
   {
    "ref": "capture/golden-session-1222/analysis/frames.json",
    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
   },
   {
-   "ref": "protocol.json",
-   "sha256": "38c1792a1040086ff05cd9465ae8ce9d5d3c9bdf594f7f79970f2d6d6babdbf3"
+   "ref": "tx2-go-re-wt-gp04@46a0200dd97217c9024ddc38f4f954db8364e568:protocol.json",
+   "sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
   }
  ],
  "group": "long_1222",
@@ -23,7 +23,7 @@
   "uplink": 36,
   "downlink": 145,
   "frames_json_sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
-  "protocol_json_sha256": "38c1792a1040086ff05cd9465ae8ce9d5d3c9bdf594f7f79970f2d6d6babdbf3"
+  "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
  },
  "variants": {
   "len_variants": [
