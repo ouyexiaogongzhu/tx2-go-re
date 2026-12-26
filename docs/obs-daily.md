@@ -11,6 +11,10 @@
 **證據規則**：每條派工票／修復報告必附對應證據行——明寫哪個檔／哪個 run-id
 （例：`run/framelog-20261227-1.log:123`、`run/facts-20261227-1.jsonl`、Jaeger run `20261227-1`）。
 
+族／域台帳：`python3 tools/parity_ledger.py --check`（每個 commit 後必 0 problems）
+run 簽收閘：`python3 tools/parity_gate.py --run <run-id>`（extras=0 PASS；無 TX 幀 FAIL）
+新 opcode／未知族先填入 `docs/orig-parity-domains.json`（附證據）再開票
+
 ## 族＋圖聯查（OBS→族→圖→碼）
 
 L1/L2/L5 跑完後，三步把 log 證據接到源碼：
