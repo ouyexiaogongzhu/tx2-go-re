@@ -2449,10 +2449,27 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	} else {
 		emit(resetAt, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, golden-1222 crel 947 = goroutine-rel resetAt (frames.json C2+1010)
 	}
+
+	// replayOnly head short-circuit: when the entryReplay doc already
+	// carries the entry bundle head (its bare 0080 flag=6 marks a head9-era
+	// asset), the synthesized head below would double-send
+	// 0006/0008×2/0007/0080 flag=6/33/ed on the same slots — a second
+	// flag=6 re-triggers the client loading reset and ORIG sends the
+	// bundle once (入場只 1 次). Headless docs (old assets) keep the synth.
+	docHasHead := false
+	for _, rf := range entryReplayFrames() {
+		if rf.Ch == 0 && strings.HasPrefix(rf.D, "00800006") {
+			docHasHead = true
+			break
+		}
+	}
+
 	emitFn(resetAt+208, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
-	emit(resetAt+208, mercFrame(0x06, baseBody))
+	if !docHasHead {
+		emit(resetAt+208, mercFrame(0x06, baseBody))
+	}
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
 	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
@@ -2493,8 +2510,10 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 
 	// golden-1222 frames.json @361.740 walk order: 0008-Tod (24B) precedes
 	// 0008-spaceData (95B) inside the same bundle — swap done 2026-12-24.
-	emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
-	emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
+	if !docHasHead {
+		emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
+		emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
+	}
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2527,12 +2546,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
-	emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
+	if !docHasHead {
+		emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
+	}
 
 	// 0080 loginStatus flag=6 (golden #014). golden-1222 real client:
 	// bundle-end +222ms after 0005 (frames.json 361.754) → 放行 +0.41s
 	// after C3 — kills the dup-C3 retry pump (deviation #1).
-	emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
+	if !docHasHead {
+		emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
+	}
 
 	// D11 REMOVED 0009 spaceViewport + 0x0D enterAoIThruViewport (D7/D8).
 	// ORIG ground truth: neither frame appears in the 51s live probe nor
@@ -2563,18 +2586,23 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		return v
 	}
 	// Player self frames (origF fr022-023). D11 pace: ORIG +2.74s / +2.89s.
-	selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
-		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{0, 0, 0}, sess.B8EchoTail)
-	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
-	// golden-1222 audit (2026-12-22): ORIG streams the player self frames
-	// right after the bundle — frames.json phase1: first 3302 detailedPosition
-	// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
-	// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
-	// golden-1222 (frames.json): first 3302 @C2-rel 1233, 0xed @1383 —
-	// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
-	emit(1161, selfPos)
-	emit(1311, selfEd)
+	// replayOnly: the doc replays its own 9c 33/ed (@1161/@1311); building
+	// these would double-send them AND burn 2 channel seq slots ahead of
+	// the doc replay.
+	if !docHasHead {
+		selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
+			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+			[3]float32{0, 0, 0}, sess.B8EchoTail)
+		selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+		// golden-1222 audit (2026-12-22): ORIG streams the player self frames
+		// right after the bundle — frames.json phase1: first 3302 detailedPosition
+		// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
+		// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
+		// golden-1222 (frames.json): first 3302 @C2-rel 1233, 0xed @1383 —
+		// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
+		emit(1161, selfPos)
+		emit(1311, selfEd)
+	}
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
