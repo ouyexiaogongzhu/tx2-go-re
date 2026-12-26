@@ -251,17 +251,18 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 			}
 		}
 	}
-	// Rewards.
+	// Rewards. Cash/exp push rides the a5 key slot — key0 would be
+	// gate-dropped (see questAccept).
 	if money := questdata.BonusMoney(qid); money > 0 {
 		e.Cash += int(money)
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(money), 0, 0, 0))
+			s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(money), 0, uint64(e.Sess.ChannelKey), 0))
 		}
 	}
 	if exp := questdata.BonusExp(qid); exp > 0 {
 		e.Exp += int(exp)
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(e.Sess.ChannelKey), 0))
 		}
 	}
 	s.grantQuestItems(e, qid)
@@ -269,13 +270,15 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 	e.Quests = append(e.Quests[:idx], e.Quests[idx+1:]...)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		// Same gate rule as questAccept: entity-method frames take the a6
+		// key slot — key0 would be gate-dropped.
+		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
 		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2,
-			map[uint64]int64{1: 1}, 0, 0))
+			map[uint64]int64{1: 1}, 0, uint64(e.Sess.ChannelKey)))
 		// Chain next offer.
 		if next := questdata.NextInChain(qid); next > 0 {
 			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID),
-				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, 0))
+				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, uint64(e.Sess.ChannelKey)))
 		}
 	}
 	s.saveQuestsNow(e)
