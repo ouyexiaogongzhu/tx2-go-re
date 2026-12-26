@@ -28,7 +28,7 @@
 
 實跑結果：
 - `go build ./...` → BUILD_OK
-- `go test ./internal/server -run 'GM|Gm' -count=1` → **22/22 PASS**（含既有 16 條）
+- `go test ./internal/server -run 'GM|Gm' -count=1` → **22/22 PASS**（含既有 17 條；原寫 16 係筆誤，auditgmfollow2 §4 更正）
 - `go test ./internal/server -count=1` → 僅 `TestCheckBoatsLoopBodyGolden` 紅（base 既有紅，非本切片引入）
 - `go test -race -run 'GMPersistRow|GMLoadSpawned|GMSpawnBadY|GMSpawnExplicitY'` → PASS
 - gofmt：4 個修改檔在 base 3f934c2 即非 gofmt-clean（全 repo 既有狀態），本 diff 未引入新格式問題
@@ -54,6 +54,35 @@
   eid 精確匹配優先，正常操作（eid 唯一）不受影響。審計時已存在的重複列檔不會被本修正自動清併（下次以 eid 命中第一列更新）。
 - boot 還原後怪 `Persist=true` → 對其 patrol/rest/route 會回寫 persist 檔（auditgmfollow finding 3(b) 的靜默不寫盤一併消除）。
 - x/z 非數值輸入仍靜默為 0（既有行為，不在本次 findings 範圍）。
+
+## 退修修正（auditgmfollow2 FAIL：LeashM data race，2026-12-27）
+
+- 審計：`reports/obs-v3.2/auditgmfollow2.md` §4——`go test -race -run 'GM|Gm'` 在
+  `TestGMPersistSaveAtomicAndLocked` 觸發 DATA RACE：寫 `server_gm.go:1358`（`m.LeashM = patrol`，無鎖）
+  vs 讀 `:1229`（`Patrol: m.LeashM`，`gmSpawnedPersistRowSave` 內）。race 本體為既有缺陷（base 3f934c2 同現）；
+  本 slice 交付的併發測試自身必紅，而 fix-log 只報了排除此測試的 -race 子集——本節補記並修復。
+- 根因：GM handler 對 `monsterRec` 欄位的寫點全部在 `monstersMu` 之外；F5 的 `spawnedPersistMu`
+  只保護檔案 RMW，不涵蓋欄位寫。前審 finding 5 文字已涵蓋「patrol 對 m.LeashM 的寫入…無鎖」，
+  原 fix-log 未明文宣告此欄位寫 race 仍存在——於此補正（auditgmfollow2 §5 缺口 3）。
+- 修法：`monstersMu.Lock/Unlock` 包住 server_gm.go 全部 GM handler 欄位寫點（22 行新增、4 行改寫，無新抽象）：
+  - `gmSetSpawnedPersistQuery`：`m.Persist`（含 save/remove 呼叫）
+  - `gmSetSpawnedPatrolQuery`：`m.LeashM`
+  - `gmSetSpawnedRestQuery`：`m.RestWindow/RestFrom/RestTo`
+  - `gmBatchSpawnedQuery`：`persist_on`/`persist_off` 的 `m.Persist`
+  - `gmSetSpawnRouteQuery`：`m.Route`（clear 與 set 兩處）
+  - 鎖序安全性：`monstersMu → spawnedPersistMu` 單向，`spawnedPersistMu` 恆為葉鎖（其僅有兩個取得點
+    `gmSpawnedPersistRowSave`/`gmSpawnedPersistRowRemove` 內不再取得 `monstersMu`），無反向嵌套、無死鎖。
+- 實跑結果（go1.25.11 @235，本次全部實跑）：
+  - 修前重現：`go test -race -run 'GM|Gm'` → FAIL（DATA RACE，:1358/:1229，與審計一致）
+  - `go build ./...` → BUILD_OK
+  - `go test -race -run 'GM|Gm' ./internal/server -count=1` → **PASS（全 GM 集，0 DATA RACE）**
+  - `go test -race ./internal/server -count=1` → 仍紅，但紅集全部為**既有**非 GM race
+    （server_login.go、server_core.go、server_actcode.go 等；server_gm.go race 幀修前 8 → 修後 0；
+    與 base stash 重跑的紅集逐一對照，差異僅運行間 flaky 子集，非本修正引入）
+  - 還原驗證：`git stash` 還原本修後同指令重跑 → `TestGMPersistSaveAtomicAndLocked` 復紅（DATA RACE），
+    證明紅由本修消除（還原態即修前基準 b53b294）
+- 文件出入更正（auditgmfollow2 §1 出入 A）：工單文字列 `server_entity.go`，實際該檔未被改動；
+  第 5 檔（F1 的 `EID int32` 欄位）在 **types.go**。
 
 ## 未驗證項
 

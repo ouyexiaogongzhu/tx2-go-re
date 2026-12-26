@@ -1332,12 +1332,14 @@ func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
 		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
 	}
 	persist := q.Get("persist") == "1"
+	monstersMu.Lock()
 	m.Persist = persist
 	if persist {
 		gmSpawnedPersistRowSave(m)
 	} else {
 		gmSpawnedPersistRowRemove(m)
 	}
+	monstersMu.Unlock()
 	return gmSpawnResult{OK: true, Msg: "persist", Persist: persist, Count: 1}
 }
 
@@ -1355,9 +1357,12 @@ func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
 	if err != nil || patrol < 0 {
 		return gmSpawnResult{OK: false, Msg: "patrol must be >= 0", Error: "bad_request"}
 	}
+	monstersMu.Lock()
 	m.LeashM = patrol
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := "patrol"
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, Patrol: patrol, Count: 1}
@@ -1375,10 +1380,13 @@ func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
 	}
 	from, _ := strconv.Atoi(q.Get("from"))
 	to, _ := strconv.Atoi(q.Get("to"))
+	monstersMu.Lock()
 	m.RestWindow = from > 0 || to > 0
 	m.RestFrom, m.RestTo = from, to
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := "rest"
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
@@ -1412,12 +1420,16 @@ func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
 			s.removeSpawnedMonster(m)
 			done++
 		case "persist_on":
+			monstersMu.Lock()
 			m.Persist = true
 			gmSpawnedPersistRowSave(m)
+			monstersMu.Unlock()
 			done++
 		case "persist_off":
+			monstersMu.Lock()
 			m.Persist = false
 			gmSpawnedPersistRowRemove(m)
+			monstersMu.Unlock()
 			done++
 		}
 	}
@@ -1436,9 +1448,12 @@ func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
 	}
 	ptsStr := q.Get("points")
 	if ptsStr == "" {
+		monstersMu.Lock()
 		m.Route = nil
+		persistErr := gmPersistSpawnedRow(m)
+		monstersMu.Unlock()
 		msg := "route cleared"
-		if err := gmPersistSpawnedRow(m); err != nil {
+		if persistErr != nil {
 			msg += " (persist failed)"
 		}
 		return gmSpawnResult{OK: true, Msg: msg, Count: 1}
@@ -1447,9 +1462,12 @@ func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
 	if err := json.Unmarshal([]byte(ptsStr), &pts); err != nil {
 		return gmSpawnResult{OK: false, Msg: "bad points json", Error: "bad_request"}
 	}
+	monstersMu.Lock()
 	m.Route = pts
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := fmt.Sprintf("route set, %d points", len(pts))
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, Count: 1}
