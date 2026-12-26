@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"tx2/internal/monsterdata"
@@ -384,6 +385,14 @@ func TestGMSpawnOwnSpacesGuard(t *testing.T) {
 
 func TestGMSpawnExplicitYHonored(t *testing.T) {
 	// F4: only an absent y snaps to terrain; explicit y (incl. 0) is kept.
+	// auditgmfollow finding 2: the snap target must be non-zero at the spawn
+	// point, else "explicit y=0" and "snap to terrain" are indistinguishable
+	// and this test passes on broken code too (stub env had terrain 0).
+	RegisterTerrainPoints(7, []terrainPt{{X: 3, Y: 6.5, Z: 4}})
+	t.Cleanup(func() { RegisterTerrainPoints(7, nil) })
+	if y := terrainYAtSrc(7, 3, 4); y != 6.5 {
+		t.Fatalf("fixture broken: terrainYAtSrc(7,3,4)=%v, want 6.5", y)
+	}
 	s := gmStubServer()
 	for _, tc := range []struct {
 		name string
@@ -392,8 +401,8 @@ func TestGMSpawnExplicitYHonored(t *testing.T) {
 		want float64
 	}{
 		{"explicit y=5 kept", 5, true, 5},
-		{"explicit y=0 kept", 0, true, 0},
-		{"absent y snaps terrain", 0, false, terrainYAtSrc(7, 3, 4)},
+		{"explicit y=0 kept, not terrain 6.5", 0, true, 0},
+		{"absent y snaps terrain 6.5", 0, false, 6.5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sp := s.gmSpawnMonsterEx(1012, 1, 7, 3, tc.y, 4, true, tc.hasY, false, "gm")
@@ -418,5 +427,158 @@ func TestGMSpawnExplicitYHonored(t *testing.T) {
 	}
 	if m := monsterByEID(res.EID); m == nil || m.Pos[1] != 0 {
 		t.Fatalf("handler explicit y=0 overridden: y=%v", m.Pos[1])
+	}
+}
+
+// auditgmfollow finding 1: wander moves Pos, so the patrol writeback must
+// match the row by eid — the old no+pos<1m match appended a duplicate row
+// that a reboot turned into a second monster.
+func TestGMPersistRowEIDStableAfterWander(t *testing.T) {
+	s := gmStubServer()
+	dir := strings.ToLower(t.TempDir())
+	t.Setenv("TW2_SPAWNED_DIR", dir)
+	sp := s.gmSpawnMonsterEx(200101, 1, 7, 4, 0, 5, true, false, true, "gm")
+	if !sp.OK {
+		t.Fatalf("seed: %+v", sp)
+	}
+	m := monsterByEID(sp.EID)
+	m.Pos[0] += 5 // wander: monsterHomeStep carries Pos away from the anchor
+	if res := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET",
+		fmt.Sprintf("/?eid=%d&patrol=13.5&space=7", sp.EID), nil)); !res.OK {
+		t.Fatalf("patrol: %+v", res)
+	}
+	doc := spawnedPersistLoad(7)
+	if doc == nil || len(doc.Monsters) != 1 {
+		t.Fatalf("want 1 row after wander+patrol, got %+v", doc)
+	}
+	if doc.Monsters[0].Patrol != 13.5 || doc.Monsters[0].X != 9 || doc.Monsters[0].EID != sp.EID {
+		t.Fatalf("row not updated in place: %+v", doc.Monsters[0])
+	}
+}
+
+// auditgmfollow finding 1: rows written before rows carried an eid — and rows
+// whose eid went stale across a restart — must still be replaced, not appended.
+func TestGMPersistRowLegacyCompat(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		seed spawnedPersistRow
+	}{
+		{"legacy no-eid row with anchor", spawnedPersistRow{Space: 7, X: 4, Z: 5, AnchorX: 4, AnchorZ: 5, Patrol: 30, MonsterNo: 200102}},
+		{"anchor-less legacy row", spawnedPersistRow{Space: 7, X: 4, Z: 5, Patrol: 30, MonsterNo: 200102}},
+		{"restart-stale eid row", spawnedPersistRow{Space: 7, X: 4, Z: 5, AnchorX: 4, AnchorZ: 5, Patrol: 30, MonsterNo: 200102, EID: 9999}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := gmStubServer()
+			dir := strings.ToLower(t.TempDir())
+			t.Setenv("TW2_SPAWNED_DIR", dir)
+			seed := tc.seed
+			if err := spawnedPersistSave(&spawnedPersistDoc{Version: 1, Space: 7, Monsters: []spawnedPersistRow{seed}}); err != nil {
+				t.Fatalf("seed: %v", err)
+			}
+			sp := s.gmSpawnMonsterEx(200102, 1, 7, 4, 0, 5, true, false, true, "gm")
+			if !sp.OK {
+				t.Fatalf("spawn: %+v", sp)
+			}
+			m := monsterByEID(sp.EID)
+			m.Pos[0] += 5
+			if res := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET",
+				fmt.Sprintf("/?eid=%d&patrol=13.5&space=7", sp.EID), nil)); !res.OK {
+				t.Fatalf("patrol: %+v", res)
+			}
+			got := spawnedPersistLoad(7)
+			if got == nil || len(got.Monsters) != 1 {
+				t.Fatalf("want 1 row, got %+v", got)
+			}
+			if got.Monsters[0].Patrol != 13.5 || got.Monsters[0].EID != sp.EID {
+				t.Fatalf("row not updated in place: %+v", got.Monsters[0])
+			}
+		})
+	}
+}
+
+// auditgmfollow finding 3: loadSpawnedOnce restores Patrol/Rest/Route and
+// marks loaded rows Persist, so post-restart writebacks keep working.
+func TestGMLoadSpawnedRestoresFields(t *testing.T) {
+	s := gmStubServer()
+	dir := strings.ToLower(t.TempDir())
+	t.Setenv("TW2_SPAWNED_DIR", dir)
+	if err := spawnedPersistSave(&spawnedPersistDoc{Version: 1, Space: 7, Monsters: []spawnedPersistRow{{
+		Space: 7, X: 4, Y: 1, Z: 5, AnchorX: 4, AnchorZ: 5, Patrol: 13.5, MonsterNo: 200103,
+		Name: "還原怪", Lv: 3, RestWindow: true, RestFrom: 1, RestTo: 2,
+		Route: []SpawnRoutePoint{{X: 4, Y: 1, Z: 5}},
+	}}}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	s.loadSpawnedOnce()
+	var m *monsterRec
+	monstersMu.RLock()
+	for _, r := range monsters {
+		if r.MonsterNo == 200103 {
+			m = r
+		}
+	}
+	monstersMu.RUnlock()
+	if m == nil {
+		t.Fatal("row not loaded")
+	}
+	if m.LeashM != 13.5 || !m.Persist || !m.RestWindow || m.RestFrom != 1 || m.RestTo != 2 || len(m.Route) != 1 {
+		t.Fatalf("fields not restored: leash=%v persist=%v rest=%v/%v/%v route=%v",
+			m.LeashM, m.Persist, m.RestWindow, m.RestFrom, m.RestTo, m.Route)
+	}
+	// post-restart writeback: the row eid is stale, anchor fallback replaces
+	// it in place instead of appending.
+	if res := s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET",
+		fmt.Sprintf("/?eid=%d&patrol=7&space=7", m.EID), nil)); !res.OK {
+		t.Fatalf("patrol: %+v", res)
+	}
+	got := spawnedPersistLoad(7)
+	if got == nil || len(got.Monsters) != 1 || got.Monsters[0].Patrol != 7 {
+		t.Fatalf("post-restart patrol writeback: %+v", got)
+	}
+}
+
+// auditgmfollow finding 4: a non-numeric y is a 400, not a silent explicit-0.
+func TestGMSpawnBadYRejected(t *testing.T) {
+	s := gmStubServer()
+	rec := httptest.NewRecorder()
+	s.gmSpawnHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn?no=200104&space=7&x=3&z=4&y=abc", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad y: http %d body=%s", rec.Code, rec.Body.String())
+	}
+	var res gmSpawnResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("body not json: %v", err)
+	}
+	if res.OK || res.Error != "bad_request" {
+		t.Fatalf("bad y result: %+v", res)
+	}
+}
+
+// auditgmfollow finding 5: persist saves are serialized and atomic —
+// concurrent writebacks cannot lose each other's row and no .tmp is left.
+func TestGMPersistSaveAtomicAndLocked(t *testing.T) {
+	s := gmStubServer()
+	dir := strings.ToLower(t.TempDir())
+	t.Setenv("TW2_SPAWNED_DIR", dir)
+	sp := s.gmSpawnMonsterEx(200105, 1, 7, 4, 0, 5, true, false, true, "gm")
+	if !sp.OK {
+		t.Fatalf("seed: %+v", sp)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func(v float64) {
+			defer wg.Done()
+			s.gmSetSpawnedPatrolQuery(httptest.NewRequest("GET",
+				fmt.Sprintf("/?eid=%d&patrol=%v&space=7", sp.EID, v), nil))
+		}(float64(i + 1))
+	}
+	wg.Wait()
+	got := spawnedPersistLoad(7)
+	if got == nil || len(got.Monsters) != 1 {
+		t.Fatalf("concurrent patrols: want 1 row, got %+v", got)
+	}
+	if tmp, _ := filepath.Glob(filepath.Join(dir, "*.tmp")); len(tmp) != 0 {
+		t.Fatalf("leftover temp files: %v", tmp)
 	}
 }

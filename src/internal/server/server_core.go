@@ -1840,7 +1840,12 @@ func (s *Server) loadSpawnedOnce() {
 				Star: 0, Expf: 1.0, Dropf: 1.0,
 				Hp: monHpBase(row.Lv), Mhp: monHpBase(row.Lv), HpBase: monHpBase(row.Lv),
 				Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
-				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: 30,
+				// auditgmfollow finding 3: restore what the row saved, so
+				// patrol/rest/route changes survive a restart; Persist=true
+				// because a row in the persist file is by definition persisted.
+				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: row.Patrol,
+				RestWindow: row.RestWindow, RestFrom: row.RestFrom, RestTo: row.RestTo,
+				Route: row.Route, Persist: true,
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
 			monApplyMonsterData(m)
@@ -2265,6 +2270,12 @@ func spawnedPersistLoad(space uint32) *spawnedPersistDoc {
 	return &doc
 }
 
+// spawnedPersistMu serializes the load-modify-save sequences on the
+// spawned_<space>.json files (auditgmfollow finding 5: concurrent patrol/rest
+// on one space used to be last-saver-wins). RMW callers hold it; the boot
+// reader does not need it.
+var spawnedPersistMu sync.Mutex
+
 func spawnedPersistSave(doc *spawnedPersistDoc) error {
 	if doc == nil {
 		return fmt.Errorf("nil doc")
@@ -2276,7 +2287,19 @@ func spawnedPersistSave(doc *spawnedPersistDoc) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(spawnedPersistPathOf(doc.Space), data, 0o644)
+	// auditgmfollow finding 5: temp+rename so a mid-write crash cannot leave a
+	// truncated spawned_<space>.json (boot skips docs that fail to parse).
+	path := spawnedPersistPathOf(doc.Space)
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // loadAoiRadius reads data/aoi.xml (original: player=150 monster=60) and sets

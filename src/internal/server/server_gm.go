@@ -72,10 +72,19 @@ func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
 		lv = 1
 	}
 	x, _ := strconv.ParseFloat(q.Get("x"), 64)
-	y, _ := strconv.ParseFloat(q.Get("y"), 64)
 	z, _ := strconv.ParseFloat(q.Get("z"), 64)
-	hasPos := q.Get("x") != "" || q.Get("z") != ""
+	y := 0.0
 	hasY := q.Get("y") != ""
+	if hasY {
+		var err error
+		if y, err = strconv.ParseFloat(q.Get("y"), 64); err != nil {
+			// auditgmfollow finding 4: a non-numeric y used to parse as an
+			// "explicit 0" and silently spawn at ground level 0.
+			gmWriteResult(w, gmSpawnResult{OK: false, Msg: "bad y", Error: "bad_request"})
+			return
+		}
+	}
+	hasPos := q.Get("x") != "" || q.Get("z") != ""
 	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, hasY, q.Get("persist") == "1", "gm")
 	gmWriteResult(w, res)
 }
@@ -1233,6 +1242,9 @@ func (s *Server) gmDeleteSpawnedQuery(r *http.Request) gmSpawnResult {
 // gmSpawnedPersistRowSave — append/replace m's row in spawned_<space>.json so
 // persist=1 monsters survive a reboot (same doc format as loadSpawnedOnce).
 func gmSpawnedPersistRowSave(m *monsterRec) error {
+	// auditgmfollow finding 5: the whole load-modify-save is serialized.
+	spawnedPersistMu.Lock()
+	defer spawnedPersistMu.Unlock()
 	doc := spawnedPersistLoad(m.Space)
 	if doc == nil {
 		doc = &spawnedPersistDoc{Version: 1, Space: m.Space}
@@ -1241,6 +1253,7 @@ func gmSpawnedPersistRowSave(m *monsterRec) error {
 		Space: m.Space, X: m.Pos[0], Y: m.Pos[1], Z: m.Pos[2],
 		AnchorX: m.HomeX, AnchorZ: m.HomeZ, Patrol: m.LeashM,
 		MonsterNo: m.MonsterNo, Name: m.Name, Lv: m.Lv, Prototype: int(m.Prototype),
+		EID:        m.EID,
 		Creator:    m.Creator,
 		RestWindow: m.RestWindow, RestFrom: m.RestFrom, RestTo: m.RestTo,
 		Route: m.Route,
@@ -1248,14 +1261,26 @@ func gmSpawnedPersistRowSave(m *monsterRec) error {
 	if !m.CreatedAt.IsZero() {
 		row.CreatedAt = m.CreatedAt.Format("2006-01-02 15:04:05")
 	}
-	// rows carry no eid (spawnedPersistRow has none); replace by same no + pos.
+	// auditgmfollow finding 1: rows carry the owner eid; wander moves Pos, so
+	// the old no+pos<1m match used to miss and append a duplicate row that a
+	// reboot turned into a second monster. Exact eid first, then legacy
+	// fallbacks (gmPersistRowLegacyMatches) for rows written before rows
+	// carried an eid.
 	replaced := false
 	for i := range doc.Monsters {
-		r := &doc.Monsters[i]
-		if r.MonsterNo == m.MonsterNo && dist2D(r.X, r.Z, m.Pos[0], m.Pos[2]) < 1.0 {
+		if r := &doc.Monsters[i]; r.EID != 0 && r.EID == m.EID {
 			doc.Monsters[i] = row
 			replaced = true
 			break
+		}
+	}
+	if !replaced {
+		for i := range doc.Monsters {
+			if gmPersistRowLegacyMatches(&doc.Monsters[i], m) {
+				doc.Monsters[i] = row
+				replaced = true
+				break
+			}
 		}
 	}
 	if !replaced {
@@ -1281,19 +1306,38 @@ func gmPersistSpawnedRow(m *monsterRec) error {
 	return gmSpawnedPersistRowSave(m)
 }
 
+// gmPersistRowLegacyMatches — auditgmfollow finding 1: fallback identity for
+// rows whose eid cannot match (rows written before rows carried an eid, or
+// whose eid went stale across a restart). The anchor identifies the row:
+// wander moves Pos but not Home; anchor-less legacy rows keep the old
+// no+pos<1m heuristic.
+func gmPersistRowLegacyMatches(r *spawnedPersistRow, m *monsterRec) bool {
+	if r.MonsterNo != m.MonsterNo {
+		return false
+	}
+	if r.AnchorX == m.HomeX && r.AnchorZ == m.HomeZ {
+		return true
+	}
+	return r.EID == 0 && dist2D(r.X, r.Z, m.Pos[0], m.Pos[2]) < 1.0
+}
+
 func gmSpawnedPersistRowRemove(m *monsterRec) {
+	spawnedPersistMu.Lock()
+	defer spawnedPersistMu.Unlock()
 	doc := spawnedPersistLoad(m.Space)
 	if doc == nil {
 		return
 	}
 	kept := doc.Monsters[:0]
+	removed := false
 	for _, r := range doc.Monsters {
-		if r.MonsterNo == m.MonsterNo && dist2D(r.X, r.Z, m.Pos[0], m.Pos[2]) < 1.0 {
+		if (r.EID != 0 && r.EID == m.EID) || gmPersistRowLegacyMatches(&r, m) {
+			removed = true
 			continue
 		}
 		kept = append(kept, r)
 	}
-	if len(kept) == len(doc.Monsters) {
+	if !removed {
 		return
 	}
 	doc.Monsters = kept
@@ -1313,12 +1357,14 @@ func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
 		return gmSpawnResult{OK: false, Msg: why, Error: "not_found"}
 	}
 	persist := q.Get("persist") == "1"
+	monstersMu.Lock()
 	m.Persist = persist
 	if persist {
 		gmSpawnedPersistRowSave(m)
 	} else {
 		gmSpawnedPersistRowRemove(m)
 	}
+	monstersMu.Unlock()
 	return gmSpawnResult{OK: true, Msg: "persist", Persist: persist, Count: 1}
 }
 
@@ -1336,9 +1382,12 @@ func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
 	if err != nil || patrol < 0 {
 		return gmSpawnResult{OK: false, Msg: "patrol must be >= 0", Error: "bad_request"}
 	}
+	monstersMu.Lock()
 	m.LeashM = patrol
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := "patrol"
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, Patrol: patrol, Count: 1}
@@ -1356,10 +1405,13 @@ func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
 	}
 	from, _ := strconv.Atoi(q.Get("from"))
 	to, _ := strconv.Atoi(q.Get("to"))
+	monstersMu.Lock()
 	m.RestWindow = from > 0 || to > 0
 	m.RestFrom, m.RestTo = from, to
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := "rest"
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, RestWindow: m.RestWindow, RestFrom: from, RestTo: to, Count: 1}
@@ -1393,12 +1445,16 @@ func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
 			s.removeSpawnedMonster(m)
 			done++
 		case "persist_on":
+			monstersMu.Lock()
 			m.Persist = true
 			gmSpawnedPersistRowSave(m)
+			monstersMu.Unlock()
 			done++
 		case "persist_off":
+			monstersMu.Lock()
 			m.Persist = false
 			gmSpawnedPersistRowRemove(m)
+			monstersMu.Unlock()
 			done++
 		}
 	}
@@ -1417,9 +1473,12 @@ func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
 	}
 	ptsStr := q.Get("points")
 	if ptsStr == "" {
+		monstersMu.Lock()
 		m.Route = nil
+		persistErr := gmPersistSpawnedRow(m)
+		monstersMu.Unlock()
 		msg := "route cleared"
-		if err := gmPersistSpawnedRow(m); err != nil {
+		if persistErr != nil {
 			msg += " (persist failed)"
 		}
 		return gmSpawnResult{OK: true, Msg: msg, Count: 1}
@@ -1428,9 +1487,12 @@ func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
 	if err := json.Unmarshal([]byte(ptsStr), &pts); err != nil {
 		return gmSpawnResult{OK: false, Msg: "bad points json", Error: "bad_request"}
 	}
+	monstersMu.Lock()
 	m.Route = pts
+	persistErr := gmPersistSpawnedRow(m)
+	monstersMu.Unlock()
 	msg := fmt.Sprintf("route set, %d points", len(pts))
-	if err := gmPersistSpawnedRow(m); err != nil {
+	if persistErr != nil {
 		msg += " (persist failed)"
 	}
 	return gmSpawnResult{OK: true, Msg: msg, Count: 1}
