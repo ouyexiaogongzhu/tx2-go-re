@@ -1,0 +1,270 @@
+package server
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"tx2/internal/logg"
+	"tx2/internal/obs"
+	"tx2/internal/session"
+	"tx2/internal/store"
+)
+
+// readFacts parses the emitted JSONL back into obs.Fact — proves the wire
+// schema round-trips into the rules engine's input type.
+func readFacts(t *testing.T, p string) []obs.Fact {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatalf("read %s: %v", p, err)
+	}
+	var out []obs.Fact
+	for i, line := range splitJSONL(string(b)) {
+		var f obs.Fact
+		if err := json.Unmarshal([]byte(line), &f) ; err != nil {
+			t.Fatalf("line %d not a Fact: %v (%s)", i+1, err, line)
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func splitJSONL(s string) []string {
+	var out []string
+	start := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\n' {
+			if i > start {
+				out = append(out, s[start:i])
+			}
+			start = i + 1
+		}
+	}
+	if start < len(s) {
+		out = append(out, s[start:])
+	}
+	return out
+}
+
+func registerTestShop(t *testing.T, eid uint32, sh *stallShop) {
+	t.Helper()
+	stallShopsMu.Lock()
+	stallShops[eid] = sh
+	stallShopsMu.Unlock()
+	t.Cleanup(func() {
+		stallShopsMu.Lock()
+		delete(stallShops, eid)
+		stallShopsMu.Unlock()
+	})
+}
+
+// L2 acceptance: the 0x84 buy path emits the full fact chain with consistent
+// correlation ids and honest deltas — 5000 - 120 = 4880 (golden cash flow).
+func TestL2StallSellFactsAccept(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2acc.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	defer st.Close()
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	sess := &session.Session{Tag: "l2acc", CharDBID: 7, Log: &logg.Logger{}}
+	e := &aoiEntry{Name: "L2Acc", Sess: sess, EID: 2, WireEID: 2, Cash: 5000}
+	sh := &stallShop{EID: 9101, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+	registerTestShop(t, 9101, sh)
+	// 8B form: page pos count-u32 destPage destPos
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, 2)
+	if e.Cash != 4880 {
+		t.Fatalf("golden cash flow broken: cash=%d want 4880", e.Cash)
+	}
+	fs := readFacts(t, p)
+	want := []string{
+		obs.FactPurchaseRequested, obs.FactPurchaseDecision, obs.FactCurrencyDebited,
+		obs.FactInventoryGranted, obs.FactResponseSent,
+	}
+	if len(fs) != len(want) {
+		t.Fatalf("want %d events, got %d: %+v", len(want), len(fs), fs)
+	}
+	for i, ev := range want {
+		if fs[i].Event != ev {
+			t.Fatalf("event %d: want %s got %s", i, ev, fs[i].Event)
+		}
+		if fs[i].ActionID == "" || fs[i].SessionID != "l2acc" || fs[i].CharacterRef == "" {
+			t.Fatalf("%s: missing correlation header: %+v", ev, fs[i])
+		}
+	}
+	if fs[1].Decision != "accept" || fs[1].Total != 120 || fs[1].Unit != 120 || fs[1].Count != 1 {
+		t.Fatalf("decision payload wrong: %+v", fs[1])
+	}
+	if fs[2].CashBefore != 5000 || fs[2].CashAfter != 4880 || fs[2].DeltaCash != -120 {
+		t.Fatalf("debit payload wrong: %+v", fs[2])
+	}
+	if fs[3].ItemID != 4001 || fs[3].Count != 1 || fs[3].InvLenBefore != 0 || fs[3].InvLenAfter != 1 {
+		t.Fatalf("grant payload wrong: %+v", fs[3])
+	}
+	if fs[4].ResultCode != "ok" || len(fs[4].FrameOps) != 2 {
+		t.Fatalf("response payload wrong: %+v", fs[4])
+	}
+	for i := 1; i < len(fs); i++ {
+		if fs[i].EventSeq <= fs[i-1].EventSeq {
+			t.Fatalf("event_seq not monotonic at %d", i)
+		}
+	}
+	// pending action recorded for the next persist round
+	if len(e.factActs) == 0 || e.factActs[0] != fs[0].ActionID {
+		t.Fatalf("covered action not noted: %v", e.factActs)
+	}
+}
+
+// Deny path: decision(deny+reason) only — no debit/grant/response, cash and
+// inventory untouched.
+func TestL2StallSellFactsDeny(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	s := New(nil, &logg.Logger{})
+	s.EnableFacts("game")
+	sess := &session.Session{Tag: "l2deny", CharDBID: 8, Log: &logg.Logger{}}
+	e := &aoiEntry{Name: "L2Deny", Sess: sess, EID: 3, WireEID: 3, Cash: 100}
+	sh := &stallShop{EID: 9102, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+	registerTestShop(t, 9102, sh)
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, 3)
+	if e.Cash != 100 || len(e.Inventory) != 0 {
+		t.Fatalf("deny must not mutate: cash=%d inv=%d", e.Cash, len(e.Inventory))
+	}
+	fs := readFacts(t, p)
+	if len(fs) != 2 || fs[0].Event != obs.FactPurchaseRequested || fs[1].Event != obs.FactPurchaseDecision {
+		t.Fatalf("deny chain wrong: %+v", fs)
+	}
+	if fs[1].Decision != "deny" || fs[1].Reason != "insufficient_cash" {
+		t.Fatalf("deny payload wrong: %+v", fs[1])
+	}
+	if fs[1].CashBefore != 100 || fs[1].CashAfter != 100 {
+		t.Fatalf("deny snapshot wrong: %+v", fs[1])
+	}
+}
+
+// Persist chain: attempted header + one result per table, rows null (the
+// store API does not report RowsAffected — unknown ≠ 0), covered actions
+// drained by the save.
+func TestL2PersistFacts(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2per.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	defer st.Close()
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	e, _ := d1SeedEntry(t, st, s, "L2Persist", 1)
+	e.factNoteAction("act-x")
+	errs := s.persistRoleData(e)
+	if errs != 0 {
+		t.Fatalf("clean save errs=%d", errs)
+	}
+	fs := readFacts(t, p)
+	if len(fs) == 0 || fs[0].Event != obs.FactPersistAttempted {
+		t.Fatalf("first event must be persist_attempted: %+v", fs)
+	}
+	if len(fs[0].CoveredActions) != 1 || fs[0].CoveredActions[0] != "act-x" {
+		t.Fatalf("attempted must carry drained covered actions: %+v", fs[0])
+	}
+	if len(e.factActs) != 0 {
+		t.Fatalf("covered actions must drain after a save: %v", e.factActs)
+	}
+	// baseline seed emits 12 table writes (pp save off, shortcut empty)
+	if len(fs) < 13 {
+		t.Fatalf("want ≥13 facts (header + tables), got %d", len(fs))
+	}
+	for _, f := range fs[1:] {
+		if f.Event != obs.FactPersistResult {
+			t.Fatalf("unexpected event %s", f.Event)
+		}
+		if f.Rows != nil {
+			t.Fatalf("rows must stay null (unknown ≠ 0): %+v", f)
+		}
+		if f.SaveID != fs[0].SaveID {
+			t.Fatalf("result %s not linked to round %s", f.Target, fs[0].SaveID)
+		}
+		if !f.OK {
+			t.Fatalf("clean save must not fail %s: %s", f.Target, f.Err)
+		}
+	}
+}
+
+// Nil store: store_unavailable with the covered snapshot, never a persist
+// round pretending success.
+func TestL2NilStoreFacts(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	s := New(nil, &logg.Logger{})
+	s.EnableFacts("game")
+	e := &aoiEntry{Name: "L2Nil", Sess: &session.Session{Tag: "n1", CharDBID: 42}}
+	e.factNoteAction("act-n")
+	if errs := s.persistRoleData(e); errs != 0 {
+		t.Fatalf("nil store must keep the (fake-success) return contract: errs=%d", errs)
+	}
+	fs := readFacts(t, p)
+	if len(fs) != 1 || fs[0].Event != obs.FactStoreUnavailable {
+		t.Fatalf("want exactly store_unavailable, got %+v", fs)
+	}
+	if len(fs[0].CoveredActions) != 1 || fs[0].CoveredActions[0] != "act-n" {
+		t.Fatalf("unavailable must snapshot covered actions: %+v", fs[0])
+	}
+	if len(e.factActs) != 1 {
+		t.Fatalf("snapshot must not drain (no save happened): %v", e.factActs)
+	}
+}
+
+// Trade: one trade_swap per side, refs and cash deltas honest, then each
+// side's persist round follows (Store-backed so rounds are real).
+func TestL2TradeSwapFacts(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.jsonl")
+	t.Setenv("TW2_FACTS_FILE", p)
+	db := filepath.Join(t.TempDir(), "l2tr.db")
+	st, err := store.New(nil, db, "")
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	defer st.Close()
+	s := New(st, &logg.Logger{})
+	s.EnableFacts("game")
+	ea, _ := d1SeedEntry(t, st, s, "L2TradeA", 1)
+	eb, _ := d1SeedEntry(t, st, s, "L2TradeB", 2)
+	eb.EID, eb.WireEID = 3, 3 // d1SeedEntry hardcodes EID 2 — give B its own
+	s.worldSet(eb.Key, eb)
+	ea.Cash, eb.Cash = 100, 300
+	ts := &tradeSession{AEID: int32(ea.EID), BEID: int32(eb.EID), BCash: 40, ACash: 0}
+	s.tradeExecuteSwap(ts)
+	if ea.Cash != 140 || eb.Cash != 260 {
+		t.Fatalf("swap math broken: a=%d b=%d", ea.Cash, eb.Cash)
+	}
+	fs := readFacts(t, p)
+	var swaps, rounds []obs.Fact
+	for _, f := range fs {
+		switch f.Event {
+		case obs.FactTradeSwap:
+			swaps = append(swaps, f)
+		case obs.FactPersistAttempted:
+			rounds = append(rounds, f)
+		}
+	}
+	if len(swaps) != 2 || len(rounds) < 2 {
+		t.Fatalf("want 2 swaps + ≥2 rounds, got %+v", fs)
+	}
+	if swaps[0].Side != "a" || swaps[0].DeltaCash != 40 || swaps[0].CounterpartRef == "" {
+		t.Fatalf("side a payload wrong: %+v", swaps[0])
+	}
+	if swaps[1].Side != "b" || swaps[1].DeltaCash != -40 {
+		t.Fatalf("side b payload wrong: %+v", swaps[1])
+	}
+	if swaps[0].TradeID != swaps[1].TradeID {
+		t.Fatalf("sides must share the trade id: %+v vs %+v", swaps[0], swaps[1])
+	}
+}

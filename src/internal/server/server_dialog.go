@@ -21,6 +21,7 @@ import (
 	"tx2/internal/dialogdb"
 	"tx2/internal/guidenpc"
 	"tx2/internal/npcdata"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
 	"tx2/internal/questdata"
 	"tx2/internal/session"
@@ -417,8 +418,21 @@ func (s *Server) shopBuy(sess *session.Session, e *aoiEntry, placeID, itemID int
 		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
+	// obs-l2: this legacy path grants without debiting (現況缺陷, recorded
+	// only — fixing it is a separate ticket).
+	act := s.factNewAction()
+	e.factNoteAction(act)
+	invBefore := len(e.Inventory)
+	d := s.factCtx(sess, e, act, "", obs.FactPurchaseDecision)
+	d.Decision, d.Reason, d.ItemID = "accept", "legacy_shopbuy_direct_grant", int64(itemID)
+	d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
+	s.factEmit(d)
 	slot := shopSlotFor(e, itemID)
 	e.Inventory = append(e.Inventory, slot)
+	gr := s.factCtx(sess, e, act, "", obs.FactInventoryGranted)
+	gr.ItemID, gr.Count, gr.Pos, gr.Slot = int64(itemID), int64(slot.Count), int64(slot.Pos), int64(len(e.Inventory)-1)
+	gr.InvLenBefore, gr.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+	s.factEmit(gr)
 	if e.Sess != nil {
 		s.sendInvMoveAck(e.Sess, slot)
 	}

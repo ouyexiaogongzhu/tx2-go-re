@@ -25,6 +25,7 @@ import (
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -119,6 +120,8 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		team:                  teamMirror{idx: map[string]int{}},
 		avatarWireHigh:        0x10000,
 	}
+	// obs-l2: session epochs mint here even with facts off (log-only ids).
+	s.tracker = obs.NewTracker()
 	// frame-fields: TW2_FRAMELOG=1 splits the per-frame trace into a
 	// dedicated frame log (default file framelog.log next to the other
 	// run artifacts); nil keeps the byte-identical legacy main-log form.
@@ -365,6 +368,9 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 			LoginSessionKey: 0x51e55101,
 		}
 		s.sessions[key] = sess
+		if s.tracker != nil { // obs-l2: session epoch for fact correlation
+			_, sess.ObsEpoch = s.tracker.BeginSession(key)
+		}
 		// task5c: 原版 gate.log 會話建立日誌（含 requestID 供 gate↔map 關聯）。
 		s.Log.Infof("建立會話 tag=%s peer=%s loginKey=%d", sess.Tag, peer, sess.LoginSessionKey)
 	}
@@ -770,6 +776,9 @@ func (s *Server) AdoptMigratedSession(m cluster.SessionMigrate) {
 		BaseSessionKey: m.BaseKey, LoginSessionKey: m.LoginKey,
 		ServerSeq: m.ServerSeq, CreatedAt: time.Now(), LastSeen: time.Now(),
 		EnterPos: [3]float64{m.TX, m.TY, m.TZ}, HasEnterPos: true, PreEntryDone: m.PreEnter != 0,
+	}
+	if s.tracker != nil { // obs-l2: session epoch for fact correlation
+		_, sess.ObsEpoch = s.tracker.BeginSession(key)
 	}
 	s.InjectSession(key, sess)
 	if s.onSessionMigrate != nil {

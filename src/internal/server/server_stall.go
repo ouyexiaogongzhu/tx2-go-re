@@ -31,6 +31,7 @@ import (
 
 	"tx2/internal/guidenpc"
 	"tx2/internal/itemdata"
+	"tx2/internal/obs"
 	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
@@ -414,16 +415,50 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		}
 	}
 	if itemID == 0 {
+		// obs-l2: boundary fact only — the business return is unchanged.
+		act := s.factNewAction()
+		att := factAttemptID(sessTagOf(sess), 0, page, pos, count)
+		req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
+		req.Page, req.Pos, req.Count = int64(page), int64(pos), int64(count)
+		s.factEmit(req)
+		d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		d.Decision, d.Reason = "deny", "no_item"
+		d.Page, d.Pos, d.Count = int64(page), int64(pos), int64(count)
+		s.factEmit(d)
 		slog.Printf("stall sell reject: no item page=%d pos=%d", page, pos)
 		return
 	}
 	unit := sh.Buy[itemID]
 	total := unit * int(count)
+	// obs-l2: request/decision facts — snapshot before any mutation.
+	act := s.factNewAction()
+	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count)
+	e.factNoteAction(act)
+	cashBefore, invBefore := e.Cash, len(e.Inventory)
+	req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
+	req.ItemID, req.Page, req.Pos, req.Count = int64(itemID), int64(page), int64(pos), int64(count)
+	s.factEmit(req)
 	if e.Cash < total {
+		d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		d.Decision, d.Reason = "deny", "insufficient_cash"
+		d.ItemID, d.Unit, d.Count, d.Total = int64(itemID), int64(unit), int64(count), int64(total)
+		d.Page, d.Pos = int64(page), int64(pos)
+		d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
+		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+		s.factEmit(d)
 		slog.Printf("stall sell DENY cash: char=%q need=%d have=%d item=%d", e.Name, total, e.Cash, itemID)
 		return
 	}
+	d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+	d.Decision, d.ItemID, d.Unit, d.Count, d.Total = "accept", int64(itemID), int64(unit), int64(count), int64(total)
+	d.Page, d.Pos = int64(page), int64(pos)
+	d.CashBefore, d.InvLenBefore = int64(cashBefore), int64(invBefore)
+	s.factEmit(d)
 	e.Cash -= total
+	db := s.factCtx(sess, e, act, att, obs.FactCurrencyDebited)
+	db.ItemID, db.Unit, db.Count, db.Total = int64(itemID), int64(unit), int64(count), int64(total)
+	db.CashBefore, db.CashAfter, db.DeltaCash = int64(cashBefore), int64(e.Cash), int64(e.Cash-cashBefore)
+	s.factEmit(db)
 	// 背包入账：堆叠先找同 item 的 slot，否则新格。
 	slot := stallFindSlot(e, itemID, int(count))
 	var newPage, newPos int
@@ -434,8 +469,16 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		e.Inventory[slot].Count += int(count)
 		newPage, newPos = e.Inventory[slot].Page, e.Inventory[slot].Pos
 	}
+	gr := s.factCtx(sess, e, act, att, obs.FactInventoryGranted)
+	gr.ItemID, gr.Count, gr.Unit, gr.Total = int64(itemID), int64(count), int64(unit), int64(total)
+	gr.Page, gr.Pos, gr.Slot = int64(newPage), int64(newPos), int64(slot)
+	gr.InvLenBefore, gr.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+	s.factEmit(gr)
 	s.pushStallResInsert(e.Sess, peid, itemID, int(count), newPage, newPos)
 	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	resp := s.factCtx(sess, e, act, att, obs.FactResponseSent)
+	resp.ResultCode, resp.FrameOps = "ok", []string{"0xAE res_insert", "0x58 cash24"}
+	s.factEmit(resp)
 	slog.Printf("stall sell OK: char=%q item=%d x%d unit=%d total=%d cash=%d dest=(%d,%d)",
 		e.Name, itemID, count, unit, total, e.Cash, destPage, destPos)
 }
