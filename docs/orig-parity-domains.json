@@ -1,0 +1,910 @@
+{
+ "schema": "orig-parity-domains-v1",
+ "families": {
+  "0001|6": {
+   "domain": "world",
+   "feature": "startBusiness login packet",
+   "evidence": "src:src/internal/server/server_login.go:221|golden:capture/golden-session-1222/analysis/frames.json:t=341.789"
+  },
+  "0100|20": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink 0100 pre-login frame purpose (body b81f0100...)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=341.680"
+  },
+  "0401|6": {
+   "domain": "world",
+   "feature": "login keepalive (ORIG silent, no reply)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:t=341.679"
+  },
+  "a100|163": {
+   "domain": "world",
+   "feature": "login packet dispatch (onLoginPacket)",
+   "evidence": "src:src/internal/server/server_login.go:28"
+  },
+  "b801|10": {
+   "domain": "world",
+   "feature": "onB8Channel (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|10"
+  },
+  "b801|19": {
+   "domain": "world",
+   "feature": "enableEnt (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:886|golden:capture/golden-session-1222/analysis/frames.json:b801|19"
+  },
+  "b801|31": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|31"
+  },
+  "b801|35": {
+   "domain": "world",
+   "feature": "onCreateRoleWrapped (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:3738|golden:capture/golden-session-1222/analysis/frames.json:b801|35"
+  },
+  "b801|39": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|39"
+  },
+  "b801|40": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x80 on eid 0x00113d51 + pos floats (action bundle)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=397.880"
+  },
+  "b801|41": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x81 len7 action bundle",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=341.849"
+  },
+  "b801|410": {
+   "domain": "move_mount",
+   "feature": "movement burst manifest walk",
+   "evidence": "src:src/internal/server/server_login.go:542|golden:capture/golden-session-1222/analysis/frames.json:b801|410"
+  },
+  "b801|44": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0xC1 base-proxy method 1 with float payload",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=495.630"
+  },
+  "b801|46": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x80 [eid 0x00210087] refresh-like x58",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=460.775"
+  },
+  "b801|479": {
+   "domain": "move_mount",
+   "feature": "movement burst manifest walk",
+   "evidence": "src:src/internal/server/server_login.go:542|golden:capture/golden-session-1222/analysis/frames.json:b801|479"
+  },
+  "b801|48": {
+   "domain": "world",
+   "feature": "onAccountLogin (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:1630|golden:capture/golden-session-1222/analysis/frames.json:b801|48"
+  },
+  "b801|487": {
+   "domain": "move_mount",
+   "feature": "movement burst manifest walk",
+   "evidence": "src:src/internal/server/server_login.go:542|golden:capture/golden-session-1222/analysis/frames.json:b801|487"
+  },
+  "b801|49": {
+   "domain": "combat_monster",
+   "feature": "dispatchClient to corpse eid (loot click)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=543.507|golden:capture/golden-session-1222/analysis/frames.json:9c01|9a|43 txt=你获得了蜂针"
+  },
+  "b801|50": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|50"
+  },
+  "b801|51": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x84 len9 bundle x50",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=460.775"
+  },
+  "b801|55": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x81 len d bundle x12",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=460.775"
+  },
+  "b801|58": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|58"
+  },
+  "b801|65": {
+   "domain": "move_mount",
+   "feature": "movement burst manifest walk",
+   "evidence": "src:src/internal/server/server_login.go:542|golden:capture/golden-session-1222/analysis/frames.json:b801|65"
+  },
+  "b801|68": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|68"
+  },
+  "b801|688": {
+   "domain": "world",
+   "feature": "onB8Channel (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|688"
+  },
+  "b801|69": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|69"
+  },
+  "b801|72": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|72"
+  },
+  "b801|745": {
+   "domain": "world",
+   "feature": "onB8Channel (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|745"
+  },
+  "b801|75": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|75"
+  },
+  "b801|77": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|77"
+  },
+  "b801|81": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x81 len7 onB8Channel variant",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=341.849"
+  },
+  "b801|84": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|84"
+  },
+  "b801|86": {
+   "domain": "world",
+   "feature": "b8 reliable-channel ack echo (opaque)",
+   "evidence": "src:src/internal/server/server_login.go:598|golden:capture/golden-session-1222/analysis/frames.json:b801|86"
+  },
+  "b801|88": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: uplink IE 0x86 len6 onB8Channel variant",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=341.849"
+  },
+  "b801|94": {
+   "domain": "move_mount",
+   "feature": "movement burst manifest walk",
+   "evidence": "src:src/internal/server/server_login.go:542|golden:capture/golden-session-1222/analysis/frames.json:b801|94"
+  },
+  "f754|8": {
+   "domain": "world",
+   "feature": "f754 W2RDP-internal heartbeat",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:f754|golden:docs/golden-census.md:46"
+  },
+  "0005": {
+   "domain": "world",
+   "feature": "resetEntities (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0005"
+  },
+  "0006": {
+   "domain": "world",
+   "feature": "createBasePlayer (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0006"
+  },
+  "0007": {
+   "domain": "world",
+   "feature": "createCellPlayer (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0007"
+  },
+  "0008": {
+   "domain": "world",
+   "feature": "spaceData (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0008"
+  },
+  "000f": {
+   "domain": "world",
+   "feature": "leaveAoI (0x0f) at map transition",
+   "evidence": "decomp:re/decomp/tw2server/protocol.BuildLeaveAoI__7fe780.c:1|golden:behavior-cases.json:seg-6"
+  },
+  "0080": {
+   "domain": "world",
+   "feature": "loginReply (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0080"
+  },
+  "0081": {
+   "domain": "world",
+   "feature": "characterCount (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0081"
+  },
+  "0082": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:0082"
+  },
+  "00c1": {
+   "domain": "skill_attr",
+   "feature": "self lv prop (dataID 1) in entry stream",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00c3": {
+   "domain": "skill_attr",
+   "feature": "self mhp prop (dataID 3, entry=92)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00c4": {
+   "domain": "skill_attr",
+   "feature": "self msp prop (dataID 4, entry=240)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00cb": {
+   "domain": "skill_attr",
+   "feature": "self phy_magic prop (dataID 11)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00cc": {
+   "domain": "skill_attr",
+   "feature": "self hit_avoid_cri prop (dataID 12)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00cd": {
+   "domain": "skill_attr",
+   "feature": "self attdef prop (dataID 13)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00d3": {
+   "domain": "world",
+   "feature": "self roleName (dataID 19, GBK name)",
+   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+  },
+  "00d6": {
+   "domain": "world",
+   "feature": "self aspect/appearance (dataID 22)",
+   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+  },
+  "00d7": {
+   "domain": "world",
+   "feature": "self physique (dataID 23, sex/school)",
+   "evidence": "src:src/internal/server/server_login.go:2441|golden:behavior-cases.json:seg-3"
+  },
+  "00e3": {
+   "domain": "skill_attr",
+   "feature": "self isAlive prop (dataID 35)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00e4": {
+   "domain": "skill_attr",
+   "feature": "self attrib prop (dataID 36, 6x u16)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00e5": {
+   "domain": "skill_attr",
+   "feature": "self hp prop (dataID 37, entry=92)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00e6": {
+   "domain": "skill_attr",
+   "feature": "self sp prop (dataID 38, entry=240)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-3"
+  },
+  "00ff": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: pre-login 00ff frame, body not property-shaped (no eid+value)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=341.681"
+  },
+  "9801|10": {
+   "domain": "world",
+   "feature": "9801 push frame (post-claim)",
+   "evidence": "src:src/internal/server/server_login.go:358|golden:capture/golden-session-1222/analysis/frames.json:9801|10"
+  },
+  "9801|39": {
+   "domain": "world",
+   "feature": "9801 push kind=0x33 (space/pos floats 706.55,135.5) at map transition",
+   "evidence": "golden:behavior-cases.json:seg-6|golden:capture/golden-session-1222/analysis/frames.json:t=862.722"
+  },
+  "9c01|0a|48": {
+   "domain": "world",
+   "feature": "createEntity type=0x48",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|48"
+  },
+  "9c01|0a|50": {
+   "domain": "world",
+   "feature": "createEntity type=0x50",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|50"
+  },
+  "9c01|0a|51": {
+   "domain": "world",
+   "feature": "createEntity type=0x51",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|51"
+  },
+  "9c01|0a|52": {
+   "domain": "world",
+   "feature": "createEntity type=0x52",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|52"
+  },
+  "9c01|0a|53": {
+   "domain": "world",
+   "feature": "createEntity type=0x53",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|53"
+  },
+  "9c01|0a|55": {
+   "domain": "world",
+   "feature": "createEntity type=0x55",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|55"
+  },
+  "9c01|0a|57": {
+   "domain": "world",
+   "feature": "createEntity type=0x57",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|57"
+  },
+  "9c01|0a|59": {
+   "domain": "world",
+   "feature": "createEntity type=0x59",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|59"
+  },
+  "9c01|0a|60": {
+   "domain": "world",
+   "feature": "createEntity type=0x60",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|60"
+  },
+  "9c01|0a|61": {
+   "domain": "world",
+   "feature": "createEntity type=0x61",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|61"
+  },
+  "9c01|0a|62": {
+   "domain": "world",
+   "feature": "createEntity type=0x62",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|62"
+  },
+  "9c01|0a|63": {
+   "domain": "world",
+   "feature": "createEntity type=0x63",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|63"
+  },
+  "9c01|0a|64": {
+   "domain": "world",
+   "feature": "createEntity type=0x64",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|64"
+  },
+  "9c01|0a|65": {
+   "domain": "world",
+   "feature": "createEntity type=0x65",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|65"
+  },
+  "9c01|0a|67": {
+   "domain": "world",
+   "feature": "createEntity type=0x67",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|67"
+  },
+  "9c01|0a|69": {
+   "domain": "world",
+   "feature": "createEntity type=0x69",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|69"
+  },
+  "9c01|0a|78": {
+   "domain": "world",
+   "feature": "createEntity type=0x78",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|78"
+  },
+  "9c01|0a|80": {
+   "domain": "world",
+   "feature": "createEntity type=0x80",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|80"
+  },
+  "9c01|0a|94": {
+   "domain": "world",
+   "feature": "createEntity type=0x94",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0a|94"
+  },
+  "9c01|0b|158": {
+   "domain": "world",
+   "feature": "createEntityDetailed (0x0b) entity+roleName",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
+  },
+  "9c01|0b|169": {
+   "domain": "world",
+   "feature": "createEntityDetailed (0x0b) entity+roleName",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=顶顶顶顶地方"
+  },
+  "9c01|0c|21": {
+   "domain": "world",
+   "feature": "enterAoI (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|0c|21"
+  },
+  "9c01|0e|25": {
+   "domain": "move_mount",
+   "feature": "enterAoIOnVehicle (0x0e, vehicleID)",
+   "evidence": "decomp:re/decomp/tw2server/protocol.BuildEnterAoIOnVehicle__7ffe00.c:1|golden:behavior-cases.json:seg-12"
+  },
+  "9c01|0f|22": {
+   "domain": "world",
+   "feature": "leaveAoI (0x0f) batch",
+   "evidence": "decomp:re/decomp/tw2server/protocol.BuildLeaveAoI__7fe780.c:1"
+  },
+  "9c01|33|44": {
+   "domain": "move_mount",
+   "feature": "detailed position sync",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|33|44"
+  },
+  "9c01|80|30": {
+   "domain": "world",
+   "feature": "loginReply (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|80|30"
+  },
+  "9c01|80|33": {
+   "domain": "world",
+   "feature": "loginReply (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|80|33"
+  },
+  "9c01|82|112": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|82|112"
+  },
+  "9c01|82|182": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|82|182"
+  },
+  "9c01|82|222": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|82|222"
+  },
+  "9c01|82|51": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|82|51"
+  },
+  "9c01|82|82": {
+   "domain": "world",
+   "feature": "characterDetail (dispatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:9c01|82|82"
+  },
+  "9c01|83|45": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) bee-corpse loot window",
+   "evidence": "golden:behavior-cases.json:seg-5|golden:capture/golden-session-1222/analysis/frames.json:t=527.828"
+  },
+  "9c01|83|56": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) trader goods 木弓",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|83|58": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) trader goods 八封履",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=八封履|golden:behavior-cases.json:seg-10"
+  },
+  "9c01|83|60": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) trader goods 玄龟真言",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|83|62": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) trader goods 太阴元真符",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=太阴元真符|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|83|64": {
+   "domain": "item_shop",
+   "feature": "show-item (0x83) trader goods 真武伏魔道袍",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=真武伏魔道袍|golden:behavior-cases.json:seg-10"
+  },
+  "9c01|84|38": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x84 in-world role (def idx4 password_check mismatch, no sample text)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1005.052"
+  },
+  "9c01|84|52": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x84 in-world role (no sample text)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1018.086"
+  },
+  "9c01|84|56": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x84 with monster-eid body at bee fight",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=530.557"
+  },
+  "9c01|8b|53": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x8b body not text-shaped (def chat_to_eventEx mismatch)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=543.194"
+  },
+  "9c01|8c|23": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x8c body not text-shaped at loot moment",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=543.508"
+  },
+  "9c01|8c|30": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0x8c body not text-shaped (seg-4 NPC window)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=364.709"
+  },
+  "9c01|8d|24": {
+   "domain": "combat_monster",
+   "feature": "combat chat/notice (0x8d chat_to_combat) at bee fight",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|99|61": {
+   "domain": "skill_attr",
+   "feature": "system notice: learned skill 玄龟真言",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|99|63": {
+   "domain": "skill_attr",
+   "feature": "system notice: learned skill 太阳温火符",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你学会了新技能|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|99|79": {
+   "domain": "skill_attr",
+   "feature": "system notice: joined sect 太虚观",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已拜入太虚观|golden:behavior-cases.json:seg-8"
+  },
+  "9c01|9a|102": {
+   "domain": "skill_attr",
+   "feature": "notice: no sect so exp withheld",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=打怪经验未获|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|37": {
+   "domain": "combat_monster",
+   "feature": "kill notice 你击败了蜜蜂",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你击败了蜜蜂|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|43": {
+   "domain": "combat_monster",
+   "feature": "loot notice 你获得了蜂针",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你获得了蜂针|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|45": {
+   "domain": "world",
+   "feature": "teleport notice 传送仙将你送往太虚观",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=传送仙将你送往|golden:behavior-cases.json:seg-6"
+  },
+  "9c01|9a|47": {
+   "domain": "skill_attr",
+   "feature": "summon notice 你召唤出了小型邪影",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|48": {
+   "domain": "skill_attr",
+   "feature": "notice: skill on cooldown",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=技能冷却中|golden:behavior-cases.json:seg-13"
+  },
+  "9c01|9a|51": {
+   "domain": "combat_monster",
+   "feature": "hit notice 击中了蜜蜂造成伤害",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=击中了蜜蜂|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|52": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下木弓",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下木弓|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|53": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下修身真诀",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下修身真诀|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|54": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下太阳温火符",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阳温火符|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|55": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下太阴元真符",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太阴元真符|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|56": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下玄龟真言",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下玄龟真言|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|57": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下炎凤真言",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下炎凤真言|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|58": {
+   "domain": "combat_monster",
+   "feature": "hit-taken notice 蜜蜂击中了你",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=蜜蜂击中了你|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|9a|59": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下太冲噬灵符",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下太冲噬灵符|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|9a|63": {
+   "domain": "item_shop",
+   "feature": "buy notice 买下真武伏魔道袍",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=买下真武伏魔道袍|golden:behavior-cases.json:seg-10"
+  },
+  "9c01|9a|71": {
+   "domain": "skill_attr",
+   "feature": "cast-boost notice 灵光一闪更高境界丹鹤真言",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=灵光一闪|golden:behavior-cases.json:seg-12"
+  },
+  "9c01|ack": {
+   "domain": "world",
+   "feature": "9c01 15B ack echo",
+   "evidence": "src:src/internal/server/server_login.go:521|golden:capture/golden-session-1222/analysis/frames.json:9c01|ack"
+  },
+  "9c01|b3|217": {
+   "domain": "npc_quest",
+   "feature": "sect-join confirm dialog 拜入太虚观",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你想拜入太虚观|golden:behavior-cases.json:seg-8"
+  },
+  "9c01|b3|71": {
+   "domain": "npc_quest",
+   "feature": "already-disciple dialog 已是太虚观弟子",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=你已经是太虚观的弟子|golden:behavior-cases.json:seg-8"
+  },
+  "9c01|b4|208": {
+   "domain": "npc_quest",
+   "feature": "sect-teleport confirm dialog 确定要前往",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:GBK=确定要前往太虚观|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|bb|85": {
+   "domain": "auction_social",
+   "feature": "consign/stall item list (idx59 consign_update_others) 木弓",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=木弓"
+  },
+  "9c01|bb|87": {
+   "domain": "auction_social",
+   "feature": "consign/stall item list 伏魔履",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=伏魔履"
+  },
+  "9c01|bb|89": {
+   "domain": "auction_social",
+   "feature": "consign/stall item list 玄龟真言",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=玄龟真言"
+  },
+  "9c01|bb|91": {
+   "domain": "auction_social",
+   "feature": "consign/stall item list 太阳温火符",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=太阳温火符"
+  },
+  "9c01|bb|93": {
+   "domain": "auction_social",
+   "feature": "consign/stall item list 未淬火的金丹",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=未淬火的金丹"
+  },
+  "9c01|bc|25": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBC in-world role (def idx60 motion_pin has no args vs 12B body)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=466.041"
+  },
+  "9c01|bd|23": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux (sub-id per frame)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=424.889"
+  },
+  "9c01|bd|24": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1243.101"
+  },
+  "9c01|bd|27": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux at kill/no-exp moment",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=538.658"
+  },
+  "9c01|bd|30": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1005.052"
+  },
+  "9c01|bd|32": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=466.041"
+  },
+  "9c01|bd|33": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1242.980"
+  },
+  "9c01|bd|55": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=397.886"
+  },
+  "9c01|bd|57": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux at skill-learn window",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=990.793"
+  },
+  "9c01|bd|60": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xBD sub-slot demux",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1169.450"
+  },
+  "9c01|c0|23": {
+   "domain": "combat_monster",
+   "feature": "inCombat/target sync (dataID 0) at bee fight",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|c1|23": {
+   "domain": "skill_attr",
+   "feature": "self lv sync (dataID 1) whole session",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:t=424.889"
+  },
+  "9c01|c3|26": {
+   "domain": "skill_attr",
+   "feature": "self mhp sync (dataID 3)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|c4|26": {
+   "domain": "skill_attr",
+   "feature": "self msp sync (dataID 4)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|c7|26": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xC7 atk_range(dataID7) vs skill_warm_up(idx71), value reads 0",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=364.709"
+  },
+  "9c01|c9|32": {
+   "domain": "move_mount",
+   "feature": "speed sync (dataID 9, value reads ~330)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|cb|38": {
+   "domain": "skill_attr",
+   "feature": "skills/secondary-skills list update (0xCB pairs)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|cc|32": {
+   "domain": "skill_attr",
+   "feature": "skills list update (0xCC pairs)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|d0|26": {
+   "domain": "combat_monster",
+   "feature": "target_id sync (dataID 16) at bee fight",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|d3|24": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD3 roleName(dataID19) vs quest_data_clean(idx83); body has no name text",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1018.086"
+  },
+  "9c01|d4|24": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD4 petName(dataID20) vs quest_time_update(idx84)",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=1018.086"
+  },
+  "9c01|d5|23": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD5 petOption(dataID21) vs school_quest_time_update(idx85), monster-eid body",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=538.658"
+  },
+  "9c01|d6|26": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD6 aspect(dataID22) vs ring_quest_time_update(idx86), monster-eid body",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=527.828"
+  },
+  "9c01|d6|37": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD6 all-zero payload variant",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=466.043"
+  },
+  "9c01|d7|26": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD7 physique(dataID23) vs skill_time_update(idx87), monster-eid body",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=530.557"
+  },
+  "9c01|d7|31": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xD7 float-1.0 payload at quest window",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=931.978"
+  },
+  "9c01|d8|26": {
+   "domain": "item_shop",
+   "feature": "cash sync (dataID 24) around purchases",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-9"
+  },
+  "9c01|d9|24": {
+   "domain": "item_shop",
+   "feature": "currLoad sync (dataID 25)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|da|23": {
+   "domain": "item_shop",
+   "feature": "maxLoad sync (dataID 26)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-5"
+  },
+  "9c01|da|24": {
+   "domain": "item_shop",
+   "feature": "maxLoad sync (dataID 26), pairs with d9 96/96",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|da|26": {
+   "domain": "item_shop",
+   "feature": "maxLoad sync (dataID 26)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|db|26": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xDB spaceNo(dataID27) vs state_add(idx91) at kill moment",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=538.657"
+  },
+  "9c01|dc|30": {
+   "domain": "unknown",
+   "feature": "needs ORIG trace: 0xDC cityOwnerName(dataID28) vs level_up(idx92) but no-exp notice same second",
+   "evidence": "golden:capture/golden-session-1222/analysis/frames.json:t=538.657"
+  },
+  "9c01|e4|48": {
+   "domain": "skill_attr",
+   "feature": "attrib sync (dataID 36)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|e5|26": {
+   "domain": "skill_attr",
+   "feature": "hp sync (dataID 37; value encoding unverified)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|e6|26": {
+   "domain": "skill_attr",
+   "feature": "sp sync (dataID 38; value encoding unverified)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|e7|24": {
+   "domain": "skill_attr",
+   "feature": "pp sync (dataID 39)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|e8|26": {
+   "domain": "skill_attr",
+   "feature": "exp sync (dataID 40)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|e9|24": {
+   "domain": "skill_attr",
+   "feature": "attrib_point sync (dataID 41)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|ed|30": {
+   "domain": "skill_attr",
+   "feature": "shapeshift sync (dataID 45)",
+   "evidence": "decomp:re/decomp/tw2server/protocol.BuildShapeshiftProperty__801760.c:1"
+  },
+  "9c01|ee|26": {
+   "domain": "skill_attr",
+   "feature": "summoned_beast id (dataID 46), exact-t with 召唤 notice",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:capture/golden-session-1222/analysis/frames.json:GBK=你召唤出了"
+  },
+  "9c01|f0|38": {
+   "domain": "skill_attr",
+   "feature": "emote/cast anim (dataID 48) at cast window",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-13"
+  },
+  "9c01|f1|26": {
+   "domain": "npc_quest",
+   "feature": "quests array (dataID 49)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|f1|30": {
+   "domain": "npc_quest",
+   "feature": "quests array (dataID 49)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "9c01|f1|34": {
+   "domain": "npc_quest",
+   "feature": "quests array (dataID 49) at quest-accept moment",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-8"
+  },
+  "9c01|f2|190": {
+   "domain": "npc_quest",
+   "feature": "questFlag (dataID 50)",
+   "evidence": "decomp:re/CLIENT-WIRE-CHEATSHEET.md:4|golden:behavior-cases.json:seg-4"
+  },
+  "a4ff": {
+   "domain": "world",
+   "feature": "onLoginPacketLocked (dispatch)",
+   "evidence": "src:src/internal/server/server_login.go:51|golden:capture/golden-session-1222/analysis/frames.json:a4ff"
+  }
+ }
+}
