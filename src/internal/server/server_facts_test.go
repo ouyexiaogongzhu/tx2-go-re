@@ -484,3 +484,41 @@ func TestShopBuyChargesLikeMainPath(t *testing.T) {
 		t.Fatalf("want 1 accept+debit and >=1 deny, got accept=%d debit=%d deny=%d", accepts, debits, denies)
 	}
 }
+
+// obs-l2 cluster wiring: EnableFacts on the services the cluster actually
+// launches (gate / map-<space>) must land business facts in TW2_FACTS_FILE,
+// and a second EnableFacts call must not truncate/rotate the sink.
+func TestL2EnableFactsClusterServicesWriteFacts(t *testing.T) {
+	cases := []struct {
+		svc string
+		eid uint32
+		tag string
+	}{{"gate", 9103, "l2gate"}, {"map-1", 9104, "l2map"}}
+	for _, tc := range cases {
+		t.Run(tc.svc, func(t *testing.T) {
+			p := filepath.Join(t.TempDir(), "facts.jsonl")
+			t.Setenv("TW2_FACTS_FILE", p)
+			s := New(nil, &logg.Logger{})
+			s.EnableFacts(tc.svc)
+			s.EnableFacts(tc.svc) // idempotent: same sink, no reopen
+			sess := &session.Session{Tag: tc.tag, CharDBID: 11, Log: &logg.Logger{}}
+			e := &aoiEntry{Name: "L2" + tc.svc, Sess: sess, EID: int(tc.eid), WireEID: int(tc.eid), Cash: 5000}
+			sh := &stallShop{EID: tc.eid, Name: "t", Goods: []int{4001}, Buy: map[int]int{4001: 120}}
+			registerTestShop(t, tc.eid, sh)
+			s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, tc.eid)
+			fs := readFacts(t, p)
+			if len(fs) == 0 {
+				t.Fatalf("%s: no business fact written to TW2_FACTS_FILE", tc.svc)
+			}
+			if fs[0].Event != obs.FactPurchaseRequested || fs[0].SessionID != tc.tag {
+				t.Fatalf("%s: first fact wrong: %+v", tc.svc, fs[0])
+			}
+			// second emit after the duplicate EnableFacts call still appends
+			s.factEmit(s.factCtx(sess, e, "act-x", "", obs.FactResponseSent))
+			fs2 := readFacts(t, p)
+			if len(fs2) != len(fs)+1 {
+				t.Fatalf("%s: duplicate EnableFacts broke the sink: %d -> %d lines", tc.svc, len(fs), len(fs2))
+			}
+		})
+	}
+}

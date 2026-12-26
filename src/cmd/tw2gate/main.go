@@ -62,6 +62,7 @@ func main() {
 	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
+	srv.EnableFacts(*name) // obs-l2: run/facts-gate.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 	// frame-fields: per-session 5s summary on the main log (disconnect lines
 	// are emitted from dropSessionLocked independently).

@@ -183,6 +183,7 @@ func runInProcess(host string, loginPort, basePort int, account, password, charN
 	os.Setenv("TW2_ACTCODE", "0")
 
 	srv := server.New(st, lg)
+	srv.EnableFacts("e2e") // obs-l2: run/facts-e2e.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 	defer srv.Stop()
 	time.Sleep(150 * time.Millisecond) // let readLoops settle
