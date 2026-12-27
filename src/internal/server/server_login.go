@@ -2366,7 +2366,9 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		})
 	}
 	e.LoadInited = true
-	e.LoadMax = config.MaxLoadFinal(10, c.Level)
+	// ORIG MaxLoadFinal = AttrBaseFinal[0]·20 (orig-attr-curve-evidence.md
+	// §3): first arg is str, not (school, level).
+	e.LoadMax = config.MaxLoadFinal(config.AttrBaseFinalSchool(c.Level, c.School, c.AttribAdd)[0], c.Level)
 	e.LoadCur = e.LoadMax
 	if len(e.Inventory) == 0 && len(e.Equipment) == 0 {
 		// Starter template grounded on the VM original char (account 123 / T1
@@ -3545,6 +3547,28 @@ func (s *Server) chanMethodFrame(sess *session.Session, msgID byte, body []byte)
 	return out
 }
 
+// atkRangeOfEquip — ORIG weaponAtkRangeOf @0x9a77c0 (orig-attr-curve-
+// evidence.md §4): scan the weapon slot (type 5) first, first item with
+// range > 0 wins, then all equip slots; none ⇒ 0 (naked). atkRangeOf's
+// env-default branch (field_180 ≠ 0 && weapon-type ≠ "weapon", g_19d7538)
+// has no evidence-defined default — normal path only, per ticket.
+func atkRangeOfEquip(equip []store.EquipSlot) float64 {
+	for _, sl := range equip {
+		if sl.Part != 5 {
+			continue
+		}
+		if it, ok := itemdata.Get(sl.ID); ok && it.Rng > 0 {
+			return float64(it.Rng)
+		}
+	}
+	for _, sl := range equip {
+		if it, ok := itemdata.Get(sl.ID); ok && it.Rng > 0 {
+			return float64(it.Rng)
+		}
+	}
+	return 0
+}
+
 // sendOrigWorldAttrPush is the D6 post-manifest own-attr timeline, kinds and
 // order byte-matched to orig-burst orv4 (map-1.log 12:07:11.429-14.434):
 //
@@ -3568,6 +3592,9 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 	if lv < 1 {
 		lv = 1
 	}
+	// ORIG maxLoad cheap form = AttrBaseFinal[0]·20 (evidence §3);
+	// equipment attr add not modelled here (golden windows are naked).
+	strFinal := config.AttrBaseFinalSchool(lv, e.School, e.AttribAdd)[0]
 	mk := func(msgID byte, payload []byte) {
 		body := append(append([]byte{}, eid...), payload...)
 		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
@@ -3643,12 +3670,14 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0xcd, ad)
 		maxLoad := e.LoadMax
 		if maxLoad <= 0 {
-			maxLoad = config.MaxLoadFinal(10, lv)
+			maxLoad = config.MaxLoadFinal(strFinal, lv)
 		}
 		mk(0xda, u32le(uint32(maxLoad)))
 		mk(0xe9, u16le(uint16(e.AttribPoint)))
-		// c7 atk_range: weapon slot empty ⇒ 0.0 (ORIG orv4 12:07:11.440)
-		mk(0xc7, f32le(0))
+		// c7 atk_range: ORIG atkRangeOf → weaponAtkRangeOf — weapon item's
+		// "range" field (1104 弓=30, 1066 劍=3); naked ⇒ 0.0
+		// (ORIG orv4 12:07:11.440; evidence §4)
+		mk(0xc7, f32le(float32(atkRangeOfEquip(e.Equipment))))
 	}
 	switch delay {
 	case 1000 * time.Millisecond:
@@ -3658,7 +3687,7 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		// ORIG 12:07:14.183 R642 进世界补发 (u16 forms) + speed tier
 		maxLoad2 := e.LoadMax
 		if maxLoad2 <= 0 {
-			maxLoad2 = config.MaxLoadFinal(10, lv)
+			maxLoad2 = config.MaxLoadFinal(strFinal, lv)
 		}
 		mk(0xd9, u16le(uint16(e.LoadCur)))
 		mk(0xda, u16le(uint16(maxLoad2)))
