@@ -375,11 +375,25 @@ func (s *Server) itemCoolPush(e *aoiEntry) {
 	slog.Printf("itemCoolPush: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).koboldCoolPush
-func (s *Server) koboldCoolPush() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("koboldCoolPush: world=%d", n)
+// decompile-verified: koboldCoolPush @ 0xa2b120 (orig-kobold-evidence.md
+// §1.4): 0xBD/sub46 order_cool_down，order 鍵 3（orderToId(3)=格 11，格號由
+// 客戶端自己算，服務端不發）；與返回神石（鍵 1）／斂財鬼（鍵 4）共用
+// TW2_ORDER_CD 線、槽位不撞；只發本人。早退：entry nil／無 conn／cool<=0。
+// ORIG 的 carrier(g_19d73a0)==0 早退不移植：go-re orderCoolDownWire() 是常數
+// 0x50（config_impl.go），分支恆死。cd 單位與逐位元組線形屬 §3 UNVERIFIED，
+// body 沿 go-re 既有 orderID+cd 雙 u32 形。
+func (s *Server) koboldCoolPush(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	cool := config.KoboldCoolSec()
+	if cool <= 0 {
+		return
+	}
+	body := append(u32le(3), u32le(uint32(cool))...)
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarOrderCoolDownMsgID), uint32(e.WireEID), uint8(config.AvatarOrderCoolDownSubIdx), body, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★[土地公公] order_cool_down(msgID=0x%02X sub=%d) id=3(kobold) cd=%d 秒（⚠ 与返回神石共用 TW2_ORDER_CD）", config.AvatarOrderCoolDownMsgID, config.AvatarOrderCoolDownSubIdx, cool)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).landHitState

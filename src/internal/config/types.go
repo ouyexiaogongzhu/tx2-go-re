@@ -526,6 +526,17 @@ type XMLName int // placeholder: config.XMLName def missing (empty reconstructio
 type YawFlip int // placeholder: config.YawFlip def missing (empty reconstruction)
 type YawSrc int // placeholder: config.YawSrc def missing (empty reconstruction)
 
+// ORIG config globals for the summon-kobold (土地公公) reply and order
+// cool-down push (config--init.c 0x5292e0; orig-kobold-evidence.md §1.5):
+// reply 0xBD/sub20 kobold_summon (零參)，order_cool_down 0xBD/sub46，
+// order 鍵 3 與返回神石鍵 1／斂財鬼鍵 4 共用 TW2_ORDER_CD 線（槽位不撞）。
+const (
+	AvatarKoboldSummonMsgID   byte  = 0xbd // @0x19d6b47
+	AvatarKoboldSummonSubIdx  int64 = 20   // @0x19d7050
+	AvatarOrderCoolDownMsgID  byte  = 0xbd // @0x19d6b4c
+	AvatarOrderCoolDownSubIdx int64 = 46   // @0x19d7078
+)
+
 // ORIG config globals for the inventory AvatarRes exchange/move ack family
 // (objdump init immediates @0x52abb7-52abe2; selfcheck @0xbb4fbe-0xbb4fda
 // asserts 0xbd/sub1, 0xbd/sub2, 0xbd/sub3):
