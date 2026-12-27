@@ -7,7 +7,7 @@ package server
 // 每個上游 IE 0x99（body [u32 0][u16BE inv 槽][u8 op]）後 ~3-9ms，ORIG 以
 // chanMethodFrame 形推 bc,bb,bd,d6,c3,c4,e5,e6,e4,cb,cc,da,e9,c7（無 cd、
 // 無 0x8c）。本票接線發 attr 家族行 d6,c3,c4,e5,e6,e4,cb,cc,da,e9；
-// bc/bb/bd（道具卡）與 c7（武器 range，attrcurve 票）不在本票範圍。
+// bc/bb/bd（道具卡，需 0xBB builder）不在本票範圍；c7 已由 ea5467f 補發。
 // 測試跑真實 live 入口（handler → sendOwnAttrRows → rawSend 回環），
 // 錨點取 golden 實測：idx 45722（t=947.81 帶木弓）cb=[26,28,35,32,32,40]
 // cc=[50,38,6]；t=1076.081 五件 cb=[101,131,131,159,204,214]；
@@ -91,7 +91,7 @@ func TestExchangeInvEquPushesBowAttrRows(t *testing.T) {
 	s.onExchangeInvEqu(sess, []byte{0, 0, 0, 0, 0, 0, 5})
 
 	rows := decodeMethodFrames(t, key0Capture(t, rx))
-	// golden 行集（attr 家族）：d6,c3,c4,e5,e6,e4,cb,cc,da,e9（bc/bb/bd/c7 本票外）
+	// golden 行集（attr 家族）：d6,c3,c4,e5,e6,e4,cb,cc,da,e9（bc/bb/bd 本票外；c7 已由 ea5467f 補發，另見 SwapEquipPersistC7）
 	for _, op := range []byte{0xd6, 0xc3, 0xc4, 0xe5, 0xe6, 0xe4, 0xcb, 0xcc, 0xda, 0xe9} {
 		if _, ok := rows[op]; !ok {
 			t.Fatalf("op %#x missing from equip burst", op)

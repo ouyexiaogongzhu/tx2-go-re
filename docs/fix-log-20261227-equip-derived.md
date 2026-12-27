@@ -152,3 +152,22 @@ Gate：`CF gate: equip099fix count=0 opposing=false`
 ### 回滾（第三輪）
 
 `git revert <本輪 commit>`（單 commit：server_sync.go＋兩測試檔＋本 fix-log）。
+
+
+## 未跑範圍（NOT_RUN）
+
+| 項目 | 狀態 |
+|---|---|
+| 實機 0x99 換裝驗證（真機客戶端操作） | NOT_RUN |
+| L4 黑匣子（TW2_BLACKBOX） | NOT_RUN |
+| 重啟 cluster 驗證 | NOT_RUN |
+| bc/bb/bd 缺行（需 0xBB builder，a3d1a24） | NOT_RUN（未實作） |
+| 空手 c7 default 3.0（真正空 Equipment 的 ORIG 值） | inferred（golden melee 窗 3.0 吻合，但無純空裝樣本） |
+| R488 幻化閘／裝備 type 閘／R252 EquipGateVerdict／InvPutInst 細閘（0x58 stride、落位校正） | NOT_RUN／inferred（evidence §3 缺證） |
+| window 4/7 無 bc/無 d6 條件分支 | inferred（分支條件屬推論，evidence §2；d6 恒發、行集恒 11 行） |
+
+### c7 取最大 range 語義披露
+
+sendOwnAttrRows 的 c7 計算遍歷全部 Equipment 槽取 `it.Rng` **最大值**（server_sync.go
+`rng = max(3.0, 各槽 itemdata range)`）。多武器（雙持/副手帶 range）時取最大 range
+為 **inferred**：golden 7 窗皆單一武器，無多武器樣本可證 ORIG 聚合方式。
