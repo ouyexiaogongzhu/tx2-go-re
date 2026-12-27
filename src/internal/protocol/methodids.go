@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	mthNpcDialog2          = uint32(0x50) // g_17255fe
-	mthNpcDialog           = uint32(0x51) // g_17255ff
+	mthNpcDialog2          = uint32(0xb4) // g_17255fe; golden-1222 幀 A wire 實測
+	mthNpcDialog           = uint32(0xb3) // g_17255ff; golden-1222 幀 B/C wire 實測
 	mthAcceptQuest         = uint32(0x52) // g_17255fc
 	mthDispatchClient      = uint32(0x53) // g_1725603
 	mthFinishQuest         = uint32(0x54) // g_1725604

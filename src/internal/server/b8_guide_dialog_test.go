@@ -28,8 +28,6 @@ import (
 	"testing"
 
 	"tx2/internal/npcdata"
-	"tx2/internal/protocol"
-	"tx2/internal/textenc"
 )
 
 // guideWangFrame — the live 21:55:44.830 frame: verbatim 15B captured
@@ -74,7 +72,7 @@ func guideUseLen4Frame(eid uint32) []byte {
 
 // TestB8GuideUseTraderOpensDialog — the live repro packet: no phantom
 // split logs, the rescued len=4 IE reaches onGuideUse, and the trader
-// dialog opens (0xA6 text channel + shop-family options + place/role log).
+// dialog opens (b3 對白 + shop-family options + place/role log).
 func TestB8GuideUseTraderOpensDialog(t *testing.T) {
 	guideTestRoot(t)
 	logs := captureServerLogs(t)
@@ -105,22 +103,17 @@ func TestB8GuideUseTraderOpensDialog(t *testing.T) {
 	if !shopOpt {
 		t.Fatalf("no shop-family option for 王得力: %+v", opts)
 	}
-	grounded := dialogGreeting(135, row.RoleName)
-	qGBK, err := textenc.EncodeGBK(grounded)
-	if err != nil || len(qGBK) == 0 {
-		qGBK = []byte(grounded)
-	}
-	want := protocol.BuildNpcDialog2Text(uint32(e.WireEID), uint32(e.WireEID), qGBK, 0, opts)
+	// 0xA6 文字頻道已刪（ORIG 無該路徑）：對白幀 = b3 NpcDialog push。
 	found := false
 	for _, f := range frames {
-		if len(f) > 0 && f[0] == 0xa6 && hex.EncodeToString(f) == hex.EncodeToString(want) {
+		if len(f) > 9 && f[0] == 0xb8 && f[1] == 0x01 && f[6] == 0xb3 {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatalf("no 0xA6 npc dialog frame on loopback (captured %d):\n want %s%s",
-			len(frames), hex.EncodeToString(want), key0Hexes(frames))
+		t.Fatalf("no b3 npc dialog frame on loopback (captured %d):%s",
+			len(frames), key0Hexes(frames))
 	}
 }
 

@@ -4,9 +4,9 @@ package server
 // built the b801 NpcDialog push with a5=0, a6=0 (server_dialog.go:141), so
 // for keyed sessions rawSend's KEY0 GATE (server_core.go dropKeyZeroEnvelope)
 // silently dropped it — cluster 32050 `key0-drop ... b801 00000000 51 0024` —
-// and the client only ever saw the 0xA6 text frame before the stream stalled.
-// Same gate rule as questAccept (server_quest.go:103): the key slot is the
-// builder's a6 arg.
+// and the client only ever saw the (現已刪除的) 0xA6 text frame before the
+// stream stalled. Same gate rule as questAccept (server_quest.go:103): the
+// key slot is the builder's a6 arg.
 
 import (
 	"encoding/binary"
@@ -28,10 +28,10 @@ func TestNpcDialogKeyedPushReachesLoopback(t *testing.T) {
 
 	frames := key0Capture(t, rx)
 	key0AssertNoZeroKey(t, frames, "sendNpcDialogOpen")
-	if len(frames) != 2 {
-		t.Fatalf("sendNpcDialogOpen: want 2 frames (0xA6 text + keyed b801 push), captured %d — companion push key=00000000 dropped by the KEY0 GATE:%s", len(frames), key0Hexes(frames))
+	if len(frames) != 1 {
+		t.Fatalf("sendNpcDialogOpen: want 1 frame (b3 dialog push; 0xA6 已刪), captured %d — companion push key=00000000 dropped by the KEY0 GATE:%s", len(frames), key0Hexes(frames))
 	}
-	push := frames[1]
+	push := frames[0]
 	if push[0] != 0xb8 || push[1] != 0x01 {
 		t.Fatalf("frame 2 is not a b801 envelope: %x", push)
 	}
@@ -48,7 +48,7 @@ func TestNpcDialogKey0CanaryStamped(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	e := d20WorldEntry(s, sess)
 
-	s.rawSend(sess, protocol.BuildNpcDialog(uint32(e.WireEID), 415, nil, 0, 0))
+	s.rawSend(sess, protocol.BuildNpcDialog(uint32(e.WireEID), 415, "", 2, nil, 0, 0))
 
 	frames := key0Capture(t, rx)
 	if len(frames) != 1 {

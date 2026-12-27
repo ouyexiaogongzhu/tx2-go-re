@@ -277,7 +277,7 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 			map[uint64]int64{1: 1}, 0, uint64(e.Sess.ChannelKey)))
 		// Chain next offer.
 		if next := questdata.NextInChain(qid); next > 0 {
-			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID),
+			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID), "", 2,
 				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, uint64(e.Sess.ChannelKey)))
 		}
 	}

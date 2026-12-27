@@ -102,7 +102,7 @@ func TestQuestCompleteKeyedDownlinkReachesLoopback(t *testing.T) {
 	want := [][]byte{
 		protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, uint64(key0TestKey)),
 		protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2, map[uint64]int64{1: 1}, 0, uint64(key0TestKey)),
-		protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID),
+		protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID), "", 2,
 			[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}},
 			0, uint64(key0TestKey)),
 	}
