@@ -465,12 +465,80 @@ func (s *Server) onExchangeInv(sess *session.Session, body []byte) {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onExchangeInvEqu
+// (dispatchIE case 0x99, ORIG 0x9e2560). golden-1222: ORIG answers every
+// 0x99 with the own-attr burst ~3-9ms later - event-driven, no schedule
+// (D12 removed the timed re-push; this is a different, client-triggered
+// path and does not restore it).
 func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onExchangeInvEqu: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
+		s.sendOwnAttrRows(e)
 	}
+}
+
+// sendOwnAttrRows pushes the own-attr row set ORIG sends after each equip
+// exchange. golden-1222 evidence (frames.json sha256 d8c16d73..., bursts at
+// t=466.038/1073.506/1074.260/1074.786/1075.385/1076.077/1076.633, each
+// 3-9ms after the upstream IE 0x99): bc,bb,bd,d6,c3,c4,e5,e6,e4,cb,cc,da,
+// e9,c7. Here: the attr-family rows d6,c3,c4,e5,e6,e4,cb,cc,da,e9 in golden
+// order. bc/bb/bd (item cards) and c7 (weapon range, attrcurve ticket) are
+// out of scope and NOT emitted; cd never rides the burst (audit: zero cd
+// frames on eid=2 9c01 stream). cb/cc are equipment-driven via
+// DerivedStatsForAttrWithEquipCombat (orig-equip-derived-evidence.md 1.2,
+// pk-0fefd80c); the unresolved cc1 delta+7 (3.2) is not compensated.
+func (s *Server) sendOwnAttrRows(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sess := e.Sess
+	eid := u32le(uint32(e.WireEID))
+	lv := e.Level
+	if lv < 1 {
+		lv = 1
+	}
+	mk := func(msgID byte, payload []byte) {
+		body := append(append([]byte{}, eid...), payload...)
+		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
+	}
+	d6 := entryAspect15B(e.AppearanceHex, e.Equipment)
+	mk(0xd6, d6[:])
+	mk(0xc3, u32le(uint32(config.MaxHPForSchool(e.School, lv))))
+	mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
+	mk(0xe5, u32le(uint32(e.HP)))
+	mk(0xe6, u32le(uint32(e.SP)))
+	base := config.AttrBaseForLevelSchool(lv, e.School)
+	attrib := make([]byte, 0, 26)
+	for _, v := range config.AttributeSlots13(base, e.AttribAdd) {
+		attrib = append(attrib, u16le(uint16(v))...)
+	}
+	mk(0xe4, attrib)
+	b := base
+	for i := range b {
+		b[i] += e.AttribAdd[i]
+	}
+	equipIDs := make([]int, 0, len(e.Equipment))
+	for _, slot := range e.Equipment {
+		equipIDs = append(equipIDs, slot.ID)
+	}
+	d := config.DerivedStatsForAttrWithEquipCombat(b, equipIDs)
+	pmk := u32le(uint32(len(d.PhyMagic)))
+	for _, v := range d.PhyMagic {
+		pmk = append(pmk, u16le(uint16(v))...)
+	}
+	mk(0xcb, pmk)
+	hac := u32le(uint32(len(d.HitAvoidCri)))
+	for _, v := range d.HitAvoidCri {
+		hac = append(hac, u16le(uint16(v))...)
+	}
+	mk(0xcc, hac)
+	maxLoad := e.LoadMax
+	if maxLoad <= 0 {
+		maxLoad = config.MaxLoadFinal(10, lv)
+	}
+	mk(0xda, u32le(uint32(maxLoad)))
+	mk(0xe9, u16le(uint16(e.AttribPoint)))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onFriendApply

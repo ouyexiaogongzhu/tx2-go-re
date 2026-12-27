@@ -53,3 +53,50 @@ vs golden [26,28,…]）。ORIG 靜態鏈為 `server.equipCombatOf` 逐件 `item
 ## 回滾
 
 `git revert <commit>`（單 commit 含全部變更）；或 worktree 直接刪除，主倉不受影響。
+
+## 追加修復（審計 auditequip FAIL R1＋R2，第二輪）
+
+Qwen4 審計（reports/obs-v3.2/auditequip.md）判定 3326ff9 **FAIL**：
+R1＝`sendOrigWorldAttrPush` 自 D12（56d30b8）起零呼叫者（code comment 3423-3425 自認 UNUSED），
+3326ff9 的裝備接線位於死碼、對 wire 零影響，本 fix-log 未披露（誠實欄倒退）；
+R2＝evidence §2 把 t=947.810 誤標「無裝備 lv70」。兩項本輪處理：
+
+| 變更 | 內容 | 證據 |
+|---|---|---|
+| server_sync.go `onExchangeInvEqu` 接線 live | dispatchIE case 0x99（ORIG onExchangeInvEqu 0x9e2560）分支：Signal++ 後事件驅動呼叫 `sendOwnAttrRows(e)`；**未接任何排程**（D12 移除的定時重推不恢復——這是客戶端觸發路徑，非入場 timeline） | golden-1222 逐幀：7 個上游 IE 0x99（t=466.038/1073.506/1074.260/1074.786/1075.385/1076.077/1076.633，body=[u32 0][u16BE inv 槽][u8 op]）每個之後 ~3-9ms ORIG 推 own-attr burst |
+| server_sync.go 新增 `sendOwnAttrRows(e)` | golden equip-burst 的 attr 家族行集與順序：d6,c3,c4,e5,e6,e4,cb,cc,da,e9；cb/cc 走 `DerivedStatsForAttrWithEquipCombat`（e.Equipment 現持值）；cd 不發（audit：eid=2 9c01 流 0xcd 0 幀）；**bc/bb/bd（道具卡）與 c7（武器 range，attrcurve 票）不在本票範圍、不發** | frames.json（sha256 d8c16d73686a41b9…）burst 解碼：466.041-047＝bc,bb,bd,d6,c3,c4,e5,e6,e4,cb[14,16,10,7,7,10],cc[15,12,2],da,e9,c7；1076.081 cb=[101,131,131,159,204,214] |
+| evidence §2 mislabel 修正（R2） | t=947.810 改標「帶木弓 lv70（idx 45722）」，裸 lv70 [17,17,35,32,32,40] 標「公式輸出，非 golden 幀值」（全掃 eid=2 cb/cc 60 幀無裸 lv70 幀） | auditequip.md 已證3（獨立重現）＋本票 60 幀掃描 |
+
+與 3326ff9 的關係：3326ff9 只把裝備項接進**死碼** builder（R1 屬實）；本 commit 才把計算接到
+**live 入口**（onExchangeInvEqu）。與 D12 不衝突：D12 減掉的是入場後的**定時** attr 重推
+（t+1s/t+4s/t+10s/t+20s，ORIG live probe 51s 零 attr block）；本次是換裝請求（IE 0x99）的
+事件響應，golden 每個 0x99 都有 burst，兩者觸發源不同。
+
+### 已知缺口（不造假）
+
+1. **handler 不解析 0x99 body、不變更 e.Equipment**：op byte（7 樣本：5,3,0,0,5,1,0）與
+   inv 槽→Part 的換裝狀態語義未証（1074.786/1076.633 兩個 op=0 事件 cb 無變化，無法從
+   7 樣本定型 wear/unequip/移位），本票不硬猜。因此 live 換裝時推的是**現持** Equipment 的
+   派生值；狀態換裝（inv↔equ 套用＋持久化）需後續票以 ORIG 反編譯 0x9e2560 取証後實作。
+2. burst 中的 bc/bb/bd（道具卡行）缺發——客戶端換裝後背包/裝備欄 UI 刷新依賴它們，屬
+   道具卡子系統，未在本次範圍。
+3. cc1 Δ+7（§3.2）與木弓 cc1+1 暫態（§3.1）維持原狀；c7 武器 range 歸 attrcurve 票。
+
+### 測試（先紅後綠，真實 live 入口）
+
+- 紅：`TestExchangeInvEquPushesBowAttrRows`／`TestExchangeInvEquFullFiveAndBare`
+  （equip_exchange_attr_test.go）在 stub handler 上跑：burst 0 op（`op 0xd6 missing`），
+  FAIL exit 1。
+- 綠（src/ 下，go1.26.0，PATH=/home/vincent/go/bin，TMPDIR=/home/vincent/tmp-go）：
+  - `go build ./...` → exit 0
+  - `go vet ./internal/server/` → exit 0
+  - `go test ./internal/config/ ./internal/protocol/ -count=1` → ok / ok，exit 0
+  - `go test ./internal/server/ -run "TestReplayCh0|TestReplay0007|TestDerived" -count=1` → ok，exit 0
+  - 新測試（handler → sendOwnAttrRows → chanMethodFrame → loopback UDP 捕獲解碼）：
+    idx 45722 錨 cb=[26,28,35,32,32,40]/cc=[50,38,6]；五件 t=1076.081 cb=[101,131,131,159,204,214]；
+    2144 單件 cc1=78（Δ+7 不補）；空 Equipment 裸公式 [17,17,35,32,32,40]/[50,38,6]；
+    並鎖 cd 不入 burst、每 op burst 內唯一。
+
+## 回滾（第二輪）
+
+`git revert <本輪 commit>`（fix-log/evidence 為文件，隨 commit 或單獨還原均可）。
