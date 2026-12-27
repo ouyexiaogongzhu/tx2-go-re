@@ -545,28 +545,29 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 }
 
 // stallBuyFromPlayer: c2s buy(0x83) = 玩家把 (page,pos) 背包格卖给 NPC。
-// 加钱 + res_remove/res_insert 0xAF/0xAE + cash 0x58。Golden: 4880 →卖 2×4001@30→ 4940。
+// ORIG decomp onGuideBuy@0xafc540（shop-sell-evidence.md §1.5/§4）：page=payload[4]、
+// pos=payload[5]、count=連續寬 LE 寬=len-6（decomp :141-143 遞減迴圈）、payload 長度閘≤15；
+// count==0→1、count>疊量→clamp、
+// cash(0x148)+=total。下行 mid 對齊 ORIG builders 0xBC/0xBB/0xD8（§1.4）。
+// golden 全 session 賣出 0 幀 ⇒ 賣出路徑幀序無 golden 對窗（decomp 單源；實測 NOT_RUN）。
+// ORIG 逐疊 20B/14B blob 與 func_afe280 身分未追符號（§3 NOT_RUN）——TODO 待補，不硬猜。
 func (s *Server) stallBuyFromPlayer(sess *session.Session, e *aoiEntry, sh *stallShop, args []byte, peid uint32) {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
 	if e == nil {
 		return
 	}
-	var page, pos int
-	var count uint32
-	switch len(args) {
-	case 3:
-		page, pos, count = int(args[0]), int(args[1]), uint32(args[2])
-	case 4:
-		page, pos = int(args[0]), int(args[1])
-		count = uint32(binary.LittleEndian.Uint16(args[2:4]))
-	case 6:
-		page, pos = int(args[0]), int(args[1])
-		count = binary.LittleEndian.Uint32(args[2:6])
-	default:
+	// ORIG payload 長度閘 len-7>8 → 拒收（§1.5 :124-125，0x4D 路徑 :126-137）；args 為去 eid u32 尾段。
+	if len(args) < 3 || len(args) > 11 {
 		slog.Printf("stall buy: bad args len=%d", len(args))
 		return
 	}
+	page, pos := int(args[0]), int(args[1])
+	var count uint32
+	for i := len(args) - 1; i >= 2; i-- { // ORIG decomp :141-143 遞減迴圈 ⇒ 連續寬 LE，寬=len-6（objdump afc771-afc788 同證）
+		count = count<<8 | uint32(args[i])
+	}
+	// 注：ORIG binary 以 64-bit %rax 累進；此處 uint32 於寬 5..9 且值>2^31 時回繞（多被 clamp 掩蓋，auditsell nits#3）。
 	if count == 0 {
 		count = 1
 	}
@@ -598,15 +599,16 @@ func (s *Server) stallBuyFromPlayer(sess *session.Session, e *aoiEntry, sh *stal
 	total := unit * int(count)
 	e.Cash += total
 	slot.Count -= int(count)
+	e.Inventory[idx].Count = slot.Count // slot 是值拷貝，不寫回 bag 永遠不減
 	// lastSold（retrieve 用）
 	sh.LastSold[peid] = stallLastSold{ItemID: slot.ID, Count: int(count), Price: unit}
 	if slot.Count <= 0 {
 		e.Inventory = append(e.Inventory[:idx], e.Inventory[idx+1:]...)
 		s.pushStallResRemove(e.Sess, peid, page, pos)
 	} else {
-		s.pushStallResInsert(e.Sess, peid, slot.ID, slot.Count, slot.Page, slot.Pos)
+		s.pushStallResInsertBB(e.Sess, peid, slot.ID, slot.Count, slot.Page, slot.Pos)
 	}
-	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	slog.Printf("stall buy OK: char=%q item=%d x%d unit=%d total=%d cash=%d",
 		e.Name, slot.ID, count, unit, total, e.Cash)
 }
@@ -667,12 +669,13 @@ func (s *Server) pushStallResInsertBB(sess *session.Session, peid uint32, itemID
 	s.rawSend(sess, protocol.BuildResInsertBB(peid, uint16(itemID), nameB, info, uint8(page), uint8(pos)))
 }
 
-// pushStallResRemove: Role res_remove 0xAF.
+// pushStallResRemove: Role res_remove 0xBC（ORIG BuildResRemove__810200.c →
+// func_803a60(0xffffffbc)；golden 0xBC×23 帶體 7B，shop-sell-evidence.md §1.3/§1.4）。
 func (s *Server) pushStallResRemove(sess *session.Session, peid uint32, page, pos int) {
 	if sess == nil {
 		return
 	}
-	s.rawSend(sess, protocol.BuildResRemoveAF(peid, 0, uint8(page), uint8(pos)))
+	s.rawSend(sess, protocol.BuildResRemoveBC(peid, 0, uint8(page), uint8(pos)))
 }
 
 func stallInvSlot(page, itemID, count int) store.InvSlot {

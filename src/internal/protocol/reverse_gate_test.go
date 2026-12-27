@@ -221,6 +221,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildStallLedger":                BuildStallLedger,
 	"BuildResInsertAE":                BuildResInsertAE,
 	"BuildResRemoveAF":                BuildResRemoveAF,
+	"BuildResRemoveBC":                BuildResRemoveBC,
 	"BuildCellPlayerFrame":            BuildCellPlayerFrame,
 	"BuildClientInterface":            BuildClientInterface,
 	"BuildClientInterfaceFixed":       BuildClientInterfaceFixed,
