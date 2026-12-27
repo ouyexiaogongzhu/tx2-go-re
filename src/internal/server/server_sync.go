@@ -2,8 +2,10 @@ package server
 
 import (
 	"encoding/hex"
+	"math"
 	"time"
 	"tx2/internal/config"
+	"tx2/internal/itemdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -464,17 +466,134 @@ func (s *Server) onExchangeInv(sess *session.Session, body []byte) {
 	}
 }
 
-// sig-inferred: tx2/internal/server.(*Server).onExchangeInvEqu
-// (dispatchIE case 0x99, ORIG 0x9e2560). golden-1222: ORIG answers every
-// 0x99 with the own-attr burst ~3-9ms later - event-driven, no schedule
-// (D12 removed the timed re-push; this is a different, client-triggered
-// path and does not restore it).
+// decompile-grounded: tx2/internal/server.(*Server).onExchangeInvEqu
+// (dispatchIE case 0x99, ORIG 0x9e2560; ParseExchangeInvEqu @0x9e03a0).
+// Evidence reports/obs-v3.2/equip-state-0x99-evidence.md (sha256 ba3b54f9...)
+// 1.2-1.4: parse body (tail 3B = (page,pos,part), part<0xa), gate (inv cell
+// empty AND equ slot empty -> no-op, no burst), swap inv<->equ on the held
+// slices, persist equipment immediately (ORIG SaveCharacterEquipment, 1.4),
+// then push the own-attr burst. golden-1222: ORIG answers every accepted 0x99
+// with the burst ~3-9ms later - event-driven, no schedule (D12 removed the
+// timed re-push; this client-triggered path does not restore it).
+// TODO(evidence): ORIG gates with proven strings but unproven internals are
+// NOT implemented (evidence 1.3/3): R488 幻化閘 (@0xd426b8), 裝備類型閘
+// (@0xd27668), R252 EquipGateVerdict (@0xd24355, level-field source
+// unexpanded), world-table entry lookup (@0xd17d58). Rejected parses do not
+// touch state and do not burst (ORIG 无法解析（不动手）@0xd16330).
 func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onExchangeInvEqu: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
-		s.sendOwnAttrRows(e)
+	if e == nil {
+		return
+	}
+	page, pos, part, ok := parseExchangeInvEqu(body)
+	if !ok {
+		return
+	}
+	e.Signal++
+	if !exchangeInvEquState(e, page, pos, part) {
+		return
+	}
+	s.persistExchangeInvEqu(e)
+	s.sendOwnAttrRows(e)
+}
+
+// parseExchangeInvEqu — ParseExchangeInvEqu @0x9e03a0 (evidence 1.2):
+// accepted shapes: len==3 minimal (直接取 3B @0xcd839b); len>=7 with tail 3B
+// (page,pos,part) and prefix len-3 bytes all-zero (clean @0xd0654c) or
+// non-zero (still accepted, logged suspicious @0xd0fe9f). len<3 or 4..6 ->
+// reject (ORIG v6<7 branch; no accepted form in evidence for 4..6).
+// part>=0xa -> reject (part 越界 @0xcfe1f0).
+func parseExchangeInvEqu(body []byte) (page, pos, part int, ok bool) {
+	if len(body) == 3 {
+		page, pos, part = int(body[0]), int(body[1]), int(body[2])
+	} else if len(body) >= 7 {
+		tail := body[len(body)-3:]
+		page, pos, part = int(tail[0]), int(tail[1]), int(tail[2])
+		for _, b := range body[:len(body)-3] {
+			if b != 0 {
+				slog.Printf("parseExchangeInvEqu: 前导非全 0 —— 存疑, still accepted")
+				break
+			}
+		}
+	} else {
+		return 0, 0, 0, false
+	}
+	if part >= 0xa {
+		slog.Printf("parseExchangeInvEqu: part=%d >= 0xa 越界, reject", part)
+		return 0, 0, 0, false
+	}
+	return page, pos, part, true
+}
+
+// exchangeInvEquState — ORIG ExchangeInvEqu (evidence 1.4): swap inv cell
+// (page,pos) <-> equipment slot part on the entry's held slices (player
+// +0x2e0 inventory / +0x300 equipment). Both empty -> 空閘 reject
+// (@0xd10218): no state change, no burst. Returns whether the swap happened.
+// TODO(evidence): ORIG InvPutInst/EquipSetInst internals (0x58-stride scan,
+// cell+0/+8 keys, whether the equip landing slot is corrected by item type)
+// are unproven — direct slot swap here; EquipSlot.WearMilli has no InvSlot
+// column and is dropped on equ->inv moves.
+func exchangeInvEquState(e *aoiEntry, page, pos, part int) bool {
+	invIdx, equIdx := -1, -1
+	for i := range e.Inventory {
+		if e.Inventory[i].Page == page && e.Inventory[i].Pos == pos {
+			invIdx = i
+			break
+		}
+	}
+	for i := range e.Equipment {
+		if e.Equipment[i].Part == part {
+			equIdx = i
+			break
+		}
+	}
+	if invIdx < 0 && equIdx < 0 {
+		slog.Printf("exchangeInvEquState: (%d,%d)->part%d 背包空且该位无装备, reject", page, pos, part)
+		return false
+	}
+	switch {
+	case invIdx >= 0 && equIdx >= 0: // both held: swap in place
+		inv := e.Inventory[invIdx]
+		equ := e.Equipment[equIdx]
+		e.Equipment[equIdx] = store.EquipSlot{Part: equ.Part, ID: inv.ID,
+			Count: inv.Count, Star: inv.Star, Props: inv.Props,
+			Dur: inv.Dur, MaxDur: inv.MaxDur, Broken: inv.Broken}
+		e.Inventory[invIdx] = store.InvSlot{Page: inv.Page, Pos: inv.Pos, ID: equ.ID,
+			Count: equ.Count, Star: equ.Star, Props: equ.Props,
+			Dur: equ.Dur, MaxDur: equ.MaxDur, Broken: equ.Broken}
+	case invIdx >= 0: // equip from the cell into the empty slot
+		inv := e.Inventory[invIdx]
+		e.Equipment = append(e.Equipment, store.EquipSlot{Part: part, ID: inv.ID,
+			Count: inv.Count, Star: inv.Star, Props: inv.Props,
+			Dur: inv.Dur, MaxDur: inv.MaxDur, Broken: inv.Broken})
+		e.Inventory = append(e.Inventory[:invIdx], e.Inventory[invIdx+1:]...)
+	default: // unequip into the empty cell
+		equ := e.Equipment[equIdx]
+		e.Inventory = append(e.Inventory, store.InvSlot{Page: page, Pos: pos, ID: equ.ID,
+			Count: equ.Count, Star: equ.Star, Props: equ.Props,
+			Dur: equ.Dur, MaxDur: equ.MaxDur, Broken: equ.Broken})
+		e.Equipment = append(e.Equipment[:equIdx], e.Equipment[equIdx+1:]...)
+	}
+	slog.Printf("exchangeInvEquState: (%d,%d)->(page=%d,pos=%d,part=%d) applied", page, pos, page, pos, part)
+	return true
+}
+
+// persistExchangeInvEqu — ORIG handler calls SaveCharacterEquipment
+// synchronously at exchange time (evidence 1.4: player +0x300 slice written
+// to the character row immediately, not at logout). The swap also mutates the
+// inventory slice; evidence proves only the equipment write — the inventory
+// write here is an inferred consistency guard, not a proven ORIG step.
+func (s *Server) persistExchangeInvEqu(e *aoiEntry) {
+	if s.Store == nil || e.Sess == nil || e.Sess.CharDBID <= 0 {
+		return
+	}
+	c := roleToCharacter(e)
+	if err := s.Store.SaveCharacterEquipment(c); err != nil {
+		slog.Printf("persistExchangeInvEqu: equipment %q: %v", e.Name, err)
+	}
+	if err := s.Store.SaveCharacterInventory(c); err != nil { // inferred (evidence 1.4 只証 equipment)
+		slog.Printf("persistExchangeInvEqu: inventory %q: %v", e.Name, err)
 	}
 }
 
@@ -483,9 +602,14 @@ func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 // t=466.038/1073.506/1074.260/1074.786/1075.385/1076.077/1076.633, each
 // 3-9ms after the upstream IE 0x99): bc,bb,bd,d6,c3,c4,e5,e6,e4,cb,cc,da,
 // e9,c7. Here: the attr-family rows d6,c3,c4,e5,e6,e4,cb,cc,da,e9 in golden
-// order. bc/bb/bd (item cards) and c7 (weapon range, attrcurve ticket) are
-// out of scope and NOT emitted; cd never rides the burst (audit: zero cd
-// frames on eid=2 9c01 stream). cb/cc are equipment-driven via
+// order, then c7 (weapon attack range, float32). COLANCE (evidence 5.2):
+// the earlier "c7 NOT emitted" note was wrong — golden emits c7 in 7/7
+// windows, win1-4 bow=30.0 / win5-7 melee=3.0 float32 (frames.json), and
+// ORIG pushCombatProps tail-calls pushAtkRange (1.5). bc/bb/bd (item cards,
+// needs the 0xBB builder from a3d1a24) are NOT emitted this ticket —
+// golden win4/win7's missing bc/d6 conditional branch is also not
+// implemented (inferred, evidence 2). cd never rides the burst (audit: zero
+// cd frames on eid=2 9c01 stream). cb/cc are equipment-driven via
 // DerivedStatsForAttrWithEquipCombat (orig-equip-derived-evidence.md 1.2,
 // pk-0fefd80c); the unresolved cc1 delta+7 (3.2) is not compensated.
 func (s *Server) sendOwnAttrRows(e *aoiEntry) {
@@ -539,6 +663,17 @@ func (s *Server) sendOwnAttrRows(e *aoiEntry) {
 	}
 	mk(0xda, u32le(uint32(maxLoad)))
 	mk(0xe9, u16le(uint16(e.AttribPoint)))
+	// c7 tail row: eid + float32 weapon attack range. Source: itemdata
+	// range col (木弓 1104=30, 天羅劍 1066=3 — matches golden float32 values);
+	// the bare-hand default 3.0 matches the melee windows but is unproven
+	// for a truly empty equipment slice (TODO: ORIG no-weapon value).
+	rng := 3.0
+	for _, slot := range e.Equipment {
+		if it, ok := itemdata.Get(slot.ID); ok && it.Rng > int(rng) {
+			rng = float64(it.Rng)
+		}
+	}
+	mk(0xc7, u32le(math.Float32bits(float32(rng))))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onFriendApply

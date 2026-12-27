@@ -15,6 +15,7 @@ package server
 
 import (
 	"encoding/binary"
+	"math"
 	"testing"
 
 	"tx2/internal/itemdata"
@@ -80,9 +81,13 @@ func TestExchangeInvEquPushesBowAttrRows(t *testing.T) {
 	e := d20WorldEntry(s, sess)
 	e.Level = 70
 	e.School = 5
-	e.Equipment = []store.EquipSlot{{Part: 5, ID: 1104, Count: 1}} // 木弓
+	// R3（equip-state-0x99-evidence §1.2）：body 尾 3B=(page,pos,part)。弓在背包
+	// (0,0)，body (0,0,5) → 穿上 part5：互換後 Equipment=[弓@5] 對上 golden
+	// idx 45722 cb 錨。
+	e.Equipment = nil
+	e.Inventory = []store.InvSlot{{Page: 0, Pos: 0, ID: 1104, Count: 1}} // 木弓
 
-	// golden t=466.038 IE 0x99 body verbatim: [u32 0][u16BE 0][op 05]
+	// golden t=466.038 IE 0x99 body：4B 前導 0 + (page,pos,part)=(0,0,5)
 	s.onExchangeInvEqu(sess, []byte{0, 0, 0, 0, 0, 0, 5})
 
 	rows := decodeMethodFrames(t, key0Capture(t, rx))
@@ -102,6 +107,21 @@ func TestExchangeInvEquPushesBowAttrRows(t *testing.T) {
 	if got := attrRowVals(t, rows, 0xcc, 3); !eqInts(got, []int{50, 38, 6}) {
 		t.Fatalf("cc=%v want [50 38 6]", got)
 	}
+	// 互換生效：弓 (0,0) → part5（前/後值不同）
+	if len(e.Equipment) != 1 || e.Equipment[0].Part != 5 || e.Equipment[0].ID != 1104 {
+		t.Fatalf("equipment after swap=%+v want bow@part5", e.Equipment)
+	}
+	if len(e.Inventory) != 0 {
+		t.Fatalf("inventory after swap=%+v want (0,0) emptied", e.Inventory)
+	}
+	// c7：golden win1-4 尾幀 float32 30.0（木弓 itemdata range=30）
+	c7, ok := rows[0xc7]
+	if !ok || len(c7) != 8 {
+		t.Fatalf("c7 missing/short in burst: %v", c7)
+	}
+	if rng := math.Float32frombits(binary.LittleEndian.Uint32(c7[4:8])); rng != 30.0 {
+		t.Fatalf("c7 range=%v want 30.0 (golden win1-4 木弓)", rng)
+	}
 }
 
 func TestExchangeInvEquFullFiveAndBare(t *testing.T) {
@@ -111,12 +131,15 @@ func TestExchangeInvEquFullFiveAndBare(t *testing.T) {
 	e := d20WorldEntry(s, sess)
 	e.Level = 70
 	e.School = 5
+	// R3：天羅劍在背包 (0,3)，part0 原持 2197；body (0,3,0) → 互換後四件在身
+	//（1066@part0），cb 錨 t=1076.081 不變（派生只看 id 集合）。
 	e.Equipment = []store.EquipSlot{
-		{Part: 5, ID: 1066, Count: 1}, // 天羅劍
+		{Part: 0, ID: 2197, Count: 1}, // 原持（互換後回背包）
 		{Part: 1, ID: 2142, Count: 1}, // 真武道冠
 		{Part: 3, ID: 2143, Count: 1}, // 真武伏魔道袍
 		{Part: 4, ID: 2144, Count: 1}, // 伏魔履
 	}
+	e.Inventory = []store.InvSlot{{Page: 0, Pos: 3, ID: 1066, Count: 1}} // 天羅劍
 	s.onExchangeInvEqu(sess, []byte{0, 0, 0, 0, 0, 3, 0})
 	rows := decodeMethodFrames(t, key0Capture(t, rx))
 	// golden t=1076.081
@@ -127,10 +150,28 @@ func TestExchangeInvEquFullFiveAndBare(t *testing.T) {
 	if got := attrRowVals(t, rows, 0xcc, 3); !eqInts(got, []int{50, 78, 6}) {
 		t.Fatalf("cc=%v want [50 78 6] (2144 avoid 40, Δ+7 不補)", got)
 	}
+	// c7：golden win5-7 float32 3.0（天羅劍 itemdata range=3，近戰）
+	c7, ok := rows[0xc7]
+	if !ok || len(c7) != 8 {
+		t.Fatalf("c7 missing/short in burst: %v", c7)
+	}
+	if rng := math.Float32frombits(binary.LittleEndian.Uint32(c7[4:8])); rng != 3.0 {
+		t.Fatalf("c7 range=%v want 3.0 (golden win5-7 近戰)", rng)
+	}
 
-	// 空 Equipment → 裸 lv70 公式（＝非 golden 幀值，公式輸出）
+	// 空閘（evidence §1.2 @0xd10218）：背包格空且裝備位無物 → 拒、無 burst。
+	// 原「裸公式經 0x99」案例在互換語義下不成立（全空 0x99 是空操作）；
+	// 裸公式輸出改為直接打 sendOwnAttrRows 覆蓋（＝非 golden 幀值，公式輸出）。
 	e.Equipment = nil
+	e.Inventory = nil
 	s.onExchangeInvEqu(sess, []byte{0, 0, 0, 0, 0, 0, 0})
+	if frames := key0Capture(t, rx); len(frames) != 0 {
+		t.Fatalf("empty gate must not burst, got %d frames", len(frames))
+	}
+	if len(e.Equipment) != 0 || len(e.Inventory) != 0 {
+		t.Fatalf("empty gate must not change state: equ=%v inv=%v", e.Equipment, e.Inventory)
+	}
+	s.sendOwnAttrRows(e)
 	rows = decodeMethodFrames(t, key0Capture(t, rx))
 	if got := attrRowVals(t, rows, 0xcb, 6); !eqInts(got, []int{17, 17, 35, 32, 32, 40}) {
 		t.Fatalf("bare cb=%v want [17 17 35 32 32 40]", got)

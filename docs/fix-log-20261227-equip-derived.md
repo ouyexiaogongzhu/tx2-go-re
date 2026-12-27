@@ -100,3 +100,55 @@ R2＝evidence §2 把 t=947.810 誤標「無裝備 lv70」。兩項本輪處理�
 ## 回滾（第二輪）
 
 `git revert <本輪 commit>`（fix-log/evidence 為文件，隨 commit 或單獨還原均可）。
+
+## R3（第三輪）：0x99 body 解析＋狀態互換＋立即持久化＋burst 補 c7
+
+票別：GLM 修復票（235，worktree tx2-go-re-wt-equip，branch fix/equip-derived-orig @e7b7920 追加）
+Gate：`CF gate: equip099fix count=0 opposing=false`
+依據：reports/obs-v3.2/equip-state-0x99-evidence.md（sha256 ba3b54f9…；ParseExchangeInvEqu
+@0x9e03a0、handler @0x9e2560、golden 7 窗逐幀 §1.6、COLANCE §5）
+
+### 本 commit 做的
+
+| 變更 | 內容 | 證據 |
+|---|---|---|
+| server_sync.go parseExchangeInvEqu | body 尾 3B=(page,pos,part)；len==3 極簡形直取、len>=7 前導（len-3B）全 0 乾淨／非 0 存疑仍收、len<3 或 4..6 拒；part>=0xa 拒 | §1.2 各閘字串 VA 逐條 |
+| server_sync.go exchangeInvEquState | inv 格 (page,pos) ↔ equ 位 part 直換（雙有換、僅背包穿上、僅裝備脫下）；雙空 → 空閘拒（不動賬本、不推 burst） | §1.2 空閘 @0xd10218、§1.4 ExchangeInvEqu |
+| server_sync.go persistExchangeInvEqu | 互換後立即 SaveCharacterEquipment（roleToCharacter 快照）；**inventory 立即寫為推論防呆**（evidence §1.4 只証 equipment） | §1.4（equipment 已證；inventory 標 inferred） |
+| server_sync.go sendOwnAttrRows 補 c7 | 尾行 c7 = eid + float32 武器射程（itemdata range 欄：木弓 1104=30、天羅劍 1066=3，與 golden float32 逐值吻合；空手 default 3.0 對上近戰窗，真正空手值未證 TODO）；cb/cc/e4 等推**互換後** Equipment | §1.5 pushAtkRange 尾端、§1.6 win1-4=30.0/win5-7=3.0（frames.json 實抽） |
+| 拒絕路徑 | 解析失敗／越界／空閘 → 不動 e.Equipment/e.Inventory、不發 burst | §1.3「不动账本」語義 |
+
+### 未做（列明）
+
+- **bc/bb/bd 三行不發**：需另分支 a3d1a24 的 0xBB builder（ResInsert/ResRemove/Dur 道具卡），
+  待合入後再補。golden 行集現發 d6,c3,c4,e5,e6,e4,cb,cc,da,e9,c7（11 行），缺前三行。
+- **窗4/窗7 無 bc/無 d6 的條件分支未實作**：分支條件（脫下＋aspect 未變）屬推論（evidence §2），
+  現 d6 恒發、行集恒 11 行——標 **inferred**，不冒充已證。
+- **未證閘不硬猜**（evidence §3 缺證）：R488 幻化閘、裝備類型閘、R252 EquipGateVerdict、
+  世界表條目查找、ORIG InvPutInst/EquipSetInst 內部（0x58 stride、落位是否按 item type 校正）、
+  裝備落位 WearMilli（InvSlot 無欄）——均留 TODO 註解。
+
+### c7 COLANCE（evidence §5.2 落地）
+
+舊 sendOwnAttrRows 註解「c7 … NOT emitted（attrcurve 票）」與 evidence 衝突：ORIG 7/7 窗都發 c7
+（pushCombatProps 尾端 pushAtkRange）。本 commit 改註解並補發；射程值來源 itemdata range 欄
+（30.0/3.0 與 golden 逐窗吻合），attrcurve 票如其後續只須核對公式。
+
+### 測試（先紅後綠，真實 live 入口＋loopback UDP）
+
+- 紅（5 測全 FAIL，原因正確：無互換［equipment after swap=[]］、無閘［part overflow got 10 frames］、
+  無 c7）：TestExchangeInvEquPushesBowAttrRows／FullFiveAndBare／SwapEquipPersistC7／
+  PartOverflowReject／SuspiciousPrefixAccepted。
+- 綠（src/ 下，go1.26.0，PATH=/home/vincent/go/bin TMPDIR=/home/vincent/tmp-go，同版 e7b7920+本 diff）：
+  - `go build ./...` → exit 0；`go vet ./internal/server/` → exit 0
+  - `go test ./internal/config/ ./internal/protocol/ -count=1` → ok / ok
+  - `go test ./internal/server/ -run "TestReplayCh0|TestReplay0007|TestDerived|TestExchangeInvEqu" -count=1` → ok
+  - 新檔 equip_exchange_body_test.go：合法 7B body（弓 (0,0)→part5）互換生效＋寫庫讀回（FindCharacterByNameGlobal）
+    ＋c7=30.0；part=0xa 拒＋無變更＋無 burst；前導非 0 存疑仍收仍換。
+  - 既有兩測改互換語義：弓改放背包 (0,0)（body (0,0,5) 穿上）、五件改 1066 在 (0,3)（body (0,3,0)
+    換上，2197 回背包）；cb/cc golden 錨不變；裸公式案例改直接打 sendOwnAttrRows（全空 0x99 現為空操作，
+    語義依空閘）。
+
+### 回滾（第三輪）
+
+`git revert <本輪 commit>`（單 commit：server_sync.go＋兩測試檔＋本 fix-log）。
