@@ -296,7 +296,9 @@ func BuildAcceptQuest(entityID uint32, questID uint16, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 32)
 	body = append(body, le16(questID)...)
 	body = append(body, make([]byte, 30)...)
-	return BuildEntityClientMethodSub(mthAcceptQuest, entityID, 0, body, a5, a6, 0)
+	// subID = g_1725ac0 = 0x5d on the ORIG wire (golden-1222 idx 4687 55B:
+	// body [eid][5d][qid][30x00]); the old 0 sent sub=00.
+	return BuildEntityClientMethodSub(mthAcceptQuest, entityID, 0x5d, body, a5, a6, 0)
 }
 
 // BuildFinishQuest: same 32-byte layout as BuildAcceptQuest. Recovered at

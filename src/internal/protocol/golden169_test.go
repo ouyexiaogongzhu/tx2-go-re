@@ -371,10 +371,11 @@ func TestGolden169ResInsertRemove(t *testing.T) {
 }
 
 func TestGolden169QuestFamily(t *testing.T) {
-	// AcceptQuest zword 0x7eef10 / FinishQuest 0x7ef050: entity method sub
-	// 0x52/0x54, body [questID u16][30 zeros] (32B).
+	// AcceptQuest zword 0x7eef10: entity method sub wire 0xbd (g_17255fc
+	// runtime, golden-1222 idx 4687) subID 0x5d (g_1725ac0); FinishQuest
+	// 0x7ef050 wire 0x54, body [questID u16][30 zeros] (32B).
 	got := BuildAcceptQuest(7, 0x100, 0, 0)
-	goldenHex(t, got, "b801000000005200250700000000000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
+	goldenHex(t, got, "b80100000000bd0025070000005d000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
 	got = BuildFinishQuest(7, 0x101, 0, 0)
 	goldenHex(t, got, "b801000000005400250700000000010100000000000000000000000000000000000000000000000000000000000000000000", "FinishQuest")
 	// ReliveQuest zword 0x7f3680: method sub 0x5a, body [questID u32]
@@ -448,9 +449,10 @@ func TestGolden169CountersValue(t *testing.T) {
 }
 
 func TestGolden169QuestsPropUpdate(t *testing.T) {
-	// zword 0x7ef432: msgID 0xf1, body [count u8][3 zero pad][u64 LE ids].
+	// msgID 0xf1; body [eid u32][u8 count][3 zero pad][u32 LE ids] -
+	// golden-1222 idx 4685/4976/46995 (bodyLen = 8+4*count, eid prefixed).
 	got := BuildQuestsPropUpdate(7, []uint64{1, 2}, 0, 0)
-	goldenHex(t, got, "b80100000000f10014020000000100000000000000020000000000000000000000", "QuestsPropUpdate")
+	goldenHex(t, got, "b80100000000f100100700000002000000010000000200000000000000", "QuestsPropUpdate")
 }
 
 // ---------------------------------------------------------------------------
@@ -629,4 +631,32 @@ func TestGolden169TaggedPropsFamily(t *testing.T) {
 	// [tail u32].
 	got = BuildMonsterTaggedPropsFull(7, []uint32{1, 2}, 3, 0, 0)
 	goldenHex(t, got, "b80100000000f80013070000001d010000001d020000001e0300000000000000", "MonsterTaggedPropsFull")
+}
+// golden1222Wire compares a builder frame against the captured 9c01 wire
+// frame: chanWrapB801 maps builder[6:len-4] to wire[6:len-9] (msgID byte,
+// u16 BE bodyLen, body - head key/trailer are transport).
+func golden1222Wire(t *testing.T, got []byte, wireHex, name string) {
+	t.Helper()
+	wire, err := hex.DecodeString(wireHex)
+	if err != nil {
+		t.Fatalf("%s: golden hex: %v", name, err)
+	}
+	g := hex.EncodeToString(got[6 : len(got)-4])
+	w := hex.EncodeToString(wire[6 : len(wire)-9])
+	if g != w {
+		t.Fatalf("%s: builder[6:] = %s, want wire[6:] = %s", name, g, w)
+	}
+}
+
+func TestGolden1222QuestAcceptDownlink(t *testing.T) {
+	// golden-1222 quest-1301 accept downlink, t=397.885 (frames.json):
+	// idx 4685 0xf1 30B quest-list push, then idx 4687 0xbd 55B accept ack.
+	// Byte-level: builder frames must reproduce the wire payload fields.
+	const key = uint64(0x8a3dba85) // wire key slot ba853d8a LE
+	golden1222Wire(t, BuildQuestsPropUpdate(2, []uint64{1301}, key, key),
+		"9c01ba853d8af1000c0200000001000000150500006c0500009602000001",
+		"QuestsPropUpdate idx4685")
+	golden1222Wire(t, BuildAcceptQuest(2, 1301, key, key),
+		"9c01ba853d8abd0025020000005d15050000000000000000000000000000000000000000000000000000000000006d0500009602000001",
+		"AcceptQuest idx4687")
 }

@@ -114,9 +114,12 @@ func (s *Server) questAccept(e *aoiEntry, qid int) {
 		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
 		// Quest item grants (questdata.questItems -> grantItems in the binary).
 		s.grantQuestItems(e, qid)
-		// Quest data update (progress map placeholder: state=1 accepted).
-		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 1,
-			map[uint64]int64{1: 0}, 0, uint64(e.Sess.ChannelKey)))
+		// No QuestDataUpdate here: ORIG's accept path (onAcceptQuestIE
+		// 149/189/250/251/295) sends only pushQuestList + BuildAcceptQuest +
+		// grantItems - the 0x59 builder is called from repushQuestProgress /
+		// creditSceneKill / killMonsterBy, and golden-1222 carries zero real
+		// 0x59 downlinks (census: 124x 15B ACKs only). The 43B placeholder
+		// frame had no ORIG counterpart.
 	}
 	// Henshin (form change) quests.
 	if h, ok := questdata.HenshinOf(qid); ok {

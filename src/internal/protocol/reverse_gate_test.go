@@ -68,7 +68,7 @@ var decompCitedIDs = map[byte]string{
 	0x51: "BuildNpcDialog 舊 0x51 形已廢 — 2026-12-27 改 ORIG wire 0xb3（golden-1222 idx 44574/44692；decomp 0x80b4e0）",
 	0xb3: "BuildNpcDialog@0x80b4e0 (tagged.go; golden-1222 b3 幀 2 形 byte-exact)",
 	0xb4: "BuildNpcDialog2@0x80b820 (tagged.go; golden-1222 idx 37801 byte-exact)",
-	0x52: "BuildAcceptQuest@0x7eef10",
+	0xbd: "BuildAcceptQuest@0x7eef10 - g_17255fc runtime 0xbd, sub g_1725ac0=0x5d (golden-1222 idx 4687; catalog-order 0x52 guess retired)",
 	0x54: "BuildFinishQuest@0x7ef050",
 	0x56: "BuildItemDurUpdate@0x7ebd2a",
 	0x59: "BuildQuestDataUpdate@0x7e5472",
