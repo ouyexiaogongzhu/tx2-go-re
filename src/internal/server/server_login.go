@@ -607,6 +607,66 @@ func isOpaqueMovementBundle(ieRegion []byte) bool {
 		ieRegion[0] == 0xbd && ieRegion[1] == 0x00 && ieRegion[2] == 0x10
 }
 
+// movementFramePos feeds the opaque movement family's inline coordinates
+// into the same position pipeline as onAvatarUpdate. ORIG dispatch
+// (onBaseAppPacketLocked 0x9502c0) sends head 0x02 → onAvatarUpdate 0x958580
+// (payload after the head: 3×f32 LE, min 12B, finite-checked, written to the
+// avatar pos with the dirty flag +0xb0=1, yaw byte @payload+12 when
+// len≥14) and head 0x03 → onPoseUpdate 0x9578e0 (same coords, pose
+// broadcast). Wire offsets verified byte-by-byte against golden-1222 +
+// live captures (b8_movement_pos_test.go): 31B [02] coords @inner[1:13],
+// 39B [03] @inner[9:21], [05] @inner[13:25]. Ack shape, seq counting and
+// the opaque (no-IE-dispatch) routing are untouched — ORIG echoes the
+// family too; only the avatar state now moves.
+func (s *Server) movementFramePos(sess *session.Session, region []byte) {
+	var off int
+	switch region[0] {
+	case 0x02:
+		off = 1
+	case 0x03:
+		off = 9
+	case 0x05:
+		off = 13
+	default: // bd 00 10 compounds carry no inline coords
+		return
+	}
+	if off+12 > len(region) {
+		return
+	}
+	e := s.entryOfSession(sess)
+	if e == nil {
+		return
+	}
+	pos := [3]float64{
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off:]))),
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off+4:]))),
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off+8:]))),
+	}
+	if !entPosFinite(pos) {
+		return
+	}
+	before := e.Pos
+	e.Pos = pos
+	if region[0] == 0x02 && len(region) >= 14 { // ORIG 0x958580 payload+12 yaw byte
+		e.YawB = int8(region[13])
+		e.HasPoseDir = true
+	}
+	e.HasLastPos = true
+	e.LastPosSent = pos
+	sess.PlayerPos = pos
+	sess.HasPlayerPos = true
+	entFact("pos_updated", sess, e.Name, map[string]any{
+		"before": before, "after": pos, "source": "b8_movement", "valid": true,
+	})
+	s.aoiBroadcastPos(e)
+	// mirror the move into the aoi grid so AOI enter/leave hooks fire
+	// (same as onAvatarUpdate); persistence rides the existing
+	// roleSaveTick→persistRoleData→SaveCharacterPosition chain.
+	if s.grid != nil {
+		s.grid.gridSyncPos(e)
+	}
+}
+
 // bdEquipBundleIEs unwraps the golden-1222 equip uplink bundle
 // (frames.json idx 55248..55542): [bd][len u16 BE][body][99][len u16 BE]
 // [body] followed by an unframed tail (movement record + channel token)
@@ -882,6 +942,7 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if isOpaqueMovementBundle(ieRegion) {
 		sess.LastAckedClientSeq = int64(seq)
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		s.movementFramePos(sess, ieRegion)
 		if _, seen := s.bc01LogSeen.LoadOrStore("mv:"+sessTag(sess), struct{}{}); !seen {
 			slog.Printf("opaque-b801-movement: tag=%q len=%d (ack-only, no IE split)",
 				sessTag(sess), len(body))
