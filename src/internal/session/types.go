@@ -88,10 +88,6 @@ type Session struct {
     // RESET; autoEnterAfterCreate consumes this to skip its create-ack-paced
     // (+1.17s) duplicate 0005 (re/b9-out/report.md §4 double-0005 divergence).
     ColdEntryResetSent bool
-    // H3 (crash 0x491533): onSelectCharWrapped sends the 0x82 characterDetail
-    // row BEFORE the immediate 0005 RESET; selectCharacterImpl consumes this
-    // to skip its own would-be duplicate row.
-    C3DetailRowSent bool
     AvatarDbid int64
     BundleSeen int
     PoseUpdates int
