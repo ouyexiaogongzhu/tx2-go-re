@@ -2466,10 +2466,14 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 // accounts (wire shape [00][op][len u16be][eid u32le][payload]; capture char
 // 「顶顶顶顶地方」: d7 sex=02, d6 aspect 15×00, d3 captured name) with the live
 // player's identity, re-pointing the account eid to the live wire eid (the
-// second login's eid drift, obs F5). Fires for ops 0xd3/0xd6/0xd7 whose
+// second login's eid drift, obs F5). Fires for ops 0xd3/0xd6/0xd7 and the
+// self-stat frames 0006/c1/e3/c3/c4/e5/e6/e4 (doc #2/#589-#595) whose
 // account eid is the capture player's (2) and for 0007 (via
 // replayCCPNameRewrite); every other replay account stays
-// byte-verbatim. Payload semantics = charlist card (entryAspect15B /
+// byte-verbatim — including cb/cc/cd, whose live-value derivation is
+// unverified against ORIG golden (DerivedStatsForAttr counter-example,
+// fix-log-20261227-replay-ch0 未定清單). Payload semantics = charlist card
+// (entryAspect15B /
 // PhysiqueWithSchoolHex byte0 forced to the live school / NameBytes GBK).
 // replayCCPNameRewrite swaps the docHasHead replay's 0007 createCellPlayer
 // captured name (顶顶顶顶地方) for the live player's (obs-30f87b4 sid=33712:
@@ -2477,8 +2481,10 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 // replays verbatim). mercFrame shape [00][07][len u16be][body]: body = 32B
 // header + attr blob, then [namelen u8][name GBK][421B pickle tail]. Only
 // the name slice moves (envelope len adjusted); the tail-width + capture-
-// name gates keep every other 0007 shape byte-verbatim. Level/attrs stay
-// golden (not part of the reported defect).
+// name gates keep every other 0007 shape byte-verbatim — except the tail's
+// physique9 @17 (capture sex=02), spliced in place from the same live
+// source as the d7 account so the two frames cannot disagree on sex
+// (replay-ch0 2026-12-27). Level/attrs stay golden.
 func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	const nameAt = 191 // doc[191]=namelen u8, doc[192:]=name (asset frame #1311)
 	const tailLen = 421
@@ -2505,9 +2511,30 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	out = append(out, byte(len(nb)))
 	out = append(out, nb...)
 	out = append(out, doc[nameAt+1+nl:]...)
+	// tail physique9 @17: same live source as the d7 account so the two
+	// frames cannot contradict each other's sex; splice in place, tail
+	// width and envelope len unchanged.
+	ts := nameAt + 1 + len(nb)
+	capPhys, _ := hex.DecodeString("0902010000803f0002")
+	if ts+26 <= len(out) && bytes.Equal(out[ts+17:ts+26], capPhys) {
+		p := livePhysique9(e)
+		copy(out[ts+17:ts+26], p[:])
+	}
 	out[2] = byte((len(out) - 4) >> 8)
 	out[3] = byte(len(out) - 4)
 	return out
+}
+
+// livePhysique9 is the single physique source shared by the d7 account and
+// the 0007 tail physique9 (stored PhysiqueHex, byte0 forced to the live
+// school; empty storage falls back to the D15 go.exe default 9B).
+func livePhysique9(e *aoiEntry) [9]byte {
+	phys := [9]byte{9, 1, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f}
+	if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
+		copy(phys[:min(9, len(b))], b)
+	}
+	phys[0] = byte(e.School)
+	return phys
 }
 
 func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
@@ -2518,7 +2545,7 @@ func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 		return replayCCPNameRewrite(doc, e)
 	}
 	switch doc[1] {
-	case 0xd3, 0xd6, 0xd7:
+	case 0xd3, 0xd6, 0xd7, 0x06, 0xc1, 0xe3, 0xc3, 0xc4, 0xe5, 0xe6, 0xe4:
 	default:
 		return nil
 	}
@@ -2533,20 +2560,87 @@ func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 		a := entryAspect15B(e.AppearanceHex, e.Equipment)
 		payload = a[:]
 	case 0xd7:
-		phys := [9]byte{9, 1, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f}
-		if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
-			copy(phys[:min(9, len(b))], b)
-		}
-		phys[0] = byte(e.School)
+		phys := livePhysique9(e)
 		payload = phys[:]
 	case 0xd3:
 		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
 		payload = append([]byte{byte(len(nb))}, nb...)
+	default:
+		// goldenPayload gates the frame shape: an unexpected length returns
+		// nil and the frame replays byte-verbatim.
+		if payload = replaySelfStatsPayload(doc[1], doc[8:], e); payload == nil {
+			return nil
+		}
 	}
 	out := make([]byte, 0, 8+len(payload))
 	out = append(out, 0x00, doc[1], byte((len(payload)+4)>>8), byte(len(payload)+4))
 	out = append(out, u32le(uint32(e.WireEID))...)
 	return append(out, payload...)
+}
+
+// replaySelfStatsPayload rebuilds the capture player's stat frames (doc
+// #2/#589-#595: 0006/c1/e3/c3/c4/e5/e6/e4) with this session's live values;
+// payload formulas mirror the sendOrigWorldAttrPush attrBlock builders
+// (mhp=MaxHPForSchool, e4=BaseAttributeBuf+加点, hp/sp=store fields) — the
+// only ops whose live derivation reproduces the ORIG golden bytes at lv1
+// (mhp=92 msp=240 base 6×13). cb/cc/cd are deliberately NOT handled:
+// DerivedStatsForAttr yields [12 12 9 12 12 6]/[18 24 18] at lv1 while the
+// ORIG golden carries [3,3,6,4,4,6]/[6,6,0], so their live derivation is
+// unverified and the frames stay byte-verbatim.
+func replaySelfStatsPayload(op byte, golden []byte, e *aoiEntry) []byte {
+	lv := e.Level
+	if lv < 1 {
+		lv = 1
+	}
+	switch op {
+	case 0x06: // createBasePlayer [eid u32le][type u16le]; type stays golden
+		if len(golden) != 2 {
+			return nil
+		}
+		return golden
+	case 0xc1, 0xe3: // lv u8 / isAlive u8
+		if len(golden) != 1 {
+			return nil
+		}
+		if op == 0xc1 {
+			return []byte{byte(lv)}
+		}
+		if e.Dead {
+			return []byte{0}
+		}
+		return []byte{1}
+	case 0xc3, 0xc4, 0xe5, 0xe6: // u32 mhp / msp / hp / sp
+		if len(golden) != 4 {
+			return nil
+		}
+		var v uint32
+		switch op {
+		case 0xc3:
+			v = uint32(config.MaxHPForSchool(e.School, lv))
+		case 0xc4:
+			v = uint32(config.MaxSPForSchool(e.School, lv))
+		case 0xe5:
+			v = uint32(e.HP)
+		case 0xe6:
+			v = uint32(e.SP)
+		}
+		return u32le(v)
+	case 0xe4: // 13×u16 base attrs, slots 0-5 + unspent 加点
+		if len(golden) != 26 {
+			return nil
+		}
+		base := config.BaseAttributeBuf(lv)
+		out := make([]byte, 0, 26)
+		for i := 0; i < 13; i++ {
+			v := base[i%6]
+			if i < 6 {
+				v += e.AttribAdd[i]
+			}
+			out = append(out, u16le(uint16(v))...)
+		}
+		return out
+	}
+	return nil
 }
 
 func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
