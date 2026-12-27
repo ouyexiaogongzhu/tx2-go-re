@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"tx2/internal/itemdata"
 )
 
 // ---------------------------------------------------------------------------
@@ -1474,6 +1476,33 @@ func DerivedStatsForAttrWithEquip(attr [6]int, equip [6]int) DerivedStats {
 		summed[i] = attr[i] + equip[i]
 	}
 	return DerivedStatsForAttr(summed)
+}
+
+// DerivedStatsForAttrWithEquipCombat adds the equipped items' combat fields
+// straight into the derived slots (ORIG server.equipCombatOf →
+// DerivedStatsForAttrWithEquip, reports/obs-v3.2/orig-equip-derived-evidence.md
+// §1.2, pk-0fefd80c, golden 5-equipment-state 12-delta check §2): pmin/pmax/
+// pdef/mmin/mmax/mdef → cb0..5, hit/avoid/cri → cc0..2, each a raw integer
+// add, multi-piece summed; cd never sees equipment (§2.2); unknown item ids
+// contribute 0. The unresolved cc1 Δ+7 (§3.2) is NOT compensated here.
+func DerivedStatsForAttrWithEquipCombat(attr [6]int, equipIDs []int) DerivedStats {
+	d := DerivedStatsForAttr(attr)
+	for _, id := range equipIDs {
+		c, ok := itemdata.CombatOf(id)
+		if !ok {
+			continue
+		}
+		d.PhyMagic[0] += c.PhyAtkMin
+		d.PhyMagic[1] += c.PhyAtkMax
+		d.PhyMagic[2] += c.PhyDef
+		d.PhyMagic[3] += c.MagAtkMin
+		d.PhyMagic[4] += c.MagAtkMax
+		d.PhyMagic[5] += c.MagDef
+		d.HitAvoidCri[0] += c.Hit
+		d.HitAvoidCri[1] += c.Avoid
+		d.HitAvoidCri[2] += c.Cri
+	}
+	return d
 }
 
 func DerivedStatsForLevel(level int) DerivedStats {

@@ -3692,7 +3692,15 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		for i := range b {
 			b[i] += e.AttribAdd[i]
 		}
-		d := config.DerivedStatsForAttr(b)
+		// Equipment combat terms ride the ORIG equip→slot mapping (§1.2
+		// orig-equip-derived-evidence.md, pk-0fefd80c): raw integer adds into
+		// cb0..5/cc0..2; cd untouched. e.Equipment is the live entity's held
+		// values; unknown ids contribute 0.
+		equipIDs := make([]int, 0, len(e.Equipment))
+		for _, slot := range e.Equipment {
+			equipIDs = append(equipIDs, slot.ID)
+		}
+		d := config.DerivedStatsForAttrWithEquipCombat(b, equipIDs)
 		pmk := u32le(uint32(len(d.PhyMagic)))
 		for _, v := range d.PhyMagic {
 			pmk = append(pmk, u16le(uint16(v))...)
