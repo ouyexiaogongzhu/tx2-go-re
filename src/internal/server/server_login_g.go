@@ -636,7 +636,7 @@ func (s *Server) onStoneUse(sess *session.Session, body []byte) {
 // decompile-verified: onSummonKobold @ 0xa2ab60 (orig-kobold-evidence.md
 // §1.2, 逐分支): 0xBD/sub122（0x7a）C→S，Exposed183 无参。
 //   a 帶體只進 log、不消費、繼續往下；b world 表無本會話條目 ⇒ 忽略；
-//   c TW2_KOBOLD=0 ⇒ 不回包；d NPCSpace==14（黃泉幽境）拒＋combat notice
+//   c TW2_KOBOLD=0 ⇒ 不回包；d SpaceID==tpHellSpace（黃泉幽境 0x0e）拒＋combat notice
 //   「此界尚無土地神」（擋手打 0xBD/sub122）；e 無 conn ⇒ 不回包；
 //   f 回包 0xBD/sub20 kobold_summon 零參 eid=playerEid（客戶端
 //   residentCmd.showKoboldEnd() 本地造物，服務端不下發實體），只發本人，
@@ -656,8 +656,8 @@ func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
 		slog.Printf("★[土地公公] summonKobold TW2_KOBOLD=0 ⇒ 不回包 tag=%q", sessTag(sess))
 		return
 	}
-	if e.NPCSpace == 14 {
-		slog.Printf("★[土地公公] %s 在黃泉幽境（NPCSpace=%d）发了 summonKobold ⇒ 拒绝（此界无土地神；挡手打 0xBD/sub122）", e.Name, e.NPCSpace)
+	if e.SpaceID == tpHellSpace {
+		slog.Printf("★[土地公公] %s 在黃泉幽境（SpaceID=%d）发了 summonKobold ⇒ 拒绝（此界无土地神；挡手打 0xBD/sub122）", e.Name, e.SpaceID)
 		s.pushCombatNotice(e, "此界尚無土地神")
 		return
 	}
