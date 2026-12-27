@@ -607,6 +607,31 @@ func isOpaqueMovementBundle(ieRegion []byte) bool {
 		ieRegion[0] == 0xbd && ieRegion[1] == 0x00 && ieRegion[2] == 0x10
 }
 
+// bdEquipBundleIEs unwraps the golden-1222 equip uplink bundle
+// (frames.json idx 55248..55542): [bd][len u16 BE][body][99][len u16 BE]
+// [body] followed by an unframed tail (movement record + channel token)
+// that no consumer reads. Returns the two dispatchable IEs, or nil for
+// any other bd compound — those stay on the opaque ack-only path.
+func bdEquipBundleIEs(region []byte) []*protocol.IE {
+	if len(region) < 6 || region[0] != 0xbd || region[1] != 0x00 {
+		return nil
+	}
+	l1 := int(binary.BigEndian.Uint16(region[1:3]))
+	p2 := 3 + l1
+	if p2+3 > len(region) || region[p2] != 0x99 {
+		return nil
+	}
+	l2 := int(binary.BigEndian.Uint16(region[p2+1 : p2+3]))
+	end := p2 + 3 + l2
+	if end > len(region) {
+		return nil
+	}
+	return []*protocol.IE{
+		{ID: 0xbd, Len: l1, Body: region[3:p2], Offset: 0, End: p2},
+		{ID: 0x99, Len: l2, Body: region[p2+3:end], Offset: p2, End: end},
+	}
+}
+
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
 // wrapper, ORIG-faithful (see the b801 channel block comment above).
 func (s *Server) onB8Channel(sess *session.Session, body []byte) {
@@ -825,6 +850,23 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	ieRegion := inner
 	if len(inner) >= 4 {
 		ieRegion = inner[:len(inner)-4]
+	}
+	// BD-BUNDLE FIX 2026-12-27 (golden-1222 frames.json idx 55248..55542,
+	// six 68B equip uplinks; reports/obs-v3.2/equip-uplink-0xbd-evidence.md):
+	// the equip datagram is a [id][len u16 BE] two-record bundle — rec1
+	// 0xbd len=16 (sub-slot, body[4]=0x83 -> onDoEmote) + rec2 0x99 len=7
+	// (equip exchange; ORIG onBaseAppPacketLocked 0x9502c0 routes IE 0x99
+	// -> onExchangeInvEqu 0x9e2560). The opaque path below acked the whole
+	// frame with no dispatch, so the 0x99 record never reached the handler.
+	// Only this exact record shape unwraps; every other bd 00 10 compound
+	// (bd+movement, bd+bd — live sid=57190/45890 families) stays opaque.
+	if bdies := bdEquipBundleIEs(ieRegion); bdies != nil {
+		sess.LastAckedClientSeq = int64(seq)
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		for _, ie := range bdies {
+			s.dispatchIE(sess, ie)
+		}
+		return
 	}
 	// OPAQUE MOVEMENT FIX 2026-12-26 (live sid=45890 02:10:41.383-43.071,
 	// run/framelog-c0ack.log + cluster-manual-c0ack.log): the 39B 03 01/
