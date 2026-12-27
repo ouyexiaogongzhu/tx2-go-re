@@ -32,8 +32,9 @@ func TestNpcDialogKeyedPushReachesLoopback(t *testing.T) {
 		t.Fatalf("sendNpcDialogOpen: want 1 frame (b3 dialog push; 0xA6 已刪), captured %d — companion push key=00000000 dropped by the KEY0 GATE:%s", len(frames), key0Hexes(frames))
 	}
 	push := frames[0]
-	if push[0] != 0xb8 || push[1] != 0x01 {
-		t.Fatalf("frame 2 is not a b801 envelope: %x", push)
+	// fix/chanwrap：真線形 = 9c01 通道信封（key 槽位置不變 [2:6]）。
+	if push[0] != 0x9c || push[1] != 0x01 {
+		t.Fatalf("frame 2 is not a 9c01 channel envelope: %x", push)
 	}
 	if key := binary.LittleEndian.Uint32(push[2:6]); key != key0TestKey {
 		t.Fatalf("b801 key slot = %08x, want %08x", key, key0TestKey)

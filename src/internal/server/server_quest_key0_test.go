@@ -106,18 +106,11 @@ func TestQuestCompleteKeyedDownlinkReachesLoopback(t *testing.T) {
 			[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}},
 			0, uint64(key0TestKey)),
 	}
+	// fix/chanwrap：以真線形（9c01 封裝）比對，seq/echo 不 pin。
 	for i, w := range want {
-		wh := hex.EncodeToString(w)
-		found := false
-		for _, f := range frames {
-			if hex.EncodeToString(f) == wh {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("completion frame %d missing on loopback (captured %d):\n want %s%s",
-				i, len(frames), wh, key0Hexes(frames))
+		if n := chanWrapMatchCount(frames, w, key0TestKey); n < 1 {
+			t.Fatalf("completion frame %d missing on loopback (captured %d):\n want inner %x%s",
+				i, len(frames), w[6:len(w)-4], key0Hexes(frames))
 		}
 	}
 	key0AssertNoZeroKey(t, frames, "questComplete")
@@ -137,18 +130,11 @@ func TestQuestKillProgressKeyedDownlinkReachesLoopback(t *testing.T) {
 	s.creditSceneKill(e, &monsterRec{EID: 9, Name: "slime", MonsterNo: id, Lv: 3})
 
 	frames := key0Capture(t, rx)
-	want := hex.EncodeToString(protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0,
-		map[uint64]int64{uint64(id): 1}, 0, uint64(key0TestKey)))
-	found := false
-	for _, f := range frames {
-		if hex.EncodeToString(f) == want {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Fatalf("kill-progress frame missing on loopback (captured %d):\n want %s%s",
-			len(frames), want, key0Hexes(frames))
+	want := protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0,
+		map[uint64]int64{uint64(id): 1}, 0, uint64(key0TestKey))
+	if n := chanWrapMatchCount(frames, want, key0TestKey); n < 1 {
+		t.Fatalf("kill-progress frame missing on loopback (captured %d):\n want inner %x%s",
+			len(frames), want[6:len(want)-4], key0Hexes(frames))
 	}
 	key0AssertNoZeroKey(t, frames, "creditSceneKill")
 }
@@ -164,14 +150,13 @@ func TestSyncQuestPushesKeyedDownlinkReachesLoopback(t *testing.T) {
 	s.pushQuestList(e)
 
 	frames := key0Capture(t, rx)
-	want := hex.EncodeToString(protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(key0TestKey), 0))
+	want := protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(key0TestKey), 0)
 	if len(frames) != 2 {
 		t.Fatalf("want exactly 2 keyed pushes, captured %d:%s", len(frames), key0Hexes(frames))
 	}
-	for i, f := range frames {
-		if hex.EncodeToString(f) != want {
-			t.Fatalf("push %d is %s, want keyed %s", i, hex.EncodeToString(f), want)
-		}
+	// fix/chanwrap：兩個 push 內容相同但 seq 各自遞增 — 以真線形逐幀比對。
+	if n := chanWrapMatchCount(frames, want, key0TestKey); n != 2 {
+		t.Fatalf("want 2 wrapped keyed pushes, matched %d:%s", n, key0Hexes(frames))
 	}
 }
 
@@ -204,14 +189,8 @@ func TestQuestAcceptReqLvGate(t *testing.T) {
 	e.Level = rl - 2 // rl > lv+2 is false: gate must open
 	s.questAccept(e, qid)
 	frames = key0Capture(t, rx)
-	want := hex.EncodeToString(protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(key0TestKey)))
-	found := false
-	for _, f := range frames {
-		if hex.EncodeToString(f) == want {
-			found = true
-			break
-		}
-	}
+	want := protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(key0TestKey))
+	found := chanWrapMatchCount(frames, want, key0TestKey) >= 1
 	if !found {
 		t.Fatalf("accept frame missing at lv=%d rl=%d (captured %d):\n want %s%s",
 			e.Level, rl, len(frames), want, key0Hexes(frames))

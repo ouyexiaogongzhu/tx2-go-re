@@ -51,17 +51,17 @@ func TestB8QuestAcceptHeaderless(t *testing.T) {
 		rx.SetReadDeadline(time.Now().Add(60 * time.Millisecond))
 	}
 
-	acceptHex := hex.EncodeToString(protocol.BuildAcceptQuest(uint32(e.WireEID), 1301, 0, uint64(key)))
-	found := false
+	// fix/chanwrap：下行出口把 b8 方法幀封裝成 9c01 通道幀 — 以真線形比對。
+	var frames [][]byte
 	for _, h := range got {
-		if h == acceptHex {
-			found = true
-			break
+		if b, err := hex.DecodeString(h); err == nil {
+			frames = append(frames, b)
 		}
 	}
-	if !found {
-		t.Fatalf("no BuildAcceptQuest(wire=%d,1301) downlink; frames=%v logs=%q",
-			e.WireEID, got, logs.String())
+	accept := protocol.BuildAcceptQuest(uint32(e.WireEID), 1301, 0, uint64(key))
+	if n := chanWrapMatchCount(frames, accept, key); n != 1 {
+		t.Fatalf("no wrapped BuildAcceptQuest(wire=%d,1301) downlink (matched %d); frames=%v logs=%q",
+			e.WireEID, n, got, logs.String())
 	}
 	inQuests := false
 	for _, q := range e.Quests {
