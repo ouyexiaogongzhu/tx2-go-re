@@ -229,6 +229,26 @@ func BuildCashProp24(eid uint32, cash uint32) []byte {
 	return stallVarlen(0x58, body)
 }
 
+// BuildCashSyncD8 encodes the stall cash sync varlen 0xd8; body is the same
+// 8B [eid u32 LE][cash u32 LE] as BuildCashProp24 — golden 26 幀 mid=0xd8
+// (shop-replay-verify.md §1.4). BuildCashProp24 (0x58) stays for other paths.
+func BuildCashSyncD8(eid uint32, cash uint32) []byte {
+	body := make([]byte, 8)
+	binary.LittleEndian.PutUint32(body[0:4], eid)
+	binary.LittleEndian.PutUint32(body[4:8], cash)
+	return stallVarlen(0xd8, body)
+}
+
+// BuildStallLedger encodes the chat_to_combat 0x9a purchase ledger:
+// [playerEID u32 LE][u8 len][GBK text] — no name/channel tail
+// (golden 25 幀 len 恰等 4+1+文本, shop-replay-verify.md §1.3).
+func BuildStallLedger(playerEID uint32, text []byte) []byte {
+	body := make([]byte, 0, 5+len(text))
+	body = append(body, byte(playerEID), byte(playerEID>>8), byte(playerEID>>16),
+		byte(playerEID>>24), byte(len(text)))
+	return stallVarlen(0x9a, append(body, text...))
+}
+
 // BuildResInsertAE encodes Role res_insert 0xAE:
 // [eid u32][kind u8][ITEM_INFO][page u8][pos u8].
 func BuildResInsertAE(eid uint32, kind uint8, itemInfo []byte, page, pos uint8) []byte {

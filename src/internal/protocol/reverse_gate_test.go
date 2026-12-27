@@ -41,6 +41,7 @@ import (
 var goldenDownlinkIDs = map[byte]bool{
 	0x05: true, 0x06: true, 0x07: true, 0x08: true, 0x0f: true,
 	0x80: true, 0x81: true, 0x82: true,
+	0x9a: true, // golden 25 幀購入賬目（shop-replay-verify.md §1.3，frames.json sha d8c16d73）
 	0xc1: true, 0xc3: true, 0xc4: true, 0xcb: true, 0xcc: true, 0xcd: true,
 	0xd3: true, 0xd6: true, 0xd7: true,
 	0xe3: true, 0xe4: true, 0xe5: true, 0xe6: true,
@@ -213,6 +214,8 @@ var builderRegistry = map[string]interface{}{
 	"BuildStallFull":                  BuildStallFull,
 	"BuildStallRetrieve":              BuildStallRetrieve,
 	"BuildCashProp24":                 BuildCashProp24,
+	"BuildCashSyncD8":                 BuildCashSyncD8,
+	"BuildStallLedger":                BuildStallLedger,
 	"BuildResInsertAE":                BuildResInsertAE,
 	"BuildResRemoveAF":                BuildResRemoveAF,
 	"BuildNpcDialogText":              BuildNpcDialogText,

@@ -23,6 +23,7 @@ package server
 import (
 	"context"
 	"encoding/binary"
+	"strconv"
 	"sync"
 	"time"
 
@@ -102,6 +103,25 @@ func stallItemInfo(itemID, cwrap, price int) []byte {
 
 func encodeStallGBK(s string) ([]byte, error) {
 	return textenc.EncodeGBK(s)
+}
+
+// stallPriceText renders a price as 金(10000)/银(100)/铜(1) with zero units
+// omitted — golden 25 賬目樣本：250→2银50铜、729000→72金90银、10000000→1000金。
+func stallPriceText(n int) string {
+	out := ""
+	if g := n / 10000; g > 0 {
+		out += strconv.Itoa(g) + "金"
+	}
+	if s := n / 100 % 100; s > 0 {
+		out += strconv.Itoa(s) + "银"
+	}
+	if c := n % 100; c > 0 {
+		out += strconv.Itoa(c) + "铜"
+	}
+	if out == "" {
+		return "0铜" // 零金額邊界：不留空串（golden 無此樣本，約定值）
+	}
+	return out
 }
 
 // registerStallShop wires a world trader entry into the stall shop table.
@@ -315,7 +335,8 @@ func (s *Server) stallOpen(sess *session.Session, e *aoiEntry, sh *stallShop, pe
 	pages := stallPageCount(sh.Goods)
 	s.rawSend(sess, protocol.BuildStallOpen(npcEID, sh.ShopType, uint8(pages), 1.0, nil))
 	if e != nil {
-		s.rawSend(sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+		// golden §1.4：開窗 cash push varlen mid=0xd8（body 8B 不變）。
+		s.rawSend(sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	}
 	slog.Printf("stall open: eid=%d place=%d name=%q goods=%d pages=%d cash=%d",
 		sh.EID, sh.PlaceID, sh.Name, len(sh.Goods), pages, sh.CashOf(e))
@@ -374,7 +395,9 @@ func (s *Server) stallDetail(sess *session.Session, sh *stallShop, args []byte) 
 			continue
 		}
 		price := sh.Buy[r.ItemID]
-		ii := stallItemInfo(r.ItemID, r.Cwrap, price)
+		// golden §1.2（shop-replay-verify.md）：0x83 ITEM_INFO 的 cwrap 恆 1，
+		// 即使 mwrap=30；貨架疊放數規則只屬 0x82 semi 行。
+		ii := stallItemInfo(r.ItemID, 1, price)
 		s.rawSend(sess, protocol.BuildStallFull(sh.EID, sh.ShopType, uint8(page), uint8(pos), ii))
 		slog.Printf("stall full: eid=%d page=%d pos=%d item=%d price=%d", sh.EID, page, pos, r.ItemID, price)
 		return
@@ -504,9 +527,21 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	gr.InvLenBefore, gr.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
 	s.factEmit(gr)
 	s.pushStallResInsert(e.Sess, peid, itemID, int(count), newPage, newPos)
-	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
+	// golden §1.3：購入後 0x9a 賬目，文本恆「买下 %s ×%d，花费 %s。」。
+	name := ""
+	if it, ok := itemdata.Get(itemID); ok {
+		name = it.Name
+	}
+	ledger := "买下 " + name + " ×" + strconv.Itoa(int(count)) +
+		"，花费 " + stallPriceText(total) + "。"
+	lb, err := encodeStallGBK(ledger)
+	if err != nil {
+		lb = []byte(ledger)
+	}
+	s.rawSend(e.Sess, protocol.BuildStallLedger(peid, lb))
 	resp := s.factCtx(sess, e, act, att, obs.FactResponseSent)
-	resp.ResultCode, resp.FrameOps = "ok", []string{"0xAE res_insert", "0x58 cash24"}
+	resp.ResultCode, resp.FrameOps = "ok", []string{"0xAE res_insert", "0xd8 cash24"}
 	s.factEmit(resp)
 	slog.Printf("stall sell OK: char=%q item=%d x%d unit=%d total=%d cash=%d dest=(%d,%d)",
 		e.Name, itemID, count, unit, total, e.Cash, destPage, destPos)
