@@ -1806,6 +1806,25 @@ func isGuideEIDBodyAt(body []byte, off int) bool {
 	return r >= 0 && r <= 0xFFF
 }
 
+// leaveStaleAccountEntry drops the previous session's world entry + session
+// for the same account (ORIG onAccountLogin.c:1055-1059 relogin path calls
+// aoiLeave then dropSession). aoiLeave persists the role incl. position
+// (persistRoleData @aoiLeave.c:290), so the crashed client's last position
+// reaches the store before the new login reads it - roleSaveTick cannot do
+// this (fingerprint has no pos/SpaceID), which is the relogin-respawn bug.
+func (s *Server) leaveStaleAccountEntry(sess *session.Session) {
+	if sess == nil || sess.Account == "" {
+		return
+	}
+	for _, old := range s.worldValues() {
+		if old.Sess == nil || old.Sess == sess || old.Sess.Account != sess.Account {
+			continue
+		}
+		s.aoiLeave(old)
+		s.dropSessionLocked(old.Sess.Tag)
+	}
+}
+
 // onAccountLogin: pk-e60ec2d5 — loginReply needs eid=1 (Account entity) +
 // A4 ordered envelope + independent RESET_ENTITIES(0x05, FIXED 1B keepBase=0)
 // after SELECT REPLY.
@@ -1814,6 +1833,10 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 		s.sendLoginFail(sess, "no store")
 		return
 	}
+	// ORIG onAccountLogin.c:1055-1059: the same account's stale session is
+	// left (aoiLeave -> persist incl. position) and dropped before the
+	// charlist answer.
+	s.leaveStaleAccountEntry(sess)
 	// CRASH-460CB3 (live tw2.exe C0000005@0x460cb3 2026-12-21 12:59:54,
 	// gate.log peer .183:38248): the account entity goes out ONCE per
 	// session, and the charlist burst must NOT carry 0005 / duplicates.

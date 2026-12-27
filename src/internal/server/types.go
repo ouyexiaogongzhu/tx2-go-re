@@ -405,6 +405,7 @@ type aoiEntry struct {
 	Alias         int
 	WireEID       int
 	LeftOnce      bool
+	idleSavedAt   time.Time
 	LastRotateAt  int64
 	ArmIdx        int
 	Order         int

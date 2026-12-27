@@ -1195,6 +1195,7 @@ func (s *Server) startTicker() {
 				s.soulTick()
 				s.stateFxTick()
 				s.roleSaveTick()
+				s.keepaliveScan()
 				s.teamPanelTick()
 				s.friendTPTimeout()
 				s.leaveScanTick()
@@ -1669,9 +1670,27 @@ func (s *Server) nextGeoEntry() uint32 {
 	return v
 }
 
-// keepalive is a no-op: ORIG sends no unsolicited baseApp keepalive.
-// (The client's own 6B 040100000001 keepalive refreshes the NAT mapping.)
-func (s *Server) keepalive(sess *session.Session) {}
+// keepaliveScan - ORIG keepalive.c:315-378: the keepalive ticker walks the
+// world and aoiLeaves entries whose session has been silent past the idle
+// timeout (ORIG default 0x1d4c0 = 120s; no unsolicited baseApp keepalive is
+// sent - the client's own 6B 040100000001 refreshes the NAT mapping).
+// aoiLeave persists the role (persistRoleData @aoiLeave.c:290), so a dead
+// client's last position reaches the store here instead of never
+// (roleSaveTick fingerprint-skips movement; sweepSessions has no caller).
+func (s *Server) keepaliveScan() {
+	idle := time.Duration(config.EnvInt("TW2_KEEPALIVE_IDLE_SEC", 120)) * time.Second
+	now := time.Now()
+	for _, e := range s.worldValues() {
+		if e.Sess == nil || e.Sess.LastSeen.IsZero() || now.Sub(e.Sess.LastSeen) <= idle {
+			continue
+		}
+		if now.Sub(e.idleSavedAt) < idle {
+			continue // one leave+save per idle window; teardown stays with c0LogoutTick
+		}
+		e.idleSavedAt = now
+		s.aoiLeave(e)
+	}
+}
 
 func (s *Server) worldAllocAlias() int {
 	s.fixMu.Lock()
