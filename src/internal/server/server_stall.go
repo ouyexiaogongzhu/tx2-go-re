@@ -465,9 +465,11 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	if att == e.lastBuyAtt {
 		// D5 (fix-w1/stall-dedup): identical attempt id is always a resend,
 		// not a repurchase — refuse before any mutation. Deterministic on
-		// purpose: each accepted buy lands on a fresh inventory destPos, so
-		// att (which folds destPos in) can only repeat on a re-send
-		// (inferred from golden: two real buys differ in destPos only).
+		// purpose: att folds destPos in, but destPos is only a client frame
+		// field (0x84 args destPage/destPos), not the placement outcome:
+		// granted items go through stallFindSlot, which may stack onto an
+		// existing slot, so a repeated att means the same client frame
+		// replayed (inferred from golden: two real buys differ in destPos).
 		dup := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
 		dup.Decision, dup.Reason = "deny", "duplicate_attempt"
 		dup.ItemID, dup.Unit, dup.Count, dup.Total = int64(itemID), int64(unit), int64(count), int64(total)
