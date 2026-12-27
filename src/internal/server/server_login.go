@@ -2556,13 +2556,20 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		attribute.Int("tx2.eid", eid),
 		attribute.Int("tx2.space_id", int(e.SpaceID)))
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
-	// ORIG selectCharacter (extract/decompiled pseudo-code, 1985 lines) never
-	// calls protocol.BuildCharacterDetail (0x82): it sends only rawSendQuiet 3B
-	// 0005 (line 333), BuildCreateBasePlayer (line 949), BuildSpaceData
-	// (line 985), BuildCellPlayerAttrStream (line 1522) and
-	// BuildCellPlayerHeaderV (line 1840). The 0x82 row belongs to the create
-	// response (onCreateCharacter.func2), kept at the create push sites in
-	// onCreateRoleWrapped (slot==1 and slot>1 alike).
+	// bind2 (0x491533 crash, VM 76b31ae4): ORIG sends a 0x82 characterDetail
+	// row on EVERY select/create completion (golden-1222 create: frames.json
+	// #1205 C2 -> #1218 row). The client LoginReplyHandler (0x48eb90)
+	// stores the row first byte - entityID u32 LE, must be 1 - into the
+	// bind record at [0x21]; on timeout it writes 2 (0x48c0f0) and bind
+	// 0x490b90 skips the copy path, leaving [esi+0x1ddc] null so the first
+	// own-avatar client method (0xa6 npc dialog) crashes at 0x491533.
+	if sess.C3DetailRowSent {
+		// H3: onSelectCharWrapped already sent this row BEFORE the immediate
+		// 0005 RESET (cold C3 select path); do not duplicate it.
+		sess.C3DetailRowSent = false
+	} else {
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
 }
@@ -4486,6 +4493,7 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		// golden-1222: final byte = client create-tail byte 8 (rest[8]=01
 		// -> 0082 final 01); probe tails carried 0x3f -> final 0x3f.
 		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+		sess.C3DetailRowSent = true // selectCharacterImpl (auto-enter) must not re-push this row (obs-9da78db double 0x82)
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
 		// D11: the 0005 RESET moved into autoEnterAfterCreate's paced
@@ -4688,13 +4696,14 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// paced bundle-end flag6 = double 0080 flag6 -> client loading FSM reset
 	// mid-entry -> 0x460CB3 crash 0.34s after the 2nd flag6 (session 35459,
 	// 06.648 + 09.394). D12r1 (2026-12-22).
-	// ORIG cold select pushes no 0x82: selectCharacter (extract/decompiled
-	// pseudo-code, 1985 lines) never calls BuildCharacterDetail — its only
-	// callers are selfcheck.checkProtocolVectors, onCreateCharacter.func2 and
-	// sendCharacterListNow, so the row belongs to the create response only.
-	// The earlier bind2/H3 mitigation (0x82 row before the RESET, to feed the
-	// client bind record for 0x491533) is dropped: that bind-record assumption
-	// was never verified on the live client.
+	// H3 (crash 0x491533, live C3 11.068 -> 0005 11.073 -> 0x82 11.079): the
+	// client consumes its pending bind record at the 0005 RESET on the
+	// select-entry path, so a 0x82 after the RESET leaves [0x21]!=1 and bind
+	// stays 0. Golden order is 0x82 first (frames.json #1218 / #1305-1313):
+	// send the characterDetail row BEFORE the immediate RESET below;
+	// selectCharacterImpl skips its duplicate via C3DetailRowSent.
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(found, byte(found.Birthplace))))
+	sess.C3DetailRowSent = true
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
 	// autoEnterAfterCreate skips its create-ack-paced (+1.17s) duplicate.

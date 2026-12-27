@@ -18,25 +18,19 @@ import (
 // bind, which skips the copy path — [esi+0x1ddc] stays 0 and the first
 // own-avatar client method (0xa6 npc dialog) crashes at 0x491533.
 //
-// ORIG selectCharacter (extract/decompiled pseudo-code, 1985 lines) sends
-// exactly five frame classes and NEVER calls protocol.BuildCharacterDetail
-// (0x82): rawSendQuiet 3B 0005 (line 333), BuildCreateBasePlayer (line 949),
-// BuildSpaceData (line 985), BuildCellPlayerAttrStream (line 1522),
-// BuildCellPlayerHeaderV (line 1840). The corpus has only three
-// BuildCharacterDetail callers — selfcheck.checkProtocolVectors,
-// onCreateCharacter.func2 and sendCharacterListNow — so the 0x82 row belongs
-// to the CREATE response (server_login.go create paths), not the cold C3
-// select. The earlier "send 0x82 before the 0005 RESET" bind2 mitigation
-// is dropped: its bind-record assumption was never verified on the live
-// client. Locks: a cold C3 select emits NO 0x82 characterDetail row, and
-// the immediate 0005 RESET still fires.
-func TestC3ColdSelectEmitsNo82DetailRow(t *testing.T) {
+// Golden-1222 sends a 0x82 row on EVERY create/select completion (create:
+// frames.json #1218 right after the C2 at #1205); our C3 select path
+// (selectCharacterImpl) sends NO 0x82 (framelog-obs-b00ef91.log n=76:
+// C3 -> only 9c01 ack, then the entry burst). This test locks: a C3
+// select must emit a 0x82 detail row (eid=1, >=21B body) BEFORE the
+// world-entry burst.
+func TestC3SelectEmits82DetailRowBeforeEntry(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "probe", []string{"ProbeChar"}, 0xb106b184, 18)
 	frame, _ := hex.DecodeString("b80184b106b1c30950726f626543686172")
 	s.onB8Channel(sess, frame)
 	buf := make([]byte, 65535)
 	deadline := time.Now().Add(700 * time.Millisecond)
-	saw82, saw05 := false, false
+	saw82, saw05, order82before05 := false, false, false
 	for {
 		rx.SetReadDeadline(deadline)
 		n, _, err := rx.ReadFromUDP(buf)
@@ -45,17 +39,26 @@ func TestC3ColdSelectEmitsNo82DetailRow(t *testing.T) {
 		}
 		deadline = time.Now().Add(60 * time.Millisecond)
 		b := buf[:n]
-		if n >= 5 && b[0] == 0x00 && b[1] == 0x82 && b[4] == 0x01 {
+		if n >= 4+21 && b[0] == 0x00 && b[1] == 0x82 && b[4] == 0x01 {
+			if !saw82 && saw05 {
+				t.Fatalf("0x82 detail row arrived AFTER the 0005 entry burst (golden order: detail row first)")
+			}
 			saw82 = true
 		}
-		if n >= 3 && b[0] == 0x00 && b[1] == 0x05 {
+		if n >= 4 && b[0] == 0x00 && b[1] == 0x05 {
 			saw05 = true
+			if !saw82 {
+				order82before05 = false
+			}
+		}
+		if saw82 && saw05 {
+			order82before05 = true
 		}
 	}
-	if saw82 {
-		t.Fatalf("cold C3 select emitted a 0x82 characterDetail row: ORIG selectCharacter never calls BuildCharacterDetail (its only callers are selfcheck.checkProtocolVectors, onCreateCharacter.func2, sendCharacterListNow) — 0x82 belongs to the create response only")
+	if !saw82 {
+		t.Fatalf("C3 select emitted no 0x82 characterDetail row (eid=1, body>=21B): client LoginReplyHandler times out, record[0x21]=2, own-player bind skipped -> crash 0x491533 on first own-avatar method")
 	}
-	if !saw05 {
-		t.Fatalf("cold C3 select emitted no 0005 RESET (immediate select-entry RESET)")
+	if saw05 && !order82before05 {
+		t.Fatalf("0005 entry burst seen but 0x82 detail row never preceded it")
 	}
 }
