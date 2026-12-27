@@ -240,18 +240,18 @@ func bbPackedStr(b []byte) []byte {
 }
 
 // BuildResInsertBB encodes Role res_insert 0xBB, kind=0 背包格插入
-// (ORIG BuildResInsert@0x7ECA20 硬編 kind=0；golden 購入 25 幀 25/25，
-// orig-resinsert-bb-evidence.md §1.2/shop-bag-insert-verify.md §1.2):
-//
-//	[eid u32][kind u8=0][presence u8=1][name packed_str][id u16][type u8]
-//	[stype u8][pr u32][rpr u32][wt u16][lv u8][mwrap u16][cwrap u16]
-//	[other u32][str2 packed_str][page u8][pos u8][pad 30×00]
-//
-// body = 63 + len(name)；other/str2 買入路徑 golden 恆 0/空。
 func BuildResInsertBB(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, page, pos uint8) []byte {
+	return stallVarlen(0xBB, BuildResInsertBBBody(eid, itemID, nameB, it, 0, page, pos))
+}
+
+// BuildResInsertBBBody — 0xBB body（eid+ITEM_INFO+page/pos+pad30）不含
+// [mid][lenBE16] wrapper，供 channel-frame 發送端（換裝 burst 0xBB 行）重用。
+// kind: 0=背包格 / 2=裝備位（equip-state-0x99-evidence §1.5；
+// equip-resinsert-bb-verify §1.2：kind=2 與 kind=0 同形、page=0、pos=裝備槽）。
+func BuildResInsertBBBody(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, kind, page, pos uint8) []byte {
 	body := make([]byte, 0, 63+len(nameB))
 	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
-	body = append(body, 0, 1) // kind=0（BuildResInsert 硬編）、presence 常量 1
+	body = append(body, kind, 1) // kind 參數（0 背包格 / 2 裝備位）、presence 常量 1
 	body = append(body, bbPackedStr(nameB)...)
 	body = append(body, byte(itemID), byte(itemID>>8))
 	body = append(body, it.Type, it.Stype)
@@ -267,7 +267,7 @@ func BuildResInsertBB(eid uint32, itemID uint16, nameB []byte, it StallItemInfo,
 	for i := 0; i < 30; i++ { // BuildResInsert pad 迴圈（g_1725b70=30）
 		body = append(body, 0)
 	}
-	return stallVarlen(0xBB, body)
+	return body
 }
 
 // BuildResRemoveAF encodes Role res_remove 0xAF:

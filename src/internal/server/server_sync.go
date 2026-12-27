@@ -505,11 +505,94 @@ func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 		return
 	}
 	e.Signal++
+	invBefore := append([]store.InvSlot(nil), e.Inventory...)
+	equBefore := append([]store.EquipSlot(nil), e.Equipment...)
 	if !exchangeInvEquState(e, page, pos, part) {
 		return
 	}
 	s.persistExchangeInvEqu(e)
+	s.sendExchangeItemRows(e, invBefore, equBefore)
 	s.sendOwnAttrRows(e)
+}
+
+// sendExchangeItemRows — the item-card rows ORIG pushes between the state
+// swap and the attr burst (equip-state-0x99-evidence §1.5 static order:
+// syncInvCell → sendEquipRemove → sendEquipInsert+pushEquipDurAt, then the
+// attr family). Rows derive from the exchangeInvEquState diff:
+//   bb kind=0 — inventory cell that gained an item (equ→inv; golden win5 1st
+//               bb: 木弓 kind=0 page=0 pos=4)
+//   bc        — inventory cell that was emptied (inv→equ; golden win1/2/3/6
+//               bodies 000000/000001/000002/000005 = [0][page][pos]). The
+//               sendEquipRemove decompile (0x9e1da0, low-confidence store
+//               order) shows byte0=2, contradicted 4/4 by golden — golden
+//               wins (fix-log).
+//   bb kind=2 — equip slot written (golden: page=0, pos=slot; resinsert-bb
+//               verify §1.2 kind=2 同形 kind=0).
+//   bd        — durability of that slot: [06][slot][mdur u16][mdur u16]
+//               [rpr u32]. Shape from golden 6/6 windows (leading 06 and the
+//               doubled u16 not ORIG-read directly, g_1725606 indirect);
+//               mdur/rpr match itemdata for all five golden items (弓130/62
+//               鞋210/1035 冠210/1552 袍220/2712 劍260/6412).
+// NOT covered (inferred branches, evidence §2 — fix-log): golden win4/7
+// re-wear (no bc, no d6) and win5's missing bc alongside the double bb.
+func (s *Server) sendExchangeItemRows(e *aoiEntry, invBefore []store.InvSlot, equBefore []store.EquipSlot) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sess := e.Sess
+	eid := u32le(uint32(e.WireEID))
+	mk := func(msgID byte, payload []byte) {
+		body := append(append([]byte{}, eid...), payload...)
+		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
+	}
+	invHad := func(list []store.InvSlot, page, pos int) bool {
+		for _, c := range list {
+			if c.Page == page && c.Pos == pos {
+				return true
+			}
+		}
+		return false
+	}
+	// equ→inv: the cell that gained an item (ORIG syncInvCell row).
+	for _, c := range e.Inventory {
+		if invHad(invBefore, c.Page, c.Pos) {
+			continue
+		}
+		info, nameB := stallInfoFields(c.ID, c.Count, 0)
+		// BuildResInsertBBBody 已含前導 eid u32，mk 會再補一份 → 取 [4:]
+		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(c.ID), nameB, info, 0, uint8(c.Page), uint8(c.Pos))[4:])
+	}
+	// inv→equ: the emptied cell (ORIG sendEquipRemove).
+	for _, c := range invBefore {
+		if invHad(e.Inventory, c.Page, c.Pos) {
+			continue
+		}
+		mk(0xbc, []byte{0, uint8(c.Page), uint8(c.Pos)})
+	}
+	// equip slot written: bb kind=2 (sendEquipInsert) + bd (pushEquipDurAt).
+	for _, slot := range e.Equipment {
+		written := true
+		for _, b := range equBefore {
+			if b.Part == slot.Part && b.ID == slot.ID {
+				written = false
+				break
+			}
+		}
+		if !written {
+			continue
+		}
+		info, nameB := stallInfoFields(slot.ID, 1, 0) // golden kind=2 cwrap=1
+		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(slot.ID), nameB, info, 2, 0, uint8(slot.Part))[4:])
+		mdur, rpr := uint16(slot.Dur), uint32(slot.MaxDur)
+		if it, ok := itemdata.Get(slot.ID); ok {
+			mdur, rpr = uint16(it.Mdur), uint32(it.Rpr)
+		}
+		b := []byte{0x06, uint8(slot.Part)} // 前導 06：golden 6/6 窗常量（ORIG g_1725606 間接，未直讀）
+		b = append(b, byte(mdur), byte(mdur>>8))
+		b = append(b, byte(mdur), byte(mdur>>8))
+		b = append(b, byte(rpr), byte(rpr>>8), byte(rpr>>16), byte(rpr>>24))
+		mk(0xbd, b)
+	}
 }
 
 // parseExchangeInvEqu — ParseExchangeInvEqu @0x9e03a0 (evidence 1.2):
@@ -619,10 +702,10 @@ func (s *Server) persistExchangeInvEqu(e *aoiEntry) {
 // order, then c7 (weapon attack range, float32). COLANCE (evidence 5.2):
 // the earlier "c7 NOT emitted" note was wrong — golden emits c7 in 7/7
 // windows, win1-4 bow=30.0 / win5-7 melee=3.0 float32 (frames.json), and
-// ORIG pushCombatProps tail-calls pushAtkRange (1.5). bc/bb/bd (item cards,
-// needs the 0xBB builder from a3d1a24) are NOT emitted this ticket —
-// golden win4/win7's missing bc/d6 conditional branch is also not
-// implemented (inferred, evidence 2). cd never rides the burst (audit: zero
+// ORIG pushCombatProps tail-calls pushAtkRange (1.5). bc/bb/bd item-card
+// rows are emitted by sendExchangeItemRows just before this (fix/equip-bcbd);
+// golden win4/win7's missing bc/d6 conditional branch is not implemented
+// (inferred, evidence 2) — d6 rides every burst here. cd never rides the burst (audit: zero
 // cd frames on eid=2 9c01 stream). cb/cc are equipment-driven via
 // DerivedStatsForAttrWithEquipCombat (orig-equip-derived-evidence.md 1.2,
 // pk-0fefd80c); the unresolved cc1 delta+7 (3.2) is not compensated.

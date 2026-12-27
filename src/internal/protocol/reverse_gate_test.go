@@ -161,6 +161,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildResInsertItemArgsKind":      BuildResInsertItemArgsKind,
 	"BuildResInsertItemArgs":          BuildResInsertItemArgs,
 	"BuildResInsertBB":                BuildResInsertBB,
+	"BuildResInsertBBBody":            BuildResInsertBBBody,
 	"BuildResRemove":                  BuildResRemove,
 	"BuildLeaveAoIBatch":              BuildLeaveAoIBatch,
 	"BuildEnterAoI":                   BuildEnterAoI,

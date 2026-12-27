@@ -7,8 +7,8 @@ package server
 //        前導非 0 存疑仍收、背包格空且裝備位無物 -> 拒（空閘 @0xd10218）
 //   §1.4 Equipment 狀態（player +0x300）互換後 handler 同步 SaveCharacterEquipment
 //   §1.5/§1.6 burst 尾幀 c7：float32 武器射程——golden win1-4 弓=30.0、win5-7 近戰=3.0
-// 窗4/窗7 無 bc/無 d6 的條件分支本票未實作（分支條件屬推論，evidence §2）；
-// bc/bb/bd 需 a3d1a24 的 0xBB builder，本票不做（fix-log 明列）。
+// 窗4/窗7 無 bc/無 d6 的條件分支未實作（分支條件屬推論，evidence §2）；
+// bc/bb/bd 已由 fix/equip-bcbd 補發（sendExchangeItemRows，fix-log 明列）。
 
 import (
 	"encoding/binary"
