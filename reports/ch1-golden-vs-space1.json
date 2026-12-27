@@ -1,0 +1,3147 @@
+{
+ "goldenDoc": "data/statics/golden1222-entry.json (729 frames, 711 ch=1)",
+ "liveSource": "capture/orig-live-20261218/orig_shop_world_entry.log (D10) (223 entities)",
+ "uniqueNameComparison": {
+  "space1Unique": 218,
+  "eidMatch": 218,
+  "posMatch": 217,
+  "posMismatchNames": [
+   "云雾仙"
+  ]
+ },
+ "goldenOnlyNames": {
+  "total": 60,
+  "npcTitleAttribute": [
+   "冠履商人",
+   "刀斧商人",
+   "剑弓商人",
+   "医典看护",
+   "医袍商人",
+   "厨子",
+   "大夫",
+   "工具商",
+   "布履商人",
+   "护甲商人",
+   "拜师入门",
+   "木工教师",
+   "木料采伐教师",
+   "木甲配方商人",
+   "材料商",
+   "植物采集教师",
+   "武器商人",
+   "武器配方商人",
+   "法器商人",
+   "游方小贩",
+   "珍兽商人",
+   "硬靴商人",
+   "纺织教师",
+   "织器配方商人",
+   "药品商人",
+   "衣甲配方商人",
+   "货郎",
+   "软鞋商人",
+   "轻武器商人",
+   "针器商人",
+   "鞋帽商人",
+   "食物商人",
+   "马商",
+   "马贩",
+   "魔履商人"
+  ],
+  "garbageGbk": [
+   "七品冰心子午针",
+   "七品歧黄医者",
+   "七品毒经药师",
+   "九品冰心子午针",
+   "九品歧黄医者",
+   "九品毒经药师",
+   "乾坤传送仙",
+   "天下钱庄分号",
+   "尘毂",
+   "崧媚",
+   "忘悄吞",
+   "怫耐",
+   "挽砟",
+   "煅嗝",
+   "煅温",
+   "瞿祝",
+   "蛄雳",
+   "谜衙",
+   "逍遥",
+   "郡肖",
+   "钙耗吞",
+   "门派任务宣",
+   "门派传送仙",
+   "雳甭"
+  ],
+  "substring": [
+   "蒙学"
+  ]
+ },
+ "ch1Ops": {
+  "0x0A createEntity": 223,
+  "0x0C attrRow": 223,
+  "0x33 aspect": 204,
+  "other": 59
+ },
+ "selfIdentityInCh1": {
+  "captureNameBytes": 0,
+  "selfDocs00d3d6d7eid2": 0,
+  "0007frames": 0,
+  "0x0Aeid2heads": 0
+ },
+ "rows": [
+  {
+   "name": "解问",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2009,
+   "pos": [
+    910.9,
+    20.4,
+    -695.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "吴问",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2006,
+   "pos": [
+    782.9,
+    20.1,
+    -627.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "仁尔",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2018,
+   "pos": [
+    484.9,
+    -47.2,
+    1387.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "仁姿",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2026,
+   "pos": [
+    415.9,
+    -180.9,
+    1409.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "蒙学馆",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2028,
+   "pos": [
+    974.0,
+    35.4,
+    -481.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "张老财",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1002,
+   "pos": [
+    4.9,
+    21.5,
+    4.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "黄得东",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1001,
+   "pos": [
+    -43.0,
+    21.2,
+    44.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "包复乔",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1003,
+   "pos": [
+    -44.2,
+    22.1,
+    -88.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "张得",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1004,
+   "pos": [
+    -51.9,
+    20.0,
+    -363.0
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "鲁得山",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1005,
+   "pos": [
+    102.2,
+    20.8,
+    199.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "贝照天",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1007,
+   "pos": [
+    264.1,
+    17.2,
+    307.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "王久明",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1010,
+   "pos": [
+    -103.4,
+    21.3,
+    45.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "江路",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1012,
+   "pos": [
+    -324.9,
+    20.1,
+    192.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "刘勇",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1011,
+   "pos": [
+    -321.3,
+    20.1,
+    189.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "胡生",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1013,
+   "pos": [
+    -327.7,
+    20.1,
+    189.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜婆婆",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 801,
+   "pos": [
+    830.8,
+    20.6,
+    -443.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "丧子乞丐",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1401,
+   "pos": [
+    365.4,
+    20.1,
+    3.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜喜",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 802,
+   "pos": [
+    782.0,
+    20.0,
+    -626.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜哀",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 804,
+   "pos": [
+    1018.1,
+    23.5,
+    -851.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜乐",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 805,
+   "pos": [
+    1191.1,
+    10.0,
+    -766.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜愁",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 806,
+   "pos": [
+    1244.6,
+    10.0,
+    -1034.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "赵得明",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1015,
+   "pos": [
+    -1259.2,
+    22.4,
+    -83.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "古猛",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1016,
+   "pos": [
+    -1259.5,
+    20.0,
+    -80.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "顾长远",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1017,
+   "pos": [
+    -1257.0,
+    20.0,
+    -79.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "方明生",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1022,
+   "pos": [
+    -1335.4,
+    21.2,
+    -259.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "丧亲乞丐",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1202,
+   "pos": [
+    -808.2,
+    21.7,
+    -193.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "失儿难民",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1201,
+   "pos": [
+    -90.2,
+    21.2,
+    47.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孤寡老人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1203,
+   "pos": [
+    401.7,
+    17.0,
+    372.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "炼心教使徒",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1402,
+   "pos": [
+    -83.1,
+    21.2,
+    49.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜怒",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 803,
+   "pos": [
+    951.6,
+    17.5,
+    -710.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "李爽",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1018,
+   "pos": [
+    -1970.2,
+    20.8,
+    -225.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "陈二虎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1021,
+   "pos": [
+    -1969.8,
+    20.5,
+    -212.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孙定远",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1020,
+   "pos": [
+    -2172.1,
+    30.0,
+    -199.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "虎子娘",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1026,
+   "pos": [
+    -2168.4,
+    30.0,
+    -177.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "虎子爹",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1027,
+   "pos": [
+    -2168.8,
+    30.0,
+    -180.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "李二呆",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1024,
+   "pos": [
+    -1903.4,
+    21.0,
+    -199.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "何树",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1023,
+   "pos": [
+    -1731.4,
+    13.7,
+    -28.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "王家丁",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 808,
+   "pos": [
+    -887.5,
+    18.0,
+    2769.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "夏家丁",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 809,
+   "pos": [
+    -881.0,
+    18.0,
+    2769.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "相思人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 810,
+   "pos": [
+    -1205.4,
+    59.7,
+    2193.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "一屡幽魂",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 811,
+   "pos": [
+    -1192.2,
+    61.0,
+    2192.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "紫桃",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 813,
+   "pos": [
+    -1596.8,
+    45.0,
+    2195.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "青管家",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 814,
+   "pos": [
+    -1628.9,
+    49.4,
+    1714.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "银长工",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 848,
+   "pos": [
+    -1365.8,
+    39.0,
+    1674.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "金长工",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 847,
+   "pos": [
+    -1494.2,
+    39.2,
+    1861.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "铜长工",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 849,
+   "pos": [
+    -1671.3,
+    38.0,
+    1374.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "青山",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 815,
+   "pos": [
+    -2104.8,
+    46.6,
+    1072.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "绿水",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 816,
+   "pos": [
+    -2058.7,
+    47.0,
+    923.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "彩蝶南芳",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 819,
+   "pos": [
+    -2053.4,
+    46.9,
+    923.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "玉人碑",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 820,
+   "pos": [
+    269.5,
+    20.7,
+    -1172.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹幺幺",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 821,
+   "pos": [
+    259.0,
+    21.1,
+    -1137.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹么么",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 822,
+   "pos": [
+    262.1,
+    21.4,
+    -1136.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹孓孓",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 823,
+   "pos": [
+    264.9,
+    21.6,
+    -1134.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹纟纟",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 824,
+   "pos": [
+    267.1,
+    21.9,
+    -1132.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹歪歪",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 825,
+   "pos": [
+    269.3,
+    21.9,
+    -1130.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草七弟",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 826,
+   "pos": [
+    228.2,
+    23.1,
+    -1141.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草六郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 827,
+   "pos": [
+    223.4,
+    22.6,
+    -1142.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草五郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 828,
+   "pos": [
+    221.8,
+    23.4,
+    -1138.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草四郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 829,
+   "pos": [
+    222.8,
+    24.1,
+    -1134.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草三郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 830,
+   "pos": [
+    226.0,
+    24.3,
+    -1133.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草二郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 831,
+   "pos": [
+    229.3,
+    23.7,
+    -1134.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草大郎",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 832,
+   "pos": [
+    231.0,
+    23.1,
+    -1137.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "燕元池",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1025,
+   "pos": [
+    -1728.4,
+    12.0,
+    -81.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "阿宁",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 834,
+   "pos": [
+    288.1,
+    33.0,
+    -1620.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "江南第一镜",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 835,
+   "pos": [
+    170.9,
+    28.0,
+    -1381.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "朝云仙童",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 837,
+   "pos": [
+    336.8,
+    32.1,
+    -1527.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "晚霞仙童",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 838,
+   "pos": [
+    101.4,
+    32.1,
+    -1604.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "湘湘",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 836,
+   "pos": [
+    298.8,
+    33.0,
+    -1627.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "三小姐",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 839,
+   "pos": [
+    286.6,
+    33.8,
+    -1635.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "大曼陀罗",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1404,
+   "pos": [
+    94.1,
+    35.7,
+    -1815.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "大花精",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1405,
+   "pos": [
+    468.9,
+    27.4,
+    -1348.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草根女王",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1204,
+   "pos": [
+    -1453.2,
+    38.0,
+    1591.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小蝉",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1205,
+   "pos": [
+    -1298.4,
+    38.0,
+    1590.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "草根大王",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1206,
+   "pos": [
+    -1124.2,
+    38.0,
+    1605.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "冰哥",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1207,
+   "pos": [
+    -1566.1,
+    38.0,
+    1471.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "呆子",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1208,
+   "pos": [
+    -1472.7,
+    38.0,
+    1471.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "上古神蛙",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1209,
+   "pos": [
+    -1290.0,
+    38.0,
+    1461.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小七",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1210,
+   "pos": [
+    -1561.8,
+    38.0,
+    1348.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "老八",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1211,
+   "pos": [
+    -1526.4,
+    38.0,
+    1334.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小丸",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1212,
+   "pos": [
+    200.6,
+    25.7,
+    -1254.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "妞妞",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1213,
+   "pos": [
+    266.0,
+    33.0,
+    -1612.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小沅",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 840,
+   "pos": [
+    298.8,
+    29.6,
+    -1900.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "竹姑娘",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1214,
+   "pos": [
+    319.0,
+    32.0,
+    -1592.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "菊姑娘",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1215,
+   "pos": [
+    323.6,
+    32.0,
+    -1685.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "洪利贷",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 850,
+   "pos": [
+    -1643.9,
+    50.0,
+    1695.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "穷苦难民",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1216,
+   "pos": [
+    -1543.7,
+    6.7,
+    -121.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孤寡老太",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1217,
+   "pos": [
+    -2173.6,
+    30.0,
+    -165.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "英勇榜",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 807,
+   "pos": [
+    -22.9,
+    21.0,
+    66.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孔鸣",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 262,
+   "pos": [
+    899.2,
+    27.1,
+    -579.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "肖逸",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1006,
+   "pos": [
+    253.7,
+    16.8,
+    459.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "张得近",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1008,
+   "pos": [
+    423.5,
+    17.0,
+    372.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孟生",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1009,
+   "pos": [
+    -21.7,
+    21.2,
+    33.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "段军明",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1014,
+   "pos": [
+    -570.6,
+    24.0,
+    502.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "汤贵",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 601,
+   "pos": [
+    1576.6,
+    -0.4,
+    -286.1
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "曹大海",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 602,
+   "pos": [
+    1618.3,
+    -0.9,
+    -290.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "村人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 604,
+   "pos": [
+    1558.3,
+    -1.0,
+    -319.6
+   ],
+   "occ": 3,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "村妇",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 605,
+   "pos": [
+    1560.4,
+    -1.0,
+    -321.4
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孔老",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 603,
+   "pos": [
+    1415.5,
+    3.1,
+    -257.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孔武有力的村人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 606,
+   "pos": [
+    1415.8,
+    3.8,
+    -249.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小赐宝",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 607,
+   "pos": [
+    1415.6,
+    3.7,
+    -252.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "小兰香",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 637,
+   "pos": [
+    1485.6,
+    -0.3,
+    -287.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "李良",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 636,
+   "pos": [
+    1408.5,
+    2.8,
+    -212.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "炼气士",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 609,
+   "pos": [
+    1254.7,
+    11.4,
+    -112.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "河神碑",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 608,
+   "pos": [
+    1276.0,
+    12.3,
+    -70.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "祭拜河神的村人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 610,
+   "pos": [
+    1282.3,
+    11.5,
+    -74.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "祭拜河神的村妇",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 611,
+   "pos": [
+    1283.0,
+    11.5,
+    -68.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "香案",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 612,
+   "pos": [
+    1546.4,
+    -0.7,
+    -15.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "玄明",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 614,
+   "pos": [
+    846.3,
+    10.6,
+    -149.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "浮土",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 615,
+   "pos": [
+    783.8,
+    11.1,
+    90.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "明镜水军兵卒",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 617,
+   "pos": [
+    804.8,
+    21.5,
+    -344.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "永宁镇镇民甲",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 618,
+   "pos": [
+    830.0,
+    22.1,
+    -419.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "永宁镇镇民乙",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 619,
+   "pos": [
+    847.4,
+    21.6,
+    -531.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "空灵道人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 620,
+   "pos": [
+    796.2,
+    20.0,
+    -638.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "伍老",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 621,
+   "pos": [
+    680.0,
+    56.4,
+    -449.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "边五",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 622,
+   "pos": [
+    676.9,
+    56.4,
+    -454.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "月明山人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 623,
+   "pos": [
+    1015.0,
+    21.1,
+    -806.6
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "孟平",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 624,
+   "pos": [
+    49.3,
+    21.2,
+    63.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "木渎镇镇民",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 625,
+   "pos": [
+    68.1,
+    21.0,
+    -22.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "颜老",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 626,
+   "pos": [
+    -49.8,
+    20.8,
+    -31.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "茶倌儿",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 627,
+   "pos": [
+    112.3,
+    21.0,
+    -33.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "大汉",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 628,
+   "pos": [
+    119.1,
+    21.0,
+    -39.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "宋明",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 629,
+   "pos": [
+    370.1,
+    17.0,
+    321.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "段恒",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 631,
+   "pos": [
+    -579.6,
+    24.8,
+    471.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "血印祭祀",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 632,
+   "pos": [
+    -1048.4,
+    41.9,
+    158.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "明镜哨探",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 633,
+   "pos": [
+    -1788.0,
+    15.0,
+    -54.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "云轩郡承",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 638,
+   "pos": [
+    -671.7,
+    18.3,
+    2776.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "木灵牙",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 639,
+   "pos": [
+    -1198.3,
+    53.8,
+    2074.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "古灵",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1019,
+   "pos": [
+    -1790.3,
+    15.0,
+    -59.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "牛大",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 1403,
+   "pos": [
+    -1524.1,
+    38.0,
+    1336.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "仁冰",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 2035,
+   "pos": [
+    415.2,
+    -30.2,
+    1413.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "东海异人",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 703,
+   "pos": [
+    1535.7,
+    -2.3,
+    -50.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "士兵的幽魂",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 704,
+   "pos": [
+    -1975.1,
+    20.1,
+    -101.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "冰月谣",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 725,
+   "pos": [
+    370.7,
+    -180.9,
+    1449.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "水汐",
+   "kind": "monster",
+   "fam": 17,
+   "rid": 726,
+   "pos": [
+    413.5,
+    -2.0,
+    1314.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "永宁镇",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    1011.0,
+    21.3,
+    -797.0
+   ],
+   "occ": 3,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "乱葬岗",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    1231.0,
+    10.8,
+    -1805.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "冰心堂",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    555.0,
+    -3.6,
+    1112.0
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "木渎镇",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    256.0,
+    20.4,
+    26.0
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "明镜湖",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -800.0,
+    23.9,
+    -146.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "凝香园",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    272.0,
+    32.0,
+    -1653.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "紫竹观",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -966.0,
+    56.5,
+    -1334.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "燕丘界",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -1376.0,
+    50.6,
+    2479.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "北中原界",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -2098.0,
+    47.5,
+    983.0
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "中原界",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -2032.0,
+    26.4,
+    -80.0
+   ],
+   "occ": 4,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "夏苑",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -592.0,
+    20.0,
+    1620.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "青田",
+   "kind": "static",
+   "fam": 32,
+   "rid": 0,
+   "pos": [
+    -1336.0,
+    39.0,
+    1664.0
+   ],
+   "occ": 2,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "华西柳",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 145,
+   "pos": [
+    400.4,
+    -181.0,
+    1474.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "华湘",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 153,
+   "pos": [
+    419.1,
+    -180.9,
+    1470.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "华温",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 161,
+   "pos": [
+    418.6,
+    -181.1,
+    1473.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "华西卜",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 146,
+   "pos": [
+    421.6,
+    -179.8,
+    1449.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "夭苦儿",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 154,
+   "pos": [
+    414.4,
+    -179.8,
+    1443.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "华指柔",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 162,
+   "pos": [
+    404.9,
+    -179.8,
+    1452.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "齐元",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 5010,
+   "pos": [
+    375.7,
+    -180.9,
+    1453.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "宝莲",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 5014,
+   "pos": [
+    842.7,
+    20.0,
+    -662.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "药师云实",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    491.3,
+    -47.1,
+    1391.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "药师杜若",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    490.5,
+    -47.1,
+    1386.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "北斗",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 4001,
+   "pos": [
+    913.4,
+    20.2,
+    -697.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "南斗",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 4002,
+   "pos": [
+    911.7,
+    20.3,
+    -696.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "太斗",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 4014,
+   "pos": [
+    413.5,
+    -30.3,
+    1413.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "幼倩",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 7,
+   "pos": [
+    395.8,
+    -180.9,
+    1468.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "桑老头",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1602.2,
+    -1.0,
+    -226.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "秦楼",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1615.4,
+    -1.0,
+    -329.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "王得力",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1555.1,
+    -1.1,
+    -254.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "罗三",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1543.4,
+    -0.9,
+    -266.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "庄秋娘",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1545.7,
+    -1.0,
+    -316.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "鲁半山",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    797.2,
+    20.0,
+    -685.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "司空图布",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    827.6,
+    20.0,
+    -652.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "江满月",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    811.4,
+    20.0,
+    -659.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "段服",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    768.1,
+    20.0,
+    -596.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "杨化羽",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    749.0,
+    20.0,
+    -603.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "武勇",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    727.2,
+    20.0,
+    -668.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "李坤",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    738.3,
+    20.0,
+    -678.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "钟广槌",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    773.3,
+    20.0,
+    -666.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "大力",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    764.3,
+    20.0,
+    -692.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "冯财",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -42.4,
+    21.0,
+    4.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "康婶",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -11.6,
+    21.0,
+    9.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "冯适",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -25.1,
+    21.0,
+    9.6
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "康味真",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    120.2,
+    21.0,
+    -26.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "田七",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    99.8,
+    21.0,
+    -22.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "马老头",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -14.0,
+    21.0,
+    67.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "龙贤",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    370.6,
+    -180.9,
+    1451.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "钟玄太",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    382.6,
+    -180.9,
+    1420.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "胡道之",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    412.6,
+    -180.9,
+    1408.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "程高定",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    444.0,
+    -180.9,
+    1420.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "高首",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    455.8,
+    -180.9,
+    1452.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "何帆",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    437.7,
+    -180.9,
+    1427.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "卫千里",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    713.6,
+    20.0,
+    -656.5
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "何卫",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    752.9,
+    20.0,
+    -688.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "马骏",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    859.1,
+    20.0,
+    -672.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "杨适",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    395.9,
+    -180.9,
+    1431.8
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "顾宝",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    712.0,
+    20.0,
+    -620.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "蒋邑",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    781.7,
+    20.0,
+    -695.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "老夫子",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 1,
+   "pos": [
+    979.9,
+    38.1,
+    -394.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "胡刚",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    407.0,
+    -181.0,
+    1499.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "花非花",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 71,
+   "pos": [
+    -128.0,
+    19.0,
+    -2.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "符娴",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    910.9,
+    23.9,
+    -671.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "白妙罗",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1019.5,
+    22.0,
+    -609.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "李雄",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    932.0,
+    25.0,
+    -645.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "青诸",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1024.9,
+    22.0,
+    -611.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "钱如命",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -4.1,
+    18.0,
+    2792.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "古枫",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -631.3,
+    18.0,
+    2259.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "洪其昌",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -24.0,
+    18.0,
+    2782.3
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "钟守元",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -645.9,
+    18.0,
+    2270.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "胡军龙",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -599.1,
+    18.0,
+    2715.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "林怀洋",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    385.6,
+    -180.9,
+    1418.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "罗宣海",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    409.4,
+    -180.9,
+    1409.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "关源",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    908.7,
+    23.7,
+    -672.1
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "吴明书",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    1029.9,
+    22.0,
+    -609.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "胡二",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    260.8,
+    24.4,
+    -1103.9
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "方超",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -1252.6,
+    39.0,
+    1854.2
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "关龙",
+   "kind": "npc",
+   "fam": 33,
+   "rid": 0,
+   "pos": [
+    -2171.7,
+    30.0,
+    -153.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "云轩",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4002,
+   "pos": [
+    -336.6,
+    19.7,
+    2090.1
+   ],
+   "occ": 3,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "木渎",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4003,
+   "pos": [
+    3.9,
+    21.0,
+    83.5
+   ],
+   "occ": 3,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "永宁",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4004,
+   "pos": [
+    968.4,
+    18.6,
+    -740.6
+   ],
+   "occ": 4,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "南中原界",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4006,
+   "pos": [
+    -2124.8,
+    34.4,
+    -46.7
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "云轩西",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4009,
+   "pos": [
+    -896.3,
+    18.0,
+    2717.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "雷泽界",
+   "kind": "static",
+   "fam": 48,
+   "rid": 4010,
+   "pos": [
+    328.5,
+    27.0,
+    -2085.4
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": true
+  },
+  {
+   "name": "云雾仙",
+   "kind": "static",
+   "fam": 64,
+   "rid": 0,
+   "pos": [
+    -674.5,
+    18.3,
+    2767.0
+   ],
+   "occ": 1,
+   "eidMatch": true,
+   "posMatch": false
+  }
+ ]
+}
