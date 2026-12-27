@@ -8,11 +8,13 @@ import (
 // Live run cluster-manual-obs-9da78db (2026-12-26 19:21:56, account ProbeChar):
 // a successful slot==1 create pushed TWO 0x82 characterDetail rows — the
 // create-resp row (server_login.go onCreateRoleWrapped) AND a second one from
-// selectCharacterImpl, because C3DetailRowSent was not set after the create
-// push. ORIG golden-1222 (frames.json #1218, Qwen4 audit) sends exactly ONE
-// 0x82 per create completion. This test locks: one C2 create (whose auto
-// world-entry runs selectCharacterImpl) must put exactly ONE 0x82 row on the
-// wire.
+// selectCharacterImpl. ORIG golden-1222 (frames.json #1218, Qwen4 audit) sends
+// exactly ONE 0x82 per create completion, and ORIG selectCharacter never calls
+// BuildCharacterDetail at all (extract/decompiled pseudo-code: only
+// 0005/BuildCreateBasePlayer/BuildSpaceData/BuildCellPlayerAttrStream/
+// BuildCellPlayerHeaderV). selectCharacterImpl therefore no longer pushes the
+// row. This test locks: one C2 create (whose auto world-entry runs
+// selectCharacterImpl) must put exactly ONE 0x82 row on the wire.
 func TestCreateEmitsSingle82DetailRow(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "probe", nil, 0xb106b184, 18)
 	name := "ProbeChar"
