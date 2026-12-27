@@ -74,6 +74,17 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 	e.QuestProgress = map[int]map[int]int{}
 	questKillsMu.Unlock()
 	questKillsSeed(e, stored)
+	// D2 FIX 2026-12-28: ORIG aoiEnter.func14 (extract/pseudo-text/server/
+	// __*Server.aoiEnter.func14.c) repushes per-quest kill progress at
+	// world entry — the only ORIG enterWorld quest-frame anchor. Faithful
+	// port: sends 0x59 (state=0) only for quests whose payload is
+	// non-empty, so a fresh quest (no positive counters) sends nothing,
+	// exactly as ORIG (questProgressPayload @0x9a2500 returns 0 -> no
+	// frame). aoiEnter itself stays otherwise silent — the G2 pre-entry
+	// guard contract (d1_inworld_test) forbids journal-list bursts here
+	// (ORIG pushQuestList has no enterWorld caller; its callers are
+	// accept/complete/abandon/portalTeleport.func3).
+	s.repushQuestProgress(e)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiLeave

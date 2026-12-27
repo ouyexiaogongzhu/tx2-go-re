@@ -1341,11 +1341,28 @@ func (s *Server) pushVital(e *aoiEntry) {
 	slog.Printf("pushVital: eid=%d pushed", e.EID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).repushQuestProgress
-func (s *Server) repushQuestProgress() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("repushQuestProgress: world=%d", n)
+// decompile-verified: tx2/internal/server.(*Server).repushQuestProgress
+// (extract/pseudo-text/server/__*Server.repushQuestProgress.c:23-45).
+// Per active quest: questProgressPayload(e, qid) -> BuildQuestDataUpdate
+// state=0, only when the payload map is non-empty. ORIG's kill targets
+// come from quest-data slot 3 (questItems(qid,3), line 31); Go loads only
+// slots 0/1/2, so a quest with no need rows repushes nothing — the
+// journal list itself is rebuilt by pushQuestListReal at aoiEnter (D2).
+// D2 FIX 2026-12-28: replaces the log-only stub.
+func (s *Server) repushQuestProgress(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sent := 0
+	for _, qid := range e.Quests {
+		payload := questProgressPayload(e, qid)
+		if len(payload) == 0 {
+			continue
+		}
+		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0, payload, 0, uint64(e.Sess.ChannelKey)))
+		sent++
+	}
+	slog.Printf("repushQuestProgress: char=%q quests=%d sent=%d", e.Name, len(e.Quests), sent)
 }
 
 // repushStateIconsAfterSceneRebuild — decompile-verified structure

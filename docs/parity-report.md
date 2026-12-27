@@ -412,3 +412,13 @@ Probe（probe_orig_replay，acct v，single-session LAN-IP）：
   server_login.go 七個呼叫點補參；protocol 測試全綠＋新增 crash43e12f_trailer_x_test.go
   回歸閘。full go test ./src/... 僅剩兩項 branch 既有問題（TestCheckBoatsLoopBodyGolden、
   TestNPCGoldenTickIdempotent ORIG-live hang），與本 diff 無關（pk-abcdc6c1 stash 驗證在案）。
+
+---
+
+## 2026-12-28 四缺陷票（docs/fix-log-20261228-four-defects.md）
+
+- `tools/parity_diff.py`：**NOT_RUN** — 235 無 `map-pm-pg` 容器（`docker ps -a` 無此
+  container；`docker start` 報 No such container），postgres `map_platform_dev`
+  entities 表不可達。前輪 12-28 已實證該 DB public schema 0 tables；本票 blast
+  radius 改用源碼級 callers 列舉（見 fix-log D4 節）。
+- baseline 0.9952 無退化比對；push 後由 Qwen4 補跑。

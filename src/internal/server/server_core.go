@@ -863,7 +863,9 @@ func (s *Server) kickCharsLocked(pred func(*session.Session) bool, reason string
 		}
 		rows = append(rows, GmKickRow{Name: ss.Selected, CharDB: ss.CharDBID, EID: eid, InWorld: e != nil, TagIP: ss.Tag})
 		if e != nil {
-			s.aoiLeave(e)
+			// D4 FIX 2026-12-28: freeEntry already runs aoiLeave (broadcast
+			// + persist + teardown); the extra aoiLeave double-sent LeaveAoI
+			// and double-persisted the role.
 			s.freeEntry(e)
 		}
 		s.dropSessionLocked(ss.Tag)

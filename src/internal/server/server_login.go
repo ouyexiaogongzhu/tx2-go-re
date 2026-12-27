@@ -973,13 +973,19 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// shape carries len=4 = [eid u32 LE] for plain NPC use (eid 0x00210087
 	// = guide trader, place 135); the lenient walk made the live pair
 	// "onAcceptQuestIE: short body len=0" + "unknown IE 0x04 len=135".
+	// D1 FIX 2026-12-28 (live 01:15:33.645, run/cluster-manual-obs-07fb8da-
+	// r2.log:41630-41660): the turn-in tap rides id=0x81 len=7 =
+	// [u32 wireNPC][u16 qid][u16 extra] (frame 81 00 07 513d1100 1505 00 ...
+	// — the lenient walk read len=0x00 and the stub logged len=0). Same
+	// headerless [id][len u16 BE] record shape, same rescue.
 	if ieStart == 0 && len(ieRegion) >= 3 &&
-		ieRegion[0] == 0x80 && ieRegion[1] == 0x00 &&
-		(ieRegion[2] == 0x06 || ieRegion[2] == 0x04) {
+		(ieRegion[0] == 0x80 || ieRegion[0] == 0x81) && ieRegion[1] == 0x00 &&
+		(ieRegion[2] == 0x06 || ieRegion[2] == 0x04 ||
+			(ieRegion[0] == 0x81 && ieRegion[2] == 0x07)) {
 		recLen := int(ieRegion[2])
 		end := 3 + recLen
 		if len(ieRegion) >= end {
-			ies = []*protocol.IE{{ID: 0x80, Len: recLen, Body: ieRegion[3:end], Offset: 0, End: end}}
+			ies = []*protocol.IE{{ID: ieRegion[0], Len: recLen, Body: ieRegion[3:end], Offset: 0, End: end}}
 			consumed = end
 			// RESCUE-TAIL FIX 2026-12-27 (live 19:39:52.733 sid=40648,
 			// cluster-manual-obs-9da78db.log:66943-66952): the 96B frame is
@@ -1820,7 +1826,14 @@ func (s *Server) leaveStaleAccountEntry(sess *session.Session) {
 		if old.Sess == nil || old.Sess == sess || old.Sess.Account != sess.Account {
 			continue
 		}
-		s.aoiLeave(old)
+		// D4 FIX 2026-12-28: the stale entry must leave the world map —
+		// exactly-once teardown (freeEntry = aoiLeave broadcast+persist +
+		// worldDelete + gridDrop). aoiLeave alone kept the entry live in
+		// s.world, so a relogin inside the C0 grace window showed a second
+		// same-name entity until the 1.2s sweep (obs-07fb8da-r2 同名 id=11).
+		// ORIG aoiLeave.c:110 deletes the world entry inside aoiLeave; Go's
+		// teardown point is freeEntry.
+		s.freeEntry(old)
 		s.dropSessionLocked(old.Sess.Tag)
 	}
 }
@@ -3093,16 +3106,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// these would double-send them AND burn 2 channel seq slots ahead of
 	// the doc replay.
 	if !docHasHead {
+		// D3 (2026-12-28, golden census): the own-avatar 0x33 is ORIG's
+		// entry position anchor (golden frames.json: own 33 x20, ZERO 0x34
+		// forcedPosition in the whole session). With a head doc the replay
+		// delivers it — see the ch=1 rewrite below.
 		selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
 			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
 			[3]float32{0, 0, 0}, sess.B8EchoTail)
 		selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
-		// golden-1222 audit (2026-12-22): ORIG streams the player self frames
-		// right after the bundle — frames.json phase1: first 3302 detailedPosition
-		// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
-		// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
-		// golden-1222 (frames.json): first 3302 @C2-rel 1233, 0xed @1383 —
-		// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
+		// golden-1222 audit (2026-12-22): first 3302 @C2-rel 1233, 0xed
+		// @1383 — createOK-rel 1170/1320; atMs epoch = createOK-rel − 9.
 		emit(1161, selfPos)
 		emit(1311, selfEd)
 		bundleFrames = append(bundleFrames, "9c33", "9ed")
@@ -3189,6 +3202,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			continue
 		}
 		if rf.Ch == 1 {
+			// D3 FIX 2026-12-28: the head doc's player 0x33 detailedPosition
+			// is ORIG's entry position anchor (golden frames.json census:
+			// own 33 x20, zero 0x34). Replayed verbatim it carried the
+			// capture eid=2 + capture birthplace pos, so a relogged char
+			// (obs-07fb8da-r2 selects eid=3/eid=4) got no anchor for its own
+			// avatar and the client respawned at the jn birthplace default
+			// while e.Pos held the walked position. Re-point eid+pos to the
+			// live entry, same rule as the [00] self frames; mover 33s
+			// (fam-prefixed eids) replay verbatim.
+			if len(data) >= 17 && data[0] == 0x33 &&
+				binary.LittleEndian.Uint32(data[1:5]) == 2 {
+				data = append([]byte(nil), data...)
+				binary.LittleEndian.PutUint32(data[1:5], uint32(e.WireEID))
+				for i := 0; i < 3; i++ {
+					binary.LittleEndian.PutUint32(data[5+4*i:9+4*i],
+						math.Float32bits(float32(e.Pos[i])))
+				}
+			}
 			b := []byte{0x9c, 0x01}
 			b = append(b, u32le(chKey)...)
 			b = append(b, data...)

@@ -525,12 +525,13 @@ func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
 // 0xb16fa0 chain — the old (sess, body) guess had no dispatch route, c1b
 // ledger dead-code list)
 // sig-inferred: tx2/internal/server.(*Server).onQuestCompleteIE
+// D1 FIX 2026-12-28 (run/cluster-manual-obs-07fb8da-r2.log:41651/42189):
+// the legacy stub only logged and appended uint32(len(body)) into
+// QuestFlags — DB id=13 questFlags=[0,0] is exactly that pollution (two
+// len=0 turn-ins). Delegate to the real handler, same house pattern as
+// onAcceptQuestIE/onAbandonQuestIE above.
 func (s *Server) onQuestCompleteIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onQuestCompleteIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
+	s.onQuestCompleteReal(sess, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).onReconsignItem
 func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
