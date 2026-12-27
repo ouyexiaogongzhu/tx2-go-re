@@ -918,13 +918,35 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		recLen := int(ieRegion[2])
 		end := 3 + recLen
 		if len(ieRegion) >= end {
-			// L1 (inworld-fix-audit.md §2): rec2/rec3+tail are dropped with no
-			// consumer today — keep a live evidence trail instead of silence.
-			if tail := len(ieRegion) - end; tail > 0 {
-				slog.Printf("headerless-0x80-rescue: dropped tail len=%d op=0x%02x", tail, ieRegion[end])
-			}
 			ies = []*protocol.IE{{ID: 0x80, Len: recLen, Body: ieRegion[3:end], Offset: 0, End: end}}
 			consumed = end
+			// RESCUE-TAIL FIX 2026-12-27 (live 19:39:52.733 sid=40648,
+			// cluster-manual-obs-9da78db.log:66943-66952): the 96B frame is
+			// [80 0004][eid] + [c0 002a]<42B save-shortcut hotkeys> + [c1
+			// 0002] + mercury tail. The old code kept only rec1 and dropped
+			// the rest ("dropped tail len=79 op=0xc0"), so the 0xc0 never
+			// reached onSaveShortcut. ORIG onBaseAppPacketLocked dispatches
+			// EVERY IE the split yields (extract/pseudo-text/server/
+			// __*Server.onBaseAppPacketLocked.c:709-723, eid routing
+			// :1183-1244), so walk the tail as [id][len u16 BE] records —
+			// the same shape rec1 uses — and append them for the shared
+			// dispatchIE loop below (0xc0 -> onSaveShortcut, unknown ids
+			// fall to logUnknownIe). A truncated/overrunning record means
+			// the mercury tail bytes: log and stop, never dispatch.
+			for pos := end; pos < len(ieRegion); {
+				id := ieRegion[pos]
+				if pos+3 > len(ieRegion) {
+					slog.Printf("headerless-0x80-rescue: tail 0x%02x truncated at %d (no dispatch)", id, pos)
+					break
+				}
+				n := int(binary.BigEndian.Uint16(ieRegion[pos+1 : pos+3]))
+				if n == 0 || pos+3+n > len(ieRegion) {
+					slog.Printf("headerless-0x80-rescue: tail 0x%02x len=%d overruns at %d (no dispatch)", id, n, pos)
+					break
+				}
+				ies = append(ies, &protocol.IE{ID: id, Len: n, Body: ieRegion[pos+3 : pos+3+n], Offset: pos, End: pos + 3 + n})
+				pos += 3 + n
+			}
 		}
 	}
 	// Post-fix unreachable for 02 00 heads (isOpaqueMovementBundle returns
