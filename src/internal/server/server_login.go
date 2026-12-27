@@ -2436,7 +2436,13 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	// bind record at [0x21]; on timeout it writes 2 (0x48c0f0) and bind
 	// 0x490b90 skips the copy path, leaving [esi+0x1ddc] null so the first
 	// own-avatar client method (0xa6 npc dialog) crashes at 0x491533.
-	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+	if sess.C3DetailRowSent {
+		// H3: onSelectCharWrapped already sent this row BEFORE the immediate
+		// 0005 RESET (cold C3 select path); do not duplicate it.
+		sess.C3DetailRowSent = false
+	} else {
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
 }
@@ -4310,6 +4316,14 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// paced bundle-end flag6 = double 0080 flag6 -> client loading FSM reset
 	// mid-entry -> 0x460CB3 crash 0.34s after the 2nd flag6 (session 35459,
 	// 06.648 + 09.394). D12r1 (2026-12-22).
+	// H3 (crash 0x491533, live C3 11.068 -> 0005 11.073 -> 0x82 11.079): the
+	// client consumes its pending bind record at the 0005 RESET on the
+	// select-entry path, so a 0x82 after the RESET leaves [0x21]!=1 and bind
+	// stays 0. Golden order is 0x82 first (frames.json #1218 / #1305-1313):
+	// send the characterDetail row BEFORE the immediate RESET below;
+	// selectCharacterImpl skips its duplicate via C3DetailRowSent.
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(found, byte(found.Birthplace))))
+	sess.C3DetailRowSent = true
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
 	// autoEnterAfterCreate skips its create-ack-paced (+1.17s) duplicate.
