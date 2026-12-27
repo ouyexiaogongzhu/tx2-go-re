@@ -3591,8 +3591,11 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		d6 := entryAspect15B(e.AppearanceHex, e.Equipment)
 		mk(0xd6, d6[:])
 		// d7 physique: stored 9B with byte0 = school (ORIG
-		// PhysiqueWithSchoolHex); fallback literal = ORIG orv4 09 01 03 …
-		phys := [9]byte{byte(e.School), 1, 3, 0x00, 0x00, 0x80, 0x3f, 2, 3}
+		// PhysiqueWithSchoolHex); fallback literal = school + 02 01 00 00
+		// 80 3f 00 02 (golden t=931.978 school=5 05 02 01 00 00 80 3f 00
+		// 02, attr-family-reconcile.md:37; map-2.log:468 entry template
+		// 09 02 01 0000803f 00 02 school=9 — both agree on the tail 8B).
+		phys := [9]byte{byte(e.School), 2, 1, 0x00, 0x00, 0x80, 0x3f, 0, 2}
 		if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
 			copy(phys[:min(9, len(b))], b)
 			phys[0] = byte(e.School)
