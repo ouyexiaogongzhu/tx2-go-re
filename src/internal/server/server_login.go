@@ -2470,9 +2470,10 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 // self-stat frames 0006/c1/e3/c3/c4/e5/e6/e4 (doc #2/#589-#595) whose
 // account eid is the capture player's (2) and for 0007 (via
 // replayCCPNameRewrite); every other replay account stays
-// byte-verbatim — including cb/cc/cd, whose live-value derivation is
-// unverified against ORIG golden (DerivedStatsForAttr counter-example,
-// fix-log-20261227-replay-ch0 未定清單). Payload semantics = charlist card
+// byte-verbatim — including cb/cc/cd: their live-value derivation is now
+// ORIG-verified (DerivedStatsForAttr, pk-8fcefc1a), but the replay rewrite
+// path doesn't rebuild them (fix-log-20261227-replay-ch0 未定清單 已了結
+// formula 部分). Payload semantics = charlist card
 // (entryAspect15B /
 // PhysiqueWithSchoolHex byte0 forced to the live school / NameBytes GBK).
 // replayCCPNameRewrite swaps the docHasHead replay's 0007 createCellPlayer
@@ -2675,12 +2676,11 @@ func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 // replaySelfStatsPayload rebuilds the capture player's stat frames (doc
 // #2/#589-#595: 0006/c1/e3/c3/c4/e5/e6/e4) with this session's live values;
 // payload formulas mirror the sendOrigWorldAttrPush attrBlock builders
-// (mhp=MaxHPForSchool, e4=BaseAttributeBuf+加点, hp/sp=store fields) — the
-// only ops whose live derivation reproduces the ORIG golden bytes at lv1
-// (mhp=92 msp=240 base 6×13). cb/cc/cd are deliberately NOT handled:
-// DerivedStatsForAttr yields [12 12 9 12 12 6]/[18 24 18] at lv1 while the
-// ORIG golden carries [3,3,6,4,4,6]/[6,6,0], so their live derivation is
-// unverified and the frames stay byte-verbatim.
+// (mhp=MaxHPForSchool, e4=BaseAttributeBuf+加点 per the ORIG 13-slot vector,
+// hp/sp=store fields) — the only ops whose live derivation reproduces the
+// ORIG golden bytes at lv1 (mhp=92 msp=240 base 6×13). cb/cc/cd derivation
+// is now ORIG-verified (DerivedStatsForAttr, pk-8fcefc1a), but the replay
+// rewrite path doesn't rebuild them, so those frames stay byte-verbatim.
 func replaySelfStatsPayload(op byte, golden []byte, e *aoiEntry) []byte {
 	lv := e.Level
 	if lv < 1 {
@@ -2719,17 +2719,12 @@ func replaySelfStatsPayload(op byte, golden []byte, e *aoiEntry) []byte {
 			v = uint32(e.SP)
 		}
 		return u32le(v)
-	case 0xe4: // 13×u16 base attrs, slots 0-5 + unspent 加点
+	case 0xe4: // 13×u16 ORIG vector, slots 0-5 + unspent 加点
 		if len(golden) != 26 {
 			return nil
 		}
-		base := config.BaseAttributeBuf(lv)
 		out := make([]byte, 0, 26)
-		for i := 0; i < 13; i++ {
-			v := base[i%6]
-			if i < 6 {
-				v += e.AttribAdd[i]
-			}
+		for _, v := range config.AttributeSlots13(config.AttrBaseForLevelSchool(lv, e.School), e.AttribAdd) {
 			out = append(out, u16le(uint16(v))...)
 		}
 		return out
@@ -3612,20 +3607,20 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
 		mk(0xe5, u32le(uint32(e.HP)))
 		mk(0xe6, u32le(uint32(e.SP)))
-		// e4 attrib: 13×u16 — slots 0-5 base attrs (+ unspent 加点), slots
-		// 6-12 mirror the base vector (ORIG lv1 no-alloc sends [6×13];
-		// shortcut: derived-slot semantics unverified, upgrade on a diff).
-		base := config.BaseAttributeBuf(lv)
+		// e4 attrib: 13×u16 ORIG vector [b0..b5, b0, b1, b2, b2, b3, b4, b5]
+		// — slot 9 repeats b2 (golden1222 lv1=13×6, lv10=13×10, lv70 school5;
+		// pk-8fcefc1a) — b_i = school base_i + unspent 加点.
+		base := config.AttrBaseForLevelSchool(lv, e.School)
 		attrib := make([]byte, 0, 26)
-		for i := 0; i < 13; i++ {
-			v := base[i%6]
-			if i < 6 {
-				v += e.AttribAdd[i]
-			}
+		for _, v := range config.AttributeSlots13(base, e.AttribAdd) {
 			attrib = append(attrib, u16le(uint16(v))...)
 		}
 		mk(0xe4, attrib)
-		d := config.DerivedStatsForAttr(base)
+		b := base
+		for i := range b {
+			b[i] += e.AttribAdd[i]
+		}
+		d := config.DerivedStatsForAttr(b)
 		pmk := u32le(uint32(len(d.PhyMagic)))
 		for _, v := range d.PhyMagic {
 			pmk = append(pmk, u16le(uint16(v))...)
@@ -3636,9 +3631,9 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 			hac = append(hac, u16le(uint16(v))...)
 		}
 		mk(0xcc, hac)
-		// cd attdef (ORIG orv4 12:07:10.417): [count u32=8][hit,avoid,6×0]
-		ad := append(u32le(8), u16le(uint16(d.HitAvoidCri[0]))...)
-		ad = append(ad, u16le(uint16(d.HitAvoidCri[1]))...)
+		// cd attdef (ORIG orv4 12:07:10.417): [count u32=8][a1,a2,6×0]
+		ad := append(u32le(8), u16le(uint16(d.AttDef[0]))...)
+		ad = append(ad, u16le(uint16(d.AttDef[1]))...)
 		for i := 0; i < 6; i++ {
 			ad = append(ad, 0x00, 0x00)
 		}
