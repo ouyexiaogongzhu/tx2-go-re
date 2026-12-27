@@ -1522,17 +1522,19 @@ func DerivedStatsWithEquip(attr [6]int, equip [6]int, level int) DerivedStats {
 // HP / SP / speed
 // ---------------------------------------------------------------------------
 
+// hpSchools — ORIG g_197e280, 8 entries read from tw2server.exe
+// (be8c7450…8c45) .rdata f64 constants (orig-attr-curve-evidence.md §1.2,
+// pk-c58081b5). Schools 0/9 ABSENT — ORIG map miss falls to the §1.4
+// simple form; no made-up defaults.
 var hpSchools = map[int]hpSchoolParams{
-	0: {BaseHP60: 1.0, CBlood: 1.0},
-	1: {BaseHP60: 1.1, CBlood: 1.2},
-	2: {BaseHP60: 0.95, CBlood: 0.9},
-	3: {BaseHP60: 1.05, CBlood: 1.1},
-	4: {BaseHP60: 0.9, CBlood: 1.3},
-	5: {BaseHP60: 1.15, CBlood: 0.95},
-	// T10 dual-run (ORIG origF): school 9 (ROOKIE/流氓) verified from ORIG
-	// live lv1 char: MaxHP(9,1)=92=1.0*(83+9), MaxSP(9,1)=240=(212+28)*1.0.
-	// Without this entry the default (0.9, 1.3) gave hp=83 mp=0 vs ORIG 92/240.
-	9: {BaseHP60: 1.0, CBlood: 1.0},
+	1: {BaseHP60: 2767.30, CBlood: 5.0},
+	2: {BaseHP60: 2531.53, CBlood: 4.5},
+	3: {BaseHP60: 2700.92, CBlood: 4.3},
+	4: {BaseHP60: 2917.48, CBlood: 4.3},
+	5: {BaseHP60: 2463.78, CBlood: 3.7},
+	6: {BaseHP60: 2253.69, CBlood: 3.5},
+	7: {BaseHP60: 2343.92, CBlood: 3.7},
+	8: {BaseHP60: 2962.24, CBlood: 4.0},
 }
 
 func HPBaseHP60Min() float64 { return 0.9 }
@@ -1548,39 +1550,75 @@ func hpMinMax(school int) (float64, float64) {
 	return p.BaseHP60, p.CBlood
 }
 
-// HPSchoolLevelBase — R51 verdict (round-6A): lvl1 caps 92 HP / 240 SP,
-// lvl2 101 / 268 for school 0. Fit: HP = base*(83 + 9*lv), SP = cblood*(212 + 28*lv)
-// (sig-inferred from the R51 caps; the old 100+12*lv / 50+6*lv forms gave
-// 112/56 and 124/62 and are falsified by the caps).
-func HPSchoolLevelBase(school, level int) int {
-	base, _ := hpMinMax(school)
-	if level < 1 {
-		level = 1
+// HPSchoolLevelBase — ORIG config.HPSchoolLevelBase @0x527500
+// (orig-attr-curve-evidence.md §1.3): interp = 173 − f8·10; lv ≤ 10 →
+// interp; lv > 10 → interp + (f0 − interp)·(lv−10)/50 (lv60 → f0 exactly).
+// School miss → 9·max(lv,1)+83.
+func HPSchoolLevelBase(school, level int) float64 {
+	p, ok := hpSchools[school]
+	if !ok {
+		if level < 1 {
+			level = 1
+		}
+		return float64(9*level + 83)
 	}
-	return BWRoundF(base * (83 + 9*float64(level)))
+	interp := 173.0 - p.CBlood*10.0
+	if level <= 10 {
+		return interp
+	}
+	return interp + (p.BaseHP60-interp)*float64(level-10)/50.0
 }
 
-func MaxHPFor(school, level int) int { return HPSchoolLevelBase(school, level) }
+// MaxHPFor — ORIG config.MaxHPFor @0x527640 (orig-attr-curve-evidence.md
+// §1.4). lv ≤ 10 or school not in hpSchools → integer simple form
+// ((5·(attr/10)+100)·(9·lv+83)/100, attr/10 integer division); else float
+// path with (attr/10)·0.05 + 1 factor, truncating, floor 1.
+func MaxHPFor(level, school, attr int) int {
+	p, ok := hpSchools[school]
+	if level <= 10 || !ok {
+		return ((5*(attr/10) + 100) * (9*level + 83)) / 100
+	}
+	v := (float64(attr/10)*0.05 + 1.0) * (float64(attr)*p.CBlood + HPSchoolLevelBase(school, level))
+	if v <= 1.0 {
+		return 1
+	}
+	return int(v)
+}
 
-func MaxHPForSchool(school, level int) int { return HPSchoolLevelBase(school, level) }
+// MaxHPForSchool — ORIG config.MaxHPForSchool @0x520b20
+// (orig-attr-curve-evidence.md §1.5): attr[1] of AttrBaseForLevel
+// (struct offset +2 u16) → MaxHPFor.
+func MaxHPForSchool(school, level int) int {
+	return MaxHPFor(level, school, AttrBaseForLevelSchool(level, school)[1])
+}
 
 func MaxHPForSchoolAdd(school, level, add int) int {
-	hp := HPSchoolLevelBase(school, level)
+	// Not evidence-locked by the attr-curve report (and currently
+	// caller-free); kept in shape, only adapted to the float ORIG base.
+	hp := int(HPSchoolLevelBase(school, level))
 	_, cblood := hpMinMax(school)
 	return hp + BWRoundF(float64(add)*20*cblood)
 }
 
-func MaxHPForAttrib(school, level, con int) int {
-	hp := HPSchoolLevelBase(school, level)
-	return hp + con*4
+// MaxHPForAttrib — ORIG @0x520ac0 (orig-attr-curve-evidence.md §5):
+// attr doubles as the level argument; integer simple form.
+func MaxHPForAttrib(attr int) int {
+	lv := attr
+	if lv < 1 {
+		lv = 1
+	}
+	return ((5*(attr/10) + 100) * (9*lv + 83)) / 100
 }
 
+// MaxSPForSchool — ORIG config.MaxSPForSchool @0x520ba0
+// (orig-attr-curve-evidence.md §2): attr[3] of AttrBaseForLevel (struct
+// offset +6 u16); integer form, no school table, no float.
 func MaxSPForSchool(school, level int) int {
-	_, cblood := hpMinMax(school)
+	attr := AttrBaseForLevelSchool(level, school)[3]
 	if level < 1 {
 		level = 1
 	}
-	return BWRoundF((212 + 28*float64(level)) * cblood)
+	return ((5*(attr/10) + 100) * (28*level + 212)) / 100
 }
 
 func MaxSPForSchoolAdd(school, level, add int) int {
@@ -1588,11 +1626,14 @@ func MaxSPForSchoolAdd(school, level, add int) int {
 	return sp + add*2
 }
 
+// MaxLoadFinal — ORIG config.DerivedOfAttr @0x51f980 −0x58 slot
+// (orig-attr-curve-evidence.md §3): pure str·20; str arrives clamped
+// 0..100 from AttrBaseFinal. No independent level/school term.
 func MaxLoadFinal(str int, level int) int {
 	if str < 0 {
 		str = 0
 	}
-	return 50 + str*2 + level
+	return str * 20
 }
 
 func SkillQiXingReviveHPPct(level int) int {
