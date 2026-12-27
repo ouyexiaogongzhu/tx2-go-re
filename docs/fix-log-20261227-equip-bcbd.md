@@ -34,9 +34,10 @@
 - bb kind=2 全欄（type/stype/pr/rpr/wt/lv/mwrap/cwrap/other/str2/page/pos/pad30）
   對 item_attr.json 五件全合。
 
-## 已知差異（資料層，非線形層）
-- 木弓 pr：golden bb=10（ORIG 服務端庫），go-re itemdata（客戶端 item_data.o）=250
-  → 弓的 bb pr 欄不等。其餘四件 pr 全等。修法需服務端價庫佐證，本票不動。
+## CORRECTION（audit eqbcbd 必修 1，2026-12-27）
+- 原記「木弓 pr：golden bb=10 vs go-re itemdata=250」為虛報，已刪：golden 實測
+  bb pr=250（win1/win5 幀 `fa000000`），與 itemdata、equip-resinsert-bb-verify.md
+  §1.2 表（木弓 250/62）三方一致，無資料層差。五件 pr 全等。
 
 ## 未覆蓋（inferred 分支，evidence §2；皆不在本票特判）
 - win4/7 重複穿戴：無 bc、無 d6（本實作 d6 恆發；此情形在 direct-swap 模型

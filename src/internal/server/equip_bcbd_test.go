@@ -16,9 +16,8 @@ package server
 //       前導 06 與雙 u16 未直讀 ORIG（g_1725606 間接），形取自 golden；
 //       mdur/rpr 對上 itemdata：弓130/62 鞋210/1035 冠210/1552 袍220/2712
 //       劍260/6412）
-// 已知資料差（非線形差）：golden bow pr=10（ORIG 服務端庫），go-re itemdata
-// （客戶端 item_data.o）pr=250 → 弓的 bb pr 欄不等（win5 bb kind=0 測試按此
-// 豁免 [10:14]；其餘四件 pr 全等）。
+// 無資料差：golden bow pr=250 與 itemdata（客戶端 item_data.o）一致（pr 在
+// 4B name 下位於 body [15:19]；win1/win5 實測均 250）。五件 pr 全等。
 // 未覆蓋（inferred，fix-log 明列）：win4/7 重複穿戴（無 bc 無 d6）、win5
 // bc 缺席（雙 bb 而無清格行）、d6 條件發送。
 
