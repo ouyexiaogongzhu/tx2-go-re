@@ -549,7 +549,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	s.rawSend(e.Sess, protocol.BuildStallLedger(peid, lb))
 	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	resp := s.factCtx(sess, e, act, att, obs.FactResponseSent)
-	resp.ResultCode, resp.FrameOps = "ok", []string{"0xBB res_insert", "0x9a ledger", "0xd8 cash24"}
+	resp.ResultCode, resp.FrameOps = "ok", []string{"0xBB res_insert", "0x9a ledger", "0xd8 cash"}
 	s.factEmit(resp)
 	slog.Printf("stall sell OK: char=%q item=%d x%d unit=%d total=%d cash=%d dest=(%d,%d)",
 		e.Name, itemID, count, unit, total, e.Cash, destPage, destPos)
