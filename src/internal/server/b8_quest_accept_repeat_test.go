@@ -49,9 +49,16 @@ func TestB8QuestAcceptAlreadyHaveStillDownlink(t *testing.T) {
 	}
 
 	acceptHex := hex.EncodeToString(protocol.BuildAcceptQuest(uint32(e.WireEID), 1301, 0, uint64(key)))
+	// fix/chanwrap: rawSend wraps the b8 accept frame as
+	// [9c 01][key4][inner][seq4][echoTail4][01] where inner == accept[6:len-4]
+	// (head 6B replaced, a6 tail 4B dropped). Unwrap 9c01 frames and compare
+	// the inner byte-for-byte; zero-slot sessions stay unwrapped — compare
+	// the bare frame as before.
+	innerHex := acceptHex[12 : len(acceptHex)-8]
 	found := false
 	for _, h := range got {
-		if h == acceptHex {
+		if h == acceptHex ||
+			(strings.HasPrefix(h, "9c01") && len(h) >= 30 && h[12:len(h)-18] == innerHex) {
 			found = true
 			break
 		}
