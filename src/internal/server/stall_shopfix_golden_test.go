@@ -141,7 +141,7 @@ func TestStallPriceTextGoldenSamples(t *testing.T) {
 
 // TestStallSellD5SameKeyDifferentDestPos — shop-d5-uplink-verify.md 胡洞兩幀
 // t=1039.141/1039.384 args=(0,6,1,0,02) vs (0,6,1,0,03)：同 (page,pos,count) 隔
-// 242ms < stallDupWindow，ORIG 兩筆全額處理（0xd8 各扣＋兩筆 0x9a 賬目）。
+// destPos 不同 → att 不同，ORIG 兩筆全額處理（0xd8 各扣＋兩筆 0x9a 賬目）。
 // 修前紅：att=factAttemptID(sess,item,page,pos,count) 不含 destPos →
 // 第二筆誤判 duplicate_attempt 拒收、只扣一次。
 func TestStallSellD5SameKeyDifferentDestPos(t *testing.T) {
@@ -169,7 +169,8 @@ func TestStallSellD5SameKeyDifferentDestPos(t *testing.T) {
 
 // TestStallSellD5IdenticalResendStillDeduped — 報告 §四：位元組完全相同重送在
 // 本 capture 無樣本（NOT_RUN，無 golden 正例）。D5 修後保留推斷行為：同鍵
-//（含 destPos）1s 窗內重送仍 duplicate_attempt 拒收、不重複扣款（inferred）。
+//（含 destPos）重送仍 duplicate_attempt 拒收、不重複扣款（inferred，
+// 決定性：只比 att，不看時間窗）。
 func TestStallSellD5IdenticalResendStillDeduped(t *testing.T) {
 	charlistGoldens(t)
 	s := New(nil, nil)
