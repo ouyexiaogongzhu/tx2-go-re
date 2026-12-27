@@ -4410,6 +4410,7 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		// golden-1222: final byte = client create-tail byte 8 (rest[8]=01
 		// -> 0082 final 01); probe tails carried 0x3f -> final 0x3f.
 		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+		sess.C3DetailRowSent = true // selectCharacterImpl (auto-enter) must not re-push this row (obs-9da78db double 0x82)
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
 		// D11: the 0005 RESET moved into autoEnterAfterCreate's paced
