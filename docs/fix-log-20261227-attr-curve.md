@@ -77,7 +77,11 @@ MaxSPForSchool，形狀不變）、DerivedStats 系列。
 5. c7 的 f32 轉換點（pushAtkRange）報告列為未逐指令驗；本票按 golden 端 f32
    解讀實作。weapon-type≠"weapon" 的 env 預設分支（g_19d7538 未定）不實作，
    維持正常路徑。
-6. lv11–49 屬性內插沿用既有 AttrBaseForLevelSchool /40 式，無 golden 窗覆蓋（報告同）。
+6. lv11–49 屬性內插「沿用既有 /40 式」為**不實描述**（auditattrcurve C-1 證實缺陷
+   P1）：當時程式碼實為 unsigned 讀法 `(x*4)/5`＋`(v27+x)>>5` ≈ 10+9x/160，與
+   ORIG 10+x/40 偏離且 lv49 值可超過 lv50 基準（非單調）。本票 golden 三窗
+   （lv1/10/70）繞開該分支故未攔截。已於 fix-log-20261227-attr-base-interp.md
+   票修正（commit 見該文件）。
 7. 測試期望修正記錄：MaxHPForAttrib(6) 公式值為 137（初稿誤寫 92）；
    HPSchoolLevelBase 斷言改用 1e-9 容差（float 內插有捨入誤差）。
 

@@ -1261,10 +1261,10 @@ var defaultAttrBase = [6]int{10, 10, 10, 10, 10, 10}
 //	    base = schoolAttrBase[school] (default [10 x6] when absent)
 //	    per attribute i, b = base[i]:
 //	      b <= 10            -> 10
-//	      b > 10 and L < 50  -> 10 + ((L-10)(b-10) * 9) / 160
-//	                          (ORIG integer form: x=(L-10)(b-10),
-//	                           v27=(x*0xcccccccccccccccd)>>64 == x*4/5,
-//	                           result = (v27 + x) >> 5 + 10)
+//	      b > 10 and L < 50  -> 10 + (L-10)(b-10)/40
+//	                          (ORIG integer form: x=(L-10)(b-10), signed-magic
+//	                           read v27=(int64)0xccc..cd*x>>64,
+//	                           result=(int64)(v27+x)>>5-(x>>63)+10 == 10+x/40)
 //	      b > 10 and L >= 50 -> b
 func AttrBaseForLevelSchool(level, school int) [6]int {
 	if level < 1 {
@@ -1296,9 +1296,10 @@ func AttrBaseForLevelSchool(level, school int) [6]int {
 			continue
 		}
 		if level < 50 {
-			x := (level - 10) * (b - 10)
-			v27 := (x * 4) / 5 // (x * 0xcccccccccccccccd) >> 64
-			out[i] = (v27+x)>>5 + 10
+			// ORIG signed-magic idiom == 10 + x/40; the unsigned reading
+			// (4x/5 then >>5) inflated lv11–49 by ≈2.25× and broke
+			// monotonicity vs the lv50 base (audit C-1).
+			out[i] = 10 + ((level-10)*(b-10))/40
 		} else {
 			out[i] = b
 		}
