@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/binary"
+	"tx2/internal/config"
 	"tx2/internal/npcdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
@@ -632,13 +633,42 @@ func (s *Server) onStoneUse(sess *session.Session, body []byte) {
 		s.stonePush(e)
 	}
 }
-// sig-inferred: tx2/internal/server.(*Server).onSummonKobold
+// decompile-verified: onSummonKobold @ 0xa2ab60 (orig-kobold-evidence.md
+// §1.2, 逐分支): 0xBD/sub122（0x7a）C→S，Exposed183 无参。
+//   a 帶體只進 log、不消費、繼續往下；b world 表無本會話條目 ⇒ 忽略；
+//   c TW2_KOBOLD=0 ⇒ 不回包；d NPCSpace==14（黃泉幽境）拒＋combat notice
+//   「此界尚無土地神」（擋手打 0xBD/sub122）；e 無 conn ⇒ 不回包；
+//   f 回包 0xBD/sub20 kobold_summon 零參 eid=playerEid（客戶端
+//   residentCmd.showKoboldEnd() 本地造物，服務端不下發實體），只發本人，
+//   隨後 koboldCoolPush。線形走 sendInvMoveAckKind 同款
+//   BuildEntityClientMethodSub(msgID, eid, subIdx, …)（ORIG g_19d6b47/
+//   g_19d7050 = 0xbd/0x14；builders_b 的 0x57 形建構器線形不符，留置不動）。
 func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onSummonKobold: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if len(body) != 0 {
+		slog.Printf("★[土地公公] summonKobold 带 %dB 额外参数（def 声明无参，忽略）: % X", len(body), body)
 	}
+	e := s.entryOfSession(sess)
+	if e == nil {
+		slog.Printf("★[土地公公] summonKobold world 表里没有本会话条目 ⇒ 忽略 tag=%q", sessTag(sess))
+		return
+	}
+	if !config.KoboldEnabled() {
+		slog.Printf("★[土地公公] summonKobold TW2_KOBOLD=0 ⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	if e.NPCSpace == 14 {
+		slog.Printf("★[土地公公] %s 在黃泉幽境（NPCSpace=%d）发了 summonKobold ⇒ 拒绝（此界无土地神；挡手打 0xBD/sub122）", e.Name, e.NPCSpace)
+		s.pushCombatNotice(e, "此界尚無土地神")
+		return
+	}
+	if e.Sess == nil {
+		slog.Printf("★[土地公公] summonKobold 会话没有 BasePeer（未登录完/已断）⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarKoboldSummonMsgID), uint32(e.WireEID), uint8(config.AvatarKoboldSummonSubIdx), nil, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★★[土地公公] kobold_summon(msgID=0x%02X sub=%d) playerEid=%d 零参 ⇒ 客户端 residentCmd.showKoboldEnd() 本地造出土地神（服务端不下发任何实体/属性）", config.AvatarKoboldSummonMsgID, config.AvatarKoboldSummonSubIdx, e.WireEID)
+	s.koboldCoolPush(e)
 }
 // sig-inferred: tx2/internal/server.(*Server).onSummonMammon
 func (s *Server) onSummonMammon(sess *session.Session, body []byte) {

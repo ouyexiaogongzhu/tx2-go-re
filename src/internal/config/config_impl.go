@@ -879,6 +879,10 @@ func DakDialogOptionCount(n int) int {
 
 func actCodeForceOff() bool { return !EnvNotOff("TW2_ACTCODE") }
 
+// ORIG 0x5292e0 (orig-kobold-evidence.md §1.5): 土地公公開關與冷卻秒數。
+func KoboldEnabled() bool { return EnvNotOff("TW2_KOBOLD") }
+func KoboldCoolSec() int  { return EnvIntMin("TW2_KOBOLD_COOL", 2, 0) }
+
 // ---------------------------------------------------------------------------
 // wire / entity method ids
 // ---------------------------------------------------------------------------
