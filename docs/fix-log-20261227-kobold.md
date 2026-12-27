@@ -24,7 +24,7 @@ go-re 的 `onSummonKobold`（server_login_g.go:636）與 `koboldCoolPush`（serv
 | 6 | 測試：internal/server/kobold_orig_test.go（5 案，loopback 逐位元組形斷言）、internal/config/kobold_orig_test.go（2 案） | §1.2/§1.4/§1.5 |
 
 不移植項（有意）：ORIG carrier(g_19d73a0)==0 早退——go-re `orderCoolDownWire()`
-是常數 0x50（config_impl.go:889），分支恆死，移植即死碼。
+是常數 0x50（config_impl.go:893/:901），分支恆死，移植即死碼。
 
 ## 驗證結果（235，worktree src/，go1 PATH=/home/vincent/go/bin TMPDIR=/home/vincent/tmp-go）
 

@@ -34,7 +34,7 @@ func koboldWorldEntry(s *Server, sess *session.Session) *aoiEntry {
 // §1.2 f + §1.4：成功路徑 = 0xBD/sub20 零參回包 + 0xBD/sub46 冷卻推送，
 // 都只發本人（rx 只收這兩幀）；§1.2 a：帶體只進 log、不消費、繼續往下。
 func TestKoboldSummonSuccessReplyAndCooldown(t *testing.T) {
-	t.Setenv("TW2_KOBOLD", "")     // 預設開
+	t.Setenv("TW2_KOBOLD", "") // 預設開
 	t.Setenv("TW2_KOBOLD_COOL", "2")
 	s, sess, rx := c2c3AckHarness(t, "kobold", nil, 0, 7)
 	koboldWorldEntry(s, sess)
