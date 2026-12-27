@@ -79,18 +79,29 @@ func (s *Server) questAccept(e *aoiEntry, qid int) {
 	if e == nil || qid <= 0 {
 		return
 	}
+	// ORIG onAcceptQuestIE has no already-have early return: the Quests
+	// dedupe loop only skips the duplicate append (pseudo-text
+	// server/__*Server.onAcceptQuestIE.c 行 200-229, break at 行 227), then
+	// pushQuestList/BuildAcceptQuest/rawSend still run (行 250/251/295) —
+	// the accept tap must always be answered (live 2026-12-27 19:35:02:
+	// "already have q=1301" + silent return left the client with no
+	// downlink, live 19:39:52.733 96B frame).
+	already := false
 	for _, q := range e.Quests {
 		if q == qid {
 			slog.Printf("quest accept: already have q=%d char=%q", qid, e.Name)
-			return
+			already = true
+			break
 		}
 	}
-	// Level gate (questdata chain req_lv).
-	if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
-		slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
-		return
+	// Level gate (questdata chain req_lv) — first accept only.
+	if !already {
+		if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
+			slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
+			return
+		}
+		e.Quests = append(e.Quests, qid)
 	}
-	e.Quests = append(e.Quests, qid)
 	s.spawnQuestFixed(e, qid)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
