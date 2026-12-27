@@ -413,7 +413,6 @@ type aoiEntry struct {
 	AppearanceHex string
 	PhysiqueHex   string
 	SpaceID       uint32
-	NPCSpace      uint32
 	Pos           [3]float64
 	Home          [3]float64
 	combatMsgSec  int64
@@ -1862,7 +1861,6 @@ type Msg int                // placeholder: server.Msg def missing (empty recons
 type Msp int                // placeholder: server.Msp def missing (empty reconstruction)
 type N int                  // placeholder: server.N def missing (empty reconstruction)
 type NPC int                // placeholder: server.NPC def missing (empty reconstruction)
-type NPCSpace int           // placeholder: server.NPCSpace def missing (empty reconstruction)
 type Name int               // placeholder: server.Name def missing (empty reconstruction)
 type NameHex int            // placeholder: server.NameHex def missing (empty reconstruction)
 type Need int               // placeholder: server.Need def missing (empty reconstruction)

@@ -63,13 +63,13 @@ func TestKoboldSummonSuccessReplyAndCooldown(t *testing.T) {
 	}
 }
 
-// §1.2 d：NPCSpace==14（黃泉幽境）拒絕：只發 combat notice，不發 summon/cool 幀。
+// §1.2 d：SpaceID==tpHellSpace（黃泉幽境，0x0e）拒絕：只發 combat notice，不發 summon/cool 幀。
 func TestKoboldSummonHellSpaceRejected(t *testing.T) {
 	t.Setenv("TW2_KOBOLD", "")
 	t.Setenv("TW2_KOBOLD_COOL", "2")
 	s, sess, rx := c2c3AckHarness(t, "kobold", nil, 0, 7)
 	e := koboldWorldEntry(s, sess)
-	e.NPCSpace = 14
+	e.SpaceID = tpHellSpace
 
 	s.onSummonKobold(sess, nil)
 
