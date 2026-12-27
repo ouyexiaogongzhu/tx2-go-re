@@ -141,6 +141,28 @@ def classify_down(p):
             return "opaque-ack", HANDLER["b8AckFrame"]
         if len(p) >= 7:  # nested mercury op at pkt[6] (framelog.go frameOp)
             op = p[6]
+            if op == 0x80:
+                # 0x80 is three-way in golden-1222 (shop-frames-verify.md S2):
+                # 9c01-wrapped varlen [80][len BE16] frames split by body len —
+                # body12 = stall_open, body15 = intonate_start (ORIG-log
+                # verified shapes); true loginReply only rides the plain 0080
+                # channel, so any other body len keeps the legacy label.
+                body = struct.unpack_from(">H", p, 7)[0] if len(p) >= 9 else 0
+                if body == 12:
+                    return "dispatch:stall_open", ""
+                if body == 15:
+                    return "dispatch:intonate_start", ""
+            if op == 0x82:
+                # same-table collision (shop-replay-verify.md §3): the
+                # 9c01-wrapped varlen 0x82 bodies seen in golden-1222
+                # (33/64/94/164/204) are stall_send_semi shop frames; true
+                # characterDetail only rides the plain 0082 channel, so any
+                # other body len keeps the legacy label. 9c01-wrapped 0x81
+                # needs no demux: every such frame is 15B trailer-01 and
+                # already keys to 9c01|ack.
+                if len(p) >= 9 and struct.unpack_from(">H", p, 7)[0] in \
+                        (33, 64, 94, 164, 204):
+                    return "dispatch:stall_send_semi", ""
             cls = "dispatch:" + FRAME_NAMES[op] if op in FRAME_NAMES else "unknown"
             return cls, ""
         return "unknown", ""
