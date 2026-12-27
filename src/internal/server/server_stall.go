@@ -549,7 +549,8 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 
 // stallBuyFromPlayer: c2s buy(0x83) = 玩家把 (page,pos) 背包格卖给 NPC。
 // ORIG decomp onGuideBuy@0xafc540（shop-sell-evidence.md §1.5/§4）：page=payload[4]、
-// pos=payload[5]、count=BE 寬=len-6、payload 長度閘≤15；count==0→1、count>疊量→clamp、
+// pos=payload[5]、count=連續寬 LE 寬=len-6（decomp :141-143 遞減迴圈）、payload 長度閘≤15；
+// count==0→1、count>疊量→clamp、
 // cash(0x148)+=total。下行 mid 對齊 ORIG builders 0xBC/0xBB/0xD8（§1.4）。
 // golden 全 session 賣出 0 幀 ⇒ 賣出路徑幀序無 golden 對窗（decomp 單源；實測 NOT_RUN）。
 // ORIG 逐疊 20B/14B blob 與 func_afe280 身分未追符號（§3 NOT_RUN）——TODO 待補，不硬猜。
@@ -559,16 +560,17 @@ func (s *Server) stallBuyFromPlayer(sess *session.Session, e *aoiEntry, sh *stal
 	if e == nil {
 		return
 	}
-	// ORIG payload 長度閘 len-7>8 → 拒收（§1.5 :128-129）；args 為去 eid u32 尾段。
+	// ORIG payload 長度閘 len-7>8 → 拒收（§1.5 :124-125，0x4D 路徑 :126-137）；args 為去 eid u32 尾段。
 	if len(args) < 3 || len(args) > 11 {
 		slog.Printf("stall buy: bad args len=%d", len(args))
 		return
 	}
 	page, pos := int(args[0]), int(args[1])
 	var count uint32
-	for _, b := range args[2:] { // ORIG：count=BE(payload[6..len-1])，寬=len-6
-		count = count<<8 | uint32(b)
+	for i := len(args) - 1; i >= 2; i-- { // ORIG decomp :141-143 遞減迴圈 ⇒ 連續寬 LE，寬=len-6（objdump afc771-afc788 同證）
+		count = count<<8 | uint32(args[i])
 	}
+	// 注：ORIG binary 以 64-bit %rax 累進；此處 uint32 於寬 5..9 且值>2^31 時回繞（多被 clamp 掩蓋，auditsell nits#3）。
 	if count == 0 {
 		count = 1
 	}

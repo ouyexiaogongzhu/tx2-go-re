@@ -282,7 +282,7 @@ func BuildResRemoveAF(eid uint32, kind uint8, page, pos uint8) []byte {
 // BuildResRemoveBC encodes Role res_remove 0xBC — ORIG BuildResRemove__810200.c
 // → func_803a60(0xffffffbc, eid, body3B)：body 7B [eid u32][kind][page][pos]
 // 與 golden 0xBC×23 帶體逐字節同構（shop-sell-evidence.md §1.3/§1.4）。
-// 賣出路徑（stallBuyFromPlayer）用 0xBC；0xAF 為舊 dial 形（dak 等路徑沿用）。
+// 賣出路徑（stallBuyFromPlayer）用 0xBC；0xAF 為舊 dial 形（生產碼 0 callers，僅 stall_golden_test.go python-parity 保留）。
 func BuildResRemoveBC(eid uint32, kind uint8, page, pos uint8) []byte {
 	body := make([]byte, 0, 12)
 	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
