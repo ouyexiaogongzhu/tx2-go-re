@@ -2484,7 +2484,14 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 // name gates keep every other 0007 shape byte-verbatim — except the tail's
 // physique9 @17 (capture sex=02), spliced in place from the same live
 // source as the d7 account so the two frames cannot disagree on sex
-// (replay-ch0 2026-12-27). Level/attrs stay golden.
+// (replay-ch0 2026-12-27). fix/replay-0007: the doc's 155B attr blob and
+// tail numeric sections (load @32..33, str×13 @73..98, cur hp/sp @99..106)
+// are the capture char's (lv1 school9 92/240) — the whole orig155 body is
+// rebuilt from the live char with the synth path's builder
+// (protocol.buildCCPOrig155); TestReplay0007BuilderParityForGoldenChar
+// proves the golden-value build reproduces the doc byte-for-byte, so the
+// aligned shape (32B header + 155B blob + namelen/name + 421B tail) is
+// preserved and only the numeric fields follow the live char.
 func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	const nameAt = 191 // doc[191]=namelen u8, doc[192:]=name (asset frame #1311)
 	const tailLen = 421
@@ -2506,22 +2513,37 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	if len(nb) == 0 || bytes.Equal(nb, capName) {
 		return nil
 	}
-	out := make([]byte, 0, len(doc)-nl+len(nb))
-	out = append(out, doc[:nameAt]...)
-	out = append(out, byte(len(nb)))
-	out = append(out, nb...)
-	out = append(out, doc[nameAt+1+nl:]...)
-	// tail physique9 @17: same live source as the d7 account so the two
-	// frames cannot contradict each other's sex; splice in place, tail
-	// width and envelope len unchanged.
-	ts := nameAt + 1 + len(nb)
-	capPhys, _ := hex.DecodeString("0902010000803f0002")
-	if ts+26 <= len(out) && bytes.Equal(out[ts+17:ts+26], capPhys) {
-		p := livePhysique9(e)
-		copy(out[ts+17:ts+26], p[:])
+	// fix/replay-0007: rebuild the whole orig155 body from the live char via
+	// the synth path's builder (protocol.buildCCPOrig155) — the golden-value
+	// build reproduces the doc byte-for-byte (entry_ccp_blob_test.go parity
+	// test), so header space/pos ride the doc (position-consistent with the
+	// replayed 9c33/ed storm) while blob lv/vitals/str/skills and tail
+	// load/str-run/cur-hp/sp/physique9 follow the live char.
+	var pos [6]float32
+	for i := range pos {
+		pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(doc[12+4*i:]))
 	}
+	attrs := config.AttrBaseForLevelSchool(e.Level, e.School)
+	ch := protocol.CCPChar{
+		SpaceID:   binary.LittleEndian.Uint32(doc[4:8]),
+		VehicleID: binary.LittleEndian.Uint32(doc[8:12]),
+		Pos:       pos,
+		Level:     uint32(e.Level),
+		School:    e.School,
+		HP:        uint32(e.HP),
+		SP:        uint32(e.SP),
+		Attrs: [8]uint32{uint32(attrs[0]), uint32(attrs[1]), uint32(attrs[2]),
+			uint32(attrs[3]), uint32(attrs[4]), uint32(attrs[5]),
+			uint32(e.LoadCur), uint32(e.LoadMax)},
+		Name:      string(nb),
+		Physique9: livePhysique9(e),
+	}
+	body := protocol.BuildCellPlayerFrame(protocol.CCPOrig155, ch)
+	out := make([]byte, 4+len(body))
+	out[0], out[1] = 0x00, 0x07
 	out[2] = byte((len(out) - 4) >> 8)
 	out[3] = byte(len(out) - 4)
+	copy(out[4:], body)
 	return out
 }
 

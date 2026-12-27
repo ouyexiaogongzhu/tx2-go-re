@@ -71,17 +71,19 @@ func TestEntryReplay0007CarriesLiveName(t *testing.T) {
 	if !bytes.Equal(out[nameAt+1:nameAt+1+nl], liveName) {
 		t.Fatalf("name bytes=% x want % x", out[nameAt+1:nameAt+1+nl], liveName)
 	}
-	// tail (421B pickle) byte-verbatim except the physique9 slice @17
-	// (replay-ch0: live physique replaces the capture sex=02 bytes);
-	// head and envelope len unchanged
-	if !bytes.Equal(out[:nameAt], doc[:nameAt]) {
-		t.Fatal("head (envelope+header+attr blob) was modified")
+	// head: envelope + 32B header unchanged; the 155B attr blob now follows
+	// the live char (fix/replay-0007, locked by entry_ccp_blob_test.go)
+	if !bytes.Equal(out[:36], doc[:36]) {
+		t.Fatal("envelope+32B header was modified")
 	}
 	nl0 := int(doc[nameAt])
 	tailOld := doc[nameAt+1+nl0:]
 	tailNew := out[nameAt+1+nl:]
-	if !bytes.Equal(tailNew[:17], tailOld[:17]) || !bytes.Equal(tailNew[26:], tailOld[26:]) {
-		t.Fatal("pickle tail was modified outside the physique9 slice")
+	// tail: bytes before physique9 and the load/str-run section (@26..99)
+	// keep the golden shape; cur hp/sp @99..106 follow the live char (locked
+	// by entry_ccp_blob_test.go)
+	if !bytes.Equal(tailNew[:17], tailOld[:17]) || !bytes.Equal(tailNew[26:99], tailOld[26:99]) {
+		t.Fatal("pickle tail fixed shape was modified outside physique9 + live numerics")
 	}
 	n := int(out[2])<<8 | int(out[3])
 	if n != len(out)-4 {
