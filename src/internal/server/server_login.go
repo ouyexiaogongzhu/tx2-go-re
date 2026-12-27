@@ -2559,6 +2559,78 @@ func livePhysique9(e *aoiEntry) [9]byte {
 	return phys
 }
 
+// spaceMapPaths — 0008 spaceData map path per live spaceID. Only space 1 is
+// known (ORIG capture "universes/eg/jn"); an unmapped live space keeps the
+// doc's captured path (replay0008LiveEnvRewrite warns) rather than a guess.
+var spaceMapPaths = map[uint32]string{1: "universes/eg/jn"}
+
+// buildSpaceDataBody builds the 0008 spaceData body (93B, golden #011 shape):
+// [spaceID u32][u32 0][u32 0][u32 1] + 3×([u32 0x3f80][16B zeros]) +
+// [u16 0x3f80] + path. Shared by the synth entry burst and the docHasHead
+// replay rewrite (fix/replay-0008) so both paths stay byte-identical.
+func buildSpaceDataBody(spaceID uint32, path string) []byte {
+	body := make([]byte, 0, 93)
+	body = append(body, u32le(spaceID)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u32le(1)...)
+	for k := 0; k < 3; k++ {
+		body = append(body, u32le(0x3f80)...)
+		body = append(body, make([]byte, 16)...)
+	}
+	body = append(body, u16le(0x3f80)...)
+	body = append(body, []byte(path)...)
+	return body
+}
+
+// buildTodBody builds the 0008 Tod body (22B, golden #012 shape):
+// [spaceID][flags=0][x=0][y=0][z=0 u16][f32 worldTime][f32 8.0].
+func buildTodBody(spaceID uint32, worldTime float64) []byte {
+	body := make([]byte, 0, 22)
+	body = append(body, u32le(spaceID)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, f32le(float32(worldTime))...)
+	body = append(body, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
+	return body
+}
+
+// replay0008LiveEnvRewrite rebuilds the docHasHead replay's ch=0 0008
+// spaceData (93B) and Tod (22B) frames from the live session (fix/replay-0008):
+// the doc carries the capture's spaceID=1 and a frozen worldTime=22236.39,
+// which glued the client to the golden environment. Rebuilds reuse the synth
+// builders (spaceID = live e.SpaceID, Tod worldTime = s.worldTimeSeconds());
+// with live space 1 both bodies stay byte-identical to the doc except the Tod
+// worldTime. Only the capture's space-1 frames are rewritten — a live space
+// outside spaceMapPaths keeps the doc's map path with a warning.
+func replay0008LiveEnvRewrite(doc []byte, e *aoiEntry, s *Server) []byte {
+	if e == nil || s == nil || len(doc) < 8 || doc[0] != 0x00 || doc[1] != 0x08 {
+		return nil
+	}
+	if n := int(doc[2])<<8 | int(doc[3]); len(doc) != 4+n {
+		return nil
+	}
+	if binary.LittleEndian.Uint32(doc[4:8]) != 1 { // only golden capture space frames
+		return nil
+	}
+	switch len(doc) - 4 {
+	case 93: // spaceData: live spaceID; unmapped spaces keep the doc map path
+		path, ok := spaceMapPaths[e.SpaceID]
+		if !ok {
+			path = string(doc[82:97])
+			if s.Log != nil {
+				s.Log.Infof("replay0008: WARN live spaceID=%d not in spaceMapPaths — keeping doc map path %q", e.SpaceID, path)
+			}
+		}
+		return mercFrame(0x08, buildSpaceDataBody(e.SpaceID, path))
+	case 22: // Tod: live spaceID + live world clock (same source as the synth path)
+		return mercFrame(0x08, buildTodBody(e.SpaceID, s.worldTimeSeconds()))
+	}
+	return nil
+}
+
 func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 	if e == nil || len(doc) < 8 || doc[0] != 0x00 {
 		return nil
@@ -2784,29 +2856,12 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// [spaceID u32][u32 0][u32 0][u32 1]
 	// then 3x ([u32 0x00003f80][16B zeros]) then [u16 0x3f80]
 	// then path "universes/eg/jn" raw (15B). 16+60+2+15 = 93.
-	sdBody := make([]byte, 0, 93)
-	sdBody = append(sdBody, u32le(e.SpaceID)...)
-	sdBody = append(sdBody, u32le(0)...)
-	sdBody = append(sdBody, u32le(0)...)
-	sdBody = append(sdBody, u32le(1)...)
-	for k := 0; k < 3; k++ {
-		sdBody = append(sdBody, u32le(0x3f80)...)
-		sdBody = append(sdBody, make([]byte, 16)...)
-	}
-	sdBody = append(sdBody, u16le(0x3f80)...)
-	sdBody = append(sdBody, []byte("universes/eg/jn")...)
+	sdBody := buildSpaceDataBody(e.SpaceID, "universes/eg/jn")
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
 	// f32b=8.0. Go-re sent zeros; use the same shape with clock-derived tod.
-	todBody := make([]byte, 0, 22)
-	todBody = append(todBody, u32le(e.SpaceID)...)
-	todBody = append(todBody, u32le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
-	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
+	todBody := buildTodBody(e.SpaceID, s.worldTimeSeconds())
 
 	// golden-1222 frames.json @361.740 walk order: 0008-Tod (24B) precedes
 	// 0008-spaceData (95B) inside the same bundle — swap done 2026-12-24.
@@ -3002,6 +3057,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			// (hardcoded zeros/sex=2/capture name switched the client model);
 			// every other account stays byte-verbatim.
 			if m := replaySelfIdentityRewrite(data, e); m != nil {
+				data = m
+			}
+			// fix/replay-0008: the doc's 0008 spaceData/Tod carry the capture's
+			// spaceID=1 + frozen worldTime — rebuild from the live session.
+			if m := replay0008LiveEnvRewrite(data, e, s); m != nil {
 				data = m
 			}
 			emitFn(rf.At, func() { s.rawSend(sess, data) })
