@@ -100,6 +100,12 @@ func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
 // grounded greeting, the b3 NpcDialog push and the "npc dialog:" log.
 // Shared open-dialog tail of onNpcDialogC2S (IE 0x23
 // touch) and onGuideUse (guide-range 0x80 use).
+// npcDialogParam1222: golden-1222 idx 44574/44692 b3 body carries the u16
+// pair [96][33] (0x00210060) in the param slot after the eid. Both ORIG
+// samples are mentor/school dialogs; A/B semantics unproven - inferred only
+// (the spawn id that used to ride here appears nowhere in any golden b3).
+const npcDialogParam1222 = 0x00210060
+
 func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID int, row npcdata.Spawn) {
 	roleName := row.RoleName
 	if roleName == "" {
@@ -131,7 +137,7 @@ func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID i
 	if grounded == "" {
 		grounded = dialogGreeting(spawnID, roleName)
 	}
-	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), grounded, 2, opts, 0, uint64(sess.ChannelKey)))
+	s.rawSend(sess, protocol.BuildNpcDialog(entityID, npcDialogParam1222, grounded, 2, opts, 0, uint64(sess.ChannelKey)))
 	src := "generic"
 	if grounded != "" {
 		src = "dialog.sqlite"
