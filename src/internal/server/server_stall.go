@@ -445,7 +445,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	if itemID == 0 {
 		// obs-l2: boundary fact only — the business return is unchanged.
 		act := s.factNewAction()
-		att := factAttemptID(sessTagOf(sess), 0, page, pos, count)
+		att := factAttemptID(sessTagOf(sess), 0, page, pos, count, destPos)
 		// F3: snapshot the real state — a deny with fabricated zeros would
 		// read as "untouched" to R-PUR-01.
 		cashBefore, invBefore := e.Cash, len(e.Inventory)
@@ -466,7 +466,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	total := unit * int(count)
 	// obs-l2: request/decision facts — snapshot before any mutation.
 	act := s.factNewAction()
-	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count)
+	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count, destPos)
 	now := time.Now()
 	if att == e.lastBuyAtt && now.Sub(e.lastBuyAt) < stallDupWindow {
 		// D5 (fix-w1): identical (session,item,page,pos,count) inside the

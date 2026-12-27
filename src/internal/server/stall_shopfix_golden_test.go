@@ -137,3 +137,56 @@ func TestStallPriceTextGoldenSamples(t *testing.T) {
 		}
 	}
 }
+
+// TestStallSellD5SameKeyDifferentDestPos — shop-d5-uplink-verify.md 胡洞兩幀
+// t=1039.141/1039.384 args=(0,6,1,0,02) vs (0,6,1,0,03)：同 (page,pos,count) 隔
+// 242ms < stallDupWindow，ORIG 兩筆全額處理（0xd8 各扣＋兩筆 0x9a 賬目）。
+// 修前紅：att=factAttemptID(sess,item,page,pos,count) 不含 destPos →
+// 第二筆誤判 duplicate_attempt 拒收、只扣一次。
+func TestStallSellD5SameKeyDifferentDestPos(t *testing.T) {
+	charlistGoldens(t)
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 1)
+	ln := d1UDPCapture(t, s, sess)
+	defer ln.Close()
+	e := &aoiEntry{Name: "D5Buy", Sess: sess, EID: 2, WireEID: 2, Cash: 100000000}
+	sh := &stallShop{EID: 0x210087, ShopType: 135,
+		Goods: []int{0, 0, 0, 0, 0, 0, 1104}, Buy: map[int]int{1104: 250}} // pos=6 → 木弓
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 6, 1, 0, 2}, 2)
+	s.stallSellToPlayer(sess, e, sh, []byte{0, 6, 1, 0, 3}, 2)
+	if e.Cash != 100000000-2*250 {
+		t.Fatalf("cash=%d want %d — D5 golden: 同鍵不同 destPos 兩筆都要扣款", e.Cash, 100000000-2*250)
+	}
+	for i := 0; i < 6; i++ {
+		f := d1ReadFrame(t, ln)
+		want := []byte{0xAE, 0xd8, 0x9a}[i%3]
+		if f[0] != want {
+			t.Fatalf("frame%d mid=0x%02x want 0x%02x — 第二筆也要 AE/d8/9a 全額處理", i, f[0], want)
+		}
+	}
+}
+
+// TestStallSellD5IdenticalResendStillDeduped — 報告 §四：位元組完全相同重送在
+// 本 capture 無樣本（NOT_RUN，無 golden 正例）。D5 修後保留推斷行為：同鍵
+//（含 destPos）1s 窗內重送仍 duplicate_attempt 拒收、不重複扣款（inferred）。
+func TestStallSellD5IdenticalResendStillDeduped(t *testing.T) {
+	charlistGoldens(t)
+	s := New(nil, nil)
+	sess := session.New(&logg.Logger{}, 1)
+	ln := d1UDPCapture(t, s, sess)
+	defer ln.Close()
+	e := &aoiEntry{Name: "D5Dup", Sess: sess, EID: 2, WireEID: 2, Cash: 100000000}
+	sh := &stallShop{EID: 0x210087, ShopType: 135, Goods: []int{1104}, Buy: map[int]int{1104: 250}}
+	args := []byte{0, 0, 1, 0, 0}
+	s.stallSellToPlayer(sess, e, sh, args, 2)
+	s.stallSellToPlayer(sess, e, sh, args, 2) // 位元組完全相同重送
+	if e.Cash != 100000000-250 {
+		t.Fatalf("cash=%d want %d — 完全相同重送仍應去重拒收（inferred，無 golden 正例）", e.Cash, 100000000-250)
+	}
+	for i := 0; i < 3; i++ {
+		f := d1ReadFrame(t, ln)
+		if want := []byte{0xAE, 0xd8, 0x9a}[i]; f[0] != want {
+			t.Fatalf("frame%d mid=0x%02x want 0x%02x — 拒收不應產生第二組下行", i, f[0], want)
+		}
+	}
+}
