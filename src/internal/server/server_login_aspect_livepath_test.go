@@ -31,8 +31,8 @@ var aspectLiveDocFrames = []entryReplayFrame{
 	{At: 500, Ch: 0, D: "00d7000d020000000902010000803f0002"},             // 擷取角 physique sex=02
 	{At: 500, Ch: 0, D: "00d6001302000000000000000000000000000000000000"}, // aspect 15×00
 	{At: 500, Ch: 0, D: "00d30011020000000cb6a5b6a5b6a5b6a5b5d8b7bd"},     // 「顶顶顶顶地方」
-	{At: 600, Ch: 0, D: "00c100050200000001"},                             // 旁觀者 c1（eid=2 lv=1）
-	{At: 600, Ch: 0, D: "00c30008020000005c000000"},                       // 旁觀者 c3（eid=2 mhp）
+	{At: 600, Ch: 0, D: "00c100050200000001"},                             // 自身 c1（eid=2 lv=1；replay-ch0 起 eid=2＝擷取角自身）
+	{At: 600, Ch: 0, D: "00c30008020000005c000000"},                       // 自身 c3（eid=2 mhp）
 	{At: 600, Ch: 0, D: "00d7000d050000000902010000803f0002"},             // eid=5 他人 physique — 不得遮罩
 }
 
@@ -116,8 +116,11 @@ func assertAspectLiveAccounts(t *testing.T, fr []entryRxFrame, liveEID int) {
 			}
 		}
 	}
-	if seen["00c100050200000001"] != 1 || seen["00c30008020000005c000000"] != 1 {
-		t.Fatalf("旁觀者帳漂移: %v", seen)
+	// c1/c3（eid=2）＝擷取角自身 lv/mhp 帳（非旁觀者，2026-12-27 replay-ch0）：
+	// 遮罩後帶 live eid；live lv1 mhp=92 → 數值欄與 golden 同值。
+	eidHex := hex.EncodeToString(u32le(uint32(liveEID)))
+	if seen["00c10005"+eidHex+"01"] != 1 || seen["00c30008"+eidHex+"5c000000"] != 1 {
+		t.Fatalf("自身 c1/c3 帳漂移: %v", seen)
 	}
 	if n := seen["00d7000d050000000902010000803f0002"]; n != 1 {
 		t.Fatalf("eid=5 他人 physique 帳應逐位元組原樣 1 次，got %d（%v）", n, seen)
@@ -125,7 +128,6 @@ func assertAspectLiveAccounts(t *testing.T, fr []entryRxFrame, liveEID int) {
 	if d3 == nil || d6 == nil || d7 == nil {
 		t.Fatalf("缺自身屬性帳: d3=%v d6=%v d7=%v", d3, d6, d7)
 	}
-	eidHex := hex.EncodeToString(u32le(uint32(liveEID)))
 	want := map[string]string{
 		// [00][op][len u16be][eid u32le][payload]
 		"d6": "00d60013" + eidHex + "940895089608000041040000000000",

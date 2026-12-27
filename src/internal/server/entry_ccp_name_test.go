@@ -71,13 +71,17 @@ func TestEntryReplay0007CarriesLiveName(t *testing.T) {
 	if !bytes.Equal(out[nameAt+1:nameAt+1+nl], liveName) {
 		t.Fatalf("name bytes=% x want % x", out[nameAt+1:nameAt+1+nl], liveName)
 	}
-	// tail (421B pickle) and head must stay byte-verbatim; envelope len updated
+	// tail (421B pickle) byte-verbatim except the physique9 slice @17
+	// (replay-ch0: live physique replaces the capture sex=02 bytes);
+	// head and envelope len unchanged
 	if !bytes.Equal(out[:nameAt], doc[:nameAt]) {
 		t.Fatal("head (envelope+header+attr blob) was modified")
 	}
 	nl0 := int(doc[nameAt])
-	if !bytes.Equal(out[nameAt+1+nl:], doc[nameAt+1+nl0:]) {
-		t.Fatal("pickle tail was modified")
+	tailOld := doc[nameAt+1+nl0:]
+	tailNew := out[nameAt+1+nl:]
+	if !bytes.Equal(tailNew[:17], tailOld[:17]) || !bytes.Equal(tailNew[26:], tailOld[26:]) {
+		t.Fatal("pickle tail was modified outside the physique9 slice")
 	}
 	n := int(out[2])<<8 | int(out[3])
 	if n != len(out)-4 {
