@@ -4533,30 +4533,37 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 //	  Part ids index the client equip_data table (keys start at 2048); seeded with
 //	  the same starter gear selectCharacter hands out (2196 head / 2197 body /
 //	  2198 feet / 1089 right-hand weapon), stars 0.
-//	PHYSIQUE_INFO 9B — go.exe byte order (d11x tw2.db 09010000000000803f):
-//	  [school][sex][face][hair][hairColor][scale f32 LE @5:9]. scale stored
-//	  VERBATIM (1.0 = 0000803f) — the old 1.0→0.0 clamp is OVERTURNED by
-//	  go.exe ground truth: the real client plays a full world entry (d11x,
-//	  18:27:50-18:28:00) with scale bytes 00 00 80 3f in the stored physique
-//	  AND the world-entry 0007 体格. The C0000005 @0x849BB3 crash blamed on
-//	  0000803f was from an ORIG-era frame set, not from these bytes.
+//	PHYSIQUE_INFO 9B — golden-1222 world-entry byte order (frames.json
+//	t=361.754 625B 0007 bytes 221..230 = 09 02 01 00 00 80 3f 00 02;
+//	docs/fix-log-20261227-d7.md:10):
+//	  [school][sex][face][scale f32 LE @3:7][hair][hairColor]. scale stored
+//	  VERBATIM (1.0 = 0000803f) — no clamp (the C0000005 @0x849BB3 crash
+//	  blamed on 0000803f was from an ORIG-era frame set). The d11x go.exe
+//	  stored value 09010000000000803f is go.exe's VERBATIM copy of the
+//	  client create tail ([sex][face][hair][hairColor][scale]) — NOT the
+//	  shape the client consumes at world entry: chars stored in that order
+//	  put the scale at 0007-tail bytes 227..230 instead of golden 225..228
+//	  (char13/15 vs golden 625B diff, bytes 226..229) and stalled at 0%.
 func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int, school int) (string, string) {
 	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): a freshly created
 	// char carries an ALL-ZERO 15B APPEARANCE_INFO — no starter-gear part
 	// ids. The 2196/2197/2198/1089 seeding was a go-re invention; the
 	// original only hands out gear through the world-entry path.
 	look := make([]byte, 15)
-	// PHYSIQUE_INFO 9B, go.exe byte order (d11x tw2.db characters.physique
-	// = '09010000000000803f'): [school][sex][face][hair][hairColor][scale
-	// f32 LE @5:9]. go.exe stores the client create tail VERBATIM and the
-	// world-entry 0007 CCP carries it verbatim — byte-parity is the goal.
+	// PHYSIQUE_INFO 9B, golden-1222 world-entry byte order (golden 625B 0007
+	// bytes 221..230 = 09 02 01 00 00 80 3f 00 02): [school][sex][face]
+	// [scale f32 LE @3:7][hair][hairColor]. The d11x go.exe stored value
+	// 09010000000000803f is go.exe's verbatim copy of the client create
+	// tail, not the world-entry shape the client consumes — byte-parity
+	// target is the golden form (char11 ok vs char13/15 0% stall, tail diff
+	// limited to bytes 226..229).
 	phys := make([]byte, 9)
 	phys[0] = byte(school & 0xff)
 	phys[1] = byte(sex & 0xff)
 	phys[2] = byte(face & 0xff)
-	phys[3] = byte(hair & 0xff)
-	phys[4] = byte(hairColor & 0xff)
-	binary.LittleEndian.PutUint32(phys[5:9], math.Float32bits(scale))
+	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(scale))
+	phys[7] = byte(hair & 0xff)
+	phys[8] = byte(hairColor & 0xff)
 	return hex.EncodeToString(look), hex.EncodeToString(phys)
 }
 
