@@ -2460,13 +2460,56 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 // accounts (wire shape [00][op][len u16be][eid u32le][payload]; capture char
 // 「顶顶顶顶地方」: d7 sex=02, d6 aspect 15×00, d3 captured name) with the live
 // player's identity, re-pointing the account eid to the live wire eid (the
-// second login's eid drift, obs F5). Fires only for ops 0xd3/0xd6/0xd7 whose
-// account eid is the capture player's (2); every other replay account stays
+// second login's eid drift, obs F5). Fires for ops 0xd3/0xd6/0xd7 whose
+// account eid is the capture player's (2) and for 0007 (via
+// replayCCPNameRewrite); every other replay account stays
 // byte-verbatim. Payload semantics = charlist card (entryAspect15B /
 // PhysiqueWithSchoolHex byte0 forced to the live school / NameBytes GBK).
+// replayCCPNameRewrite swaps the docHasHead replay's 0007 createCellPlayer
+// captured name (顶顶顶顶地方) for the live player's (obs-30f87b4 sid=33712:
+// the client model kept the capture char's name because the golden frame
+// replays verbatim). mercFrame shape [00][07][len u16be][body]: body = 32B
+// header + attr blob, then [namelen u8][name GBK][421B pickle tail]. Only
+// the name slice moves (envelope len adjusted); the tail-width + capture-
+// name gates keep every other 0007 shape byte-verbatim. Level/attrs stay
+// golden (not part of the reported defect).
+func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
+	const nameAt = 191 // doc[191]=namelen u8, doc[192:]=name (asset frame #1311)
+	const tailLen = 421
+	if e == nil || len(doc) < nameAt+1+tailLen || doc[0] != 0x00 || doc[1] != 0x07 {
+		return nil
+	}
+	if int(doc[2])<<8|int(doc[3]) != len(doc)-4 {
+		return nil
+	}
+	nl := int(doc[nameAt])
+	if nl <= 0 || nameAt+1+nl+tailLen != len(doc) {
+		return nil
+	}
+	capName, _ := hex.DecodeString("b6a5b6a5b6a5b6a5b5d8b7bd")
+	if !bytes.Equal(doc[nameAt+1:nameAt+1+nl], capName) {
+		return nil
+	}
+	nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
+	if len(nb) == 0 || bytes.Equal(nb, capName) {
+		return nil
+	}
+	out := make([]byte, 0, len(doc)-nl+len(nb))
+	out = append(out, doc[:nameAt]...)
+	out = append(out, byte(len(nb)))
+	out = append(out, nb...)
+	out = append(out, doc[nameAt+1+nl:]...)
+	out[2] = byte((len(out) - 4) >> 8)
+	out[3] = byte(len(out) - 4)
+	return out
+}
+
 func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
 	if e == nil || len(doc) < 8 || doc[0] != 0x00 {
 		return nil
+	}
+	if doc[1] == 0x07 { // mercFrame shape (no eid): the capture player's CCP
+		return replayCCPNameRewrite(doc, e)
 	}
 	switch doc[1] {
 	case 0xd3, 0xd6, 0xd7:
