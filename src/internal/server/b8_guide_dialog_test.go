@@ -103,10 +103,11 @@ func TestB8GuideUseTraderOpensDialog(t *testing.T) {
 	if !shopOpt {
 		t.Fatalf("no shop-family option for 王得力: %+v", opts)
 	}
-	// 0xA6 文字頻道已刪（ORIG 無該路徑）：對白幀 = b3 NpcDialog push。
+	// 0xA6 文字頻道已刪（ORIG 無該路徑）：對白幀 = b3 NpcDialog push，
+	// 下行經 chanWrap 封裝成 9c01 通道幀（fix/chanwrap；golden idx 44574）。
 	found := false
 	for _, f := range frames {
-		if len(f) > 9 && f[0] == 0xb8 && f[1] == 0x01 && f[6] == 0xb3 {
+		if len(f) > 9 && f[0] == 0x9c && f[1] == 0x01 && f[6] == 0xb3 {
 			found = true
 			break
 		}

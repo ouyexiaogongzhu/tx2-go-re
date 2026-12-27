@@ -110,18 +110,20 @@ func TestKeyStampNonEnvelopeUntouched(t *testing.T) {
 	}
 }
 
-// (f) keyed session, non-zero key in slot (e.g. 0x00000001): kept verbatim —
-// non-zero slots are never stamped.
+// (f) keyed session, non-zero key in slot (e.g. 0x00000001): b8 方法幀在
+// 下行出口封裝成 9c01（fix/chanwrap；golden 下行 0 個 b8）— key 槽換成
+// sess.ChannelKey、尾端 a6 換 [seq][echo][01]。9c01/bc01 非零槽不動的規則
+// 由 bc01_seq_ack_golden_test 另行錨定。
 func TestKeyStampNonZeroKeyKept(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	pkt := protocol.BuildClientInterface(0x51, []byte{0x00, 0x24}, 2, 2, 1, 0)
-	want := append([]byte(nil), pkt...)
+	want := chanWrapWant(pkt, key0TestKey, 7, [4]byte{})
 
 	s.rawSend(sess, pkt)
 
 	f := wantFrame(t, key0Capture(t, rx), "nonzero-key envelope")
 	if !bytes.Equal(f, want) {
-		t.Fatalf("non-zero key slot modified: got %x want %x", f, want)
+		t.Fatalf("b8 wrap mismatch: got %x want %x", f, want)
 	}
 }
 

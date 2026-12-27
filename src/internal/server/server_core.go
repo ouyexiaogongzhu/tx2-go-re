@@ -455,10 +455,45 @@ func isClosedErr(err error) bool {
 // 發幀前驗形閘（P3, wire-shape gate）：TX2_WIRE_GATE=observe（預設）只記錄
 // 違規不擋；enforce 拒發（丟棄該幀並記 Errorf）；off 跳過。形庫＝
 // data/wire/golden_shapes.json＋data/wire/*.json spec（protocol 包）。
+
+// chanWrapB801 — ORIG chanWrap@0x978500（extract/decompiled/
+// server--__*Server.chanWrap.c）：把客戶端方法幀改寫成 9c01 通道幀，
+// sess 無 key（pseudo sess+0x34==0）時原樣返回；seq 讀 sess+0x58 後自增
+//（= B801ChanCtr pre-inc 慣例）、echo 讀 sess+0x60（= B8EchoTail）。
+// b8 形 [b8 01][key 槽][msgID][BE16 len][body][a6] 的頭 6B 換成
+// [9c 01][sess.ChannelKey]、尾端 a6 u32 被捨棄。golden-1222 下行 40,967 幀
+// 全為 9c01 信封、0 個 b8 01（frames.json 逐 byte 對照 f1/bd/b3，
+// idx 4683→4685→4687 證 seq 跨 op 共用同一 counter）；live gate log
+// 19:35:18.116 b8 直送真機不顯示對白。
+func (s *Server) chanWrapB801(sess *session.Session, pkt []byte) []byte {
+	if sess.ChannelKey == 0 || len(pkt) < 13 || pkt[0] != 0xb8 || pkt[1] != 0x01 ||
+		binary.LittleEndian.Uint32(pkt[2:6]) == 0 {
+		// 零槽 b8 不在此封裝：ghost 黑名單（14B op=0x05／18B op=0x0b）與
+		// keystamp 路徑依既有 rawSend 規則處理（fix/keystamp 行為不變）。
+		return pkt
+	}
+	out := make([]byte, 0, len(pkt)+10)
+	out = append(out, 0x9c, 0x01)
+	var k [4]byte
+	binary.LittleEndian.PutUint32(k[:], sess.ChannelKey)
+	out = append(out, k[:]...)
+	out = append(out, pkt[6:len(pkt)-4]...)
+	var sq [4]byte
+	binary.LittleEndian.PutUint32(sq[:], sess.B801ChanCtr)
+	out = append(out, sq[:]...)
+	sess.B801ChanCtr++
+	out = append(out, sess.B8EchoTail[:]...)
+	out = append(out, 0x01)
+	return out
+}
+
 func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	if sess == nil || len(pkt) == 0 {
 		return
 	}
+	// 封裝在 keystamp／KEY0 GATE 之前：wire-gate 與 gate log 看的是實際
+	// 送出的 bytes；零槽 b8 不封裝，續走既有 keystamp／ghost 規則。
+	pkt = s.chanWrapB801(sess, pkt)
 	// KEY0 GATE 2026-12-26 (live sid=36145 08:03:48.675): a zero-key
 	// envelope from a session that owns a real channel key is never
 	// legitimate downlink — golden-1222 down frames carry key=00000000
