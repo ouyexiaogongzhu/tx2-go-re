@@ -1310,6 +1310,26 @@ func AttrBaseForLevelSchool(level, school int) [6]int {
 // default path). Use AttrBaseForLevelSchool for school-aware attrs.
 func BaseAttributeBuf(level int) [6]int { return AttrBaseForLevelSchool(level, 0) }
 
+// AttributeSlots13 builds the ORIG e4 13×u16 attribute vector
+// [b0..b5, b0, b1, b2, b2, b3, b4, b5] — slot 9 repeats b2 — from the
+// levelled base attrs plus 加点 (golden1222 lv1=13×6, lv10=13×10,
+// lv70 slots 6-12 = b0 b1 b2 b2 b3 b4 b5; pk-8fcefc1a).
+func AttributeSlots13(base, alloc [6]int) [13]int {
+	var b [6]int
+	for i := range base {
+		b[i] = base[i] + alloc[i]
+	}
+	pat := [7]int{0, 1, 2, 2, 3, 4, 5}
+	var out [13]int
+	for i := 0; i < 6; i++ {
+		out[i] = b[i]
+	}
+	for i, p := range pat {
+		out[6+i] = b[p]
+	}
+	return out
+}
+
 // AttributeBufForLevel returns the full attribute buffer (base+grow) for a
 // level. The grow term is a Go-reconstruction artifact; ORIG AttrBaseFinal
 // has no grow (see AttrBaseFinalSchool).
@@ -1395,48 +1415,50 @@ func AttrAddCost(attr, cur int) int {
 // derived stats
 // ---------------------------------------------------------------------------
 
+// Derived stats — ORIG formulas, verified against golden1222 entry frames
+// #596-#598 (lv1/lv10/lv70; pk-8fcefc1a,
+// reports/obs-v3.2/orig-attr-derived-evidence.md). Input is the six base-attr
+// slots clamped at 100; with f0(x)=115x/200, f2(x)=3x/4, f45(x)=x+5*(x/10),
+// f10(x)=x+x/10 (integer floor):
+//   cb (0xcb PhyMagic)   = [f0(a0) f0(a0) a1 f2(a2) f2(a2) a3]
+//   cc (0xcc HitAvoidCri) = [f45(a4) f10(a5) 2*(a4/10)]
+//   cd (0xcd AttDef)      = [a1 a2 0…]
+// The previous pow/iq-weighted formulas were a reconstruction guess
+// contradicted by golden lv1 cb=[3,3,6,4,4,6].
+
+func derivedAttrClamp(attr [6]int) [6]int {
+	var a [6]int
+	for i, v := range attr {
+		if v > 100 {
+			v = 100
+		}
+		a[i] = v
+	}
+	return a
+}
+
 func DerivedOfAttr(attr [6]int, idx int) int {
-	if idx < 0 || idx >= 8 {
+	a := derivedAttrClamp(attr)
+	cb := [6]int{115 * a[0] / 200, 115 * a[0] / 200, a[1], 3 * a[2] / 4, 3 * a[2] / 4, a[3]}
+	if idx < 0 || idx >= len(cb) {
 		return 0
 	}
-	str, con, dex, iq, vit, pow := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
-	switch idx {
-	case 0:
-		return BWRoundF(float64(pow)*1.5 + float64(iq)*0.5) // phy attack
-	case 1:
-		return BWRoundF(float64(iq)*1.5 + float64(pow)*0.5) // mag attack
-	case 2:
-		return str + con/2 // hit
-	case 3:
-		return dex * 2 // dodge
-	case 4:
-		return con * 2 // crit defense
-	case 5:
-		return str // heavy
-	case 6:
-		return con // resolve
-	default:
-		return vit
-	}
+	return cb[idx]
 }
 
 func DerivedStatsForAttr(attr [6]int) DerivedStats {
 	var d DerivedStats
+	a := derivedAttrClamp(attr)
 	for i := range d.PhyMagic {
 		d.PhyMagic[i] = DerivedOfAttr(attr, i)
 	}
-	str, con, dex, iq, vit, _ := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
-	d.HitAvoidCri[0] = BWRoundF(float64(dex)*2 + float64(str))
-	d.HitAvoidCri[1] = BWRoundF(float64(dex)*3 + float64(iq))
-	d.HitAvoidCri[2] = BWRoundF(float64(con) + float64(vit)*2)
-	for i := range d.AttDef {
-		d.AttDef[i] = DerivedOfAttr(attr, i)
-	}
+	d.HitAvoidCri = [3]int{a[4] + 5*(a[4]/10), a[5] + a[5]/10, 2 * (a[4] / 10)}
+	d.AttDef = [8]int{a[1], a[2]}
 	for i := range d.Heavy {
-		d.Heavy[i] = BWRoundF(float64(str) * (1 + float64(i)*0.1))
+		d.Heavy[i] = BWRoundF(float64(a[0]) * (1 + float64(i)*0.1))
 	}
 	for i := range d.Resolve {
-		d.Resolve[i] = BWRoundF(float64(con)*1.2 + float64(iq)*0.3)
+		d.Resolve[i] = BWRoundF(float64(a[1])*1.2 + float64(a[3])*0.3)
 	}
 	return d
 }

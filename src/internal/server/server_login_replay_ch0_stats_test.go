@@ -23,12 +23,10 @@ var ch0GoldenSelfFrames = map[byte]string{
 	0xe4: "00e4001e02000000" + bytes16("0600", 13),
 }
 
-// cb/cc/cd: payload layout [n u32][n×u16] is known, but the only in-repo
-// live-value formula (DerivedStatsForAttr, sendOrigWorldAttrPush) yields
-// PhyMagic=[12 12 9 12 12 6] / HitAvoidCri=[18 24 18] at lv1 while ORIG
-// golden carries [3,3,6,4,4,6] / [6,6,0] — formula contradicts ground
-// truth, so the frames stay byte-verbatim until the ORIG derivation is
-// verified (fix-log 2026-12-27 replay-ch0 未定清單).
+// cb/cc/cd: payload layout [n u32][n×u16] is known and the live derivation
+// is ORIG-verified since the formula fix (DerivedStatsForAttr, pk-8fcefc1a;
+// golden lv1 cb=[3,3,6,4,4,6] / cc=[6,6,0]), but the replay rewrite path
+// doesn't rebuild them, so the frames stay byte-verbatim.
 var ch0GoldenKeepVerbatim = map[byte]string{
 	0xcb: "00cb00140200000006000000030003000600040004000600",
 	0xcc: "00cc000e0200000003000000060006000000",
@@ -93,15 +91,11 @@ func TestReplayCh0SelfFramesUseLiveIdentity(t *testing.T) {
 			if got := binary.LittleEndian.Uint32(payload); got != uint32(e.SP) || got == 0xf0 {
 				t.Fatalf("e6 sp got %d want live %d", got, e.SP)
 			}
-		case 0xe4: // 13×u16 base attrs, slots 0-5 + unspent 加点
-			base := config.BaseAttributeBuf(lv)
+		case 0xe4: // 13×u16 ORIG vector [b0..b5, b0, b1, b2, b2, b3, b4, b5]
+			slots := config.AttributeSlots13(config.AttrBaseForLevelSchool(lv, e.School), e.AttribAdd)
 			for i := 0; i < 13; i++ {
-				want := base[i%6]
-				if i < 6 {
-					want += e.AttribAdd[i]
-				}
-				if got := binary.LittleEndian.Uint16(payload[i*2:]); got != uint16(want) {
-					t.Fatalf("e4 slot %d got %d want %d", i, got, want)
+				if got := binary.LittleEndian.Uint16(payload[i*2:]); got != uint16(slots[i]) {
+					t.Fatalf("e4 slot %d got %d want %d", i, got, slots[i])
 				}
 			}
 		}
