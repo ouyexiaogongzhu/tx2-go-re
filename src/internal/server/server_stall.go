@@ -281,7 +281,7 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 		peid = uint32(e.WireEID)
 	}
 	switch mid {
-	case 0x80: // use → 招呼语 + stall_open + cash
+	case 0x80: // use → stall_open + cash（ORIG 無 stall 對白幀）
 		s.stallOpen(sess, e, sh, peid)
 	case 0x81: // turnPage(page u8|u16, stamp u64)
 		s.stallTurnPage(sess, sh, args)
@@ -298,20 +298,12 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 	}
 }
 
-// stallOpen: use() → npc_dialog 招呼语 (0xA6) + stall_open (0x80) + cash (0x58).
+// stallOpen: use() → stall_open (0x80) + cash (0x58).
+// 2026-12-27：ORIG 無 stall 0xA6 對白發送路徑（orig-dialog-shape-evidence
+// §3：goresym 無 BuildNpcDialogText、golden 下行 0 幀 payload-a6）——招呼语
+// 幀刪除，use 直接走 stall_open + cash。
 func (s *Server) stallOpen(sess *session.Session, e *aoiEntry, sh *stallShop, peid uint32) {
 	npcEID := sh.EID
-	// 招呼语：dialog.sqlite grounding（dialogGreeting）；商店沒有綁定文本
-	// 時用 reference GREETING（tx2_shop_rules.GREETING）。
-	greeting := dialogGreeting(sh.PlaceID, sh.Name)
-	if greeting == "" {
-		greeting = "客官，看看有什么合用的？"
-	}
-	q, err := textenc.EncodeGBK(greeting)
-	if err != nil || len(q) == 0 {
-		q = []byte(greeting)
-	}
-	s.rawSend(sess, protocol.BuildNpcDialogText(peid, npcEID, q, 0, nil))
 	pages := stallPageCount(sh.Goods)
 	s.rawSend(sess, protocol.BuildStallOpen(npcEID, sh.ShopType, uint8(pages), 1.0, nil))
 	if e != nil {

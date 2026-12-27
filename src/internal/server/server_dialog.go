@@ -6,8 +6,9 @@
 //   C2S touch IE 0x23: [u32 LE wireNPCID] — exactly 4 bytes; the wire id
 //   carries the spawn id with the sign bit set (binary: v16 = v12 ^
 //   0x80000000 before npcdata.BySpawnID).
-//   S2C dialog: protocol.BuildNpcDialog(entityID, npcID, opts) —
-//   [u8 optionCount][u32 LE npcID][PyPickleNpcOptions blob].
+//   S2C dialog: protocol.BuildNpcDialog(entityID, param, question, flag,
+//   opts) — ORIG b3 形 [param u32][u8 len][GBK text][flag][pickle options]
+//   （golden-1222 idx 44574/44692 byte-exact；orig-dialog-shape-evidence §2）。
 //   C2S answer: [u32 LE wireNPCID][u16 LE optionValue].
 package server
 
@@ -26,7 +27,6 @@ import (
 	"tx2/internal/questdata"
 	"tx2/internal/session"
 	"tx2/internal/store"
-	"tx2/internal/textenc"
 )
 
 // wireNPCIDToSpawn decodes the client wire npc id: the top bit is set on the
@@ -97,8 +97,8 @@ func (s *Server) onNpcDialogC2S(sess *session.Session, body []byte) {
 }
 
 // sendNpcDialogOpen opens the NPC dialog for a spawn row: family options,
-// grounded greeting, the 0xA6 text channel + NpcDialog push and the
-// "npc dialog:" log. Shared open-dialog tail of onNpcDialogC2S (IE 0x23
+// grounded greeting, the b3 NpcDialog push and the "npc dialog:" log.
+// Shared open-dialog tail of onNpcDialogC2S (IE 0x23
 // touch) and onGuideUse (guide-range 0x80 use).
 func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID int, row npcdata.Spawn) {
 	roleName := row.RoleName
@@ -107,8 +107,8 @@ func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID i
 	}
 	opts := s.npcDialogOptions(e, spawnID, row)
 	// G5 tail: dialog.sqlite grounding — real cdata text replaces the
-	// generic 「再見」 default, and the 0xA6 text channel carries it to
-	// the client (BW-CKS dialog-data-pipeline verified). Join key: the
+	// generic 「再見」 default, and the b3 dialog carries it to the client
+	// (golden-1222 幀 B/C；orig-dialog-shape-evidence §2). Join key: the
 	// cdata quest_npc/school_npc raw id = npcdata row.PlaceID (379/415
 	// spawns have grounded text).
 	grounded := dialogGreeting(row.PlaceID, roleName)
@@ -119,25 +119,19 @@ func (s *Server) sendNpcDialogOpen(sess *session.Session, e *aoiEntry, spawnID i
 		opts = nil // pure greeting: empty options list per [S6]
 	}
 	entityID := uint32(0)
-	playerEID := uint32(0)
 	if e != nil {
-		playerEID = uint32(e.WireEID)
 		entityID = uint32(e.WireEID)
 		if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
 			entityID = uint32(npcE.WireEID)
 		}
 	}
-	// 0xA6 npc_dialog text channel: [player_eid][npc OBJECT_ID][packed GBK
-	// question][layer][marshal v2 options].
+	// ORIG b3 對白：question 直接進幀（builder 內 EncodeGBK）；flag=2 是
+	// golden b3 幀觀察值（語義 inferred）。0xA6 文字頻道已刪（§3：ORIG 無
+	// 該發送路徑、golden 無 0xA6 對白幀）。
 	if grounded == "" {
 		grounded = dialogGreeting(spawnID, roleName)
 	}
-	qGBK, err := textenc.EncodeGBK(grounded)
-	if err != nil || len(qGBK) == 0 {
-		qGBK = []byte(grounded)
-	}
-	s.rawSend(sess, protocol.BuildNpcDialog2Text(playerEID, entityID, qGBK, 0, opts))
-	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), opts, 0, uint64(sess.ChannelKey)))
+	s.rawSend(sess, protocol.BuildNpcDialog(entityID, uint32(spawnID), grounded, 2, opts, 0, uint64(sess.ChannelKey)))
 	src := "generic"
 	if grounded != "" {
 		src = "dialog.sqlite"

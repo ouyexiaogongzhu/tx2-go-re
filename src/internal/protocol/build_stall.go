@@ -107,16 +107,6 @@ func MarshalPyV2Int(v int) []byte {
 	return append(out, s[:]...)
 }
 
-// MarshalPyV2Str encodes a Python marshal protocol-2 short unicode string
-// ('u' + u32le len + UTF-8 bytes).
-func MarshalPyV2Str(s string) []byte {
-	out := []byte{0x75}
-	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(s)))
-	out = append(out, l[:]...)
-	return append(out, s...)
-}
-
 // MarshalPyV2SemiRows encodes [(pos,item_id,cwrap),...] as a marshal v2
 // list of 3-int tuples (stall_send_semi PYTHON payload).
 func MarshalPyV2SemiRows(rows []StallSemiRow) []byte {
@@ -133,27 +123,6 @@ func MarshalPyV2SemiRows(rows []StallSemiRow) []byte {
 		out = append(out, MarshalPyV2Int(r.Pos)...)
 		out = append(out, MarshalPyV2Int(r.ItemID)...)
 		out = append(out, MarshalPyV2Int(r.Cwrap)...)
-	}
-	return out
-}
-
-// MarshalPyV2NpcOptions encodes [(id,text,flag,confirm),...] as a marshal
-// v2 list of 4-element tuples (npc_dialog PYTHON payload; strings UTF-8).
-func MarshalPyV2NpcOptions(opts []NpcOption) []byte {
-	out := []byte{'[', 0, 0, 0, 0}
-	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(opts)))
-	out[1] = l[0]
-	out[2] = l[1]
-	out[3] = l[2]
-	for _, o := range opts {
-		out = append(out, '(')
-		binary.LittleEndian.PutUint32(l[:], 4)
-		out = append(out, l[0], l[1], l[2], l[3])
-		out = append(out, MarshalPyV2Int(o.Value)...)
-		out = append(out, MarshalPyV2Str(o.Text)...)
-		out = append(out, MarshalPyV2Int(o.Flag)...)
-		out = append(out, MarshalPyV2Str(o.Confirm)...)
 	}
 	return out
 }
@@ -247,20 +216,6 @@ func BuildResRemoveAF(eid uint32, kind uint8, page, pos uint8) []byte {
 	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
 	body = append(body, kind, page, pos)
 	return stallVarlen(0xAF, body)
-}
-
-// BuildNpcDialogText encodes the Avatar npc_dialog 0xA6 text channel
-// (BW-CKS dialog-data-pipeline verified; tx2_shop_wire.build_npc_dialog):
-// [player_eid u32][OBJECT_ID npc_eid u32][string packed GBK][QLAYER u8]
-// [PYTHON marshal v2 options list].
-func BuildNpcDialogText(playerEID, npcEID uint32, questionGBK []byte, layer uint8, opts []NpcOption) []byte {
-	body := make([]byte, 0, 64)
-	body = append(body, byte(playerEID), byte(playerEID>>8), byte(playerEID>>16), byte(playerEID>>24))
-	body = append(body, byte(npcEID), byte(npcEID>>8), byte(npcEID>>16), byte(npcEID>>24))
-	body = append(body, stallPackedStr(questionGBK)...)
-	body = append(body, layer)
-	body = append(body, MarshalPyV2NpcOptions(opts)...)
-	return stallVarlen(0xA6, body)
 }
 
 // ParseStallC2S decodes a client stall cell-method frame. Accepts the

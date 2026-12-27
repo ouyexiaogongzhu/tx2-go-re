@@ -287,26 +287,41 @@ func BuildMonsterSoulsValue(souls []SoulVal, backend string) []byte {
 	return body
 }
 
-// BuildNpcDialog: NPC dialog payload — [u8 optionCount][PyPickleNpcOptions
-// blob] via entClientMethod (g_17255ff). Recovered at 0x7eaxxx.
-func BuildNpcDialog(entityID uint32, npcID uint32, opts []NpcOption, a5, a6 uint64) []byte {
-	blob := PyPickleNpcOptions(opts)
-	body := make([]byte, 0, len(blob)+5)
-	body = append(body, byte(len(opts)))
-	body = append(body, le32(npcID)...)
+// BuildNpcDialog: ORIG NPC dialog (wire 0xb3, golden-1222 idx 44574/44692
+// byte-exact). Recovered at 0x80b4e0: EncodeGBK(question) cap 0xff →
+// body [param u32 LE][u8 textLen][GBK text][u8 flag][packedShort(
+// PyPickleNpcOptions)]; plain entClientMethod (body[0:4] = entityID).
+func BuildNpcDialog(entityID uint32, param uint32, question string, flag uint8, opts []NpcOption, a5, a6 uint64) []byte {
+	enc := encodeGBK(question)
+	if len(enc) > 0xff {
+		enc = enc[:0xff] // ORIG: (int64)v27 > 0xff → 0xff
+	}
+	blob := packedShort(PyPickleNpcOptions(opts))
+	body := make([]byte, 0, len(enc)+len(blob)+6)
+	body = append(body, le32(param)...)
+	body = append(body, byte(len(enc)))
+	body = append(body, enc...)
+	body = append(body, flag)
 	body = append(body, blob...)
-	return entClientMethod(mthNpcDialog, int64(entityID), npcID, body, a5, a6, 0)
+	// plain 變體 slot 交換（BuildEntityClientMethod → BCI(a6, a5)）：key 走
+	// 末參，header slot = key、trailing = 0 — 與舊 sub 變體（0x51/0x50）的
+	// 位元佈局一致（golden carrier header slot = key/sess；KEY0 GATE 規則）。
+	return entClientMethod(mthNpcDialog, -1, entityID, body, a5, 0, a6)
 }
 
-// BuildNpcDialog2: variant dialog with loot list — [u8 count][u32 LE
-// npcID][PyPickleLootItemList blob]. Recovered at 0x7eaxxx (g_17255fe).
-func BuildNpcDialog2(entityID uint32, npcID uint32, items []LootItemRef, a5, a6 uint64) []byte {
-	blob := PyPickleLootItemList(items)
-	body := make([]byte, 0, len(blob)+5)
-	body = append(body, byte(len(items)))
-	body = append(body, le32(npcID)...)
+// BuildNpcDialog2: ORIG dialog variant (wire 0xb4, golden-1222 idx 37801
+// byte-exact). Recovered at 0x80b820: body [u32 LE][u32 LE][u8 flag]
+// [packedShort(PyPickleNpcOptions)] — ORIG calls PyPickleNpcOptions, not
+// the loot list.
+func BuildNpcDialog2(entityID uint32, p1, p2 uint32, flag uint8, opts []NpcOption, a5, a6 uint64) []byte {
+	blob := packedShort(PyPickleNpcOptions(opts))
+	body := make([]byte, 0, len(blob)+9)
+	body = append(body, le32(p1)...)
+	body = append(body, le32(p2)...)
+	body = append(body, flag)
 	body = append(body, blob...)
-	return entClientMethod(mthNpcDialog2, int64(entityID), npcID, body, a5, a6, 0)
+	// 同 BuildNpcDialog：plain 變體 slot 交換，key 走末參 → header slot。
+	return entClientMethod(mthNpcDialog2, -1, entityID, body, a5, 0, a6)
 }
 
 // BoatTaggedTags: boat tag table — [u16 LE count][u16 LE tags...].
