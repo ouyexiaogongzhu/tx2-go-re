@@ -2,9 +2,11 @@ package config
 
 import "testing"
 
-// ORIG derived cb/cc/cd and the e4 13-slot attribute vector, locked to the
-// golden1222 entry frames #596-#598 (lv1/lv10/lv70 school0; evidence
-// pk-8fcefc1a, reports/obs-v3.2/orig-attr-derived-evidence.md).
+// ORIG derived cb/cc/cd and the e4 13-slot attribute vector. Anchors:
+// lv1 = golden1222 entry frames #596-#598; lv10/lv70 = frames.json proxy
+// downlink (t=424.891 / t=947.81). Golden lv70 is a school5 char (d7 idx
+// 44673 body byte0=0x05 + ORIG SchoolOfPhysiqueHex 0x786da0); evidence
+// pk-8fcefc1a, reports/obs-v3.2/orig-attr-derived-evidence.md.
 func TestDerivedOrigGolden(t *testing.T) {
 	e4 := func(v [6]int) [13]int {
 		return [13]int{v[0], v[1], v[2], v[3], v[4], v[5], v[0], v[1], v[2], v[2], v[3], v[4], v[5]}
@@ -21,6 +23,8 @@ func TestDerivedOrigGolden(t *testing.T) {
 			[8]int{6, 6, 0, 0, 0, 0, 0, 0}, e4([6]int{6, 6, 6, 6, 6, 6})},
 		{10, [6]int{}, [6]int{5, 5, 10, 7, 7, 10}, [3]int{15, 11, 2},
 			[8]int{10, 10, 0, 0, 0, 0, 0, 0}, e4([6]int{10, 10, 10, 10, 10, 10})},
+		// lv70 cb = formula output (no equip); golden equipped frame value
+		// is [26,28,…] (frames.json idx 45722, wooden bow pmin9/pmax11).
 		{70, [6]int{}, [6]int{17, 17, 35, 32, 32, 40}, [3]int{50, 38, 6},
 			[8]int{35, 43, 0, 0, 0, 0, 0, 0}, e4([6]int{30, 35, 43, 40, 35, 35})},
 	}

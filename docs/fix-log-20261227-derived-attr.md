@@ -46,7 +46,10 @@ f10(10)=11）只在 b=base 全 10 時成立。Heavy／Resolve 等未驗証欄維
   capture/golden-session-1222/analysis/frames.json（proxy downlink）。
   lv1：cb=[3,3,6,4,4,6] cc=[6,6,0] cd=[6,6,0×6] e4=13×6；
   lv10：cb=[5,5,10,7,7,10] cc=[15,11,2] e4=13×10；
-  lv70：cb=[17,17,35,32,32,40] cc=[50,38,6] e4=[30,35,43,40,35,35,30,35,43,43,40,35,35]。
+  lv70 golden 有裝幀值：cb=[26,28,35,32,32,40]（frames.json idx 45722，t=947.81，
+  含木弓 pmin9/pmax11）cc=[50,38,6]（idx 45723）e4=[30,35,43,40,35,35,30,35,43,43,40,35,35]
+  （idx 45718）。無裝公式輸出 cb=[17,17,35,32,32,40]（非 golden 幀值；golden 角色
+  帶武器，cb[0..1] 含武器加成 17+9/17+11）。
 - 日誌：reports/obs-v3.2/orig-attr-derived-evidence.md（F0(x)=⌊115x/200⌋）。
 
 ## 驗證（235，worktree tx2-go-re-wt-derived @ fix/derived-attr-orig）
@@ -66,3 +69,6 @@ go test ./internal/config/ ./internal/server/ ./internal/protocol/ -count=1
 - replay 路徑 cb/cc/cd 仍逐位重放（公式已証但 replay 不重打，行為不變）。
 - DerivedStatsFinal 的 level 縮放（lf=1+lv*0.02）、Heavy／Resolve 舊式未驗証，未動。
 - server_sync.attrBlockOf（0xE0 G16）仍用 BaseAttributeBuf+grow，未在本票範圍。
+- attrBlock 無裝備項：cb/cc 公式不含武器/裝備加成，帶武器角色 live 輸出與 ORIG
+  golden 幀值分歧（lv70 cb [17,17,…] vs golden [26,28,…]）；映射證據見
+  reports/obs-v3.2/orig-equip-derived-evidence.md / pk-0fefd80c-60bb-4fdd-ba64-7b7aa44decf4。
