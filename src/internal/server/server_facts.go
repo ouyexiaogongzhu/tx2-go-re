@@ -25,12 +25,13 @@ func (s *Server) EnableFacts(service string) {
 }
 
 // factAttemptID: stable attempt identity = fnv32a of the request tuple
-// (session|item|page|pos|count). A re-sent frame hashes equal so R-PUR-06
-// can flag the second debit under one attempt; a genuine repurchase with a
-// different count/slot hashes apart.
-func factAttemptID(sessTag string, itemID int, page, pos int, count uint32) string {
+// (session|item|page|pos|count|destPos). A byte-identical re-sent frame
+// hashes equal so R-PUR-06 can flag the second debit under one attempt;
+// a genuine repurchase with a different count/slot/destPos hashes apart
+// (D5: golden 同鍵不同 destPos 隔 242ms 兩筆全額，shop-d5-uplink-verify.md).
+func factAttemptID(sessTag string, itemID int, page, pos int, count uint32, destPos int) string {
 	h := fnv.New32a()
-	fmt.Fprintf(h, "%s|%d|%d|%d|%d", sessTag, itemID, page, pos, count)
+	fmt.Fprintf(h, "%s|%d|%d|%d|%d|%d", sessTag, itemID, page, pos, count, destPos)
 	return fmt.Sprintf("att-%08x", h.Sum32())
 }
 

@@ -41,6 +41,7 @@ import (
 var goldenDownlinkIDs = map[byte]bool{
 	0x05: true, 0x06: true, 0x07: true, 0x08: true, 0x0f: true,
 	0x80: true, 0x81: true, 0x82: true,
+	0x9a: true, // golden 25 幀購入賬目（shop-replay-verify.md §1.3，frames.json sha d8c16d73）
 	0xc1: true, 0xc3: true, 0xc4: true, 0xcb: true, 0xcc: true, 0xcd: true,
 	0xd3: true, 0xd6: true, 0xd7: true,
 	0xe3: true, 0xe4: true, 0xe5: true, 0xe6: true,
@@ -90,6 +91,7 @@ var decompCitedIDs = map[byte]string{
 	0xa0: "BuildAvatarPropUpdate@0x8113a0 propType 0xE0 (server_sync.go:601)",
 	0xa4: "BuildAvatarPropUpdate@0x8113a0 propType 0xE4 (server_sync.go:743)",
 	0xbc: "BuildResRemove (res family 0x7eddb9)",
+	0xbb: "BuildResInsert@0x7ECA20 → BuildEntityClientMethod(0xffffffbb)、ORIG sendResInsert@0xA22860（orig-resinsert-bb-evidence.md §1.1；golden 購入 25 幀 shop-bag-insert-verify.md §1.2）",
 	0xc9: "BuildSpeedPropUpdate@0x7ef9c2",
 	0xd0: "BuildTargetIDProp (builders.go family)",
 	0xd2: "BuildEntityProperty@0x801480 msgID=(p&0x3f)|0xc0; propType 0x12",
@@ -158,6 +160,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildResInsertKind":              BuildResInsertKind,
 	"BuildResInsertItemArgsKind":      BuildResInsertItemArgsKind,
 	"BuildResInsertItemArgs":          BuildResInsertItemArgs,
+	"BuildResInsertBB":                BuildResInsertBB,
 	"BuildResRemove":                  BuildResRemove,
 	"BuildLeaveAoIBatch":              BuildLeaveAoIBatch,
 	"BuildEnterAoI":                   BuildEnterAoI,
@@ -214,6 +217,8 @@ var builderRegistry = map[string]interface{}{
 	"BuildStallFull":                  BuildStallFull,
 	"BuildStallRetrieve":              BuildStallRetrieve,
 	"BuildCashProp24":                 BuildCashProp24,
+	"BuildCashSyncD8":                 BuildCashSyncD8,
+	"BuildStallLedger":                BuildStallLedger,
 	"BuildResInsertAE":                BuildResInsertAE,
 	"BuildResRemoveAF":                BuildResRemoveAF,
 	"BuildCellPlayerFrame":            BuildCellPlayerFrame,

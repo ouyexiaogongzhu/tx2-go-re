@@ -23,6 +23,7 @@ package server
 import (
 	"context"
 	"encoding/binary"
+	"strconv"
 	"sync"
 	"time"
 
@@ -73,7 +74,9 @@ var (
 
 // stallItemInfo builds the ITEM_INFO wire element for an item with the
 // shop price overrides (cwrap = stack count on the shelf / in bag).
-func stallItemInfo(itemID, cwrap, price int) []byte {
+// stallInfoFields maps itemdata fields onto the wire item-info struct and
+// GBK-encodes the name; shared by ITEM_INFO (0x80/0x83) and res_insert 0xBB.
+func stallInfoFields(itemID, cwrap, price int) (protocol.StallItemInfo, []byte) {
 	it, ok := itemdata.Get(itemID)
 	var info protocol.StallItemInfo
 	name := ""
@@ -97,11 +100,35 @@ func stallItemInfo(itemID, cwrap, price int) []byte {
 	if err != nil {
 		nameB = []byte(name)
 	}
+	return info, nameB
+}
+
+func stallItemInfo(itemID, cwrap, price int) []byte {
+	info, nameB := stallInfoFields(itemID, cwrap, price)
 	return protocol.BuildStallItemInfo(uint16(itemID), nameB, info)
 }
 
 func encodeStallGBK(s string) ([]byte, error) {
 	return textenc.EncodeGBK(s)
+}
+
+// stallPriceText renders a price as 金(10000)/银(100)/铜(1) with zero units
+// omitted — golden 25 賬目樣本：250→2银50铜、729000→72金90银、10000000→1000金。
+func stallPriceText(n int) string {
+	out := ""
+	if g := n / 10000; g > 0 {
+		out += strconv.Itoa(g) + "金"
+	}
+	if s := n / 100 % 100; s > 0 {
+		out += strconv.Itoa(s) + "银"
+	}
+	if c := n % 100; c > 0 {
+		out += strconv.Itoa(c) + "铜"
+	}
+	if out == "" {
+		return "0铜" // 零金額邊界：不留空串（golden 無此樣本，約定值）
+	}
+	return out
 }
 
 // registerStallShop wires a world trader entry into the stall shop table.
@@ -307,7 +334,8 @@ func (s *Server) stallOpen(sess *session.Session, e *aoiEntry, sh *stallShop, pe
 	pages := stallPageCount(sh.Goods)
 	s.rawSend(sess, protocol.BuildStallOpen(npcEID, sh.ShopType, uint8(pages), 1.0, nil))
 	if e != nil {
-		s.rawSend(sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+		// golden §1.4：開窗 cash push varlen mid=0xd8（body 8B 不變）。
+		s.rawSend(sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	}
 	slog.Printf("stall open: eid=%d place=%d name=%q goods=%d pages=%d cash=%d",
 		sh.EID, sh.PlaceID, sh.Name, len(sh.Goods), pages, sh.CashOf(e))
@@ -366,7 +394,9 @@ func (s *Server) stallDetail(sess *session.Session, sh *stallShop, args []byte) 
 			continue
 		}
 		price := sh.Buy[r.ItemID]
-		ii := stallItemInfo(r.ItemID, r.Cwrap, price)
+		// golden §1.2（shop-replay-verify.md）：0x83 ITEM_INFO 的 cwrap 恆 1，
+		// 即使 mwrap=30；貨架疊放數規則只屬 0x82 semi 行。
+		ii := stallItemInfo(r.ItemID, 1, price)
 		s.rawSend(sess, protocol.BuildStallFull(sh.EID, sh.ShopType, uint8(page), uint8(pos), ii))
 		slog.Printf("stall full: eid=%d page=%d pos=%d item=%d price=%d", sh.EID, page, pos, r.ItemID, price)
 		return
@@ -374,8 +404,9 @@ func (s *Server) stallDetail(sess *session.Session, sh *stallShop, args []byte) 
 	slog.Printf("stall detail miss: eid=%d page=%d pos=%d", sh.EID, page, pos)
 }
 
-// stallSellToPlayer: c2s sell(0x84) = 玩家向 NPC 买。扣钱 + res_insert 0xAE
-// + cash 0x58。Golden: 5000 →买 1×4001@120→ 4880。
+// stallSellToPlayer: c2s sell(0x84) = 玩家向 NPC 买。扣钱 + res_insert 0xBB
+// + 0x9a 賬目 + cash 0xd8。Golden 時序 up0x84 → BB → 0x9a → 0xd8
+// (shop-bag-insert-verify.md §1.4)。Golden: 5000 →买 1×4001@120→ 4880。
 func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stallShop, args []byte, peid uint32) {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
@@ -414,7 +445,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	if itemID == 0 {
 		// obs-l2: boundary fact only — the business return is unchanged.
 		act := s.factNewAction()
-		att := factAttemptID(sessTagOf(sess), 0, page, pos, count)
+		att := factAttemptID(sessTagOf(sess), 0, page, pos, count, destPos)
 		// F3: snapshot the real state — a deny with fabricated zeros would
 		// read as "untouched" to R-PUR-01.
 		cashBefore, invBefore := e.Cash, len(e.Inventory)
@@ -435,7 +466,7 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	total := unit * int(count)
 	// obs-l2: request/decision facts — snapshot before any mutation.
 	act := s.factNewAction()
-	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count)
+	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count, destPos)
 	now := time.Now()
 	if att == e.lastBuyAtt && now.Sub(e.lastBuyAt) < stallDupWindow {
 		// D5 (fix-w1): identical (session,item,page,pos,count) inside the
@@ -495,10 +526,22 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 	gr.Page, gr.Pos, gr.Slot = int64(newPage), int64(newPos), int64(slot)
 	gr.InvLenBefore, gr.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
 	s.factEmit(gr)
-	s.pushStallResInsert(e.Sess, peid, itemID, int(count), newPage, newPos)
-	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	s.pushStallResInsertBB(e.Sess, peid, itemID, int(count), newPage, newPos)
+	// golden §1.3：購入後 0x9a 賬目，文本恆「买下 %s ×%d，花费 %s。」。
+	name := ""
+	if it, ok := itemdata.Get(itemID); ok {
+		name = it.Name
+	}
+	ledger := "买下 " + name + " ×" + strconv.Itoa(int(count)) +
+		"，花费 " + stallPriceText(total) + "。"
+	lb, err := encodeStallGBK(ledger)
+	if err != nil {
+		lb = []byte(ledger)
+	}
+	s.rawSend(e.Sess, protocol.BuildStallLedger(peid, lb))
+	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	resp := s.factCtx(sess, e, act, att, obs.FactResponseSent)
-	resp.ResultCode, resp.FrameOps = "ok", []string{"0xAE res_insert", "0x58 cash24"}
+	resp.ResultCode, resp.FrameOps = "ok", []string{"0xBB res_insert", "0x9a ledger", "0xd8 cash"}
 	s.factEmit(resp)
 	slog.Printf("stall sell OK: char=%q item=%d x%d unit=%d total=%d cash=%d dest=(%d,%d)",
 		e.Name, itemID, count, unit, total, e.Cash, destPage, destPos)
@@ -614,6 +657,17 @@ func (s *Server) pushStallResInsert(sess *session.Session, peid uint32, itemID, 
 	}
 	ii := stallItemInfo(itemID, count, 0)
 	s.rawSend(sess, protocol.BuildResInsertAE(peid, 0, ii, uint8(page), uint8(pos)))
+}
+
+// pushStallResInsertBB: Role res_insert 0xBB（kind=0 背包格插入，golden 購入
+// 時序 up0x84→BB→0x9a→0xd8，shop-bag-insert-verify.md §1.4；
+// orig-resinsert-bb-evidence.md §1.2）。
+func (s *Server) pushStallResInsertBB(sess *session.Session, peid uint32, itemID, count, page, pos int) {
+	if sess == nil {
+		return
+	}
+	info, nameB := stallInfoFields(itemID, count, 0)
+	s.rawSend(sess, protocol.BuildResInsertBB(peid, uint16(itemID), nameB, info, uint8(page), uint8(pos)))
 }
 
 // pushStallResRemove: Role res_remove 0xAF.
