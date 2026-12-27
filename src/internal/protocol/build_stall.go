@@ -260,6 +260,47 @@ func BuildResInsertAE(eid uint32, kind uint8, itemInfo []byte, page, pos uint8) 
 	return stallVarlen(0xAE, body)
 }
 
+// bbPackedStr mirrors EncodeItemInfoPayload's name tail: [len u8 clamped
+// 0xff][bytes] — no stallPackedInt 0xFF escape form
+// (orig-resinsert-bb-evidence.md §1.2 #4/#15).
+func bbPackedStr(b []byte) []byte {
+	if len(b) > 0xff {
+		b = b[:0xff]
+	}
+	return append([]byte{byte(len(b))}, b...)
+}
+
+// BuildResInsertBB encodes Role res_insert 0xBB, kind=0 背包格插入
+// (ORIG BuildResInsert@0x7ECA20 硬編 kind=0；golden 購入 25 幀 25/25，
+// orig-resinsert-bb-evidence.md §1.2/shop-bag-insert-verify.md §1.2):
+//
+//	[eid u32][kind u8=0][presence u8=1][name packed_str][id u16][type u8]
+//	[stype u8][pr u32][rpr u32][wt u16][lv u8][mwrap u16][cwrap u16]
+//	[other u32][str2 packed_str][page u8][pos u8][pad 30×00]
+//
+// body = 63 + len(name)；other/str2 買入路徑 golden 恆 0/空。
+func BuildResInsertBB(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, page, pos uint8) []byte {
+	body := make([]byte, 0, 63+len(nameB))
+	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
+	body = append(body, 0, 1) // kind=0（BuildResInsert 硬編）、presence 常量 1
+	body = append(body, bbPackedStr(nameB)...)
+	body = append(body, byte(itemID), byte(itemID>>8))
+	body = append(body, it.Type, it.Stype)
+	body = append(body, byte(it.Pr), byte(it.Pr>>8), byte(it.Pr>>16), byte(it.Pr>>24))
+	body = append(body, byte(it.Rpr), byte(it.Rpr>>8), byte(it.Rpr>>16), byte(it.Rpr>>24))
+	body = append(body, byte(it.Wt), byte(it.Wt>>8))
+	body = append(body, it.Lv)
+	body = append(body, byte(it.Mwrap), byte(it.Mwrap>>8))
+	body = append(body, byte(it.Cwrap), byte(it.Cwrap>>8))
+	body = append(body, 0, 0, 0, 0) // other u32：golden 全 0
+	body = append(body, 0)          // str2 packed_str：空串單 len 字節
+	body = append(body, page, pos)
+	for i := 0; i < 30; i++ { // BuildResInsert pad 迴圈（g_1725b70=30）
+		body = append(body, 0)
+	}
+	return stallVarlen(0xBB, body)
+}
+
 // BuildResRemoveAF encodes Role res_remove 0xAF:
 // [eid u32][kind u8][page u8][pos u8].
 func BuildResRemoveAF(eid uint32, kind uint8, page, pos uint8) []byte {

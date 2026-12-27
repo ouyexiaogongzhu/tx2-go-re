@@ -68,9 +68,10 @@ func TestStallDetailCwrapAlwaysOne(t *testing.T) {
 	}
 }
 
-// TestStallSellLedger9aAndCashD8 — golden §1.3/§1.4: 購入後依序
-// 0xAE res_insert → cash push mid=0xd8 → 0x9a 賬目（木弓 250 → 2银50铜）。
-// 修前紅：cash mid=0x58、無 0x9a 幀。
+// TestStallSellLedger9aAndCashD8 — golden §1.3/§1.4（shop-bag-insert-verify.md
+// §1.4 + orig-resinsert-bb-evidence.md §1.2）：購入後依序 0xBB res_insert
+// → 0x9a 賬目 → cash push mid=0xd8（木弓 250 → 2银50铜）。
+// 修前紅：購入路徑發 0xAE、且 d8 在 9a 之前。
 func TestStallSellLedger9aAndCashD8(t *testing.T) {
 	charlistGoldens(t)
 	s := New(nil, nil)
@@ -81,23 +82,13 @@ func TestStallSellLedger9aAndCashD8(t *testing.T) {
 	sh := &stallShop{EID: 0x210087, ShopType: 135, Goods: []int{1104}, Buy: map[int]int{1104: 250}} // 木弓 pr=250
 	s.stallSellToPlayer(sess, e, sh, []byte{0, 0, 1, 0, 0, 0, 0, 0}, 2)
 
-	fAE := d1ReadFrame(t, ln)
-	if fAE[0] != 0xAE {
-		t.Fatalf("frame1 mid=0x%02x want 0xAE", fAE[0])
-	}
-	fCash := d1ReadFrame(t, ln)
-	if fCash[0] != 0xd8 {
-		t.Fatalf("cash mid=0x%02x want 0xd8 — golden §1.4: 購入 cash push 走 0xd8", fCash[0])
-	}
-	wantCash := make([]byte, 8)
-	binary.LittleEndian.PutUint32(wantCash[0:4], 2)             // playerEID
-	binary.LittleEndian.PutUint32(wantCash[4:8], 100000000-250) // golden 135 窗差值 250
-	if !bytes.Equal(fCash[3:], wantCash) {
-		t.Fatalf("cash body=%x want %x", fCash[3:], wantCash)
+	fBB := d1ReadFrame(t, ln)
+	if fBB[0] != 0xBB {
+		t.Fatalf("frame1 mid=0x%02x want 0xBB — golden §1.4: 購入背包寫入走 0xBB res_insert", fBB[0])
 	}
 	f9a := d1ReadFrame(t, ln)
 	if f9a[0] != 0x9a {
-		t.Fatalf("frame3 mid=0x%02x want 0x9a — golden §1.3: 購入賬目幀", f9a[0])
+		t.Fatalf("frame2 mid=0x%02x want 0x9a — golden §1.3: 購入賬目幀（BB 之後、d8 之前）", f9a[0])
 	}
 	want, err := textenc.EncodeGBK("买下 木弓 ×1，花费 2银50铜。")
 	if err != nil {
@@ -112,6 +103,16 @@ func TestStallSellLedger9aAndCashD8(t *testing.T) {
 	}
 	if int(body[4]) != len(want) || !bytes.Equal(body[5:], want) {
 		t.Fatalf("ledger text=%q want GBK(%x)", body[5:], want)
+	}
+	fCash := d1ReadFrame(t, ln)
+	if fCash[0] != 0xd8 {
+		t.Fatalf("frame3 mid=0x%02x want 0xd8 — golden §1.4: 購入 cash push 走 0xd8（墊在 9a 之後）", fCash[0])
+	}
+	wantCash := make([]byte, 8)
+	binary.LittleEndian.PutUint32(wantCash[0:4], 2)             // playerEID
+	binary.LittleEndian.PutUint32(wantCash[4:8], 100000000-250) // golden 135 窗差值 250
+	if !bytes.Equal(fCash[3:], wantCash) {
+		t.Fatalf("cash body=%x want %x", fCash[3:], wantCash)
 	}
 }
 
@@ -159,9 +160,9 @@ func TestStallSellD5SameKeyDifferentDestPos(t *testing.T) {
 	}
 	for i := 0; i < 6; i++ {
 		f := d1ReadFrame(t, ln)
-		want := []byte{0xAE, 0xd8, 0x9a}[i%3]
+		want := []byte{0xBB, 0x9a, 0xd8}[i%3]
 		if f[0] != want {
-			t.Fatalf("frame%d mid=0x%02x want 0x%02x — 第二筆也要 AE/d8/9a 全額處理", i, f[0], want)
+			t.Fatalf("frame%d mid=0x%02x want 0x%02x — 第二筆也要 BB/9a/d8 全額處理", i, f[0], want)
 		}
 	}
 }
@@ -185,7 +186,7 @@ func TestStallSellD5IdenticalResendStillDeduped(t *testing.T) {
 	}
 	for i := 0; i < 3; i++ {
 		f := d1ReadFrame(t, ln)
-		if want := []byte{0xAE, 0xd8, 0x9a}[i]; f[0] != want {
+		if want := []byte{0xBB, 0x9a, 0xd8}[i]; f[0] != want {
 			t.Fatalf("frame%d mid=0x%02x want 0x%02x — 拒收不應產生第二組下行", i, f[0], want)
 		}
 	}

@@ -108,7 +108,7 @@ func TestL2StallSellFactsAccept(t *testing.T) {
 	if fs[3].ItemID != 4001 || fs[3].Count != 1 || fs[3].InvLenBefore != 0 || fs[3].InvLenAfter != 1 {
 		t.Fatalf("grant payload wrong: %+v", fs[3])
 	}
-	if fs[4].ResultCode != "ok" || len(fs[4].FrameOps) != 2 {
+	if fs[4].ResultCode != "ok" || len(fs[4].FrameOps) != 3 {
 		t.Fatalf("response payload wrong: %+v", fs[4])
 	}
 	for i := 1; i < len(fs); i++ {
