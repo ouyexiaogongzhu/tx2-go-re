@@ -607,11 +607,23 @@ func (s *Server) monsterSyncPos(m *monsterRec, now time.Time) {
 }
 
 // monsterWorldEntry finds the monster's world aoiEntry (created at spawn).
+// Spawn keys entries worldKey(eid, space), so the hit path is an O(1)
+// worldGet2. The old sorted worldValues() scan ran per monster per AI tick
+// (3253 monsters x full-world copy+sort, up to 4x/tick via monsterSyncPos)
+// and pinned every process running monster AI at >50% CPU with zero clients
+// online (goroutine dump 2026-12-28: sort.Slice under monsterAITick ->
+// monsterSyncPos -> monsterWorldEntry -> worldValues).
 func (s *Server) monsterWorldEntry(m *monsterRec) *aoiEntry {
 	if m == nil {
 		return nil
 	}
-	for _, e := range s.worldValues() {
+	if e := s.worldGet2(int(m.EID), m.SpaceOf()); e != nil && e.EID == int(m.EID) && e.Sess == nil {
+		return e
+	}
+	// Legacy entries keyed to another space: same predicate, unsorted scan.
+	s.worldMu.RLock()
+	defer s.worldMu.RUnlock()
+	for _, e := range s.world {
 		if e.EID == int(m.EID) && e.Sess == nil {
 			return e
 		}
