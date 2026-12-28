@@ -98,12 +98,14 @@ func EnvBool(key string, def bool) bool {
 	}
 }
 
-// EnvNotOff reports whether key is not explicitly off. Recovered semantics:
-// false-set is exactly {0, on, off, false}; empty -> true; "no" -> true.
+// EnvNotOff reports whether key is not explicitly off. false-set is exactly
+// {0, off, false}; "on" is NOT off (fix-log 20261228 觀察1: TW2_ACTCODE=on
+// used to fall in the off-set and silently left the gate closed);
+// empty -> true; "no" -> true.
 func EnvNotOff(key string) bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
 	switch v {
-	case "0", "on", "off", "false":
+	case "0", "off", "false":
 		return false
 	default:
 		return true
