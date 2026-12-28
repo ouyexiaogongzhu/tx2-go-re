@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 	"tx2/internal/aoi"
+	"tx2/internal/blackbox"
 	"tx2/internal/npcdata"
 
 	"tx2/internal/cellmap"
@@ -705,6 +706,11 @@ func (s *Server) dropSessionLocked(key string) {
 	delete(s.sessions, key)
 	s.mu.Unlock()
 	s.recvClockForget(key)
+	if ss != nil {
+		// L6 (audit-l1-l4-reaudit): free the blackbox ring at session end;
+		// with zero call sites the ring only died via the idleTTL sweep.
+		blackbox.Release(bbID(ss))
+	}
 	// frame-fields: disconnect line, same shape as the 5s summary loop.
 	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
 	slog.Printf("session dropped %s", key)

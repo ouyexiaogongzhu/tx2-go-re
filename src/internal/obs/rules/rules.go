@@ -360,6 +360,11 @@ func r07DebitGrantSync(fs []obs.Fact) Result {
 	if debits == 0 && grants == 0 {
 		return Result{NotRun, nil, "no debit/grant evidence"}
 	}
+	if debits == 0 {
+		// OBS-1 (audit-l1-l4-reaudit): a grant with no debit anywhere lacks
+		// the purchase half of the evidence -- never a vacuous PASS.
+		return Result{Unknown, nil, "grant without debit evidence"}
+	}
 	return Result{Pass, nil, ""}
 }
 

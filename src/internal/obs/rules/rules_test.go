@@ -316,3 +316,13 @@ func TestL2RulesEmptyStream(t *testing.T) {
 		}
 	}
 }
+
+// OBS-1 audit counterexample (audit-l1-l4-reaudit section 4): a stream with a
+// grant but no debit anywhere lacks the purchase half of the evidence -- R07
+// must answer UNKNOWN, never a vacuous PASS.
+func TestR07GrantWithoutDebitUnknown(t *testing.T) {
+	fs := []obs.Fact{mk(1, obs.FactInventoryGranted, "act-1")}
+	if got := Check(fs)[R07]; got != Unknown {
+		t.Fatalf("grant without debit: want UNKNOWN got %v", got)
+	}
+}
