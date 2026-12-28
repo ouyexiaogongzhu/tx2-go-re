@@ -171,6 +171,9 @@ func (s *Server) Start() {
 	s.loadAoiRadius()
 	LoadRateMul() // G10: data/rate_mul.xml exp/atk/hp/dodge/cha_atk multipliers
 	s.startTicker()
+	if config.EnvBool("TW2_DIAG", false) {
+		s.startDiagTimer() // R351: was dead code (no caller); gated so default runs are untouched
+	}
 	s.StartActCodes()
 	s.ZwordPortWiring() // G6/G7/G8/G9/G12: world clock, actcode gate, world props, zone roster, GM extras
 	s.loadNPCsOnce()
@@ -1250,6 +1253,13 @@ func (s *Server) startDiagTimer() {
 				return
 			case <-t.C:
 				s.diagTick()
+				rows := s.tickStats.snapshot()
+				sort.Slice(rows, func(i, j int) bool { return rows[i].Total > rows[j].Total })
+				parts := make([]string, 0, len(rows))
+				for _, r := range rows {
+					parts = append(parts, fmt.Sprintf("%s{n=%d last=%v max=%v total=%v}", r.Label, r.N, r.Last, r.Max, r.Total))
+				}
+				slog.Printf("☁☁☁☁☁R351 tickstats: %s", strings.Join(parts, " "))
 			}
 		}
 	}()
