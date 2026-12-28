@@ -269,6 +269,21 @@ func (s *Session) startBusiness() {
 	}
 	binary.LittleEndian.PutUint32(pkt2[15:19], seq)
 	_ = s.sendToAddr(s.baseAddr(), pkt2)
+
+	// b801 reliable channel frame: enableEntities (IE 0x08) is the charlist
+	// trigger (ORIG live; server onB8Channel -> sendCharacterList). Wire form
+	// pinned by fix9c01_bookkeeping_golden_test.go:
+	//   [b8 01][key u32 LE][08][d3*8][seq u32 LE]  (19B, IE 0x08 has NO len byte)
+	b801 := make([]byte, 19)
+	b801[0] = 0xb8
+	b801[1] = 0x01
+	binary.LittleEndian.PutUint32(b801[2:6], key)
+	b801[6] = 0x08
+	for i := 7; i < 15; i++ {
+		b801[i] = 0xd3
+	}
+	binary.LittleEndian.PutUint32(b801[15:19], s.nextSeq())
+	_ = s.sendToAddr(s.baseAddr(), b801)
 }
 
 // Run blocks reading datagrams until dead or the socket dies (ORIG
