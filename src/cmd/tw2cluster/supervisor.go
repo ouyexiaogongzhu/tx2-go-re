@@ -437,22 +437,21 @@ func (s *Sup) halt() {
 	s.lg.Infof("☑R386 halting %d children (shutdown_ms=%d)", len(states), s.ini.ShutdownMS)
 	for i := len(states) - 1; i >= 0; i-- {
 		st := states[i]
-		if !st.running() {
-			continue
+		// stopPids covers pid-file pids AND name-matched orphans, so stop
+		// can't leak a roster child whose pid file went stale (觀察3).
+		for _, pid := range s.stopPids(st) {
+			if err := svclib.SignalPid(pid, termSignal()); err != nil {
+				s.lg.Errorf("halt %s pid=%d: %v", st.Name, pid, err)
+				continue
+			}
+			s.lg.Infof("☑R386 SIGTERM → %s pid=%d", st.Name, pid)
 		}
-		if err := svclib.Signal(st.Name, termSignal()); err != nil {
-			s.lg.Errorf("halt %s: %v", st.Name, err)
-			continue
-		}
-		s.lg.Infof("☑R386 SIGTERM → %s", st.Name)
 	}
 	deadline := time.Now().Add(time.Duration(s.ini.ShutdownMS) * time.Millisecond)
 	for time.Now().Before(deadline) {
 		alive := 0
 		for _, st := range states {
-			if st.running() {
-				alive++
-			}
+			alive += len(s.stopPids(st))
 		}
 		if alive == 0 {
 			break
@@ -460,14 +459,40 @@ func (s *Sup) halt() {
 		time.Sleep(100 * time.Millisecond)
 	}
 	for _, st := range states {
-		if st.running() {
-			_ = svclib.Signal(st.Name, killSignal())
-			s.lg.Infof("☑R386 SIGKILL → %s", st.Name)
+		for _, pid := range s.stopPids(st) {
+			_ = svclib.SignalPid(pid, killSignal())
+			s.lg.Infof("☑R386 SIGKILL → %s pid=%d", st.Name, pid)
 		}
 		svclib.RemovePid(st.Name)
 	}
 	_ = os.Remove(svclib.HaltPath())
 	s.lg.Info("☑R386 halt done")
+}
+
+// stopPids lists every live pid halt must reap for st: the pid-file pid
+// (when alive and still ours) plus any live process named after the exe
+// (pgrep -x). The name sweep is the orphan backstop — pid files only cover
+// children this supervisor spawned with a live file.
+func (s *Sup) stopPids(st *svcState) []int {
+	var out []int
+	if st.running() {
+		if pid, err := svclib.ReadPid(st.Name); err == nil && pid > 0 {
+			out = append(out, pid)
+		}
+	}
+	for _, pid := range svclib.PidsByName(filepath.Base(st.Exe)) {
+		dup := pid == os.Getpid()
+		for _, p := range out {
+			if p == pid {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			out = append(out, pid)
+		}
+	}
+	return out
 }
 
 // statusString renders the roster (status/check commands).

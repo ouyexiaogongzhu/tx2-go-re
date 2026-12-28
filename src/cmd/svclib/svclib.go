@@ -402,6 +402,38 @@ func ReadPid(name string) (int, error) {
 // RemovePid deletes run/<name>.pid.
 func RemovePid(name string) { _ = os.Remove(PidPath(name)) }
 
+// PidsByName returns every pid whose process name (comm) matches name
+// exactly (pgrep -x). Used by tw2cluster halt to reap orphan children whose
+// run/<name>.pid went stale or missing (fix-log 2026-12-28 觀察3: r5-era
+// tw2chat/tw2team outlived `tw2cluster stop` because halt only trusted pid
+// files).
+func PidsByName(name string) []int {
+	out, err := exec.Command("pgrep", "-x", name).Output()
+	if err != nil {
+		return nil // pgrep exit 1 = no match
+	}
+	var pids []int
+	for _, f := range strings.Fields(string(out)) {
+		if pid, err := strconv.Atoi(f); err == nil && pid > 0 {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+// SignalPid sends sig to an explicit pid, refusing to signal ourselves or
+// non-positive pids (pgrep output may include garbage on a busy host).
+func SignalPid(pid int, sig syscall.Signal) error {
+	if pid <= 0 || pid == os.Getpid() {
+		return fmt.Errorf("refusing to signal pid %d", pid)
+	}
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	return p.Signal(sig)
+}
+
 // Signal sends sig to the pid in run/<name>.pid.
 func Signal(name string, sig syscall.Signal) error {
 	pid, err := ReadPid(name)
