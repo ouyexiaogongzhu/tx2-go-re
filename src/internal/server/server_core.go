@@ -1198,6 +1198,7 @@ func (s *Server) startTicker() {
 				s.stateFxTick()
 				s.roleSaveTick()
 				s.keepaliveScan()
+				s.sweepSessions()
 				s.teamPanelTick()
 				s.friendTPTimeout()
 				s.leaveScanTick()
@@ -1691,6 +1692,12 @@ func (s *Server) keepaliveScan() {
 		}
 		e.idleSavedAt = now
 		s.aoiLeave(e)
+		// zombie-reap: aoiLeave persists but leaves the entry in s.world, so
+		// tickers keep writing to a dead client. Set C0LogoutAt so the already
+		// wired c0LogoutTick runs freeEntry (worldDelete) and stops the leak.
+		if e.Sess != nil && e.Sess.C0LogoutAt.IsZero() {
+			e.Sess.C0LogoutAt = now
+		}
 	}
 }
 
