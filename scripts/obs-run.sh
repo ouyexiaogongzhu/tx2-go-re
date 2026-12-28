@@ -28,6 +28,8 @@ export TW2_FACTS_FILE="run/facts-${run_id}.jsonl"
 export TW2_FACTS_B_FILE="run/facts-ent-${run_id}.jsonl"
 export TW2_OTEL_ENDPOINT=127.0.0.1:4317
 export TW2_OTEL_SAMPLING=1
+export TW2_BLACKBOX=1
+export TW2_BLACKBOX_DIR="run/blackbox-${run_id}"
 
 nohup ./bin/tw2cluster run --conf conf-test/cluster.ini > "run/cluster-manual-${run_id}.log" 2>&1 &
 echo $! > "run/${run_id}.pid"
