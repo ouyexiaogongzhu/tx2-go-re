@@ -182,43 +182,47 @@ type Server struct {
 	booted   bool
 	wireMode string
 	// obs-l2: fact emission handles; nil in unit tests (EnableFacts opts in).
-	tracker            *obs.Tracker
-	facts              *obs.Facts
-	Store              *store.Store
-	bootAt             time.Time
-	actCode            *actcode.Manager
-	actCodeLogFile     string
-	mu                 tracedMutex
-	sessions           map[string]*session.Session
-	recvClock          recvClockT
-	onSessionCreated   func(string, net.IP, int, uint32, string, uint32)
-	teamApplyMu        sync.Mutex
-	teamMu             sync.RWMutex
-	team               teamMirror
-	teamVitalFP        map[string]teamVitalStamp
-	friendPend         map[string]map[string]friendAsk
-	friendTPWaits      map[uint32]*friendTPWait
-	friendTPSeq        uint32
-	onFriendTP         func(cluster.FriendTP) error
-	onTeamAsk          func(uint8, cluster.TeamPeer, string, uint32) error
-	onCharOnline       func(string, []int64, string)
-	onChatFwd          func(cluster.ChatFwd) error
-	onSessionMigrate   func(cluster.SessionMigrate) error
-	ownSpaces          []uint32
-	cellLayouts        map[uint32]cellmap.Layout
-	lastVisPairs       int
-	grid               *playerGrid
-	tradeMu            sync.Mutex
-	trades             map[int32]*tradeSession
-	worldMu            sync.RWMutex
-	loginSock          *net.UDPConn
-	baseSock           *net.UDPConn
-	httpSrv            *http.Server
-	gmSrv              *http.Server
-	stopOnce           sync.Once
-	stopCh             chan (struct{})
-	wg                 sync.WaitGroup
-	world              map[string]*aoiEntry
+	tracker          *obs.Tracker
+	facts            *obs.Facts
+	Store            *store.Store
+	bootAt           time.Time
+	actCode          *actcode.Manager
+	actCodeLogFile   string
+	mu               tracedMutex
+	sessions         map[string]*session.Session
+	recvClock        recvClockT
+	onSessionCreated func(string, net.IP, int, uint32, string, uint32)
+	teamApplyMu      sync.Mutex
+	teamMu           sync.RWMutex
+	team             teamMirror
+	teamVitalFP      map[string]teamVitalStamp
+	friendPend       map[string]map[string]friendAsk
+	friendTPWaits    map[uint32]*friendTPWait
+	friendTPSeq      uint32
+	onFriendTP       func(cluster.FriendTP) error
+	onTeamAsk        func(uint8, cluster.TeamPeer, string, uint32) error
+	onCharOnline     func(string, []int64, string)
+	onChatFwd        func(cluster.ChatFwd) error
+	onSessionMigrate func(cluster.SessionMigrate) error
+	ownSpaces        []uint32
+	cellLayouts      map[uint32]cellmap.Layout
+	lastVisPairs     int
+	grid             *playerGrid
+	tradeMu          sync.Mutex
+	trades           map[int32]*tradeSession
+	worldMu          sync.RWMutex
+	loginSock        *net.UDPConn
+	baseSock         *net.UDPConn
+	httpSrv          *http.Server
+	gmSrv            *http.Server
+	stopOnce         sync.Once
+	stopCh           chan (struct{})
+	wg               sync.WaitGroup
+	world            map[string]*aoiEntry
+	// spacePlayers: census of world entries with Sess != nil per space, kept
+	// by worldSet/worldDelete under worldMu. monsterAggroScan skips its
+	// O(world) scan when the monster space has zero counted entries (R351).
+	spacePlayers       map[uint32]int
 	worldOrder         []string
 	fixMu              sync.Mutex
 	fixPend            []fixPendItem

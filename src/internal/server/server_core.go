@@ -462,7 +462,7 @@ func isClosedErr(err error) bool {
 // chanWrapB801 — ORIG chanWrap@0x978500（extract/decompiled/
 // server--__*Server.chanWrap.c）：把客戶端方法幀改寫成 9c01 通道幀，
 // sess 無 key（pseudo sess+0x34==0）時原樣返回；seq 讀 sess+0x58 後自增
-//（= B801ChanCtr pre-inc 慣例）、echo 讀 sess+0x60（= B8EchoTail）。
+// （= B801ChanCtr pre-inc 慣例）、echo 讀 sess+0x60（= B8EchoTail）。
 // b8 形 [b8 01][key 槽][msgID][BE16 len][body][a6] 的頭 6B 換成
 // [9c 01][sess.ChannelKey]、尾端 a6 u32 被捨棄。golden-1222 下行 40,967 幀
 // 全為 9c01 信封、0 個 b8 01（frames.json 逐 byte 對照 f1/bd/b3，
@@ -506,11 +506,11 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	// legitimately emit key0 clientInterface frames — rawSend counts
 	// those (audit_c3r2_signal_test.go) — so the gate only arms once
 	// ChannelKey is set.
-// 通道蓋章層 (fix/keystamp，Manager 裁定 2026-12-27「只蓋零槽」)：ORIG 在
-// 通道層蓋 key（server_sync.go:42-57 註記），不靠呼叫端參數。keyed session
-// 的 b8/9c/bc 信封僅在 key 槽 pkt[2..5] 全零時處理：ghost 黑名單
-// （14B op=0x05／18B op=0x0b）丟，其餘蓋 sess.ChannelKey（LE）；非零槽
-// 一律不動（ack 回顯／既有非零 key 行為，三個 golden 依此 PASS）。
+	// 通道蓋章層 (fix/keystamp，Manager 裁定 2026-12-27「只蓋零槽」)：ORIG 在
+	// 通道層蓋 key（server_sync.go:42-57 註記），不靠呼叫端參數。keyed session
+	// 的 b8/9c/bc 信封僅在 key 槽 pkt[2..5] 全零時處理：ghost 黑名單
+	// （14B op=0x05／18B op=0x0b）丟，其餘蓋 sess.ChannelKey（LE）；非零槽
+	// 一律不動（ack 回顯／既有非零 key 行為，三個 golden 依此 PASS）。
 	if sess.ChannelKey != 0 && dropKeyZeroEnvelope(pkt) {
 		if isGhostBlacklistEnvelope(pkt) {
 			s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
@@ -611,6 +611,15 @@ func (s *Server) worldSet(key string, e *aoiEntry) {
 		s.worldOrder = append(s.worldOrder, key)
 		e.Order = len(s.worldOrder)
 	}
+	if old := s.world[key]; old != nil && old.Sess != nil && s.spacePlayers != nil {
+		s.spacePlayers[old.SpaceID]--
+	}
+	if e.Sess != nil {
+		if s.spacePlayers == nil {
+			s.spacePlayers = map[uint32]int{}
+		}
+		s.spacePlayers[e.SpaceID]++
+	}
 	s.world[key] = e
 	s.worldMu.Unlock()
 }
@@ -626,6 +635,9 @@ func (s *Server) worldGet2(eid int, space uint32) *aoiEntry { return s.worldGet(
 
 func (s *Server) worldDelete(key string) {
 	s.worldMu.Lock()
+	if old := s.world[key]; old != nil && old.Sess != nil && s.spacePlayers != nil {
+		s.spacePlayers[old.SpaceID]--
+	}
 	delete(s.world, key)
 	s.worldMu.Unlock()
 }

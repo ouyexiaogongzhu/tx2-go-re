@@ -288,6 +288,16 @@ func (s *Server) monsterAggroScan(m *monsterRec, now time.Time) int32 {
 	// monsterWorldEntry fix (obs-f216267-r1 still 51-64%, 2026-12-28).
 	// Sort order never mattered here: strict d2 < bestD2 keeps first best.
 	s.worldMu.RLock()
+	// R351: space census gate. The scan below skips o.Sess == nil and
+	// o.SpaceID != m.SpaceOf() anyway, so a space with zero counted
+	// player entries cannot yield a target. Uncached, this ran per
+	// aggressive monster per AI tick (3253 x 3870 x 5/s, in every
+	// process incl. gates) = the dominant idle-CPU burn (SIGQUIT
+	// goroutine runnable inside this loop, obs-a9de545-r5).
+	if s.spacePlayers[m.SpaceOf()] == 0 {
+		s.worldMu.RUnlock()
+		return 0
+	}
 	for _, o := range s.world {
 		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
 			continue
@@ -950,5 +960,3 @@ func (s *Server) monsterCastSkill(m *monsterRec, targetEID int32, skillID int) b
 	m.SkillNextAt = time.Now().Add(time.Duration(config.EnvInt("TW2_MON_SKILL_CD_MS", 6000)) * time.Millisecond)
 	return true
 }
-
-
