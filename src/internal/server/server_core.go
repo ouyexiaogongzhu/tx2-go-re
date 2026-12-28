@@ -718,12 +718,23 @@ func (s *Server) dropSessionLocked(key string) {
 
 func (s *Server) sweepSessions() {
 	idle := time.Duration(config.EnvInt("TW2_SESSION_IDLE_SEC", 900)) * time.Second
+	s.ReapIdleSessions(idle)
+}
+
+// ReapIdleSessions drops sessions with no rx past maxIdle (onDisconnect +
+// dropSessionLocked: 表刪除＋斷線清理日誌). Gate-side zombie reap (ticket
+// zombie-gate-session-ticket-20261228): a dead client leaves a gate session
+// whose synth-heartbeat tx keeps climbing; the generic sweep default
+// (TW2_SESSION_IDLE_SEC=900) is too slow, so tw2gate calls this with a fixed
+// 300s constant. LastSeen is stamped per rx packet (handleDatagram choke).
+func (s *Server) ReapIdleSessions(maxIdle time.Duration) {
 	now := time.Now()
 	for _, ss := range s.sessionsSnapshot() {
-		if now.Sub(ss.LastSeen) > idle {
-			s.onDisconnect(ss)
-			s.dropSessionLocked(ss.Tag)
+		if ss.LastSeen.IsZero() || now.Sub(ss.LastSeen) <= maxIdle {
+			continue
 		}
+		s.onDisconnect(ss)
+		s.dropSessionLocked(ss.Tag)
 	}
 }
 
@@ -1726,7 +1737,8 @@ func (s *Server) nextGeoEntry() uint32 {
 // sent - the client's own 6B 040100000001 refreshes the NAT mapping).
 // aoiLeave persists the role (persistRoleData @aoiLeave.c:290), so a dead
 // client's last position reaches the store here instead of never
-// (roleSaveTick fingerprint-skips movement; sweepSessions has no caller).
+// (roleSaveTick fingerprint-skips movement; sweepSessions runs from the
+// 200ms ticker — the old "no caller" comment was stale).
 func (s *Server) keepaliveScan() {
 	idle := time.Duration(config.EnvInt("TW2_KEEPALIVE_IDLE_SEC", 120)) * time.Second
 	now := time.Now()
