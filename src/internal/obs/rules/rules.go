@@ -128,17 +128,27 @@ func r01DenyInvariant(fs []obs.Fact) Result {
 		if f.Event != obs.FactPurchaseRequested || f.ActionID == "" {
 			continue
 		}
-		paired := false
+		hasDecision, hasResponse := false, false
 		for _, g := range fs {
-			if g.ActionID == f.ActionID &&
-				(g.Event == obs.FactPurchaseDecision || g.Event == obs.FactResponseSent) {
-				paired = true
-				break
+			if g.ActionID != f.ActionID {
+				continue
+			}
+			if g.Event == obs.FactPurchaseDecision {
+				hasDecision = true
+			}
+			if g.Event == obs.FactResponseSent {
+				hasResponse = true
 			}
 		}
-		if !paired {
+		if !hasDecision && !hasResponse {
 			return Result{Unknown, []uint64{f.EventSeq},
 				"purchase requested without decision/response"}
+		}
+		// OBS-2: response sent but the decision event never arrived is a
+		// vanished-decision gap — UNKNOWN, not a fall-through to NOT_RUN.
+		if !hasDecision {
+			return Result{Unknown, []uint64{f.EventSeq},
+				"decision missing despite response sent"}
 		}
 	}
 	if !anyDecision {

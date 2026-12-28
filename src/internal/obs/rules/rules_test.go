@@ -119,6 +119,16 @@ func TestR01RequestWithoutDecisionUnknown(t *testing.T) {
 	}
 }
 
+// OBS-2 審計反例: request+response 俱在而 decision 事件缺失 → 決策證據
+// 消失屬更強標記 UNKNOWN，不可落入 NOT_RUN（2026-12-28 Vincent 批准升級）。
+func TestR01ResponseWithoutDecisionUnknown(t *testing.T) {
+	fs := []obs.Fact{mk(1, obs.FactPurchaseRequested, "act-1"), mk(2, obs.FactResponseSent, "act-1")}
+	fs[1].ResultCode = "ok"
+	if v := Check(fs)[R01]; v != Unknown {
+		t.Fatalf("R01: response without decision must be UNKNOWN, got %v", v)
+	}
+}
+
 // group 3 — 注入故障流: each injected fault must FAIL its rule and locate
 // the offending event_seq.
 func TestL2RulesInjectedFaults(t *testing.T) {
