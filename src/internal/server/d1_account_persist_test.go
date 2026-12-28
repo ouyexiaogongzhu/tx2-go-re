@@ -163,6 +163,9 @@ func TestD1RoleSaveTickFingerprintDedup(t *testing.T) {
 		t.Fatalf("first tick must save (roleSavedN=1), got %d", e.roleSavedN)
 	}
 	// unchanged entry: fingerprint-equal -> skip, no second write
+	// R351 gate: roleSaveTick now honours TW2_ROLE_SAVE_MS as scan cadence;
+	// rewind the scan clock to exercise the dedup logic itself.
+	s.roleScanAt = time.Now().Add(-time.Hour)
 	s.roleSaveTick()
 	if e.roleSavedN != 1 {
 		t.Fatalf("unchanged entry must be deduped (roleSavedN=1), got %d", e.roleSavedN)
@@ -174,6 +177,7 @@ func TestD1RoleSaveTickFingerprintDedup(t *testing.T) {
 	if roleSaveFingerprint(e) == e.roleSavedFP {
 		t.Fatalf("fingerprint did not move after attribute/exp change")
 	}
+	s.roleScanAt = time.Now().Add(-time.Hour)
 	s.roleSaveTick()
 	if e.roleSavedN != 2 {
 		t.Fatalf("changed entry must re-save (roleSavedN=2), got %d", e.roleSavedN)
