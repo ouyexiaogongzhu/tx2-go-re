@@ -282,7 +282,13 @@ func (s *Server) monsterAggroScan(m *monsterRec, now time.Time) int32 {
 	r2 := r * r
 	var best *aoiEntry
 	var bestD2 float64
-	for _, o := range s.worldValues() {
+	// Unsorted direct scan under RLock: the old worldValues() copy+sort ran
+	// per aggressive monster per AI tick (3253 monsters x 5 ticks/s) and was
+	// the remaining >50% CPU burn with zero clients after the
+	// monsterWorldEntry fix (obs-f216267-r1 still 51-64%, 2026-12-28).
+	// Sort order never mattered here: strict d2 < bestD2 keeps first best.
+	s.worldMu.RLock()
+	for _, o := range s.world {
 		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
 			continue
 		}
@@ -294,6 +300,7 @@ func (s *Server) monsterAggroScan(m *monsterRec, now time.Time) int32 {
 			best, bestD2 = o, d2
 		}
 	}
+	s.worldMu.RUnlock()
 	if best == nil {
 		return 0
 	}

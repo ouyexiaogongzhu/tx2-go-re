@@ -757,7 +757,12 @@ func (s *Server) entryOfSession(sess *session.Session) *aoiEntry {
 }
 
 func (s *Server) entryByPlayerEID(eid int) *aoiEntry {
-	for _, e := range s.worldValues() {
+	// Unsorted scan under RLock: the old worldValues() copy+sort ran per
+	// monster per tick once players were online (same defect class as
+	// monsterWorldEntry / monsterAggroScan, fix-log 2026-12-28).
+	s.worldMu.RLock()
+	defer s.worldMu.RUnlock()
+	for _, e := range s.world {
 		if e.EID == eid && e.Sess != nil {
 			return e
 		}
