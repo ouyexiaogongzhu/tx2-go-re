@@ -20,6 +20,18 @@ if [ -e "run/${run_id}.pid" ] || [ -e "run/tw2cluster.lock" ]; then
     exit 1
 fi
 
+# M1: 副行程 pid 殘留 — 經腳本外啟動的 cluster 不會留 tw2cluster.lock/<run_id>.pid，
+# 故 game/chat/dbmgr/gate pid 若指向活行程 equally 拒絕雙開。
+for f in run/game.pid run/chat.pid run/dbmgr.pid run/gate.pid; do
+    if [ -e "$f" ]; then
+        p="$(cat "$f" 2>/dev/null)"
+        if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
+            echo "error: $f 指向活行程 pid=$p（cluster 可能經腳本外啟動），拒絕雙開" >&2
+            exit 1
+        fi
+    fi
+done
+
 export TW2_RUN_ID="$run_id"
 export TW2_FRAMELOG=1
 export TW2_FRAMELOG_FILE="run/framelog-${run_id}.log"
