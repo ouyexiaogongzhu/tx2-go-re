@@ -504,6 +504,13 @@ func (s *Server) rxFrameAccount(sess *session.Session, pkt []byte) int {
 func framePrefix(sess *session.Session, dir, origin, mode string, pkt []byte, dup int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "sid=%s ", frameSid(sess))
+	// OBS-L5 (T10 Step 5): obs-layer session epoch, LOG ONLY — zero wire
+	// change. Absent (byte-identical prefix) until the tracker issues one;
+	// action_id/attempt_id have no server-side producer yet (capture-side,
+	// W2/W3) and are recorded as a coverage gap, not faked.
+	if sess != nil && sess.ObsEpoch != 0 {
+		fmt.Fprintf(&b, "epoch=%d ", sess.ObsEpoch)
+	}
 	n := uint64(0)
 	if sess != nil {
 		if dir == "tx" {
