@@ -93,6 +93,10 @@ func TestMovecapReplayOpRecognition(t *testing.T) {
 		_ = binary.LittleEndian.Uint32(frame[2:6]) // session key (b801 channel id)
 		inner := frame[6 : len(frame)-4]           // strip seq u32 tail
 		total++
+		if len(inner) == 0 {
+			opaque++ // 10B empty bundle (ack-only): nothing to dispatch
+			continue
+		}
 		head := inner[0]
 		if isOpaqueMovementBundle(inner) {
 			opaque++
@@ -101,7 +105,7 @@ func TestMovecapReplayOpRecognition(t *testing.T) {
 		if head == 0xbd {
 			if len(inner) < 5 {
 				bdShort++
-			} else if bdC2SSubKnown(inner[4]) {
+			} else if bdC2SSubKnown(inner[7]) { // sub lives at body[4] = inner[3+4] (ORIG 0xa7b3e0 reads *(sub+4); the old inner[4]=body[1] eid byte always hit sub<0x17)
 				bdDispatch++
 			} else {
 				bdUnknownSub++
