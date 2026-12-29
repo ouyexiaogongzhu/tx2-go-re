@@ -27,6 +27,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -38,10 +39,23 @@ import (
 
 	"tx2/internal/actcode"
 	"tx2/internal/console"
+	"tx2/internal/obstrace"
 )
+
+// bootTrace emits the one process-lifetime span so the actcodeq client is
+// visible in Jaeger; obstrace lazy-inits from env (TW2_OTEL_ENDPOINT unset →
+// no-op), matching svclib-enrolled services.
+func bootTrace() {
+	_, span := obstrace.StartSpan(context.Background(), "svc.boot")
+	span.End()
+}
 
 func main() {
 	console.Enable("actcodeq")
+	// OBS-L5 (T10 Step 4): actcodeq doesn't go through svclib — bootstrap
+	// tracing here and flush on exit like svclib.WaitSignal does.
+	defer obstrace.Shutdown()
+	bootTrace()
 	addr := envOr("TW2_ACTCODE_Q_ADDR", "127.0.0.1:32233")
 	pwd := os.Getenv("TW2_ACTCODE_Q_PWD")
 	client := &http.Client{Timeout: 10 * time.Second}
