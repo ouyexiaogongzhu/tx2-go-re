@@ -226,9 +226,13 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 		level = e.Level
 	}
 	have := map[int]bool{}
+	done := map[int]bool{}
 	if e != nil {
 		for _, q := range e.Quests {
 			have[q] = true
+		}
+		for _, q := range e.QuestDone {
+			done[q] = true
 		}
 	}
 	var opts []protocol.NpcOption
@@ -244,7 +248,7 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 		// Offers: chain quests at/under level not yet taken.
 		n := 0
 		for _, q := range questdata.AllChainIDs() {
-			if have[q] || n >= 8 {
+			if have[q] || done[q] || n >= 8 {
 				continue
 			}
 			if rl := questdata.ReqLv(q); rl > 0 && rl > level+2 {

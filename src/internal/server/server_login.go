@@ -3865,6 +3865,19 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		// "range" field (1104 弓=30, 1066 劍=3); naked ⇒ 0.0
 		// (ORIG orv4 12:07:11.440; evidence §4)
 		mk(0xc7, f32le(float32(atkRangeOfEquip(e.Equipment))))
+		// exp/cash rows: the ORIG-matched block carries lv(c1)/name(d3)/
+		// vitals but no exp/cash, and the old sendAvatarAttributes that
+		// pushed them is dead code -- after relogin the client exp display
+		// stayed 0 while the server had exp=40 loaded (user report
+		// 2026-12-29). Same builders questComplete uses mid-game
+		// (client-proven), keyed like the quest path; pushed at every
+		// stage so the loading gate cannot miss them.
+		if e.Exp > 0 {
+			s.rawSend(sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(sess.ChannelKey), 0))
+		}
+		if e.Cash > 0 {
+			s.rawSend(sess, protocol.BuildCashPropUpdate(uint32(e.Cash), 0, uint64(sess.ChannelKey), 0))
+		}
 	}
 	switch delay {
 	case 1000 * time.Millisecond:

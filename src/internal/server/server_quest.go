@@ -278,10 +278,35 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 		if e.Sess != nil {
 			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(e.Sess.ChannelKey), 0))
 		}
+		// Level walk after quest exp — same table-A derivation as
+		// applyExpGain (kill path). User report 2026-12-29: quest exp
+		// reached expCurveCum[2]=40 but level stayed 1 — this function
+		// added exp without ever walking the curve. BuildLevelUp drops
+		// the key argument (BuildEntityClientMethod family: front slot
+		// always 0), so it goes out as zero-slot b8 stamped by the KEY0
+		// gate — identical wire shape to applyExpGain. BuildLvPropUpdate
+		// keeps the channel key like the exp push beside it.
+		lv := e.Level
+		for lv < 100 {
+			need := expCurveCum[lv+1]
+			if need == 0 || uint64(e.Exp) < need {
+				break
+			}
+			lv++
+			e.AttribPoint += 5
+			if e.Sess != nil {
+				s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
+				s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), uint64(e.Sess.ChannelKey), 0))
+			}
+			slog.Printf("levelup(e quest) eid=%d lv=%d totalExp=%d", e.EID, lv, e.Exp)
+		}
+		e.Level = lv
 	}
 	s.grantQuestItems(e, qid)
-	// Remove from active list.
+	// Remove from active list; remember completion so NPC offers skip it
+	// (user report 2026-12-29: completed 1301 was re-offered unchanged).
 	e.Quests = append(e.Quests[:idx], e.Quests[idx+1:]...)
+	e.QuestDone = append(e.QuestDone, qid)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
 		// Same gate rule as questAccept: entity-method frames take the a6
