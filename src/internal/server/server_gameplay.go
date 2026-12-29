@@ -3162,13 +3162,12 @@ func (s *Server) tradeGrant(ts *tradeSession, toA bool) {
 		return
 	}
 	for _, it := range offer {
-		recv.Inventory = append(recv.Inventory, store.InvSlot{
+		slot := store.InvSlot{
 			Page: it.Page, Pos: it.Pos, ID: it.ItemID, Count: it.Count,
 			Star: it.Star, Props: it.Props,
-		})
-		if recv.Sess != nil {
-			s.sendResInsert(recv.Sess)
 		}
+		recv.Inventory = append(recv.Inventory, slot)
+		s.sendResInsert(recv, slot)
 	}
 	recv.InvPending = true
 }

@@ -2581,6 +2581,10 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	s.gridAfterTeleportLocked(e)
 	s.ensureNPCsSpawned(e.SpaceID)
 	s.aoiEnter(e)
+	// ORIG aoiEnter.func9 @0x977400 rides the inventory flush on the entry
+	// path (bb burst +0.0s after up 08, lane ⑧); without it the entry
+	// window lacks the props family and the client stops acking.
+	s.flushInventoryPend(e)
 	// OBS-L2 pilot-B: own entity registered (R-ENT-02/07 evidence). valid
 	// flags positions the store handed us with zero boundary checking.
 	entFact("entity_registered", sess, e.Name, map[string]any{
