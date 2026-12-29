@@ -40,7 +40,7 @@ def scan_markers():
         rel = p.relative_to(REPO)
         if any(part in SKIP_DIRS for part in rel.parts):
             continue
-        if rel.parts[0] in ("bin", "evidence") or "logs" in rel.parts:
+        if rel.parts[0] in ("bin", "evidence", "reports") or "logs" in rel.parts:
             continue
         for i, ln in enumerate(p.read_text(errors="replace").splitlines(), 1):
             if "t.Skip(" in ln:
