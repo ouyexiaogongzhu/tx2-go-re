@@ -1,0 +1,35 @@
+{
+ "defect": {
+  "prefix": "b801-ghost-14B",
+  "dir": "down",
+  "layout": "[b8 01][key=00000000][05][00 01 00 00 00 00 00] — 14B BuildClientInterface(0x05) mis-sent from onSaveShortcut via ghost IE 0xC0",
+  "seq_offset": "n/a (fabricated: key=0)",
+  "ack_shape": "n/a (NOT an ack — forbidden shape)",
+  "op_names": {},
+  "golden_seen": "0 — down b801 = 0 in golden-1222 (72054 frames); live sid=45535: 4 frames (the defect; KEY0 GATE forbids)",
+  "status": "inferred",
+  "evidence": [
+   "code: src/internal/server/server_sync.go:492 onSaveShortcut (ghost IE 0xC0 emitter); 1b9819c head-byte discriminator isOpaqueMovementBundle (src/internal/server/server_login.go:584 — [02|03|05]/bd 00 10 movement heads route ack-only BEFORE any IE split, OPAQUE MOVEMENT FIX server_login.go:819) + KEY0 GATE dropKeyZeroEnvelope (src/internal/server/server_core.go:496 — key=00000000 envelope never reaches the wire); both supersede the STRICT-SPLIT strict-walk framing",
+   "test: src/internal/server/b8_opaque_movement_test.go:155 TestDropKeyZeroEnvelope (KEY0 GATE truth table: 14B ghost op05 sid=36145 / 18B ghost op0b sid=57190 -> dropped; golden 31B position frame -> kept)",
+   "live (defect, pre-fix): run/framelog-c0ack.log sid=45535 — 4 frames; wire-gate A/B on base a57702f observed 14B `b801000000000500010000000000` on the wire (fixed binary: 0)",
+   "golden (negative): capture/golden-session-1222/analysis/frames.json — down b801 = 0 in 72054 frames",
+   "doc: docs/fix-log-20261225-worldentry-bc01.md §B"
+  ]
+ },
+ "down_frames": 40967,
+ "down_b801": 0,
+ "server_sync_hits": {
+  "func (s *Server) onSaveShortcut": [
+   "786"
+  ],
+  "BuildClientInterface(0x05": [],
+  "KEY0": [],
+  "ghost": []
+ },
+ "guard_note": [
+  "// BuildClientInterface(0x05) mis-fire). Golden-1222 down-b801 = 0."
+ ],
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:25+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

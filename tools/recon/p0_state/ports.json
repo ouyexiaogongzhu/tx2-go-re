@@ -1,0 +1,125 @@
+{
+ "code_defaults": [
+  {
+   "service": "botv43",
+   "env": "port",
+   "addr": "32200",
+   "src": "src/cmd/botv43/main.go:31"
+  },
+  {
+   "service": "tw2actcode",
+   "env": "ACTCODE",
+   "addr": "127.0.0.1:32233",
+   "src": "src/cmd/tw2actcode/main.go:163"
+  },
+  {
+   "service": "tw2chat",
+   "env": "CHAT",
+   "addr": "127.0.0.1:32231",
+   "src": "src/cmd/tw2chat/main.go:35"
+  },
+  {
+   "service": "tw2game",
+   "env": "GAME",
+   "addr": "127.0.0.1:32234",
+   "src": "src/cmd/tw2game/main.go:31"
+  },
+  {
+   "service": "tw2gate",
+   "env": "LOGIN",
+   "addr": "0.0.0.0:32200",
+   "src": "src/cmd/tw2gate/main.go:91"
+  },
+  {
+   "service": "tw2gate",
+   "env": "BASE",
+   "addr": "0.0.0.0:32201",
+   "src": "src/cmd/tw2gate/main.go:91"
+  },
+  {
+   "service": "tw2gate",
+   "env": "HTTP",
+   "addr": "127.0.0.1:18081",
+   "src": "src/cmd/tw2gate/main.go:92"
+  },
+  {
+   "service": "tw2gate",
+   "env": "GM",
+   "addr": "127.0.0.1:18082",
+   "src": "src/cmd/tw2gate/main.go:92"
+  },
+  {
+   "service": "tw2gm",
+   "env": "GM_WEB",
+   "addr": "127.0.0.1:8081",
+   "src": "src/cmd/tw2gm/main.go:58"
+  },
+  {
+   "service": "tw2gm",
+   "env": "HTTP",
+   "addr": "127.0.0.1:18081",
+   "src": "src/cmd/tw2gm/main.go:70"
+  },
+  {
+   "service": "tw2map",
+   "env": "HTTP",
+   "addr": "127.0.0.1:18081",
+   "src": "src/cmd/tw2map/main.go:92"
+  },
+  {
+   "service": "tw2map",
+   "env": "GM",
+   "addr": "127.0.0.1:18082",
+   "src": "src/cmd/tw2map/main.go:92"
+  },
+  {
+   "service": "tw2mini",
+   "env": "port",
+   "addr": "32200",
+   "src": "src/cmd/tw2mini/main.go:20"
+  },
+  {
+   "service": "tw2native",
+   "env": "port",
+   "addr": "32200",
+   "src": "src/cmd/tw2native/main.go:20"
+  },
+  {
+   "service": "tw2server",
+   "env": "HTTP",
+   "addr": "127.0.0.1:18081",
+   "src": "src/cmd/tw2server/main.go:79"
+  },
+  {
+   "service": "tw2server",
+   "env": "GM",
+   "addr": "127.0.0.1:18082",
+   "src": "src/cmd/tw2server/main.go:79"
+  },
+  {
+   "service": "tw2team",
+   "env": "TEAM",
+   "addr": "127.0.0.1:32232",
+   "src": "src/cmd/tw2team/main.go:29"
+  }
+ ],
+ "orig_ports_xml": {
+  "32200": "ports",
+  "32201": "baseapp",
+  "8081": "update",
+  "32210": "registry",
+  "32220": "db",
+  "32301": "map",
+  "32302": "map",
+  "32303": "map",
+  "32304": "map",
+  "32305": "map",
+  "32306": "map",
+  "32314": "map",
+  "32316": "map",
+  "32317": "map"
+ },
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:21+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

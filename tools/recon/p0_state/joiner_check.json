@@ -1,0 +1,36 @@
+{
+ "items": [
+  {
+   "item": "b801/token",
+   "checks": {
+    "golden_hex_ie_c0": true,
+    "go_case_0xC0_at_792": true,
+    "go_golden_test_exists": true,
+    "orig_va_0x954820_onAccountLogin": true
+   }
+  },
+  {
+   "item": "createChar",
+   "checks": {
+    "matrix_row_69_0xC2_impl1": true,
+    "golden_frames_sha256_matches_registry": true,
+    "golden_up_b801_ie23_present": true,
+    "go_onCreateRoleWrapped_4416": true,
+    "orig_supplement_onCreateCharacter": true
+   }
+  },
+  {
+   "item": "selectChar",
+   "checks": {
+    "golden_d16_ie_c3": true,
+    "go_onSelectCharacter_2359": true,
+    "orig_selectCharacter_0x9661e0": true
+   }
+  }
+ ],
+ "reproduced": 3,
+ "total": 3,
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:11+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

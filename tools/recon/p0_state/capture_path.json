@@ -1,0 +1,23 @@
+{
+ "verdict": "host",
+ "evidence": {
+  "qemu_pid": 11051,
+  "qemu_netdev": "user,id=n1,hostfwd=tcp::13389-:3389,hostfwd=tcp::10022-:22",
+  "qemu_host": "183 (win10 client VM, KVM q35)",
+  "host_iface": "enp3s0 192.168.100.183/24",
+  "host_capture_tools": [
+   "tcpdump"
+  ],
+  "host_tshark": false,
+  "guest": {
+   "npcap": false,
+   "tshark": false
+  },
+  "note": "slirp user-net: guest->server UDP 32200/32201 to 235 egresses as ordinary host-183 UDP on enp3s0; no tap device; no udp hostfwd needed for capture direction",
+  "probed_at": "2026-12-29",
+  "method": "/proc/<pid>/cmdline + ip -o link + which tcpdump/tshark + vm10022 where npcap/tshark"
+ },
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:25+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

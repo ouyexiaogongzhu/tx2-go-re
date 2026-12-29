@@ -1,0 +1,12 @@
+{
+ "families": 181,
+ "families_covered": 181,
+ "families_gaps": 0,
+ "handler_filled": 36,
+ "matrix_total": 73,
+ "matrix_impl": 14,
+ "matrix_gaps": 59,
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:23+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

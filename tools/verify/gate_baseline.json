@@ -1,0 +1,25 @@
+{
+ "gate_hash": "22e9d9c849637a9c06d64acf0c6bfc8b45e0dc593430d1b9c8d2fd3c7c567818",
+ "gate_block": "gate:\n\t@echo \"=== [1/4] go build ./... ===\"\n\t@$(MAKE) --no-print-directory build   || { $(MAKE) --no-print-directory ticket-build;  echo \"GATE: FAIL (build)\";  exit 1; }\n\t@echo \"=== [2/4] go vet ./... ===\"\n\t@$(MAKE) --no-print-directory vet     || { $(MAKE) --no-print-directory ticket-vet;    echo \"GATE: FAIL (vet)\";    exit 1; }\n\t@echo \"=== [3/4] go test ./... -count=1 -timeout 120s ===\"\n\t@$(MAKE) --no-print-directory test    || { $(MAKE) --no-print-directory ticket-test;   echo \"GATE: FAIL (test)\";   exit 1; }\n\t@echo \"=== [4/4] parity_diff vs docs/parity.json baseline ===\"\n\t@$(MAKE) --no-print-directory parity  || { python3 $(TICKET_TOOL) gate --baseline $(PARITY_BASELINE) --fresh $(PARITY_OUT)/parity.json --out docs/tickets --label gate-fail --stage parity; echo \"GATE: FAIL (parity)\"; exit 1; }\n\t@echo \"GATE: PASS (build OK, vet OK, test OK, parity OK vs docs/parity.json baseline)\"\n",
+ "skips": [
+  "tools/verify/gate_integrity.py:3",
+  "tools/verify/gate_integrity.py:46",
+  "src/internal/protocol/audit_c5_test.go:24",
+  "src/internal/protocol/blackbox_hook_test.go:27",
+  "src/internal/server/loopback_session_merge_test.go:25",
+  "src/internal/server/server_d2d3_questkill_test.go:47",
+  "src/internal/server/server_quest_key0_test.go:85",
+  "src/internal/server/server_quest_key0_test.go:174",
+  "src/internal/server/quest_levelup_done_20261229_test.go:33",
+  "src/internal/server/terrain_round4b_test.go:28",
+  "src/internal/navgrid/navgrid_test.go:188",
+  "src/internal/navgrid/navgrid_test.go:278"
+ ],
+ "known_fail": [
+  "tools/verify/gate_integrity.py:3",
+  "tools/verify/gate_integrity.py:48",
+  "tools/recon/p0_recon.py:609"
+ ],
+ "recorded_at": "2026-12-29T21:43:02+0800",
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec"
+}
