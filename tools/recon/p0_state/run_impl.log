@@ -1,0 +1,15 @@
+impl-list total=73 impl=14 drift=false
+    4 0x03                 tickSync                                 s2c strong
+    7 0x06                 createBasePlayer                         s2c id
+    8 0x07                 createCellPlayer                         s2c id
+    9 0x08                 spaceData                                s2c id
+   17 0x10                 relativePositionReference                s2c id
+   20 0x13                 avatarUpdateNoAliasFullPosYawPitchRoll   s2c id
+   53 0x34                 forcedPosition                           s2c strong
+   63 0x40|propertyDataID  propertyChannel(lv/aspect/physique)      s2c id
+   64 0x81                 characterCount                           s2c strong
+   65 0x82                 characterDetail                          s2c strong
+   66 0xB8                 baseAppLogin(tx2)                        c2s strong
+   67 0xBC                 baseAppLogin+ack                         c2s strong
+   68 0xC1                 enableEntities                           c2s strong
+   69 0xC2                 createCharacter                          c2s strong

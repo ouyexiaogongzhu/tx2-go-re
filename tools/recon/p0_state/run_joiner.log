@@ -1,0 +1,4 @@
+joiner-check item=b801/token OK
+joiner-check item=createChar OK
+joiner-check item=selectChar OK
+joiner_check=3/3

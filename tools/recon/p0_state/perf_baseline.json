@@ -1,0 +1,22 @@
+{
+ "stage_seconds": {
+  "capture": 0.374,
+  "map": 0.135,
+  "verify": 0.0,
+  "generate": 0.0004
+ },
+ "stage_fraction": {
+  "capture": 0.734,
+  "map": 0.265,
+  "verify": 0.0,
+  "generate": 0.001
+ },
+ "workload": "capture/golden-session-1222/analysis/frames.json",
+ "workload_frames": 72054,
+ "stages": 4,
+ "missing": 0,
+ "amdahl_note": "baseline fractions; any future speedup claim must recompute e2e bound from these fractions (GC11 rev7)",
+ "git_head": "b82a23878dd5fe5d57aeeb746f49736a8c5914ec",
+ "generated_at": "2026-12-29T21:42:23+0800",
+ "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+}

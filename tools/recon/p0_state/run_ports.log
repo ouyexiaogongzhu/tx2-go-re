@@ -1,0 +1,19 @@
+ports services=11 addrs=17 gate_udp=5 ports_xml_entries=14
+  botv43       port             32200                  src/cmd/botv43/main.go:31
+  tw2actcode   ACTCODE          127.0.0.1:32233        src/cmd/tw2actcode/main.go:163
+  tw2chat      CHAT             127.0.0.1:32231        src/cmd/tw2chat/main.go:35
+  tw2game      GAME             127.0.0.1:32234        src/cmd/tw2game/main.go:31
+  tw2gate      LOGIN            0.0.0.0:32200          src/cmd/tw2gate/main.go:91
+  tw2gate      BASE             0.0.0.0:32201          src/cmd/tw2gate/main.go:91
+  tw2gate      HTTP             127.0.0.1:18081        src/cmd/tw2gate/main.go:92
+  tw2gate      GM               127.0.0.1:18082        src/cmd/tw2gate/main.go:92
+  tw2gm        GM_WEB           127.0.0.1:8081         src/cmd/tw2gm/main.go:58
+  tw2gm        HTTP             127.0.0.1:18081        src/cmd/tw2gm/main.go:70
+  tw2map       HTTP             127.0.0.1:18081        src/cmd/tw2map/main.go:92
+  tw2map       GM               127.0.0.1:18082        src/cmd/tw2map/main.go:92
+  tw2mini      port             32200                  src/cmd/tw2mini/main.go:20
+  tw2native    port             32200                  src/cmd/tw2native/main.go:20
+  tw2server    HTTP             127.0.0.1:18081        src/cmd/tw2server/main.go:79
+  tw2server    GM               127.0.0.1:18082        src/cmd/tw2server/main.go:79
+  tw2team      TEAM             127.0.0.1:32232        src/cmd/tw2team/main.go:29
+UNVERIFIED services (no addr default found): ['tw2dbmgr', 'tw2cluster', 'tw2actcodeq']

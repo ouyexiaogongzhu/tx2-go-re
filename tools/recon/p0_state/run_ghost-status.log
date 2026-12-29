@@ -1,0 +1,1 @@
+ghost_status golden_down_b801=0/40967 defect_prefix=b801-ghost-14B onSaveShortcut@server_sync.go:786 send_site_0x05=none-found conclusion=Go-port defect (ghost IE mis-send), not an ORIG protocol trait; golden shows 0 down-b801 in 72,054 frames; guard pinned by bc01_seq_ack_golden_test.go

@@ -1,0 +1,1 @@
+winsock_smoke frida_present=true smoke=NOT_RUN reason=parking+world-scene attach channel is T2 Steps1-3 prerequisite (GC1: no login-period attach; smoke needs the guarded channel) decision=framelog-primary winsock_probe.js deferred-to-T2

@@ -1,0 +1,1 @@
+capture_path=host basis=qemu_netdev='user,id=n1,hostfwd=tcp::13389-:3389,hostfwd=tcp::10022-:22' host_tools=['tcpdump'] guest_npcap=False note=slirp egresses guest UDP as host-183 UDP on enp3s0; wire-layer hex only, no four-key synthesis allowed

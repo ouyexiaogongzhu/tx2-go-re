@@ -1,0 +1,2 @@
+baseline_stage_seconds=capture=0.374,map=0.135,verify=0.0,generate=0.0004 stages=4 missing=0
+perf_fractions={'capture': 0.734, 'map': 0.265, 'verify': 0.0, 'generate': 0.001} frames=72054 census_keys=228 matched=48 unknown=180
