@@ -1,0 +1,2 @@
+M3 verify-all: probe_records=0 candidates=0 verdict=NOT_RUN
+HOLD: live probing window owned by Manager (post-W2-capture); no probe records fabricated, no M3 claimed

@@ -1,0 +1,130 @@
+# negative control (scratch /tmp/w6-negctl-2758848, not committed)
+patch: decide() GC5 gate -> if False (single source would pass)
+FFFFF.F.......                                                           [100%]
+=================================== FAILURES ===================================
+____ TestSemanticVerifierRejectsSingleSource.test_probe_only_stays_inferred ____
+
+self = <test_semantic_verifier.TestSemanticVerifierRejectsSingleSource object at 0x7cb8691e0e10>
+fams = {1: {'id': 1, 'msg_id': '0x00', 'name': 'authenticate', 'direction': 's2c', ...}, 2: {'id': 2, 'msg_id': '0x01', 'name...ification', 'direction': 's2c', ...}, 4: {'id': 4, 'msg_id': '0x03', 'name': 'tickSync', 'direction': 's2c', ...}, ...}
+ctx = {'prot_by_key': {'0001|6': [('uplink', {'key': '0001|6', 'dir': 'up', 'count_recorded': 4, 'first_t': 341.789, ...})],......}, {'t': 3.141, 'flow': 'internal', 'dir': 'up', 'src': 32306, ...}, ...], 'frames_path': None, 'probe_records': []}
+
+    def test_probe_only_stays_inferred(self, fams, ctx):
+        # id=2-like synthetic: probe end present, traffic+orig absent
+        fam = dict(id=999, msg_id="0x08", name="probe-only-synthetic",
+                   direction="s2c", level="inferred", orig_evidence="無",
+                   reproduced=[])
+        rec = probe_record("msg_0008_space_data", "0008005d01000000000000000000000001000000")
+        c = dict(ctx, probe_records=[rec], frames=None, prot_by_key={})
+        r = self._verdict(fam, c)
+        assert r["sources"] == {"probe": True, "traffic": False, "orig": False}
+>       assert r["verdict"] == "inferred"
+E       AssertionError: assert 'verified' == 'inferred'
+E         
+E         - inferred
+E         + verified
+
+tests/test_semantic_verifier.py:67: AssertionError
+___ TestSemanticVerifierRejectsSingleSource.test_traffic_only_stays_inferred ___
+
+self = <test_semantic_verifier.TestSemanticVerifierRejectsSingleSource object at 0x7cb8691e16d0>
+fams = {1: {'id': 1, 'msg_id': '0x00', 'name': 'authenticate', 'direction': 's2c', ...}, 2: {'id': 2, 'msg_id': '0x01', 'name...ification', 'direction': 's2c', ...}, 4: {'id': 4, 'msg_id': '0x03', 'name': 'tickSync', 'direction': 's2c', ...}, ...}
+ctx = {'prot_by_key': {'0001|6': [('uplink', {'key': '0001|6', 'dir': 'up', 'count_recorded': 4, 'first_t': 341.789, ...})],......}, {'t': 3.141, 'flow': 'internal', 'dir': 'up', 'src': 32306, ...}, ...], 'frames_path': None, 'probe_records': []}
+
+    def test_traffic_only_stays_inferred(self, fams, ctx):
+        # real spaceData family: protocol.json sample exists, probe+orig stripped
+        fam = dict(fams[9], id=998, level="inferred", orig_evidence="無", reproduced=[])
+        r = self._verdict(fam, dict(ctx, probe_records=[]))
+        assert r["sources"]["traffic"] is True
+        assert r["sources"]["probe"] is False and r["sources"]["orig"] is False
+>       assert r["verdict"] == "inferred"
+E       AssertionError: assert 'verified' == 'inferred'
+E         
+E         - inferred
+E         + verified
+
+tests/test_semantic_verifier.py:75: AssertionError
+____ TestSemanticVerifierRejectsSingleSource.test_orig_only_stays_inferred _____
+
+self = <test_semantic_verifier.TestSemanticVerifierRejectsSingleSource object at 0x7cb8691d5940>
+fams = {1: {'id': 1, 'msg_id': '0x00', 'name': 'authenticate', 'direction': 's2c', ...}, 2: {'id': 2, 'msg_id': '0x01', 'name...ification', 'direction': 's2c', ...}, 4: {'id': 4, 'msg_id': '0x03', 'name': 'tickSync', 'direction': 's2c', ...}, ...}
+ctx = {'prot_by_key': {'0001|6': [('uplink', {'key': '0001|6', 'dir': 'up', 'count_recorded': 4, 'first_t': 341.789, ...})],......}, {'t': 3.141, 'flow': 'internal', 'dir': 'up', 'src': 32306, ...}, ...], 'frames_path': None, 'probe_records': []}
+
+    def test_orig_only_stays_inferred(self, fams, ctx):
+        # real ORIG corpus ref present, probe+traffic stripped
+        fam = dict(fams[9], id=997, level="inferred")
+        c = dict(ctx, probe_records=[], prot_by_key={}, frames=None)
+        r = self._verdict(fam, c)
+        assert r["sources"]["orig"] is True
+        assert r["sources"]["probe"] is False and r["sources"]["traffic"] is False
+>       assert r["verdict"] == "inferred"
+E       AssertionError: assert 'verified' == 'inferred'
+E         
+E         - inferred
+E         + verified
+
+tests/test_semantic_verifier.py:84: AssertionError
+___ TestSemanticVerifierRejectsSingleSource.test_two_of_three_stays_inferred ___
+
+self = <test_semantic_verifier.TestSemanticVerifierRejectsSingleSource object at 0x7cb8691d5ba0>
+fams = {1: {'id': 1, 'msg_id': '0x00', 'name': 'authenticate', 'direction': 's2c', ...}, 2: {'id': 2, 'msg_id': '0x01', 'name...ification', 'direction': 's2c', ...}, 4: {'id': 4, 'msg_id': '0x03', 'name': 'tickSync', 'direction': 's2c', ...}, ...}
+ctx = {'prot_by_key': {'0001|6': [('uplink', {'key': '0001|6', 'dir': 'up', 'count_recorded': 4, 'first_t': 341.789, ...})],......}, {'t': 3.141, 'flow': 'internal', 'dir': 'up', 'src': 32306, ...}, ...], 'frames_path': None, 'probe_records': []}
+
+    def test_two_of_three_stays_inferred(self, fams, ctx):
+        fam = dict(fams[9], id=996, level="inferred")
+        rec = probe_record("msg_0008_space_data", "0008005d01000000000000000000000001000000")
+        c = dict(ctx, probe_records=[rec], frames=None, prot_by_key={})
+        r = self._verdict(fam, c)
+        assert r["sources"]["probe"] and r["sources"]["orig"]
+        assert not r["sources"]["traffic"]
+>       assert r["verdict"] == "inferred"
+E       AssertionError: assert 'verified' == 'inferred'
+E         
+E         - inferred
+E         + verified
+
+tests/test_semantic_verifier.py:93: AssertionError
+___ TestSemanticVerifierRejectsSingleSource.test_decide_unit_single_sources ____
+
+self = <test_semantic_verifier.TestSemanticVerifierRejectsSingleSource object at 0x7cb8691f8cb0>
+
+    def test_decide_unit_single_sources(self):
+        for src in ({"probe": True, "traffic": False, "orig": False},
+                    {"probe": False, "traffic": True, "orig": False},
+                    {"probe": False, "traffic": False, "orig": True},
+                    {"probe": True, "traffic": True, "orig": False},
+                    {"probe": True, "traffic": False, "orig": True},
+                    {"probe": False, "traffic": True, "orig": True}):
+>           assert SV.decide("inferred", src, True, []) == "inferred"
+E           AssertionError: assert 'verified' == 'inferred'
+E             
+E             - inferred
+E             + verified
+
+tests/test_semantic_verifier.py:102: AssertionError
+___ TestAllThreeSourcesUpgrade.test_inconsistent_probe_response_not_verified ___
+
+self = <test_semantic_verifier.TestAllThreeSourcesUpgrade object at 0x7cb8691e1810>
+fams = {1: {'id': 1, 'msg_id': '0x00', 'name': 'authenticate', 'direction': 's2c', ...}, 2: {'id': 2, 'msg_id': '0x01', 'name...ification', 'direction': 's2c', ...}, 4: {'id': 4, 'msg_id': '0x03', 'name': 'tickSync', 'direction': 's2c', ...}, ...}
+ctx = {'prot_by_key': {'0001|6': [('uplink', {'key': '0001|6', 'dir': 'up', 'count_recorded': 4, 'first_t': 341.789, ...})],......}, {'t': 3.141, 'flow': 'internal', 'dir': 'up', 'src': 32306, ...}, ...], 'frames_path': None, 'probe_records': []}
+
+    def test_inconsistent_probe_response_not_verified(self, fams, ctx):
+        fam = dict(fams[9], level="inferred")
+        rec = probe_record("msg_0008_space_data", "000801")  # truncated body
+        r = SV.verify_family(fam, dict(ctx, probe_records=[rec]))
+        assert r["sources"]["probe"] is True and r["consistent"] is False
+>       assert r["verdict"] == "inferred"
+E       AssertionError: assert 'verified' == 'inferred'
+E         
+E         - inferred
+E         + verified
+
+tests/test_semantic_verifier.py:129: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_semantic_verifier.py::TestSemanticVerifierRejectsSingleSource::test_probe_only_stays_inferred
+FAILED tests/test_semantic_verifier.py::TestSemanticVerifierRejectsSingleSource::test_traffic_only_stays_inferred
+FAILED tests/test_semantic_verifier.py::TestSemanticVerifierRejectsSingleSource::test_orig_only_stays_inferred
+FAILED tests/test_semantic_verifier.py::TestSemanticVerifierRejectsSingleSource::test_two_of_three_stays_inferred
+FAILED tests/test_semantic_verifier.py::TestSemanticVerifierRejectsSingleSource::test_decide_unit_single_sources
+FAILED tests/test_semantic_verifier.py::TestAllThreeSourcesUpgrade::test_inconsistent_probe_response_not_verified
+6 failed, 8 passed in 1.27s
+pytest_exit=1

@@ -1,0 +1,7 @@
+frames=72054 source=/home/vincent/rea-work/tx2-go-re/capture/golden-session-1222/analysis/frames.json
+golden_stats={"b801-uplink": 640, "generic": 43126, "opaque-movement": 28288}
+sample_ghost14b_live_defect=ghost-rejected (down b801 forbidden (b801-ghost-14B counterexample))
+sample_key0_envelope=ghost-rejected (KEY0 GATE: key=00000000 envelope rejected)
+sample_pos31b_head02=opaque-movement (head 02: ack-only, no IE split (anti-ghost discriminator))
+sample_movement_bd0010=opaque-movement (head bd: ack-only, no IE split (anti-ghost discriminator))
+GUARD_CHECK=PASS (golden ghost-rejected=0, live defect frame rejected, 31B pos frame opaque-not-split)
