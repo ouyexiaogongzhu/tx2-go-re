@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"math/rand"
@@ -8,10 +9,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/otel/attribute"
+
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/dropdata"
 	"tx2/internal/monsterdata"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
@@ -355,6 +360,11 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 		return 1
 	}
 	c := roleToCharacter(e)
+	// OBS-L5 (T10): the save path itself becomes visible in Jaeger —
+	// outcome/errors attrs only; role names never enter spans (freeze R1
+	// denylist). Skip/unavailable rounds stay unspanned (fact-logged).
+	_, span := obstrace.StartSpan(context.Background(), "persist.role_save")
+	defer span.End()
 	errs, attempted := 0, 0
 	saveID := ""
 	var covered []string
@@ -402,6 +412,13 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 		e.Name, e.Sess.CharDBID, errs, e.Level, e.Cash, e.PP, e.HP, e.SP, e.Exp,
 		len(e.Inventory), len(e.Equipment), len(e.Skills), len(e.Shortcut),
 		len(e.Souls), len(c.Friends.List))
+	outcome := "saved"
+	if errs > 0 {
+		outcome = "partial"
+	}
+	obstrace.SetAttrs(span,
+		attribute.String("tx2.outcome", outcome),
+		attribute.Int("tx2.errors", errs))
 	return errs
 }
 
