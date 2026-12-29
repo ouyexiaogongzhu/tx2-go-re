@@ -15,6 +15,7 @@ import (
  */
 type Msg0007CreateCellPlayer struct {
 	Prefix []byte
+	Length *Msg0007CreateCellPlayer_BeU2
 	Id uint32
 	SpaceId uint32
 	PosX float32
@@ -47,51 +48,80 @@ func (this *Msg0007CreateCellPlayer) Read(io *kaitai.Stream, parent interface{},
 	if !(bytes.Equal(this.Prefix, []uint8{0, 7})) {
 		return kaitai.NewValidationNotEqualError([]uint8{0, 7}, this.Prefix, this._io, "/seq/0")
 	}
-	tmp2, err := this._io.ReadU4le()
+	tmp2 := NewMsg0007CreateCellPlayer_BeU2()
+	err = tmp2.Read(this._io, this, this._root)
 	if err != nil {
 		return err
 	}
-	this.Id = uint32(tmp2)
+	this.Length = tmp2
 	tmp3, err := this._io.ReadU4le()
 	if err != nil {
 		return err
 	}
-	this.SpaceId = uint32(tmp3)
-	tmp4, err := this._io.ReadF4le()
+	this.Id = uint32(tmp3)
+	tmp4, err := this._io.ReadU4le()
 	if err != nil {
 		return err
 	}
-	this.PosX = float32(tmp4)
+	this.SpaceId = uint32(tmp4)
 	tmp5, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	this.PosY = float32(tmp5)
+	this.PosX = float32(tmp5)
 	tmp6, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	this.PosZ = float32(tmp6)
+	this.PosY = float32(tmp6)
 	tmp7, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	this.DirX = float32(tmp7)
+	this.PosZ = float32(tmp7)
 	tmp8, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	this.DirY = float32(tmp8)
+	this.DirX = float32(tmp8)
 	tmp9, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	this.DirZ = float32(tmp9)
-	tmp10, err := this._io.ReadBytesFull()
+	this.DirY = float32(tmp9)
+	tmp10, err := this._io.ReadF4le()
 	if err != nil {
 		return err
 	}
-	tmp10 = tmp10
-	this.Props = tmp10
+	this.DirZ = float32(tmp10)
+	tmp11, err := this._io.ReadBytesFull()
+	if err != nil {
+		return err
+	}
+	tmp11 = tmp11
+	this.Props = tmp11
+	return err
+}
+type Msg0007CreateCellPlayer_BeU2 struct {
+	Value uint16
+	_io *kaitai.Stream
+	_root *Msg0007CreateCellPlayer
+	_parent *Msg0007CreateCellPlayer
+}
+func NewMsg0007CreateCellPlayer_BeU2() *Msg0007CreateCellPlayer_BeU2 {
+	return &Msg0007CreateCellPlayer_BeU2{
+	}
+}
+
+func (this *Msg0007CreateCellPlayer_BeU2) Read(io *kaitai.Stream, parent *Msg0007CreateCellPlayer, root *Msg0007CreateCellPlayer) (err error) {
+	this._io = io
+	this._parent = parent
+	this._root = root
+
+	tmp12, err := this._io.ReadU2be()
+	if err != nil {
+		return err
+	}
+	this.Value = uint16(tmp12)
 	return err
 }

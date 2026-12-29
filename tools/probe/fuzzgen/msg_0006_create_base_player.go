@@ -15,6 +15,7 @@ import (
  */
 type Msg0006CreateBasePlayer struct {
 	Prefix []byte
+	Length *Msg0006CreateBasePlayer_BeU2
 	Id uint32
 	TypeId uint16
 	Props []byte
@@ -41,21 +42,50 @@ func (this *Msg0006CreateBasePlayer) Read(io *kaitai.Stream, parent interface{},
 	if !(bytes.Equal(this.Prefix, []uint8{0, 6})) {
 		return kaitai.NewValidationNotEqualError([]uint8{0, 6}, this.Prefix, this._io, "/seq/0")
 	}
-	tmp2, err := this._io.ReadU4le()
+	tmp2 := NewMsg0006CreateBasePlayer_BeU2()
+	err = tmp2.Read(this._io, this, this._root)
 	if err != nil {
 		return err
 	}
-	this.Id = uint32(tmp2)
-	tmp3, err := this._io.ReadU2le()
+	this.Length = tmp2
+	tmp3, err := this._io.ReadU4le()
 	if err != nil {
 		return err
 	}
-	this.TypeId = uint16(tmp3)
-	tmp4, err := this._io.ReadBytesFull()
+	this.Id = uint32(tmp3)
+	tmp4, err := this._io.ReadU2le()
 	if err != nil {
 		return err
 	}
-	tmp4 = tmp4
-	this.Props = tmp4
+	this.TypeId = uint16(tmp4)
+	tmp5, err := this._io.ReadBytesFull()
+	if err != nil {
+		return err
+	}
+	tmp5 = tmp5
+	this.Props = tmp5
+	return err
+}
+type Msg0006CreateBasePlayer_BeU2 struct {
+	Value uint16
+	_io *kaitai.Stream
+	_root *Msg0006CreateBasePlayer
+	_parent *Msg0006CreateBasePlayer
+}
+func NewMsg0006CreateBasePlayer_BeU2() *Msg0006CreateBasePlayer_BeU2 {
+	return &Msg0006CreateBasePlayer_BeU2{
+	}
+}
+
+func (this *Msg0006CreateBasePlayer_BeU2) Read(io *kaitai.Stream, parent *Msg0006CreateBasePlayer, root *Msg0006CreateBasePlayer) (err error) {
+	this._io = io
+	this._parent = parent
+	this._root = root
+
+	tmp6, err := this._io.ReadU2be()
+	if err != nil {
+		return err
+	}
+	this.Value = uint16(tmp6)
 	return err
 }
