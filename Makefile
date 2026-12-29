@@ -11,6 +11,8 @@
 # metric 跌過閾值 → tools/ticket_pipeline.py 自動出 divergence ticket 到 docs/tickets/。
 
 GO              ?= /home/vincent/go/bin/go
+# staticcheck shells out to `go` — keep the go bin dir on PATH for recipes.
+export PATH := $(PATH):/home/vincent/go/bin
 SRC             := src
 PARITY_TOOL     := tools/parity_diff.py
 PARITY_CHECK    := tools/parity_gate_check.py
@@ -58,3 +60,34 @@ tickets:
 
 clean:
 	rm -rf $(PARITY_OUT)
+
+# T10 Step 9.6 (rev7): static analysis target — GC4 compatible, the gate
+# targets above are untouched. lint = go vet (hard, whole tree) + staticcheck
+# SA-class vs docs/lint-baseline.txt (new issues FAIL; the 11 legacy hits are
+# decompile-port debt for a dedicated clearance ticket, not silently waived —
+# the baseline file is the ledger). staticcheck reads src/staticcheck.conf.
+STATICCHECK   ?= /home/vincent/go/bin/staticcheck
+LINT_BASELINE := docs/lint-baseline.txt
+
+.PHONY: lint
+lint:
+	@mkdir -p run
+	@echo "=== [1/2] go vet ./... ==="
+	@cd $(SRC) && $(GO) vet ./... || { echo "LINT: FAIL (vet)"; exit 1; }
+	@echo "=== [2/2] staticcheck (SA-class) vs baseline ==="
+	@cd $(SRC) && $(STATICCHECK) ./... > ../run/staticcheck.out 2>&1; true
+	@total=$$(grep -c . run/staticcheck.out); \
+	common=$$(grep -Fxf $(LINT_BASELINE) run/staticcheck.out | grep -c .); \
+	new=$$((total - common)); \
+	echo "lint_issues=$$total baseline=$$(grep -c . $(LINT_BASELINE)) new=$$new"; \
+	if [ "$$new" -gt 0 ]; then \
+		echo "LINT: FAIL (new staticcheck issues)"; grep -Fvxf $(LINT_BASELINE) run/staticcheck.out | head -5; exit 1; \
+	fi; \
+	echo "LINT: PASS (vet OK, staticcheck OK vs baseline)"
+
+# T10 Step 9.7 (rev7): definition of done — one-shot machine-checkable list.
+# Checks that don't exist yet report NOT_RUN and fail dod at delivery time
+# (no silent skips); the check list itself lives in tools/obs/dod.py.
+.PHONY: dod
+dod:
+	python3 tools/obs/dod.py
