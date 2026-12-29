@@ -1,0 +1,10 @@
+cmd,payload,count,times_rel_s,server_echo,meaning
+bd u8 0x78,0000000078,3,"435.5,438.2,477.9",dn_0b 廣播 x6,UNKNOWN（動作/表情候選）
+bd u8 0x79,0000000079,3,"435.6,450.0,480.8",dn_0b 廣播 x3,UNKNOWN（動作/表情候選）
+bd u8 0x7a,000000007a,1,300.4,dn_bd/dn_e5/f1/f2 或 bb 屬性流,UNKNOWN（動作/表情候選）
+bd u8 0x7b,000000007b,2,"306.9,307.1",dn_bd/dn_e5/f1/f2 或 bb 屬性流,UNKNOWN（動作/表情候選）
+bd u8 0x7c,000000007c,2,"376.8,376.9",dn_bd/dn_e5/f1/f2 或 bb 屬性流,UNKNOWN（動作/表情候選）
+bd u8 0x7e,000000007e,2,"157.3,382.5",dn_bd/dn_e5/f1/f2 或 bb 屬性流,UNKNOWN（動作/表情候選）
+bd u8 0x7f,000000007f,2,"379.6,379.6",dn_bd/dn_e5/f1/f2 或 bb 屬性流,UNKNOWN（動作/表情候選）
+99(len7),00000000000005,2,"11.9,752.4",dn_bb props burst,UNKNOWN（狀態查詢/面板候選）
+跳躍,-,0,-,無,NOT_FOUND: 捕獲期無獨立 jump wire op（client-local 推測）
