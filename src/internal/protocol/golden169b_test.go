@@ -88,9 +88,12 @@ func TestGolden169BSkillMemoryOwnValue(t *testing.T) {
 }
 
 func TestGolden169BQuestFlagPropUpdate(t *testing.T) {
-	// zword 0x7ef680: msgID 0xf2, body [count u8][00 00 00 pad][u32 LE flags].
+	// zword 0x7ef460: msgID 0xf2, body [eid u32][count u8][00 00 00 pad]
+	// [u32 LE flags]. CORRECTION 2026-12-30 lane ㉓: the old golden froze
+	// the pre-fix Go builder that dropped the eid prefix; ORIG prepends it
+	// (protocol--BuildQuestFlagPropUpdate.c + families.csv real frames).
 	got := BuildQuestFlagPropUpdate(7, []uint32{1, 2}, 0, 0)
-	goldenHex(t, got, "b80100000000f2000c02000000010000000200000000000000", "QuestFlagPropUpdate")
+	goldenHex(t, got, "b80100000000f200100700000002000000010000000200000000000000", "QuestFlagPropUpdate")
 }
 
 func TestGolden169BResInsertHelpers(t *testing.T) {

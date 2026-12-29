@@ -123,6 +123,27 @@ func pickleIntBytes(v uint32) []byte {
 	}
 }
 
+// BuildEmotePropertyF0: ORIG 0xF0 proper-form emote builder
+// (protocol--BuildEmoteProperty.c @ 0x7f0360). Body
+// [u32 2][seg1][seg2], each seg = packedShort(PROTO2 + PyPickleInt op +
+// STOP) — the full proto-2 pickle wrapper. Framed via
+// BuildEntityProperty(0x30) → wire msgID 0xF0. Real-frame verified
+// (families.csv movecap f0: [eid 04][02 00 00 00][05 80 02 4b 6f 2e]
+// [05 80 02 4b 00 2e]). The existing BuildEmoteProperty (propType 0x2f →
+// 0xEF, bare op without the pickle wrapper) is untouched — pushEmote
+// (server_sync.go) still depends on it.
+func BuildEmotePropertyF0(entityID uint32, emoteID uint32, param uint32, a5, a6 uint64) []byte {
+	seg := func(v uint32) []byte {
+		p := append([]byte{0x80, 0x02}, pickleIntBytes(v)...)
+		return packedShort(append(p, 0x2e))
+	}
+	body := make([]byte, 4, 4+len(seg(emoteID))+len(seg(param)))
+	binary.LittleEndian.PutUint32(body, 2)
+	body = append(body, seg(emoteID)...)
+	body = append(body, seg(param)...)
+	return BuildEntityProperty(entityID, 0x30, body, a5, a6, 0)
+}
+
 // BuildAvatarUpdateRel: relative avatar update — 12B body (0xc):
 // [u32 LE entityID]
 // [u32 packed: axisX(11b) | axisXsign<<11 | axisY(11b)<<12 | axisYsign<<23
