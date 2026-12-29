@@ -1,0 +1,28 @@
+{
+  "case_id": "w5p51_b801_bd_emote",
+  "cand_id": null,
+  "fid": "msg_b801_bd_emote",
+  "seq": 51,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8abd000000007854000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope b801-bd-emote: [u32 0][78] sit/stand toggle candidate. SYNTHETIC frame: real payload + golden key + placeholder seq",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "synthetic",
+    "ref": "movecap.pcap 435.5s 0x78/0x79 alternating x6 (wt-movecap reports/movecap-digest-20261230/report.md:69) + envelope seq placeholder",
+    "sample_len": 15
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_bd_emote",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p51_b801_bd_emote",
+    "attempt_id": 1
+  }
+}

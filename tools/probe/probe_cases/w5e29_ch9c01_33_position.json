@@ -1,0 +1,29 @@
+{
+  "case_id": "w5e29_ch9c01_33_position",
+  "cand_id": null,
+  "fid": "msg_ch9c01_33_position",
+  "seq": 29,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8a330200000000c0c5440000803f000097c3000000000000000000000000d0000000cb00000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope 9c01-33-position: 44B real frame parses [9c01][key][33][eid][pos f32x3][dir u32x3][ctr][seq][01] — NO len field (see report; ch9c01-data len-field claim does not hold for 0x33)",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:9c01|33|44 (census sample)",
+    "sample_len": 44,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_33_position",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e29_ch9c01_33_position",
+    "attempt_id": 1
+  }
+}

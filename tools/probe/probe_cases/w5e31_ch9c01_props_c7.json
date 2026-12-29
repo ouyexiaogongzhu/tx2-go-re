@@ -1,0 +1,29 @@
+{
+  "case_id": "w5e31_ch9c01_props_c7",
+  "cand_id": null,
+  "fid": "msg_ch9c01_props_c7",
+  "seq": 31,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8ac70008020000000000000083030000ef00000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope 9c01-props op 0xc7 attackRange: [eid u32][f32]",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:9c01|c7|26 (census sample)",
+    "sample_len": 26,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_props_c7",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e31_ch9c01_props_c7",
+    "attempt_id": 1
+  }
+}

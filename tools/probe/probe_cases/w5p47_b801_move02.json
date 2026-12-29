@@ -1,0 +1,29 @@
+{
+  "case_id": "w5p47_b801_move02",
+  "cand_id": null,
+  "fid": "msg_b801_move02",
+  "seq": 47,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8a0200c0c5440000803f000097c30000002e01d20100cd000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope b801-move02: inner op 0x02 31B, body 20B = pos f32x3 + 8B tail (per-column UNKNOWN), no eid; NOT interchangeable with 0x03",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:b801|31 (census sample, golden frames.json:frame1783)",
+    "sample_len": 31,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_move02",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p47_b801_move02",
+    "attempt_id": 1
+  }
+}

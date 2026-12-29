@@ -1,9 +1,9 @@
 # probe-expand 20261230 coverage map (case -> wire family)
 
 Registry: protocol.json v2 (181 = up 36 + down 145); frozen frames sha256 d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad
-Cases total: 73 (14 baseline + 59 new). Registry families with a case: 64/181.
+Cases total: 97 (14 baseline + 59 probe-expand + 24 probe-expand2). Registry families with a case: 64/181 envelope-level; probe-expand2 adds content-layout roundtrip for the 12 ledger families (pk-a03df28d envelopes 6-13, pk-9eca2ba0 bd 14 forms) that had 0 schema cases — see reports/probe-expand2-20261230/report.md.
 
-Uncovered registry families (117): all 9c01|<op>|<len> dispatch variants except 0a|48 and 0c|21 (mechanism already cased); plus 8 cheatsheet ids with no golden sample (w5p01/03..10 stay NOT_RUN).
+Uncovered registry families (117): all 9c01|<op>|<len> dispatch variants except 0a|48 and 0c|21 (mechanism already cased); plus 8 cheatsheet ids with no golden sample (w5p01/03..10 stay NOT_RUN). probe-expand2 note: 0x33 golden frames are 44B with NO len field (correction to the ch9c01-data envelope claim for 0x33); bd|30 lead 0x2c content 12B is an extra registry lead outside the 14-form library.
 
 | case | registry family | dir | evidence |
 |---|---|---|---|
@@ -80,3 +80,55 @@ Uncovered registry families (117): all 9c01|<op>|<len> dispatch variants except 
 | w5e26_probe_expand | 9801|39 | down | frames.json:frame38147 |
 | w5e27_probe_expand | 9c01|ack | down | frames.json:frame424 |
 | w5e28_probe_expand | a4ff | down | frames.json:frame411 |
+
+## probe-expand2 additions (20261230, branch proto/probe-expand2)
+
+| case | fid | dir | evidence |
+|---|---|---|---|
+| w5e29_ch9c01_33_position|msg_ch9c01_33_position|s2c|protocol.json:9c01|33|44 (golden) |
+
+| w5e30_ch9c01_props_bb|msg_ch9c01_props_bb|s2c|protocol.json:9c01|bb|85 (golden) |
+
+| w5e31_ch9c01_props_c7|msg_ch9c01_props_c7|s2c|protocol.json:9c01|c7|26 (golden) |
+
+| w5e32_ch9c01_props_c1|msg_ch9c01_props_c1|s2c|protocol.json:9c01|c1|23 (golden) |
+
+| w5e33_bd_06_14|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|32 (golden) |
+
+| w5e34_bd_07_9|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5e35_bd_1d_39|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|57 (golden) |
+
+| w5e36_bd_1d_42|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|60 (golden) |
+
+| w5e37_bd_20_9|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|27 (golden) |
+
+| w5e38_bd_21_5|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5e39_bd_2a_15|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|33 (golden) |
+
+| w5e40_bd_2b_6|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|24 (golden) |
+
+| w5e41_bd_2d_5|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|23 (golden) |
+
+| w5e42_bd_5a_5|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5e43_bd_5b_5|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5e44_bd_5d_37|msg_ch9c01_props_bd|s2c|protocol.json:9c01|bd|55 (golden) |
+
+| w5e45_bd_5e_37|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5e46_bd_6c_9|msg_ch9c01_props_bd|s2c|props-deep (synthetic) |
+
+| w5p46_bc01_uplink|msg_bc01_uplink|c2s|src/internal/server/bc01_seq_ack_golden_test.go (golden) |
+
+| w5p47_b801_move02|msg_b801_move02|c2s|protocol.json:b801|31 (golden) |
+
+| w5p48_b801_move03|msg_b801_move03|c2s|protocol.json:b801|39 (golden) |
+
+| w5p49_b801_83_summoncast|msg_b801_83_summoncast|c2s|movecap.pcap (synthetic) |
+
+| w5p50_b801_bd_petcmd|msg_b801_bd_petcmd|c2s|movecap.pcap (synthetic) |
+
+| w5p51_b801_bd_emote|msg_b801_bd_emote|c2s|movecap.pcap (synthetic) |

@@ -1,0 +1,29 @@
+{
+  "case_id": "w5e44_bd_5d_37",
+  "cand_id": null,
+  "fid": "msg_ch9c01_props_bd",
+  "seq": 44,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8abd0025020000005d15050000000000000000000000000000000000000000000000000000000000006d0500009602000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "⑭ bd_5d_37 structural roundtrip (semantics UNKNOWN, no field names): lead 0x5d, len==len(content) per ch9c01-data; real frame 9c01|bd|55",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:9c01|bd|55 (census sample)",
+    "sample_len": 55,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_props_bd",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e44_bd_5d_37",
+    "attempt_id": 1
+  }
+}

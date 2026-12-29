@@ -1,0 +1,64 @@
+?   	tx2/cmd/botv43	[no test files]
+?   	tx2/cmd/ccpdiff	[no test files]
+?   	tx2/cmd/smokerun	[no test files]
+?   	tx2/cmd/svclib	[no test files]
+?   	tx2/cmd/tw2actcode	[no test files]
+ok  	tx2/cmd/tw2actcodeq	(cached)
+?   	tx2/cmd/tw2chat	[no test files]
+ok  	tx2/cmd/tw2cluster	(cached)
+?   	tx2/cmd/tw2ctl	[no test files]
+?   	tx2/cmd/tw2dbmgr	[no test files]
+?   	tx2/cmd/tw2e2e	[no test files]
+?   	tx2/cmd/tw2game	[no test files]
+ok  	tx2/cmd/tw2gate	(cached)
+ok  	tx2/cmd/tw2gm	(cached)
+?   	tx2/cmd/tw2map	[no test files]
+ok  	tx2/cmd/tw2mini	(cached)
+?   	tx2/cmd/tw2native	[no test files]
+ok  	tx2/cmd/tw2server	(cached)
+?   	tx2/cmd/tw2team	[no test files]
+?   	tx2/cmd/tx2seed	[no test files]
+ok  	tx2/internal/actcode	(cached)
+?   	tx2/internal/aoi	[no test files]
+ok  	tx2/internal/blackbox	(cached)
+?   	tx2/internal/boatdata	[no test files]
+?   	tx2/internal/ccpattr	[no test files]
+?   	tx2/internal/cellmap	[no test files]
+ok  	tx2/internal/cluster	(cached)
+ok  	tx2/internal/config	(cached)
+?   	tx2/internal/console	[no test files]
+?   	tx2/internal/dakdata	[no test files]
+?   	tx2/internal/dialogdb	[no test files]
+?   	tx2/internal/dropdata	[no test files]
+?   	tx2/internal/guidenpc	[no test files]
+?   	tx2/internal/itemdata	[no test files]
+ok  	tx2/internal/itemrepair	(cached)
+?   	tx2/internal/itemtips	[no test files]
+?   	tx2/internal/leveldata	[no test files]
+ok  	tx2/internal/logg	(cached)
+?   	tx2/internal/looks	[no test files]
+?   	tx2/internal/mercury	[no test files]
+ok  	tx2/internal/miniclient	(cached)
+?   	tx2/internal/monsterdata	[no test files]
+?   	tx2/internal/namefilter	[no test files]
+ok  	tx2/internal/navgrid	(cached)
+?   	tx2/internal/npcdata	[no test files]
+ok  	tx2/internal/obs	(cached)
+ok  	tx2/internal/obs/entrules	(cached)
+ok  	tx2/internal/obs/rules	(cached)
+ok  	tx2/internal/obstrace	(cached)
+ok  	tx2/internal/protocol	(cached)
+?   	tx2/internal/proxy	[no test files]
+ok  	tx2/internal/questdata	(cached)
+?   	tx2/internal/randprop	[no test files]
+ok  	tx2/internal/remotedb	(cached)
+ok  	tx2/internal/selfcheck	(cached)
+ok  	tx2/internal/server	(cached)
+?   	tx2/internal/session	[no test files]
+?   	tx2/internal/skilldata	[no test files]
+?   	tx2/internal/stonedata	[no test files]
+ok  	tx2/internal/store	(cached)
+?   	tx2/internal/team	[no test files]
+?   	tx2/internal/textenc	[no test files]
+?   	tx2/internal/tw2mini	[no test files]
+ok  	tx2/internal/worldclock	(cached)
