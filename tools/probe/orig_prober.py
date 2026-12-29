@@ -319,9 +319,14 @@ def cmd_cases_gen(_args):
         c2["hold"] = True
         c2["window"] = "manager-post-w2-capture"
         c2["channel_tag"] = "probe_" + c["fid"]
-        c2["keys"] = {"player": "v", "session_epoch": REPORT_DATE,
-                      "action_id": c["case_id"], "attempt_id": 1}
         p = CASE_DIR / (c["case_id"] + ".json")
+        # byte-idempotent rerun: keep the epoch already on disk
+        # (evidence-locked JSONs); only brand-new cases take REPORT_DATE.
+        epoch = REPORT_DATE
+        if p.exists():
+            epoch = json.loads(p.read_text()).get("keys", {}).get("session_epoch", epoch)
+        c2["keys"] = {"player": "v", "session_epoch": epoch,
+                      "action_id": c["case_id"], "attempt_id": 1}
         p.write_text(json.dumps(c2, indent=2, ensure_ascii=False) + "\n")
         print("wrote %s" % p.relative_to(REPO))
     print("cases=%d (all hold=true)" % len(CASES))
