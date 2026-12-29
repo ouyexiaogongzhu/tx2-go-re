@@ -37,7 +37,7 @@ GOLDEN_DIR = REPO / "capture" / "golden"
 REPORT_DATE = "20261229"
 REPORT_DIR = REPO / "reports" / ("w5-" + REPORT_DATE)
 
-FMT = {"u1": "<B", "u2": "<H", "u4": "<I", "u8": "<Q", "f4": "<f"}
+FMT = {"u1": "<B", "u2": "<H", "u2be": ">H", "u4": "<I", "u8": "<Q", "f4": "<f"}
 
 # Wire families. fields: (name, type) decoded LE; "rest" = remainder bytes.
 # samples: ("protocol", key) | ("golden", file) | ("hex", hex, ref)
@@ -53,19 +53,19 @@ FAMILIES = [
          cand_id=None, status="verified", probe_seq=None, port=32201,
          prefix="0005", fields=[("keep_player_on_base", "u1"), ("rest", "rest")],
          samples=[("protocol", "0005")]),
-    dict(fid="msg_0006_create_base_player", title="createBasePlayer (0x06) u32 id + u16 typeID + props", wire="0x06",
+    dict(fid="msg_0006_create_base_player", title="createBasePlayer (0x06) u16be len + u32 id + u16 typeID + props", wire="0x06",
          cand_id=None, status="verified", probe_seq=None, port=32201,
-         prefix="0006", fields=[("id", "u4"), ("type_id", "u2"), ("props", "rest")],
+         prefix="0006", fields=[("length", "u2be"), ("id", "u4"), ("type_id", "u2"), ("props", "rest")],
          samples=[("protocol", "0006")]),
-    dict(fid="msg_0007_create_cell_player", title="createCellPlayer (0x07) u32 id u32 spaceID pos[3] dir[3] props", wire="0x07",
+    dict(fid="msg_0007_create_cell_player", title="createCellPlayer (0x07) u16be len + u32 id u32 spaceID pos[3] dir[3] props", wire="0x07",
          cand_id=None, status="verified", probe_seq=None, port=32201,
-         prefix="0007", fields=[("id", "u4"), ("space_id", "u4"), ("pos_x", "f4"),
+         prefix="0007", fields=[("length", "u2be"), ("id", "u4"), ("space_id", "u4"), ("pos_x", "f4"),
                                 ("pos_y", "f4"), ("pos_z", "f4"), ("dir_x", "f4"),
                                 ("dir_y", "f4"), ("dir_z", "f4"), ("props", "rest")],
          samples=[("protocol", "0007")]),
-    dict(fid="msg_0008_space_data", title="spaceData (0x08) u32 spaceID u64 entryID u16 key + value", wire="0x08",
+    dict(fid="msg_0008_space_data", title="spaceData (0x08) u16be len + u32 spaceID u64 entryID u16 key + value", wire="0x08",
          cand_id=8, status="verified", probe_seq=12, port=32201,
-         prefix="0008", fields=[("space_id", "u4"), ("entry_id", "u8"), ("key", "u2"), ("value", "rest")],
+         prefix="0008", fields=[("length", "u2be"), ("space_id", "u4"), ("entry_id", "u8"), ("key", "u2"), ("value", "rest")],
          samples=[("protocol", "0008")]),
     dict(fid="msg_0009_space_viewport_info", title="spaceViewportInfo (0x09) fixed 13B", wire="0x09",
          cand_id=10, status="inferred", probe_seq=13, port=32201,
@@ -263,6 +263,10 @@ def ksc_compile(ksy, outdir):
 def yaml_field(name, typ):
     if typ == "rest":
         return "  - id: %s\n    size-eos: true\n" % name
+    if typ == "u2be":
+        # why: body length u16 written big-endian on wire (BuildClientInterface.c:110-111);
+        # ksc 0.10 has no per-field byte_sex, so use a be-endian subtype
+        return "  - id: %s\n    type: be_u2\n" % name
     return "  - id: %s\n    type: %s\n" % (name, {"u1": "u1", "u2": "u2", "u4": "u4", "u8": "u8", "f4": "f4"}[typ])
 
 
@@ -282,6 +286,14 @@ def ksy_text(fam):
         lines.append("    contents: [%s]" % ", ".join("0x%02X" % b for b in pb))
     for name, typ in fam["fields"]:
         lines.append(yaml_field(name, typ).rstrip("\n"))
+    if any(t == "u2be" for _, t in fam["fields"]):
+        lines.append("types:")
+        lines.append("  be_u2:")
+        lines.append("    meta:")
+        lines.append("      endian: be")
+        lines.append("    seq:")
+        lines.append("      - id: value")
+        lines.append("        type: u2")
     return "\n".join(lines) + "\n"
 
 

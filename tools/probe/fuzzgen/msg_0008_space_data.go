@@ -15,6 +15,7 @@ import (
  */
 type Msg0008SpaceData struct {
 	Prefix []byte
+	Length *Msg0008SpaceData_BeU2
 	SpaceId uint32
 	EntryId uint64
 	Key uint16
@@ -42,26 +43,55 @@ func (this *Msg0008SpaceData) Read(io *kaitai.Stream, parent interface{}, root *
 	if !(bytes.Equal(this.Prefix, []uint8{0, 8})) {
 		return kaitai.NewValidationNotEqualError([]uint8{0, 8}, this.Prefix, this._io, "/seq/0")
 	}
-	tmp2, err := this._io.ReadU4le()
+	tmp2 := NewMsg0008SpaceData_BeU2()
+	err = tmp2.Read(this._io, this, this._root)
 	if err != nil {
 		return err
 	}
-	this.SpaceId = uint32(tmp2)
-	tmp3, err := this._io.ReadU8le()
+	this.Length = tmp2
+	tmp3, err := this._io.ReadU4le()
 	if err != nil {
 		return err
 	}
-	this.EntryId = uint64(tmp3)
-	tmp4, err := this._io.ReadU2le()
+	this.SpaceId = uint32(tmp3)
+	tmp4, err := this._io.ReadU8le()
 	if err != nil {
 		return err
 	}
-	this.Key = uint16(tmp4)
-	tmp5, err := this._io.ReadBytesFull()
+	this.EntryId = uint64(tmp4)
+	tmp5, err := this._io.ReadU2le()
 	if err != nil {
 		return err
 	}
-	tmp5 = tmp5
-	this.Value = tmp5
+	this.Key = uint16(tmp5)
+	tmp6, err := this._io.ReadBytesFull()
+	if err != nil {
+		return err
+	}
+	tmp6 = tmp6
+	this.Value = tmp6
+	return err
+}
+type Msg0008SpaceData_BeU2 struct {
+	Value uint16
+	_io *kaitai.Stream
+	_root *Msg0008SpaceData
+	_parent *Msg0008SpaceData
+}
+func NewMsg0008SpaceData_BeU2() *Msg0008SpaceData_BeU2 {
+	return &Msg0008SpaceData_BeU2{
+	}
+}
+
+func (this *Msg0008SpaceData_BeU2) Read(io *kaitai.Stream, parent *Msg0008SpaceData, root *Msg0008SpaceData) (err error) {
+	this._io = io
+	this._parent = parent
+	this._root = root
+
+	tmp7, err := this._io.ReadU2be()
+	if err != nil {
+		return err
+	}
+	this.Value = uint16(tmp7)
 	return err
 }
