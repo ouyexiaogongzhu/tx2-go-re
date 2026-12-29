@@ -704,8 +704,24 @@ func (s *Server) dropSessionLocked(key string) {
 	s.mu.Lock()
 	ss := s.sessions[key]
 	delete(s.sessions, key)
+	keys := []string{key}
+	if ss != nil {
+		// fix2-rework (r8 FAIL): loopback-session-merge leaves >1 key on the
+		// same session object (login peer + LAN alias). Deleting only `key`
+		// stranded the sibling forever — the reaper re-found the object each
+		// sweep, dropped the already-gone Tag key (no-op) and the leaked key
+		// kept synth heartbeats climbing. Drop every alias key of the object.
+		for k, v := range s.sessions {
+			if v == ss {
+				delete(s.sessions, k)
+				keys = append(keys, k)
+			}
+		}
+	}
 	s.mu.Unlock()
-	s.recvClockForget(key)
+	for _, k := range keys {
+		s.recvClockForget(k)
+	}
 	if ss != nil {
 		// L6 (audit-l1-l4-reaudit): free the blackbox ring at session end;
 		// with zero call sites the ring only died via the idleTTL sweep.
@@ -713,7 +729,9 @@ func (s *Server) dropSessionLocked(key string) {
 	}
 	// frame-fields: disconnect line, same shape as the 5s summary loop.
 	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
-	slog.Printf("session dropped %s", key)
+	for _, k := range keys {
+		slog.Printf("session dropped %s", k)
+	}
 }
 
 func (s *Server) sweepSessions() {
@@ -729,10 +747,19 @@ func (s *Server) sweepSessions() {
 // 300s constant. LastSeen is stamped per rx packet (handleDatagram choke).
 func (s *Server) ReapIdleSessions(maxIdle time.Duration) {
 	now := time.Now()
+	reaped := map[*session.Session]bool{}
 	for _, ss := range s.sessionsSnapshot() {
 		if ss.LastSeen.IsZero() || now.Sub(ss.LastSeen) <= maxIdle {
 			continue
 		}
+		// fix2-rework: a merged session appears once per map key in the
+		// snapshot; onDisconnect (persistRoleData + C0LogoutAt stamp) must
+		// fire once per object, not once per key — repeated stamping
+		// restarts the logout grace forever (in-world zombie).
+		if reaped[ss] {
+			continue
+		}
+		reaped[ss] = true
 		s.onDisconnect(ss)
 		s.dropSessionLocked(ss.Tag)
 	}
