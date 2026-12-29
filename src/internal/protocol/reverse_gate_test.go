@@ -137,6 +137,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildRoleNameProperty":           BuildRoleNameProperty,
 	"BuildMonsterSoulsProperty":       BuildMonsterSoulsProperty,
 	"BuildEmoteProperty":              BuildEmoteProperty,
+	"BuildEmotePropertyF0":            BuildEmotePropertyF0,
 	"BuildAvatarUpdateRel":            BuildAvatarUpdateRel,
 	"BuildAvatarStateAdd":             BuildAvatarStateAdd,
 	"BuildAvatarStoneBind":            BuildAvatarStoneBind,

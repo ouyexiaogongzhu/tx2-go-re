@@ -973,8 +973,12 @@ func (s *Server) pushEmote(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildEmoteProperty(uint32(e.WireEID), 1, 0, 0, 0))
-	slog.Printf("pushEmote: eid=%d pushed", e.EID)
+	// ㉟/㊱: 0xF0 proper form (propType 0x30, lead u32 2, pickle
+	// PROTO+STOP wrapped). BuildEmoteProperty (0xEF) stays untouched as the
+	// regression reference (golden169 pin green). No dedup - ORIG default
+	// (TW2_EMOTE_ALWAYS env semantics not ported).
+	s.rawSend(e.Sess, protocol.BuildEmotePropertyF0(uint32(e.WireEID), 1, 0, 0, 0))
+	slog.Printf("pushEmote: eid=%d pushed (f0)", e.EID)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).pushEquipDurAt
