@@ -324,12 +324,25 @@ func TestGolden169SkillsUpdate(t *testing.T) {
 }
 
 func TestGolden169AvatarStateAdd(t *testing.T) {
-	// zword 0x7f4bc0 + ⑱: wire op 0xBD, subID 0x2c (state_add), body
-	// [stateID u16][count u8][payload]; kind must be 2 or 4.
-	got := BuildAvatarStateAdd(7, 0x100, 1, []byte{0xAA}, 2, 0, 0)
-	goldenHex(t, got, "b80100000000bd0009070000002c000101aa00000000", "AvatarStateAdd")
-	if BuildAvatarStateAdd(7, 0x100, 1, nil, 3, 0, 0) != nil {
-		t.Fatal("kind=3 must return nil")
+	// ⑧ real golden bd_2c (golden-session-1222 frames.json, down 9c01,
+	// t=1005.052 on-wire segment bd000c 02000000 2c 0c00 00 09000000) —
+	// count byte 00, payload 4B, stateID 12: ORIG 0x816960 has NO count
+	// guard (rsi guard payloadLen∈{2,4}, rbx guard stateID>0); the old
+	// kind/count synthetic pin modelled a call ORIG rejects (payload 1B) —
+	// retired ㉙ 2026-12-30.
+	got := BuildAvatarStateAdd(2, 12, 0, []byte{0x09, 0x00, 0x00, 0x00}, 0, 0, 0)
+	goldenHex(t, got, "b80100000000bd000c020000002c0c00000900000000000000", "AvatarStateAdd golden1222 t=1005.052")
+	// t=1255.926 second real shape: stateID 147, count 00, payload u32 600.
+	got2 := BuildAvatarStateAdd(2, 147, 0, []byte{0x58, 0x02, 0x00, 0x00}, 0, 0, 0)
+	goldenHex(t, got2, "b80100000000bd000c020000002c9300005802000000000000", "AvatarStateAdd golden1222 t=1255.926")
+	if BuildAvatarStateAdd(7, 0x100, 1, nil, 2, 0, 0) != nil {
+		t.Fatal("payload len 0 must return nil (ORIG rsi guard)")
+	}
+	if BuildAvatarStateAdd(7, 0x100, 0, []byte{0x09, 0x00, 0x00, 0x00}, 0, 0, 0) == nil {
+		t.Fatal("count=0 must still send (golden bd_2c count=00)")
+	}
+	if BuildAvatarStateAdd(7, 0, 1, []byte{0x09, 0x00, 0x00, 0x00}, 0, 0, 0) != nil {
+		t.Fatal("stateID=0 must return nil (ORIG rbx guard)")
 	}
 }
 
