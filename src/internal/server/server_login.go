@@ -717,29 +717,70 @@ func (s *Server) chanBroadcastPos(mover *aoiEntry) {
 	}
 }
 
-// bdEquipBundleIEs unwraps the golden-1222 equip uplink bundle
-// (frames.json idx 55248..55542): [bd][len u16 BE][body][99][len u16 BE]
-// [body] followed by an unframed tail (movement record + channel token)
-// that no consumer reads. Returns the two dispatchable IEs, or nil for
-// any other bd compound — those stay on the opaque ack-only path.
+// bdEquipBundleIEs unwraps the golden-1222 uplink bd bundles:
+// [bd][len u16 BE][body]…(bd twins)…[99|95|07][len u16 BE][body]
+// followed by an unframed tail (movement record + channel token) that
+// no consumer reads. Lane ㉞ bd16-absorbed (2026-12-30): ORIG
+// SplitIEsWith (0x7e0fa0) turns EVERY canonical record into its own IE
+// and onBaseAppPacketLocked (0x9502c0) dispatches 0x95 -> onUseCommonItem
+// 0xb01a60 (decompile :855-856) and 0x07 -> aoiProbeOn0x07Locked
+// 0x945d60 (:1039); the old 0x99-only unwrap absorbed golden
+// [bd][bd][95/6] x40 + [bd][bd][07/4] x2 (movecap x1) into the opaque
+// ack-only path. The walk stops at the first non-bd record; a terminal
+// outside {99,95,07} (movement 03/02, emote echo 83) returns nil —
+// those bd compounds stay opaque, unchanged. Byte-identical consecutive
+// bd twins are collapsed once: ORIG onDoEmote 0xa7bec0 dedups identical
+// (eid,emote) repeats, so dispatching both twins would double-push the
+// emote property ORIG never sends.
 func bdEquipBundleIEs(region []byte) []*protocol.IE {
 	if len(region) < 6 || region[0] != 0xbd || region[1] != 0x00 {
 		return nil
 	}
-	l1 := int(binary.BigEndian.Uint16(region[1:3]))
-	p2 := 3 + l1
-	if p2+3 > len(region) || region[p2] != 0x99 {
+	var ies []*protocol.IE
+	p := 0
+	for region[p] == 0xbd {
+		if p+3 > len(region) {
+			return nil
+		}
+		l := int(binary.BigEndian.Uint16(region[p+1 : p+3]))
+		end := p + 3 + l
+		if end > len(region) {
+			return nil
+		}
+		body := region[p+3 : end]
+		if n := len(ies); n == 0 || !bytesEqual(ies[n-1].Body, body) {
+			ies = append(ies, &protocol.IE{ID: 0xbd, Len: l, Body: body, Offset: p, End: end})
+		}
+		p = end
+	}
+	if p+3 > len(region) {
 		return nil
 	}
-	l2 := int(binary.BigEndian.Uint16(region[p2+1 : p2+3]))
-	end := p2 + 3 + l2
+	switch region[p] {
+	case 0x99, 0x95, 0x07:
+	default:
+		return nil
+	}
+	l2 := int(binary.BigEndian.Uint16(region[p+1 : p+3]))
+	end := p + 3 + l2
 	if end > len(region) {
 		return nil
 	}
-	return []*protocol.IE{
-		{ID: 0xbd, Len: l1, Body: region[3:p2], Offset: 0, End: p2},
-		{ID: 0x99, Len: l2, Body: region[p2+3:end], Offset: p2, End: end},
+	ies = append(ies, &protocol.IE{ID: region[p], Len: l2, Body: region[p+3 : end], Offset: p, End: end})
+	return ies
+}
+
+// bytesEqual is a tiny local compare so this file needs no bytes import.
+func bytesEqual(a, b []byte) bool {
+	if len(a) != len(b) {
+		return false
 	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
