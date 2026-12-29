@@ -3,9 +3,9 @@
     "schema_version": 2,
     "note": "REGISTRY/QUERY INDEX ONLY — truth lives in src/internal/server: framelog.go frameNames/clientOpNames/isAck9c01 and server_login.go onB8Channel (seq/ack rules). On any divergence the source wins. This file is pinned to the code by src/internal/server/framewiremap_sync_test.go (drift = red). Behavioral wire pins: bc01_seq_ack_golden_test.go, c0_token_ack_golden_test.go, c2c3_nameack_golden_test.go. status legend: verified = shape matched on both the golden capture and a live capture; inferred = single-source evidence (see the entry's evidence array).",
     "generated": "2026-12-25",
-    "updated": "2026-12-26",
+    "updated": "2026-12-30",
     "supersedes": "docs/frame-wire-map.json (deleted 2026-12-25; 6 envelopes migrated 1:1 with status/evidence upgrade, branch chore/protocol-json)",
-    "notes": "W1 83 與 GLM 89 為歷史口徑，正典＝R2 v1.1（up 36 / down 145；golden-rules-v1.1.md 2026-12-26）。families.* 由 tools/golden_census.py 自 frames.json（sha256 d8c16d73…）重算生成（GP-08），全數 status=inferred（R4：單側 golden 來源；晉升 verified 須 golden+live 同形＋回歸綠＋Qwen4 複核）。",
+    "notes": "W1 83 與 GLM 89 為歷史口徑，正典＝R2 v1.1（up 36 / down 145；golden-rules-v1.1.md 2026-12-26）。families.* 由 tools/golden_census.py 自 frames.json（sha256 d8c16d73…）重算生成（GP-08），全數 status=inferred（R4：單側 golden 來源；晉升 verified 須 golden+live 同形＋回歸綠＋Qwen4 複核）。 proto-ledger-sync 2026-12-30（branch proto/ledger-sync）：ORIG 三批包（orig-digest 98498902／props-rca f519616e／movecap-digest dfe8289e）已證 op 結構入冊為新 envelope 條目 b801-move02,b801-move03,b801-83-summoncast,b801-bd-petcmd,b801-bd-emote,9c01-33-position,ch9c01-data,9c01-props，全數 status=inferred（單源 ORIG 觀測，晉升由 manager 獨立輪做）；families 未掂（只收 long_1222），verified 條目一律未掂。",
     "golden_baseline": {
       "group": "long_1222",
       "id": "golden-session-1222",
@@ -206,6 +206,141 @@
         "golden: capture/golden-session-1222/analysis/frames.json down 9801 x388 (first t=344.472), kind=00 post-claim",
         "live: run/framelog-c0ack.log sid=45535 op=0x9801 frames (18 lines)",
         "kb: pk-95805232 (ORIG live 5s heartbeat kind=00 post-claim; WORLD bucket census round-7)"
+      ]
+    },
+    {
+      "prefix": "b801-move02",
+      "dir": "up",
+      "layout": "up b801 inner op 0x02 (mouse-move family): full frame 31B = [b8 01][key u32 LE][02][body 20B][seq u32 LE]; body 20B = pos f32 x3 + tail 8B ([yaw? u16][u16][u8][u8 0xef/0xff][u16 ctr] — per-column semantics UNKNOWN), NO eid prefix; NOT interchangeable with 0x03 (28B body w/ eid)",
+      "seq_offset": "inner[len-4:] (b801 tail seq, unchanged)",
+      "ack_shape": "n/a (ORIG observation; Go routes [02|03|05] heads opaque ack-only — src/internal/server/server_login.go isOpaqueMovementBundle)",
+      "op_names": {
+        "0x02": "moveNoEid (ORIG: mouse-move, 20B body)"
+      },
+      "golden_seen": "ORIG orig-play-20261230 movecap.pcap: 703 records / 687 datagrams, 157.3-221.4s mouse period, session ae63d760; orig-digest loopcap{,2}.pcap: msg_02 2,028 x 31B. body sample: 0d52c744aaa8bcbeeb3988c30000003affef0000. Go golden/live head view `02 00` (31B) is the op+first-body-byte framing of the same 31B frame — no length conflict",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:44 (20B body 無 eid：pos f32×3＋8B tail) + :49 (tail 8B 逐欄 UNKNOWN＋hex 樣本) + :50 (0x02 結論：703 records/687 datagrams)",
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/orig-digest-20261230/report.md:39 (msg_02 2,028 × 31B)",
+        "raw: capture orig-play-20261230 movecap.pcap frames.tsv (23,273 records; pk-3292d2e6 sha256 錨定)"
+      ]
+    },
+    {
+      "prefix": "b801-move03",
+      "dir": "up",
+      "layout": "up b801 inner op 0x03 (keyboard-move family): full frame 39B = [b8 01][key u32 LE][03][body 28B][seq u32 LE]; body 28B = eid u32 + pad u32 + pos f32 x3 + tail 8B (same tail shape as 0x02, per-column semantics UNKNOWN); NOT interchangeable with 0x02",
+      "seq_offset": "inner[len-4:] (b801 tail seq, unchanged)",
+      "ack_shape": "n/a (ORIG observation; Go routes [02|03|05] heads opaque ack-only — src/internal/server/server_login.go isOpaqueMovementBundle)",
+      "op_names": {
+        "0x03": "moveEid (ORIG: keyboard-move, 28B body w/ eid u32 + pad u32)"
+      },
+      "golden_seen": "ORIG movecap.pcap: 7,328 records (222.0-765.5s keyboard period, session ae63d760) + 362 records (residual session de4ef84f); orig-digest loopcap{,2}.pcap: msg_03 28,544 x 39B (~20/s in-world). body sample: 01000000000000008770c744aaa8bcbe67c088c31b0000003bffeecb. 0x02/0x03 periods zero-overlap (one-shot family switch at t≈222); speed walk/sprint clustering appears in BOTH periods (speed switch produces no new op)",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:45 (28B＝eid u32＋pad u32＋pos f32×3＋8B tail) + :49 (tail 8B UNKNOWN) + :50 (家族一次性全切、唔可互換)",
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/orig-digest-20261230/report.md:38 (msg_03 28,544 × 39B)",
+        "raw: capture orig-play-20261230 movecap.pcap frames.tsv (pk-3292d2e6)"
+      ]
+    },
+    {
+      "prefix": "b801-83-summoncast",
+      "dir": "up",
+      "layout": "up b801 inner op 0x83 (summon cast): payload 11B = 00000000 b9000004 000000 — fields UNKNOWN (candidate target/skill-id u32 pair + 3B tail); observed duplicated x2 inside one datagram",
+      "seq_offset": "inner[len-4:] (b801 tail seq, unchanged)",
+      "ack_shape": "n/a",
+      "op_names": {
+        "0x83": "summonCast (ORIG: 11B payload, fields UNKNOWN)"
+      },
+      "golden_seen": "ORIG movecap.pcap: 1 event (496.1s, x2 same-datagram) — server replied dn_9a 技能冷却中（还需 5.0 秒） then 召唤出了「中型凤凰」 + dn 0a/0c pet spawn + up_07 subscribe pet eid 0x00700002",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:26 (時間軸召喚施法) + :57 (表 B：len11 payload 欄位 UNKNOWN)",
+        "raw: capture orig-play-20261230 movecap.pcap frames.tsv (pk-3292d2e6)"
+      ]
+    },
+    {
+      "prefix": "b801-bd-petcmd",
+      "dir": "up",
+      "layout": "up b801 inner op 0xbd sub-command family (pet AI commands): [u32 0][8a][eid u32 LE] = attack target; [u32 0][88][02] = follow; [u32 0][88][01] = defend; [u32 0][89] = recall/approach owner. Each answered by dn_9a text within 1.2s",
+      "seq_offset": "inner[len-4:] (b801 tail seq, unchanged)",
+      "ack_shape": "n/a",
+      "op_names": {
+        "0xbd": "petCommand (ORIG: 8a attack / 88 02 follow / 88 01 defend / 89 recall)"
+      },
+      "golden_seen": "ORIG movecap.pcap: attack 000000008aec0c5000 (eid 0x00500cec 蜜蜂) x5; follow x7; defend x8; recall x13 (541.3-724.6s). Separate: bd len16 periodic keepalive 00000000830a80024b004b008671012e x611 records — semantics UNKNOWN, NOT registered here",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:58 (攻擊 8a) :59 (跟隨 88 02) :60 (防禦 88 01) :61 (召回 89) + :28 (AI 模式切換時間軸)",
+        "raw: capture orig-play-20261230 movecap.pcap frames.tsv (pk-3292d2e6)"
+      ]
+    },
+    {
+      "prefix": "b801-bd-emote",
+      "dir": "up",
+      "layout": "up b801 inner op 0xbd candidate emote/action family: 0x78/0x79 = 00000000 78 / 79 (x3+x3 alternating, sit/stand toggle candidates); 0x7a/7b/7c/7e/7f = [u32 0][cmd] (x1/2/2/2/2, emote candidates — individual names NOT provable from wire). 0x7e also seen at world-entry 157.3s + scene reload 382.5s",
+      "seq_offset": "inner[len-4:] (b801 tail seq, unchanged)",
+      "ack_shape": "n/a",
+      "op_names": {
+        "0xbd": "petCommand (emote candidates 0x78-0x7f, UNKNOWN)"
+      },
+      "golden_seen": "ORIG movecap.pcap: 0x78/0x79 435.5-480.8s alternating x6 → dn_0b broadcast x10; 0x7a/7b/7c/7e/7f 300-382s → dn_bd/dn_e5/dn_f1/dn_f2/dn_bb property flows. Expected emote count x10 matches family total 15 but per-name mapping unknown",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:69 (bd 0x78/0x79) + :70 (bd 0x7a-0x7f 表情候選 UNKNOWN)",
+        "raw: capture orig-play-20261230 movecap.pcap frames.tsv (pk-3292d2e6)"
+      ]
+    },
+    {
+      "prefix": "9c01-33-position",
+      "dir": "down",
+      "layout": "down 9c01 data frame mid 0x33 detailedPosition (44B total, content 28B): eid u32 + pos f32 x3 + dir u32 x3 (yaw). Envelope = ch9c01-data ([9c 01][key u32 LE][33][len u16 BE][content][seq u32][ack u32][flag 01]). Ledger already pins the name via verified 9c01-op op_names 0x33 + golden family 9c01|33|44 — this entry adds the ORIG field-level layout only",
+      "seq_offset": "n/a (content bytes, not counters)",
+      "ack_shape": "n/a (this is a data frame; channel ack is 9c01-ack 15B)",
+      "op_names": {
+        "0x33": "detailedPosition (ORIG: content 28B = eid + pos f32 x3 + dir u32 x3)"
+      },
+      "golden_seen": "ORIG movecap.pcap: 4,786/4,786 all 44B; orig-digest loopcap{,2}.pcap: msg_33 18,675 x 44B (821,700B) — top down op behind pure-ack. Probe schema 33 (pk-357df1c6 73-case lib) pass 18,675/18,675",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/movecap-digest-20261230/report.md:47 (dn 0x33 44B eid＋pos f32×3＋dir u32×3, 4,786 全過)",
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/orig-digest-20261230/report.md:26 (msg_33 18,675 × 44B) + :21 (schema 驗證 18,675 全過)",
+        "schema: tools/probe/schemas msg_0033 (probe 73-case 庫, pk-357df1c6/pk-5c6adf0a)"
+      ]
+    },
+    {
+      "prefix": "ch9c01-data",
+      "dir": "down",
+      "layout": "CORRECTED 9c01 data-frame format (ORIG lane-8 envelope fix): [9c 01][key u32 LE][mid u8][len u16 BE][content = len bytes][seq u32][ack u32][flag u8 = 01]. len == len(content) verified 208/208 props frames (fail=0). This supersedes, for data frames, the shorter verified 9c01-op layout string '[9c 01][key u32 LE][ieId u8][BE16 len][body ...][01]' whose [01] trailer is the flag byte and whose 'body' implicitly contains seq/ack — the ORIG wire shows seq/ack as explicit trailing u32 pair before flag. Verified 9c01-op entry left untouched (promotion is a separate manager round)",
+      "seq_offset": "seq u32 sits AFTER content (first of the trailing seq/ack pair) — not a len-relative offset",
+      "ack_shape": "data frame carries [seq u32][ack u32][flag 01] tail; the pure channel ack is the separate 15B 9c01-ack shape",
+      "op_names": {},
+      "golden_seen": "ORIG loopcap{,2}.pcap: 9c01 data frames 22,548 + pure ack 15B x35,316; props data frames 208/208 len-prefix pass. Go sender cross-check: src/internal/server/server_login.go:3709 chanMethodFrame emits the same column order",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-props/reports/props-rca-20261230/report.md:15-21 (信封修正：[mid][len u16be][content][seq][ack][flag]；208/208 len==len(content) 全過；content = body[2:] 口徑)",
+        "code: src/internal/server/server_login.go:3709 chanMethodFrame (Go 發送端逐欄一致)",
+        "report: /home/vincent/rea-work/tx2-go-re-wt-movecap/reports/orig-digest-20261230/report.md:17-19 (9c01 通道：資料幀 22,548＋純 ack 35,316)"
+      ]
+    },
+    {
+      "prefix": "9c01-props",
+      "dir": "down",
+      "layout": "props op family inside ch9c01-data content (mid = op). bb (0xBB Role res_insert, 53 ex, content 67-85B): [eid u32LE][kind u8][pres u8=1][nameLen u8][name GBK][itemID u16][type u8][stype u8][pr u32][rpr u32][wt u16][lv u8][mwrap u16][cwrap u16][other u32=0][str2len u8][page u8][pos u8][pad 30B] — 50/53 match Go BuildResInsertBBBody (build_stall.go:248); 3 ex 85B variant str2=pickle blob PROTO2 EMPTY_DICT + \"cdur\" key (itemID 260) — Go builder sends empty str2, variant missing in Go. bd (prop 61 multi-form, 60 ex, content 5-42B): lead 0x06 durability form [eid][06][slot][mdur u16][mdur u16][rpr u32] x13 (Go sendExchangeItemRows has this one); leads 0x1d x13 / 0x2a x6 / 0x2b x6 / 0x07+0x20+0x6c (9B) x10 / 0x21+0x2d+0x5a+0x5b (5B) x13 — 47 ex with no Go counterpart. c7 (prop 7 attack-range, 28 ex, content 8B all identical): [eid u32][f32] — ORIG live 0.0 bare-hand x24 then 3.0. c1 (prop 1, 67 ex, content 5B all identical): [eid u32][u8 flag in {2,3,6,7,8,10,0x46}] — eid>0xffff 59/67 (AoI others, not self-only); Go has no c1 implementation",
+      "seq_offset": "n/a (content bytes; see ch9c01-data for the seq/ack tail)",
+      "ack_shape": "n/a",
+      "op_names": {
+        "0xbb": "resInsert (Role item card)",
+        "0xbd": "propUpdate (prop 61 multi-form)",
+        "0xc7": "propAttackRange (prop 7 f32)",
+        "0xc1": "propFlag (prop 1 u8, semantics UNKNOWN)"
+      },
+      "golden_seen": "ORIG loopcap{,2}.pcap totals: bb 53 / bd 60 / c7 28 / c1 67 (props_ops.csv per-packet columns). Entry-window trigger: bb burst +0.0s after up 08 enableEntities at 4/4 non-empty-bag anchors (empty-bag anchor bb=0, matches ORIG flushInventoryPend empty-slice skip); c7/bd/c1 present at 5/5, 5/5, 4/5 anchors. Go 6 stalled sessions: all four ops = 0 in the same windows",
+      "status": "inferred",
+      "evidence": [
+        "report: /home/vincent/rea-work/tx2-go-re-wt-props/reports/props-rca-20261230/report.md:23 (總數 bb 53/bd 60/c7 28/c1 67) + :25 (bb 欄位表＋50/53 命中) + :47 (bd 多形表) + :61 (c7 [eid][f32]) + :67 (c1 [eid][u8 flag])",
+        "code(ORIG pseudo, 契約⑮): extract/decompiled protocol--BuildResInsert.c 0x7eca20 / protocol--BuildResInsertKind.c 0x7ecba0 / protocol--BuildItemDurUpdate.c 0x7ebc20 / server--__*Server.flushInventoryPend.c 0xa23d80",
+        "code(Go): src/internal/protocol/build_stall.go:248 BuildResInsertBBBody; src/internal/server/server_sync.go:302 flushInventoryPend (空殼 stub 無 caller)",
+        "raw: capture orig-play-20261230 loopcap{,2}.pcap frames.tsv (pk-2ed6f5d3)"
       ]
     }
   ],

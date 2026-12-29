@@ -23,7 +23,7 @@
   "uplink": 36,
   "downlink": 145,
   "frames_json_sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
-  "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac"
+  "protocol_json_sha256": "ff074152f14a505c276dd4baa270ca21e3124b33ebc33a8f2bc96fed086d0383"
  },
  "variants": {
   "len_variants": [
