@@ -510,20 +510,23 @@ func BuildAvatarTeamDBID(entityID uint32, teamDBID uint64, a5, a6 uint64) []byte
 	return BuildEntityProperty(entityID, 0x1c, b[:], a5, a6, 0)
 }
 
-// BuildAvatarItemCoolDown: [u8 slot][u32 LE cooldownMs] via entity client
-// method sub (g_1725605 family). Recovered at 0x7f0xxx.
-func BuildAvatarItemCoolDown(entityID uint32, slot uint8, cooldownMs uint32, a5, a6 uint64) []byte {
-	body := make([]byte, 0, 5)
-	body = append(body, slot)
-	body = append(body, le32(cooldownMs)...)
-	return BuildEntityClientMethodSub(mthAvatarItemCoolDown, entityID, 0, body, a5, a6, 0)
+// BuildAvatarItemCoolDown: ⑱ CORRECTION-2 — the wire body is 4B
+// [u16 LE itemID][u16 LE 0] (pcap bd_07 values 4015-4053 = item-id band,
+// no slot byte, not milliseconds). The old [u8 slot][u32 ms] 5B form is
+// retired. sub 0x07 = item_cool_down (was per-method op 0x55, sub 0).
+func BuildAvatarItemCoolDown(entityID uint32, itemID uint16, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 4)
+	body = append(body, le16(itemID)...)
+	body = append(body, 0, 0)
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubItemCoolDown, body, a5, a6, 0)
 }
 
 // BuildAvatarOrderCoolDown: [u32 LE orderID][u32 LE cooldownMs]. Recovered
 // in the g_172560c family.
 func BuildAvatarOrderCoolDown(entityID, orderID, cooldownMs uint32, a5, a6 uint64) []byte {
 	body := append(le32(orderID), le32(cooldownMs)...)
-	return BuildEntityClientMethodSub(mthAvatarOrderCoolDown, entityID, 0, body, a5, a6, 0)
+	// ⑱: order_cool_down = 0xBD/sub 0x2e (was per-method op 0x6d, sub 0).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubOrderCoolDown, body, a5, a6, 0)
 }
 
 // BuildAvatarOrderWarmUp: [u32 LE orderID][u8 stage][u8 flags] via entity
@@ -532,26 +535,29 @@ func BuildAvatarOrderWarmUp(entityID, orderID uint32, stage, flags uint8, a5, a6
 	body := make([]byte, 0, 6)
 	body = append(body, le32(orderID)...)
 	body = append(body, stage, flags)
-	return BuildEntityClientMethodSub(mthAvatarOrderWarmUp, entityID, 0, body, a5, a6, 0)
+	// ⑱: order_warm_up = 0xBD/sub 0x2f (was per-method op 0x6e, sub 0).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubOrderWarmUp, body, a5, a6, 0)
 }
 
-// BuildAvatarKoboldSummon: [u32 LE summonID] via entity client method
-// (g_1725607, zero-arg variant).
-func BuildAvatarKoboldSummon(entityID, summonID uint32, a5, a6 uint64) []byte {
-	body := le32(summonID)
-	return BuildEntityClientMethod(mthAvatarKoboldSummon, entityID, body, a5, a6, 0)
+// BuildAvatarKoboldSummon: ⑱ — kobold_summon = 0xBD/sub 0x14 with ZERO
+// payload after the subID (config.init g_19d7050; server_login_g.go's
+// inline reply is the same 0xbd/0x14 零參 form). The old plain-method
+// [u32 summonID] 0x57 form is retired.
+func BuildAvatarKoboldSummon(entityID uint32, a5, a6 uint64) []byte {
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubKoboldSummon, nil, a5, a6, 0)
 }
 
-// BuildAvatarMammonSummon: same shape as KoboldSummon (g_1725609).
-func BuildAvatarMammonSummon(entityID, summonID uint32, a5, a6 uint64) []byte {
-	body := le32(summonID)
-	return BuildEntityClientMethod(mthAvatarMammonSummon, entityID, body, a5, a6, 0)
+// BuildAvatarMammonSummon: same zero-payload 0xBD/sub 0x15 form
+// (config.init g_19d7060; old 0x58 form retired).
+func BuildAvatarMammonSummon(entityID uint32, a5, a6 uint64) []byte {
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubMammonSummon, nil, a5, a6, 0)
 }
 
 // BuildAvatarStoneWhere: stone location payload via entity client method
 // (g_1725621 family).
 func BuildAvatarStoneWhere(entityID uint32, where []byte, a5, a6 uint64) []byte {
-	return BuildEntityClientMethodSub(mthAvatarStoneWhere, entityID, 0, where, a5, a6, 0)
+	// ⑱: stone_where = 0xBD/sub 0x0e (was per-method op 0x60, sub 0).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubStoneWhere, where, a5, a6, 0)
 }
 
 // BuildBoatStationMap: [u8 flag][packedShort station blob] via entity

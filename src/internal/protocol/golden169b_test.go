@@ -48,10 +48,11 @@ func TestGolden169BAvatarTeamDBID(t *testing.T) {
 }
 
 func TestGolden169BAvatarStoneBind(t *testing.T) {
-	// zword 0x7f6f16/0x7f718e: entity method 0x5f, body [eid u32]
-	// [ns flag 01][stone bytes][nsPos u32][3×f32 pos].
+	// zword 0x7f6f16/0x7f718e + ⑱: wire op 0xBD, subID 0x0f (stone_bind
+	// slot), body [eid u32][ns flag 01][stone bytes][nsPos u32][3×f32 pos].
+	// Old per-method op 0x5f (no subID byte) retired.
 	got := BuildAvatarStoneBind(7, []byte{0xAA, 0xBB}, 0x1234, 0, 0)
-	goldenHex(t, got, "b801000000005f00170700000001aabb3412000000000000000000000000000000000000", "AvatarStoneBind")
+	goldenHex(t, got, "b80100000000bd0018070000000f01aabb3412000000000000000000000000000000000000", "AvatarStoneBind")
 }
 
 func TestGolden169BTaggedRawBodies(t *testing.T) {

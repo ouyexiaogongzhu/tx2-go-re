@@ -2,48 +2,98 @@ package protocol
 
 // methodids.go — entity client-method ids. In the binary these are
 // g_17255fX..g_172567d globals resolved at init from config/ciID env
-// overrides (TW2_<NAME>_ID). Defaults below follow the message catalog
-// ordering; env overrides happen in init().
+// overrides (TW2_<NAME>_ID). Env overrides happen in init().
+//
+// ⑱ CORRECTION-1 (bd-dispatch-model 2026-12-30): the avatar entity-method
+// family shares ONE wire op 0xBD whose body is [eid u32][subID u8][args];
+// the subID byte is the method selector. The old per-method wire ops
+// 0x54/0x55/0x56/0x57/0x58/0x59/0x5a/0x5e/0x5f/0x60/0x6d/0x6e/0x6f were
+// message-catalog-order guesses and are RETIRED — ⑱ method_table.csv
+// (config.init be8c7450@0x5292e0, 35 pairs + 3 npc ops) cross-locked with
+// golden-1222 wire and ⑭ pcap (bd_06/07/21/2a/2d/5a/5b/5d/5e/6c) proves
+// the (0xBD, subID) model. AcceptQuest was already right by accident
+// (mthAcceptQuest=0xbd, sub 0x5d, golden-1222 idx 4687); npc_dialog
+// 0xb3/0xb4 (and 0xb5) really are independent ops. Monster/boat/dak/stone
+// families live in other config regions and keep their own ids here.
+//
+// Avatar 0xBD channel subID table (re/bd-handlers-20261230/method_table.csv,
+// 34 bd rows + 3 npc rows; bdSub* consts below carry the rows with builders):
+//
+//	0x01 res_exchange        (server_sync.go kind1 inline 0xbd/1)
+//	0x02 res_move_whole      (server_sync.go kind2 inline 0xbd/2)
+//	0x03 res_move_part       (server_sync.go kind3 inline 0xbd/3)
+//	0x06 item_dur_update     bdSubItemDurUpdate
+//	0x07 item_cool_down      bdSubItemCoolDown  — body 4B [u16le itemID][u16le 0] (CORRECTION-2: pcap bd_07, no slot byte, 5B [slot][ms] retired)
+//	0x0a consign_push_mine   (no Go builder)
+//	0x0e stone_where         bdSubStoneWhere
+//	0x0f stone_bind          bdSubStoneBind
+//	0x14 kobold_summon       bdSubKoboldSummon  — zero payload (server_login_g.go inline 0xbd/0x14)
+//	0x15 mammon_summon       bdSubMammonSummon  — zero payload
+//	0x0b/0x1d/0x2b/0x2d/0x5a/0x5b/0x59/0x6e-0x73 UNKNOWN slots (no builder;
+//	                         0x1d structure decoded in ⑱ §4; bd_2d/5a/5b are
+//	                         zero-payload per ⑱ CORRECTION-3)
+//	0x21 soul_push_sorb      (no Go builder; zero payload per pcap bd_21)
+//	0x23 quest_data_update   bdSubQuestDataUpdate
+//	0x2a progress_begin      bdSubProgressBegin
+//	0x2c state_add           bdSubStateAdd
+//	0x2e order_cool_down     bdSubOrderCoolDown (server_sync.go inline 0xBD/sub46)
+//	0x2f order_warm_up       bdSubOrderWarmUp
+//	0x30 pushQiXingReliveQuest bdSubQiXingReliveQuest
+//	0x5d accept_quest        bdSubAcceptQuest (mthAcceptQuest=0xbd already correct)
+//	0x5e finish_quest        bdSubFinishQuest
+//	0x6c soul_push_end_time  (no Go builder; [u32le secs] per ⑱ verified)
+//	npc_dialog 0xb3 / npc_dialog2 0xb4 / npc_dialog3 0xb5 — independent ops
 
 import (
 	"os"
 	"strconv"
 )
 
+// mthAvatarChannel is the single wire op for the avatar entity-method
+// family; bdSub* are the method selectors carried in body[4].
+const mthAvatarChannel = uint32(0xbd)
+
+const (
+	bdSubItemDurUpdate     = 0x06
+	bdSubItemCoolDown      = 0x07
+	bdSubStoneWhere        = 0x0e
+	bdSubStoneBind         = 0x0f
+	bdSubKoboldSummon      = 0x14
+	bdSubMammonSummon      = 0x15
+	bdSubQuestDataUpdate   = 0x23
+	bdSubProgressBegin     = 0x2a
+	bdSubStateAdd          = 0x2c
+	bdSubOrderCoolDown     = 0x2e
+	bdSubOrderWarmUp       = 0x2f
+	bdSubQiXingReliveQuest = 0x30
+	bdSubAcceptQuest       = 0x5d
+)
+
+// bdSubFinishQuest is a var so the ciID env override (TW2_FINISH_QUEST_ID_)
+// keeps working; in ORIG config.init the env resolves the sub-slot global.
+var bdSubFinishQuest = uint8(0x5e)
+
 var (
-	mthNpcDialog2          = uint32(0xb4) // g_17255fe; golden-1222 幀 A wire 實測
-	mthNpcDialog           = uint32(0xb3) // g_17255ff; golden-1222 幀 B/C wire 實測
-	mthAcceptQuest         = uint32(0xbd) // g_17255fc - runtime value 0xbd, not the catalog-order 0x52 guess: golden-1222 idx 4687 wire [6]=bd (accept-quest 55B)
-	mthDispatchClient      = uint32(0x53) // g_1725603
-	mthFinishQuest         = uint32(0x54) // g_1725604
-	mthAvatarItemCoolDown  = uint32(0x55) // g_1725605
-	mthItemDurUpdate       = uint32(0x56) // g_1725606
-	mthAvatarKoboldSummon  = uint32(0x57) // g_1725607
-	mthAvatarMammonSummon  = uint32(0x58) // g_1725609
-	mthQuestDataUpdate     = uint32(0x59) // g_1725610
-	mthReliveQuest         = uint32(0x5a) // g_1725611
-	mthServerTime          = uint32(0x5b) // g_1725615
-	mthSightAlterPos       = uint32(0x5c) // g_1725619 (g_1725619 read direct)
-	mthSkillsUpdate        = uint32(0x5d) // g_172561e
-	mthAvatarStateAdd      = uint32(0x5e) // g_172561f
-	mthAvatarStoneBind     = uint32(0x5f) // g_1725620
-	mthAvatarStoneWhere    = uint32(0x60) // g_1725621
-	mthBoatStationMap      = uint32(0x61) // g_1725623
-	mthDakStationCorpus    = uint32(0x62) // g_1725648
-	mthDakStationIncome    = uint32(0x63) // g_1725649
-	mthDakStationMap       = uint32(0x64) // g_172564a
-	mthDakStationOffer     = uint32(0x65) // g_172564b
-	mthDakStationPrice     = uint32(0x66) // g_172564c
-	mthStoneBound          = uint32(0x67) // g_17256b2
-	mthStoneQuery          = uint32(0x68) // g_17256b3
-	mthMonsterRemoveItem   = uint32(0x69) // g_1725674
-	mthMonsterShowItem     = uint32(0x6a) // g_1725675
-	mthMonsterSay          = uint32(0x6b) // g_172567d
-	mthOnMonsterKill       = uint32(0x6c) // g_1725b28-backed method
-	mthAvatarOrderCoolDown = uint32(0x6d) // g_172560c
-	mthAvatarOrderWarmUp   = uint32(0x6e) // g_172560d
-	mthProgressBegin       = uint32(0x6f) // g_172560e
-	mthLevelUp             = uint32(0x70) // inferred
+	mthNpcDialog2     = uint32(0xb4) // g_17255fe; golden-1222 幀 A wire 實測
+	mthNpcDialog      = uint32(0xb3) // g_17255ff; golden-1222 幀 B/C wire 實測
+	mthAcceptQuest    = uint32(0xbd) // g_17255fc - runtime value 0xbd, not the catalog-order 0x52 guess: golden-1222 idx 4687 wire [6]=bd (accept-quest 55B)
+	mthDispatchClient = uint32(0x53) // g_1725603 (non-avatar family; ⑱ table 未知 slot，維持)
+	mthServerTime     = uint32(0x5b) // g_1725615
+	mthSightAlterPos  = uint32(0x5c) // g_1725619 (g_1725619 read direct)
+	mthSkillsUpdate   = uint32(0x5d) // g_172561e
+	mthBoatStationMap = uint32(0x61) // g_1725623
+	mthDakStationCorpus = uint32(0x62) // g_1725648
+	mthDakStationIncome = uint32(0x63) // g_1725649
+	mthDakStationMap    = uint32(0x64) // g_172564a
+	mthDakStationOffer  = uint32(0x65) // g_172564b
+	mthDakStationPrice  = uint32(0x66) // g_172564c
+	mthStoneBound       = uint32(0x67) // g_17256b2
+	mthStoneQuery       = uint32(0x68) // g_17256b3
+	mthMonsterRemoveItem = uint32(0x69) // g_1725674
+	mthMonsterShowItem   = uint32(0x6a) // g_1725675
+	mthMonsterSay        = uint32(0x6b) // g_172567d
+	mthOnMonsterKill     = uint32(0x6c) // g_1725b28-backed method (非 ⑱ 0x6c soul_push_end_time slot)
+	mthLevelUp           = uint32(0x70) // inferred
 )
 
 // glob holds the init-resolved configuration tables (attr variant maps,
@@ -192,8 +242,8 @@ func init() {
 	if v := ciID("accept_quest", uint64(mthAcceptQuest)); v != 0 {
 		mthAcceptQuest = uint32(v)
 	}
-	if v := ciID("finish_quest", uint64(mthFinishQuest)); v != 0 {
-		mthFinishQuest = uint32(v)
+	if v := ciID("finish_quest", uint64(bdSubFinishQuest)); v != 0 && v <= 0xff {
+		bdSubFinishQuest = uint8(v)
 	}
 	if v := ciID("server_time", uint64(mthServerTime)); v != 0 {
 		mthServerTime = uint32(v)
