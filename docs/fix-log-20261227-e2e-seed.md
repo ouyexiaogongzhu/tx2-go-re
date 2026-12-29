@@ -29,7 +29,7 @@ gate log `04:03:55 login rejected reason=select: no char SeedChar`）。
 
 ## 前後對照（同一 live cluster，同一 tw2e2e 參數，-timeout 25s）
 
-- BEFORE（`run/e2eseed-before-040342.out`）：`total=26 pass=14 fail=12`
+- BEFORE（`run/e2eseed-before-040339.out`，檔內時間戳 04:03:42；audite2eseed §6 瑕疵A 更正）：`total=26 pass=14 fail=12`
   gate log deny `no char SeedChar`；12 條失敗全為 no_char 下游
   （charlist/RESET_ENTITIES/spaceData/Tod/0x06/0x0c/0x07/EW2CCP/roleName/attr 等皆缺）。
 - AFTER（`run/e2eseed-after-040629.out`；live DB 種入 SeedChar id=14 e2euser）：
