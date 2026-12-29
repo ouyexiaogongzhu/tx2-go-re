@@ -53,6 +53,12 @@ var b8OpaqueMovementFrames = []struct {
 	{"golden31-022c", "b801ba853d8a022c35c544aaa8bcbe258b8dc3fd000029ffe4a1006d040000"},
 	{"golden31-0200", "b801ba853d8a0200c0c5440000803f000097c30000002e01d20100cd000000"},
 	{"live31-0211-sid36145", "b801ec55ec5b0211a8c244185462bf76df90c3c7000015ffde9400b8020000"},
+	// moveop-impl (lanes ⑯+⑨, movecap digest 20261230): the top-level 0x83
+	// summon-cast — head 0x83 + verbatim 11B body `00000000b9000004000000`
+	// (fields UNKNOWN); b8 envelope key/seq shape-synthetic. Must ride the
+	// opaque ack-only ledger: no stall/dak/guide dispatch, no ghost-IE
+	// tail (the old lenient split turned byte 0xb9 into onFriendLeadBy).
+	{"movecap83-summoncast", "b801ba853d8a8300000000b900000400000003010000"},
 }
 
 // TestB8OpaqueMovementAckOnly — each movement-family frame must draw
@@ -127,6 +133,10 @@ func TestIsOpaqueMovementBundle(t *testing.T) {
 		{"39B 03xx any", "037f", true},
 		{"05xx any", "0509", true},
 		{"bd compound", "bd0010", true},
+		// moveop-impl: top-level 0x83 summon-cast is opaque (ack-only,
+		// no dispatch, no ghost-IE tail).
+		{"83 summoncast head+11B body", "8300000000b9000004000000", true},
+		{"83 short", "83", false},
 		{"C0 token", "c00023", false},
 		{"07 manifest", "070004", false},
 		{"08 enableEntities", "08", false},
