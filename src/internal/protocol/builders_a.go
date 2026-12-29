@@ -178,14 +178,17 @@ func BuildAvatarStateAdd(entityID uint32, stateID uint16, count int64, payload [
 	body = append(body, le16(stateID)...)
 	body = append(body, byte(count))
 	body = append(body, payload...)
-	return BuildEntityClientMethodSub(mthAvatarStateAdd, entityID, 0, body, a5, a6, 0)
+	// ⑱ bd-dispatch-model 2026-12-30: avatar family rides op 0xBD with the
+	// subID selector (was: per-method ops 0x5e/0x5f, subID 0 — retired).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubStateAdd, body, a5, a6, 0)
 }
 
 // BuildAvatarStoneBind: avatar stone bind payload via avatarStoneNameSpacePos
 // then entity client method. Recovered at 0x7f6f16.
 func BuildAvatarStoneBind(entityID uint32, stoneData []byte, nsPos uint32, a5, a6 uint64) []byte {
 	body := avatarStoneNameSpacePos(stoneData, nsPos, 0, 0, 0)
-	return BuildEntityClientMethod(mthAvatarStoneBind, entityID, body, a5, a6, 0)
+	// ⑱: stone_bind = 0xBD/sub 0x0f (was plain per-method op 0x5f, no sub).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubStoneBind, body, a5, a6, 0)
 }
 
 // avatarStoneNameSpacePos builds [u8 flag][stone bytes][u32 LE nsPos]
@@ -215,7 +218,7 @@ func BuildItemDurUpdate(entityID uint32, slot uint8, itemID, durability uint16, 
 	body = append(body, le16(itemID)...)
 	body = append(body, le16(durability)...)
 	body = append(body, le32(maxDur)...)
-	return BuildEntityClientMethodSub(mthItemDurUpdate, entityID, 0, body, a5, a6, 0)
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubItemDurUpdate, body, a5, a6, 0)
 }
 
 // BuildProgressBegin: [f32 LE progress][u16 LE stage][u32 LE total]
@@ -225,7 +228,7 @@ func BuildProgressBegin(entityID uint32, progress float32, stage uint16, total u
 	body = append(body, f32bits(progress)...)
 	body = append(body, le16(stage)...)
 	body = append(body, le32(total)...)
-	return BuildEntityClientMethodSub(mthProgressBegin, entityID, 0, body, a5, a6, 0)
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubProgressBegin, body, a5, a6, 0)
 }
 
 // BuildReliveQuest: [u32 LE questID][u16 LE flag] (6 bytes) via entity
@@ -234,7 +237,8 @@ func BuildReliveQuest(entityID uint32, questID uint32, flag uint16, a5, a6 uint6
 	body := make([]byte, 0, 6)
 	body = append(body, le32(questID)...)
 	body = append(body, le16(flag)...)
-	return BuildEntityClientMethodSub(mthReliveQuest, entityID, 0, body, a5, a6, 0)
+	// ⑱: 0x30 = pushQiXingReliveQuest (was catalog-order op 0x5a, sub 0).
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubQiXingReliveQuest, body, a5, a6, 0)
 }
 
 // BuildQuestDataUpdate: [u16 LE questID][u16 LE state][pickle int map blob]
@@ -247,7 +251,7 @@ func BuildQuestDataUpdate(entityID uint32, questID, state uint16, dataMap map[ui
 	body = append(body, le16(state)...)
 	body = append(body, le32(uint32(len(seg)))...)
 	body = append(body, seg...)
-	return BuildEntityClientMethodSub(mthQuestDataUpdate, entityID, 0, body, a5, a6, 0)
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubQuestDataUpdate, body, a5, a6, 0)
 }
 
 // BuildServerTime: [u32 LE sec][u32 LE frac] (8 bytes) via entity client
@@ -307,7 +311,9 @@ func BuildFinishQuest(entityID uint32, questID uint16, a5, a6 uint64) []byte {
 	body := make([]byte, 0, 32)
 	body = append(body, le16(questID)...)
 	body = append(body, make([]byte, 30)...)
-	return BuildEntityClientMethodSub(mthFinishQuest, entityID, 0, body, a5, a6, 0)
+	// ⑱: finish_quest = 0xBD/sub 0x5e (was catalog-order op 0x54, sub 0);
+	// golden-1222 idx (bd_5e t=402.259) body [eid][5e][qid][30×00].
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubFinishQuest, body, a5, a6, 0)
 }
 
 // BuildAcceptQuestProbe: test hook — [u8 kind][u32 LE questID][u16 LE sub]

@@ -308,10 +308,11 @@ func TestGolden169RoleNameProperty(t *testing.T) {
 }
 
 func TestGolden169ItemDurUpdate(t *testing.T) {
-	// zword 0x7ebd2a: entity method sub 0x56, body [slot u8][itemID u16]
-	// [durability u16][maxDur u32] (9B).
+	// zword 0x7ebd2a + ⑱ bd-dispatch-model 2026-12-30: wire op 0xBD with
+	// subID 0x06 (item_dur_update slot), body [slot u8][itemID u16]
+	// [durability u16][maxDur u32] (9B). Old per-method op 0x56 retired.
 	got := BuildItemDurUpdate(7, 3, 4001, 50, 100, 0, 0)
-	goldenHex(t, got, "b8010000000056000e070000000003a10f32006400000000000000", "ItemDurUpdate")
+	goldenHex(t, got, "b80100000000bd000e070000000603a10f32006400000000000000", "ItemDurUpdate")
 }
 
 func TestGolden169SkillsUpdate(t *testing.T) {
@@ -323,10 +324,10 @@ func TestGolden169SkillsUpdate(t *testing.T) {
 }
 
 func TestGolden169AvatarStateAdd(t *testing.T) {
-	// zword 0x7f4bc0: entity method sub 0x5e, body [stateID u16][count u8]
-	// [payload]; kind must be 2 or 4.
+	// zword 0x7f4bc0 + ⑱: wire op 0xBD, subID 0x2c (state_add), body
+	// [stateID u16][count u8][payload]; kind must be 2 or 4.
 	got := BuildAvatarStateAdd(7, 0x100, 1, []byte{0xAA}, 2, 0, 0)
-	goldenHex(t, got, "b801000000005e00090700000000000101aa00000000", "AvatarStateAdd")
+	goldenHex(t, got, "b80100000000bd0009070000002c000101aa00000000", "AvatarStateAdd")
 	if BuildAvatarStateAdd(7, 0x100, 1, nil, 3, 0, 0) != nil {
 		t.Fatal("kind=3 must return nil")
 	}
@@ -373,19 +374,21 @@ func TestGolden169ResInsertRemove(t *testing.T) {
 func TestGolden169QuestFamily(t *testing.T) {
 	// AcceptQuest zword 0x7eef10: entity method sub wire 0xbd (g_17255fc
 	// runtime, golden-1222 idx 4687) subID 0x5d (g_1725ac0); FinishQuest
-	// 0x7ef050 wire 0x54, body [questID u16][30 zeros] (32B).
+	// 0x7ef050 + ⑱ bd-dispatch-model: wire 0xBD, subID 0x5e (golden-1222
+	// bd_5e t=402.259), body [questID u16][30 zeros] (32B).
 	got := BuildAcceptQuest(7, 0x100, 0, 0)
 	goldenHex(t, got, "b80100000000bd0025070000005d000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
 	got = BuildFinishQuest(7, 0x101, 0, 0)
-	goldenHex(t, got, "b801000000005400250700000000010100000000000000000000000000000000000000000000000000000000000000000000", "FinishQuest")
-	// ReliveQuest zword 0x7f3680: method sub 0x5a, body [questID u32]
-	// [flag u16] (6B).
+	goldenHex(t, got, "b80100000000bd0025070000005e010100000000000000000000000000000000000000000000000000000000000000000000", "FinishQuest")
+	// ReliveQuest zword 0x7f3680 + ⑱: wire 0xBD, subID 0x30
+	// (pushQiXingReliveQuest slot), body [questID u32][flag u16] (6B).
 	got = BuildReliveQuest(7, 0x100, 1, 0, 0)
-	goldenHex(t, got, "b801000000005a000b070000000000010000010000000000", "ReliveQuest")
-	// QuestDataUpdate zword 0x7e5472: method sub 0x59, body [questID u16]
-	// [state u16][segLen u32][packedShort PyPickleIntMap].
+	goldenHex(t, got, "b80100000000bd000b070000003000010000010000000000", "ReliveQuest")
+	// QuestDataUpdate zword 0x7e5472 + ⑱: wire 0xBD, subID 0x23
+	// (quest_data_update slot), body [questID u16][state u16][segLen u32]
+	// [packedShort PyPickleIntMap].
 	got = BuildQuestDataUpdate(7, 0x100, 1, map[uint64]int64{1: 2}, 0, 0)
-	goldenHex(t, got, "b801000000005900190700000000000101000c0000000b80027d71284b014b02752e00000000", "QuestDataUpdate")
+	goldenHex(t, got, "b80100000000bd00190700000023000101000c0000000b80027d71284b014b02752e00000000", "QuestDataUpdate")
 	// AcceptQuestProbe zword 0x7ef1b3: [kind u8][questID u32][sub u16]
 	// [30 zeros], method = kind.
 	got = BuildAcceptQuestProbe(1, 0x100, 2, 0, 0)
@@ -400,10 +403,11 @@ func TestGolden169SightAlterPos(t *testing.T) {
 }
 
 func TestGolden169ProgressBegin(t *testing.T) {
-	// zword 0x7efaa0: entity method sub 0x6f, body [progress f32][stage
-	// u16][total u32] (10B).
+	// zword 0x7efaa0 + ⑱: wire op 0xBD, subID 0x2a (progress_begin slot),
+	// body [progress f32][stage u16][total u32] (10B). Old per-method op
+	// 0x6f retired; golden-1222 bd_2a t=1242.98 byte-verified below.
 	got := BuildProgressBegin(7, 0.5, 1, 10, 0, 0)
-	goldenHex(t, got, "b801000000006f000f07000000000000003f01000a00000000000000", "ProgressBegin")
+	goldenHex(t, got, "b80100000000bd000f070000002a0000003f01000a00000000000000", "ProgressBegin")
 }
 
 func TestGolden169EmoteProperty(t *testing.T) {
@@ -588,24 +592,27 @@ func TestGolden169BoatStationMap(t *testing.T) {
 }
 
 func TestGolden169AvatarCoolDownSummon(t *testing.T) {
-	// AvatarItemCoolDown zword 0x7f0xxx: method sub 0x55, body [slot u8]
-	// [cooldownMs u32].
-	got := BuildAvatarItemCoolDown(7, 3, 5000, 0, 0)
-	goldenHex(t, got, "b8010000000055000a0700000000038813000000000000", "AvatarItemCoolDown")
-	// KoboldSummon g_1725607 / MammonSummon g_1725609: entity method
-	// 0x57/0x58, body [summonID u32].
-	got = BuildAvatarKoboldSummon(7, 99, 0, 0)
-	goldenHex(t, got, "b80100000000570008070000006300000000000000", "AvatarKoboldSummon")
-	got = BuildAvatarMammonSummon(7, 99, 0, 0)
-	goldenHex(t, got, "b80100000000580008070000006300000000000000", "AvatarMammonSummon")
-	// OrderCoolDown g_172560c / OrderWarmUp g_172560d: method sub 0x6d/0x6e.
+	// AvatarItemCoolDown + ⑱ CORRECTION-2: wire op 0xBD, subID 0x07, body
+	// 4B [u16 LE itemID][u16 LE 0] — pcap bd_07 values 4015-4053 are the
+	// item-id band; the old [slot u8][u32 ms] 5B form is retired.
+	got := BuildAvatarItemCoolDown(7, 4020, 0, 0)
+	goldenHex(t, got, "b80100000000bd00090700000007b40f000000000000", "AvatarItemCoolDown")
+	// KoboldSummon/MammonSummon + ⑱: 0xBD/sub 0x14 / 0x15 with ZERO payload
+	// (config.init g_19d7050/g_19d7060); old 0x57/0x58 [u32 summonID] forms
+	// retired.
+	got = BuildAvatarKoboldSummon(7, 0, 0)
+	goldenHex(t, got, "b80100000000bd0005070000001400000000", "AvatarKoboldSummon")
+	got = BuildAvatarMammonSummon(7, 0, 0)
+	goldenHex(t, got, "b80100000000bd0005070000001500000000", "AvatarMammonSummon")
+	// OrderCoolDown/OrderWarmUp + ⑱: 0xBD/sub 0x2e / 0x2f (old 0x6d/0x6e
+	// per-method ops retired; bodies unchanged).
 	got = BuildAvatarOrderCoolDown(7, 5, 5000, 0, 0)
-	goldenHex(t, got, "b801000000006d000d0700000000050000008813000000000000", "AvatarOrderCoolDown")
+	goldenHex(t, got, "b80100000000bd000d070000002e050000008813000000000000", "AvatarOrderCoolDown")
 	got = BuildAvatarOrderWarmUp(7, 5, 1, 2, 0, 0)
-	goldenHex(t, got, "b801000000006e000b070000000005000000010200000000", "AvatarOrderWarmUp")
-	// StoneWhere g_1725621: method sub 0x60, body = where blob.
+	goldenHex(t, got, "b80100000000bd000b070000002f05000000010200000000", "AvatarOrderWarmUp")
+	// StoneWhere + ⑱: 0xBD/sub 0x0e (old 0x60 retired), body = where blob.
 	got = BuildAvatarStoneWhere(7, []byte{0xAB}, 0, 0)
-	goldenHex(t, got, "b801000000006000060700000000ab00000000", "AvatarStoneWhere")
+	goldenHex(t, got, "b80100000000bd0006070000000eab00000000", "AvatarStoneWhere")
 }
 
 func TestGolden169TaggedPropsFamily(t *testing.T) {
@@ -659,4 +666,23 @@ func TestGolden1222QuestAcceptDownlink(t *testing.T) {
 	golden1222Wire(t, BuildAcceptQuest(2, 1301, key, key),
 		"9c01ba853d8abd0025020000005d15050000000000000000000000000000000000000000000000000000000000006d0500009602000001",
 		"AcceptQuest idx4687")
+}
+
+// TestGolden1222AvatarFamilyByteLevel — ⑱ bd-dispatch-model 2026-12-30:
+// real golden-1222 downlink 0xBD frames (frames.json, eid=2, key
+// ba853d8a) byte-verify the corrected (0xBD, subID) builders:
+//   - bd_06 item_dur_update  t=466.041  [slot 05][82 00][82 00][3e 00 00 00]
+//   - bd_2a progress_begin   t=1242.98  [f32 3.0][stage 1][total 0]
+//   - bd_5e finish_quest     t=402.259  [qid 1301][30×00]
+func TestGolden1222AvatarFamilyByteLevel(t *testing.T) {
+	const key = uint64(0x8a3dba85)
+	golden1222Wire(t, BuildItemDurUpdate(2, 5, 130, 130, 62, key, key),
+		"9c01ba853d8abd000e020000000605820082003e0000006c0900005706000001",
+		"ItemDurUpdate golden bd_06")
+	golden1222Wire(t, BuildProgressBegin(2, 3.0, 1, 0, key, key),
+		"9c01ba853d8abd000f020000002a00004040010000000000604b00006934000001",
+		"ProgressBegin golden bd_2a")
+	golden1222Wire(t, BuildFinishQuest(2, 1301, key, key),
+		"9c01ba853d8abd0025020000005e1505000000000000000000000000000000000000000000000000000000000000ba050000da02000001",
+		"FinishQuest golden bd_5e")
 }
