@@ -186,13 +186,17 @@ func BuildAvatarUpdateRel(entityID uint32, a5, a6 uint64, method int64, x, y, z,
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }
 
-// BuildAvatarStateAdd: [u16 LE stateID][u8 count][u8 payloadLen][payload]
-// — state kind must be 2 or 4, count > 0. Recovered at 0x7f4bc0.
+// BuildAvatarStateAdd: [u16 LE stateID][u8 count][payload]
+// — ORIG tw2106serverc 0x816960 (wc extract) guards: payload byte-length must
+// be 2 or 4 (rsi) and stateID > 0 (rbx); count (rcx) carries NO guard —
+// golden-1222 bd_2c frames carry count byte 00 with 4B payload (t=1005.052 /
+// 1255.926). The old kind∈{2,4}/count>0 reading mislabeled rsi/rbx; ㉙ fix
+// 2026-12-30. kind rides the ORIG a6 register slot, not guarded.
 func BuildAvatarStateAdd(entityID uint32, stateID uint16, count int64, payload []byte, kind uint64, a5, a6 uint64) []byte {
-	if kind != 2 && kind != 4 {
+	if len(payload) != 2 && len(payload) != 4 {
 		return nil
 	}
-	if count <= 0 {
+	if stateID == 0 {
 		return nil
 	}
 	body := make([]byte, 0, len(payload)+3)
