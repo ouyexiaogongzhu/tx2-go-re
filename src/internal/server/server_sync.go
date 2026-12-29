@@ -300,10 +300,28 @@ func (s *Server) flushFriendPend() {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).flushInventoryPend
-func (s *Server) flushInventoryPend() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("flushInventoryPend: world=%d", n)
+func (s *Server) flushInventoryPend(e *aoiEntry) {
+	// why: ORIG aoiEnter.func9 @0x977400 tail-calls flushInventoryPend
+	// @0xa23d80 — one 0xBB res_insert per inventory cell at world entry
+	// (empty bag sends 0 frames, ORIG anchor 0); Go left this a no-caller
+	// stub, so the entry window carried no props family and the client
+	// stopped acking (lane ⑧ props-rca f519616e).
+	if e == nil || e.Sess == nil {
+		return
+	}
+	for _, c := range e.Inventory {
+		s.sendResInsertRow(e, uint16(c.ID), c.Count, 0, uint8(c.Page), uint8(c.Pos))
+	}
+}
+
+// sendResInsertRow frames one 0xBB item card (ORIG sendResInsert@0xa22860
+// -> BuildResInsert@0x7eca20): body = eid u32LE + BuildResInsertBBBody
+// minus its own leading eid (same [4:] strip as sendExchangeItemRows).
+func (s *Server) sendResInsertRow(e *aoiEntry, itemID uint16, cwrap int, kind, page, pos uint8) {
+	info, nameB := stallInfoFields(int(itemID), cwrap, 0)
+	body := append(u32le(uint32(e.WireEID)),
+		protocol.BuildResInsertBBBody(uint32(e.WireEID), itemID, nameB, info, kind, page, pos)[4:]...)
+	s.chanSeqSend(e.Sess, s.chanMethodFrame(e.Sess, 0xbb, body))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).flushLoadDirty
@@ -1530,15 +1548,15 @@ func (s *Server) sendForcedPositionSelf(sess *session.Session) {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).sendResInsert
-func (s *Server) sendResInsert(sess *session.Session) {
-	e := s.entryOfSession(sess)
-	if sess == nil {
+func (s *Server) sendResInsert(e *aoiEntry, slot store.InvSlot) {
+	// why: the placeholder sent BuildUpdateEntity op 0x12 — wrong op; the
+	// ORIG sender is the 0xBB item card of the inserted cell (lane ⑧
+	// props-rca f519616e 錯位判決).
+	if e == nil || e.Sess == nil {
 		return
 	}
-	if e != nil {
-		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	}
-	slog.Printf("sendResInsert: tag=%q", sess.Tag)
+	s.sendResInsertRow(e, uint16(slot.ID), slot.Count, 0, uint8(slot.Page), uint8(slot.Pos))
+	slog.Printf("sendResInsert: eid=%d item=%d", e.EID, slot.ID)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).sendResRemove
