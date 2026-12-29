@@ -645,3 +645,15 @@ func ParsePickleIntList(data []byte) []uint32 {
 	}
 	return out
 }
+
+// PyPickleCdurDict encodes {cdur: N} — the bb res_insert str2 durability
+// pickle (props-deep-20261230 §3, golden 85B str2
+// 80027d7100285504636475724b63752e = {cdur: 99}). ORIG emits BINPUT(0)
+// (71 00) after the EMPTY_DICT — a byte the other Go dict forms
+// (PyPickleIntMap/pyItemAttrPairs) do not carry.
+func PyPickleCdurDict(dur uint32) []byte {
+	out := []byte{0x80, 0x02, 0x7d, 0x71, 0x00, 0x28}
+	out = append(out, pickleStr("cdur")...)
+	out = append(out, pickleIntBytes(dur)...)
+	return append(out, 0x75, 0x2e)
+}

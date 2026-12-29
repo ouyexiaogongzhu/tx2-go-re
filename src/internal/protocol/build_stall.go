@@ -248,7 +248,7 @@ func BuildResInsertBB(eid uint32, itemID uint16, nameB []byte, it StallItemInfo,
 // [mid][lenBE16] wrapper，供 channel-frame 發送端（換裝 burst 0xBB 行）重用。
 // kind: 0=背包格 / 2=裝備位（equip-state-0x99-evidence §1.5；
 // equip-resinsert-bb-verify §1.2：kind=2 與 kind=0 同形、page=0、pos=裝備槽）。
-func BuildResInsertBBBody(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, kind, page, pos uint8) []byte {
+func BuildResInsertBBBody(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, kind, page, pos uint8, cdur ...uint16) []byte {
 	body := make([]byte, 0, 63+len(nameB))
 	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
 	body = append(body, kind, 1) // kind 參數（0 背包格 / 2 裝備位）、presence 常量 1
@@ -262,7 +262,18 @@ func BuildResInsertBBBody(eid uint32, itemID uint16, nameB []byte, it StallItemI
 	body = append(body, byte(it.Mwrap), byte(it.Mwrap>>8))
 	body = append(body, byte(it.Cwrap), byte(it.Cwrap>>8))
 	body = append(body, 0, 0, 0, 0) // other u32：golden 全 0
-	body = append(body, 0)          // str2 packed_str：空串單 len 字節
+	// str2 packed_str：空串單 len 字節；cdur>0 → [len]{cdur:N} pickle
+	//（golden 85B kind=2 str2 = 10 80027d7100285504636475724b63752e，
+	// props-deep-20261230 §3；ORIG 50 純形 + 背包格 kind=0 全無 cdur）。
+	// TODO(data): cdur 唯一實接源是 EquipSlot.Dur（sendExchangeItemRows
+	// kind=2）；背包格（InvSlot）不接，與 ORIG 捕獲一致。
+	if len(cdur) > 0 && cdur[0] > 0 {
+		p := PyPickleCdurDict(uint32(cdur[0]))
+		body = append(body, byte(len(p)))
+		body = append(body, p...)
+	} else {
+		body = append(body, 0)
+	}
 	body = append(body, page, pos)
 	for i := 0; i < 30; i++ { // BuildResInsert pad 迴圈（g_1725b70=30）
 		body = append(body, 0)

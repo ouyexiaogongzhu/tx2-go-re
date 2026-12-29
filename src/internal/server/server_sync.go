@@ -600,7 +600,7 @@ func (s *Server) sendExchangeItemRows(e *aoiEntry, invBefore []store.InvSlot, eq
 			continue
 		}
 		info, nameB := stallInfoFields(slot.ID, 1, 0) // golden kind=2 cwrap=1
-		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(slot.ID), nameB, info, 2, 0, uint8(slot.Part))[4:])
+		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(slot.ID), nameB, info, 2, 0, uint8(slot.Part), uint16(slot.Dur))[4:])
 		mdur, rpr := uint16(slot.Dur), uint32(slot.MaxDur)
 		if it, ok := itemdata.Get(slot.ID); ok {
 			mdur, rpr = uint16(it.Mdur), uint32(it.Rpr)
