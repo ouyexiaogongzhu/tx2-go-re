@@ -1,8 +1,9 @@
-# Deterministic text-only audit of tx2-map-v8.html (no visual claims here;
-# visual semantics are corroborated separately by the local VLM + human review).
-#
-# Usage: python3 tools/v7/audit_v8.py <v7.html> <v8.html>
-# Exit 0 = all assertions pass; each check prints PASS/FAIL with numbers.
+"""Deterministic text-only audit of tx2-map-v8.html (no visual claims here;
+visual semantics are corroborated separately by the local VLM + human review).
+
+Usage: python3 tools/v7/audit_v8.py <v7.html> <v8.html>
+Exit 0 = all assertions pass; each check prints PASS/FAIL with numbers.
+"""
 
 import os
 import re
