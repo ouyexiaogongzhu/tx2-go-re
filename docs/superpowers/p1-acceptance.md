@@ -52,7 +52,7 @@ P1 MAINLINE: FAIL M5 reason=missing:second-enterWorld
 - 已知坑：e2e probe 預設選 `SeedChar`（live DB 無此列）必撞 `entry_deny no_char`——上機請選 botv43 名下角色，勿用 probe 預設名。
 - **重登流程（步驟 8）**：先停舊 cluster（清掉舊 run 的連線與 span 上下文），再起新 run（2026-12-26 實測：進程全部為 `bin/tw2*` 前綴——tw2cluster/tw2gate/tw2map/tw2dbmgr/tw2game/tw2chat/tw2team，共 17 個）：
   ```
-  # 1) 列出現行 cluster 進程
+  # 1) 列出現行 cluster 進程（注意：pgrep 會連調用 shell 自身含該字串一併列出，kill 時跳過該 pid 以免誤殺自己終端——auditpacc2 M-c）
   pgrep -af 'bin/tw2'
   # 2) 對上面列出的每個 pid 逐一 kill（勿 pkill 整批，避免誤殺）
   kill <pid> <pid> ...
