@@ -345,7 +345,16 @@ func TestD20A7A11RawKeyFamily(t *testing.T) {
 	}
 	for _, id := range keys {
 		sig := e.Signal
-		s.dispatchIE(sess, &protocol.IE{ID: id, Body: u32le(1), Len: 4})
+		// 0x99 is decompile-derived with a parse gate (parseExchangeInvEqu
+		// rejects len 4..6; ORIG 无法解析不动手, evidence golden-1222). Feed its
+		// accepted 3B form so this family keeps pinning dispatch reachability
+		// (Signal++); parse shapes are pinned by equip_exchange_body_test.go.
+		// fix-log 20261229 §2.
+		body := u32le(1)
+		if id == 0x99 {
+			body = []byte{0, 0, 0}
+		}
+		s.dispatchIE(sess, &protocol.IE{ID: id, Body: body, Len: len(body)})
 		if e.Signal != sig+1 {
 			t.Fatalf("IE 0x%02x did not reach its handler (Signal %d->%d)",
 				id, sig, e.Signal)
