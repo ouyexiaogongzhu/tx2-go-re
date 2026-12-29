@@ -1,0 +1,19 @@
+{
+  "case_id": "w5p04_version_point_summary",
+  "cand_id": 59,
+  "fid": "msg_003a_version_point_summary",
+  "seq": 4,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "3a0000000000000000000000000000000000000000000000000000000000000000",
+  "mutate": {},
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_003a_version_point_summary",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p04_version_point_summary",
+    "attempt_id": 1
+  }
+}

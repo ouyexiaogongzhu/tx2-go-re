@@ -1,0 +1,19 @@
+{
+  "case_id": "w5p09_restore_client",
+  "cand_id": 56,
+  "fid": "msg_0037_restore_client",
+  "seq": 9,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "37000000000000000000000000",
+  "mutate": {},
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0037_restore_client",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p09_restore_client",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "case_id": "w5p05_resource_fragment",
+  "cand_id": 60,
+  "fid": "msg_003b_resource_fragment",
+  "seq": 5,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "3b00000000",
+  "mutate": {
+    "flags": [
+      1,
+      2,
+      64,
+      255
+    ]
+  },
+  "note": "flags 1=first 2=final 0x40=? per cheatsheet",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_003b_resource_fragment",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p05_resource_fragment",
+    "attempt_id": 1
+  }
+}

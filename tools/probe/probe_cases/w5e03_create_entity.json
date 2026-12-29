@@ -1,0 +1,20 @@
+{
+  "case_id": "w5e03_create_entity",
+  "cand_id": 11,
+  "fid": "msg_000a_create_entity",
+  "seq": null,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": null,
+  "mutate": {},
+  "note": "down-only (9c01 dispatch); pos confirmed f32[3] at body offset 8",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_000a_create_entity",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5e03_create_entity",
+    "attempt_id": 1
+  }
+}

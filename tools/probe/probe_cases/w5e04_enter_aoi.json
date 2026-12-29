@@ -1,0 +1,20 @@
+{
+  "case_id": "w5e04_enter_aoi",
+  "cand_id": 13,
+  "fid": "msg_000c_enter_aoi",
+  "seq": null,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": null,
+  "mutate": {},
+  "note": "down-only (9c01 dispatch); insert CBP/CCP order per cheatsheet §5.2",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_000c_enter_aoi",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5e04_enter_aoi",
+    "attempt_id": 1
+  }
+}
