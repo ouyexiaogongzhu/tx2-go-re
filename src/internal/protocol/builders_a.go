@@ -596,3 +596,34 @@ func BuildDetailedPosition(entityID uint32, pos [3]float32, dir [3]float32, targ
 	}
 	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
 }
+
+// BuildSpaceViewport: [u32 LE spaceID][u32 LE playerEID][u32 LE vehicleID]
+// [u8 viewport] = 13B body, via BuildClientInterfaceFixed (a5==0 -> the
+// [00][09]+13B fixed form recorded by pk-9aade2be). Client contract (tw2.exe
+// handler func_48dbe0, lane-55 client-entry-handlers slice): reads 12B
+// [u32 a][u32 b=entityID][u32 c]; b==0 -> viewport remove (refcount--),
+// b!=0 -> add/update; the canonical 13th byte is the viewport key the
+// handler stores at [esi+0x2a74] and enterAoI 0x48ddd0 consumes
+// (pk-dbaf4eac field-order adjudication: [spaceID][playerEID][vehicleID][viewport]).
+// tw2-only frame: ORIG tw2106serverc never emits it (tw2e2e orig-mode mercury
+// ids ff/05/06/07/08/80/81/82; pk-f75c33e5 D7 landed the 13B synth at commit
+// e659759 gate PASS — real client received it, no side effects; that variant
+// used the mercFrame [00][09][len BE16] envelope, the no-length fixed form
+// here matches the pk-9aade2be/cheatsheet record — envelope shape stays A/B
+// open, the 13B body is the byte-exact deliverable). No ORIG send site exists
+// in decomp, so per 無觸發不發明 this builder is UNWIRED: no server path
+// references it (reverse_gate only audits referenced builders). Proposed
+// trigger (dial2 bridge.py:841 order): after 0x07 createCellPlayer, before
+// the 0x0A createEntity storm — proposal only, not wired here.
+func BuildSpaceViewport(spaceID, playerEID, vehicleID uint32, viewport uint8, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 13)
+	body = append(body, le32(spaceID)...)
+	body = append(body, le32(playerEID)...)
+	body = append(body, le32(vehicleID)...)
+	body = append(body, viewport)
+	methodID := uint8(a5)
+	if int64(a5) <= 0 {
+		methodID = uint8(ciID("space_viewport", 0x09))
+	}
+	return BuildClientInterfaceFixed(uint32(methodID), body, len(body), len(body), a5, a6)
+}

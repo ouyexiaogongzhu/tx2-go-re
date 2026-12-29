@@ -116,6 +116,7 @@ var decompCitedIDs = map[byte]string{
 	0xf8: "BuildEntityProperty@0x801480 propType 0x38 (BuildMonsterTaggedPropsFull)",
 	0xf9: "BuildEntityProperty@0x801480 propType 0x39 (monster souls family)",
 	0xfa: "BuildEntityProperty@0x801480 propType 0x3a (BuildStallSemiArgs)",
+	0x09: "BuildSpaceViewport (builders_a lane 57) — client tw2.exe 0x48dbe0 idx09 viewport handler (12B read + 13th viewport-key byte, pk-dbaf4eac); tw2-only synth: ORIG never sends (pk-f75c33e5/pk-9aade2be), D7 landed gate PASS e659759; UNWIRED (no server reference — audited only if ever wired)",
 }
 
 // builderRegistry — protocol 包全部 exported Build*（129；新 builder 必須入冊，
@@ -254,6 +255,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildMonsterSoulsValue":          BuildMonsterSoulsValue,
 	"BuildNpcDialog":                  BuildNpcDialog,
 	"BuildNpcDialog2":                 BuildNpcDialog2,
+	"BuildSpaceViewport":              BuildSpaceViewport,
 }
 
 // embeddedBodyBuilders — 輸出是內嵌 body、不是獨立下行 CI 幀的 builder：
