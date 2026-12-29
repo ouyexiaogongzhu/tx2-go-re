@@ -1,0 +1,43 @@
+# Step 2 — b801-ghost-14B disposition (2026-12-29, wt-w6 @ proto/w6-semantic 719a203)
+
+CONCLUSION: b801-ghost-14B is an implementation defect (Go emitter + naive IE
+splitter), NOT a protocol feature — down b801 does not exist in the protocol
+(golden corpus down b801 = 0/72054 frames), so the fix belongs in parsing
+classification, which is now enforced in tools/verify/semantic_verifier.py
+classify_frame (three guards), not as a family annotation.
+
+## One-line verdict with anchors (all absolute paths, wt-w6 @ 719a203)
+
+- Emitter (defect source): onSaveShortcut ghost IE 0xC0 path mis-sent a 14B
+  BuildClientInterface(0x05) frame — /home/vincent/rea-work/tx2-go-re-wt-w6/src/internal/server/server_sync.go:786
+- Mis-split (parse defect): a 31B position frame with head byte `02 00`
+  (sample /home/vincent/rea-work/tx2-go-re-wt-w6/protocol.json uplink key
+  `b801|31` = b801ba853d8a0200c0c5440000803f000097c300) was walked as IE 0xC0
+  into a 14B ghost frame; discriminator isOpaqueMovementBundle routes heads
+  02/03/05 and bd 00 10 ack-only BEFORE any IE split —
+  /home/vincent/rea-work/tx2-go-re-wt-w6/src/internal/server/server_login.go:584
+- KEY0 GATE: key=00000000 envelope never reaches the wire —
+  dropKeyZeroEnvelope /home/vincent/rea-work/tx2-go-re-wt-w6/src/internal/server/server_core.go:576
+  (call site /home/vincent/rea-work/tx2-go-re-wt-w6/src/internal/server/server_core.go:515)
+- Truth-table test: TestDropKeyZeroEnvelope —
+  /home/vincent/rea-work/tx2-go-re-wt-w6/src/internal/server/b8_opaque_movement_test.go:155
+- Live defect record (pre-fix, sid=45535, 4 frames):
+  /home/vincent/rea-work/tx2-go-re/run/framelog-c0ack.log
+- W1 recon registry (generated at git_head b82a238; line refs there show
+  :496 drift vs this branch — superseded by the :576/:584 anchors above):
+  /home/vincent/rea-work/tx2-go-re/tools/recon/p0_state/ghost_status.json
+- Staged counterexample (never mapped to a family):
+  /home/vincent/rea-work/tx2-go-re-wt-w6/staging/matrix_serverimpl_candidates.json
+  counterexamples[0] defect=b801-ghost-14B
+
+## Verifier enforcement (Step 1 output)
+
+- classify_frame guards: down b801 => ghost-rejected; up b801 key==00000000
+  => ghost-rejected; movement heads (02/03/05, bd 00 10) => opaque-movement,
+  no IE split.
+- Golden corpus check (/home/vincent/rea-work/tx2-go-re-wt-w6/reports/w6-prep-20261229/step1_classify.log):
+  frames=72054, ghost-rejected=0, opaque-movement=28288, b801-uplink=640,
+  GUARD_CHECK=PASS (live defect frame b801000000000500010000000000 rejected
+  in both `down` and key0-`up` forms; 31B position frame classified opaque,
+  not IE-split).
+- Status: NOT INCONCLUSIVE — defect-classified, guards verified by step1_classify.log.

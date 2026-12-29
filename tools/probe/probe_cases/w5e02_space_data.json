@@ -1,0 +1,20 @@
+{
+  "case_id": "w5e02_space_data",
+  "cand_id": 8,
+  "fid": "msg_0008_space_data",
+  "seq": null,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": null,
+  "mutate": {},
+  "note": "down-only; probe = record/synthesize for dial2 bundle compare, no uplink send",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0008_space_data",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5e02_space_data",
+    "attempt_id": 1
+  }
+}

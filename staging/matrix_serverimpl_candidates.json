@@ -1,0 +1,2580 @@
+{
+ "meta": {
+  "generated_at": "2026-12-29T22:20:15",
+  "git_head": "435a0708a84390b5b3fda121c52c274d022aa6f1",
+  "protocol_json_sha256": "f90a64cebaee9a55aa784ed00e83930edc2c41ce44dd7c9f99c8b838e81e75ac",
+  "denominator": 73,
+  "denominator_source": "MCP protocol_search source=matrix side=protocol",
+  "evidence_sources": {
+   "cheatsheet": "re/CLIENT-WIRE-CHEATSHEET.md:1-252",
+   "framelog": "src/internal/server/framelog.go:344",
+   "server_login": "src/internal/server/server_login.go:1-4805"
+  },
+  "level_rule": "verified=双源+joiner_check重放; inferred=單源或未重放; no_match=雙缺"
+ },
+ "summary": {
+  "impl_candidates": 73,
+  "verified": 2,
+  "inferred": 71,
+  "no_match": 0,
+  "total": 73
+ },
+ "families": [
+  {
+   "id": 1,
+   "msg_id": "0x00",
+   "name": "authenticate",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:19",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:19",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:456",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1059",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 2,
+   "msg_id": "0x01",
+   "name": "bandwidthNotification",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:20",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:20",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1214",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 3,
+   "msg_id": "0x02",
+   "name": "updateFrequencyNotification",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:21",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:21",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:603",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:624",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1237",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 4,
+   "msg_id": "0x03",
+   "name": "tickSync",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:22",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:22",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:626",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1241",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 5,
+   "msg_id": "0x04",
+   "name": "setGameTime",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildServerTime.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:23",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildServerTime.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 6,
+   "msg_id": "0x05",
+   "name": "resetEntities",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:24",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:24",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/0005",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "000500"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:33",
+     "kind": "go-frameNames-registry",
+     "name": "resetEntities",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:628",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 7,
+   "msg_id": "0x06",
+   "name": "createBasePlayer",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateBasePlayer.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:25",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/0006",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "00060006010000000200"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:34",
+     "kind": "go-frameNames-registry",
+     "name": "createBasePlayer",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:2853",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateBasePlayer.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 8,
+   "msg_id": "0x07",
+   "name": "createCellPlayer",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCellPlayerAttrStream.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:26",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/0007",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "0007026d010000000000000000c0c544"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:35",
+     "kind": "go-frameNames-registry",
+     "name": "createCellPlayer",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1243",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCellPlayerAttrStream.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCellPlayerAttrValues.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCellPlayerHeaderV.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateBasePlayer.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 9,
+   "msg_id": "0x08",
+   "name": "spaceData",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceData.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:27",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/0008",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "0008005d010000000000000000000000"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:36",
+     "kind": "go-frameNames-registry",
+     "name": "spaceData",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:458",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1061",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1249",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceData.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 10,
+   "msg_id": "0x09",
+   "name": "spaceViewportInfo",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--EncodeItemInfoPayload.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:28",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:37",
+     "kind": "go-frameNames-registry",
+     "name": "spaceViewport",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1365",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--EncodeItemInfoPayload.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--InjectItemInfoExtras.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--PackItemInfoValue.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--PyPickleBoatInfo.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 11,
+   "msg_id": "0x0a",
+   "name": "createEntity",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:29",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0a|48",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0a001e0b002000770000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0a|50",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0a002001002000770000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0a|51",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0a0021010040002a0079"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0a|52",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0a002209002000770000"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:38",
+     "kind": "go-frameNames-registry",
+     "name": "createEntity",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:461",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1251",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 12,
+   "msg_id": "0x0b",
+   "name": "updateEntity",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildUpdateEntity.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:30",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0b|158",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0b008c02000000180000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0b|169",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0b009702000000180000"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:463",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1253",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildUpdateEntity.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 13,
+   "msg_id": "0x0c",
+   "name": "enterAoI",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:31",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0c|21",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0c010040000ad2000000"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:39",
+     "kind": "go-frameNames-registry",
+     "name": "enterAoI",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1255",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 14,
+   "msg_id": "0x0d",
+   "name": "enterAoIThruViewport",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:32",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1257",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 15,
+   "msg_id": "0x0e",
+   "name": "enterAoIOnVehicle",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:33",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0e|25",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0e020000001100000009"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1259",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 16,
+   "msg_id": "0x0f",
+   "name": "leaveAoI",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLeaveAoI.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:34",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/000f",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "000f000402000000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|0f|22",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a0f0004b70c5000cc1100"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLeaveAoI.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 17,
+   "msg_id": "0x10",
+   "name": "relativePositionReference",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:35",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:35",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1261",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 18,
+   "msg_id": "0x11",
+   "name": "setSpaceViewport",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:36",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:36",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1263",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:3282",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:4007",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 19,
+   "msg_id": "0x12",
+   "name": "setVehicle",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:37",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1265",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 20,
+   "msg_id": "0x13",
+   "name": "avatarUpdateNoAliasFullPosYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:38",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 21,
+   "msg_id": "0x14",
+   "name": "avatarUpdateNoAliasFullPosYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:39",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1267",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 22,
+   "msg_id": "0x15",
+   "name": "avatarUpdateNoAliasFullPosYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:40",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1269",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 23,
+   "msg_id": "0x16",
+   "name": "avatarUpdateNoAliasFullPosNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:41",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1271",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 24,
+   "msg_id": "0x17",
+   "name": "avatarUpdateNoAliasOnChunkYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:42",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 25,
+   "msg_id": "0x18",
+   "name": "avatarUpdateNoAliasOnChunkYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:43",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 26,
+   "msg_id": "0x19",
+   "name": "avatarUpdateNoAliasOnChunkYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:44",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 27,
+   "msg_id": "0x1a",
+   "name": "avatarUpdateNoAliasOnChunkNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:45",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 28,
+   "msg_id": "0x1b",
+   "name": "avatarUpdateNoAliasOnGroundYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:46",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 29,
+   "msg_id": "0x1c",
+   "name": "avatarUpdateNoAliasOnGroundYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:47",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 30,
+   "msg_id": "0x1d",
+   "name": "avatarUpdateNoAliasOnGroundYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:48",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 31,
+   "msg_id": "0x1e",
+   "name": "avatarUpdateNoAliasOnGroundNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:49",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 32,
+   "msg_id": "0x1f",
+   "name": "avatarUpdateNoAliasNoPosYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:50",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 33,
+   "msg_id": "0x20",
+   "name": "avatarUpdateNoAliasNoPosYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:51",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:3293",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:4014",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 34,
+   "msg_id": "0x21",
+   "name": "avatarUpdateNoAliasNoPosYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:52",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 35,
+   "msg_id": "0x22",
+   "name": "avatarUpdateNoAliasNoPosNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:53",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 36,
+   "msg_id": "0x23",
+   "name": "avatarUpdateAliasFullPosYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:54",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1273",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 37,
+   "msg_id": "0x24",
+   "name": "avatarUpdateAliasFullPosYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:55",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 38,
+   "msg_id": "0x25",
+   "name": "avatarUpdateAliasFullPosYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:56",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1275",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 39,
+   "msg_id": "0x26",
+   "name": "avatarUpdateAliasFullPosNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:57",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1467",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 40,
+   "msg_id": "0x27",
+   "name": "avatarUpdateAliasOnChunkYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:58",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1469",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 41,
+   "msg_id": "0x28",
+   "name": "avatarUpdateAliasOnChunkYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:59",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1471",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 42,
+   "msg_id": "0x29",
+   "name": "avatarUpdateAliasOnChunkYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:60",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 43,
+   "msg_id": "0x2a",
+   "name": "avatarUpdateAliasOnChunkNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:61",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 44,
+   "msg_id": "0x2b",
+   "name": "avatarUpdateAliasOnGroundYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:62",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1473",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 45,
+   "msg_id": "0x2c",
+   "name": "avatarUpdateAliasOnGroundYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:63",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1475",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 46,
+   "msg_id": "0x2d",
+   "name": "avatarUpdateAliasOnGroundYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:64",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1477",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 47,
+   "msg_id": "0x2e",
+   "name": "avatarUpdateAliasOnGroundNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:65",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1479",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 48,
+   "msg_id": "0x2f",
+   "name": "avatarUpdateAliasNoPosYawPitchRoll",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:66",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 49,
+   "msg_id": "0x30",
+   "name": "avatarUpdateAliasNoPosYawPitch",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:67",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:3295",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:4016",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 50,
+   "msg_id": "0x31",
+   "name": "avatarUpdateAliasNoPosYaw",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:68",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 51,
+   "msg_id": "0x32",
+   "name": "avatarUpdateAliasNoPosNoDir",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:69",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 52,
+   "msg_id": "0x33",
+   "name": "detailedPosition",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildDetailedPosition.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:70",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    },
+    {
+     "ref": "protocol.json:families/9c01|33|44",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a330200000000c0c54400"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:40",
+     "kind": "go-frameNames-registry",
+     "name": "detailedPosition",
+     "strength": "exact"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildDetailedPosition.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 53,
+   "msg_id": "0x34",
+   "name": "forcedPosition",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildForcedPosition.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:71",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildForcedPosition.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 54,
+   "msg_id": "0x35",
+   "name": "controlEntity",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:72",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEntityClientMethod.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEntityClientMethodSub.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEntityProperty.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 55,
+   "msg_id": "0x36",
+   "name": "voiceData",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildQuestDataUpdate.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:73",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildQuestDataUpdate.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceData.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceDataRemoveEntry.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceDataTod.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 56,
+   "msg_id": "0x37",
+   "name": "restoreClient",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildClientInterface.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:74",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildClientInterface.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildClientInterfaceFixed.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildDispatchClient.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEntityClientMethod.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 57,
+   "msg_id": "0x38",
+   "name": "restoreBaseApp",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:75",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacketWith.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--baseAppIPBytes.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 58,
+   "msg_id": "0x39",
+   "name": "versionPointIdentity",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:76",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:76",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 59,
+   "msg_id": "0x3a",
+   "name": "versionPointSummary",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:77",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:77",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 60,
+   "msg_id": "0x3b",
+   "name": "resourceFragment",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:78",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:78",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 61,
+   "msg_id": "0x3c",
+   "name": "resourceVersionStatus",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginStatus.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:79",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginStatus.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 62,
+   "msg_id": "0x3d",
+   "name": "resourceVersionTag",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BoatTaggedTags.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:80",
+     "kind": "client-msg-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BoatTaggedTags.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildBoatTaggedPropsN.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildDakTaggedPropsN.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildMonsterTaggedProps.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 63,
+   "msg_id": "0x40|propertyDataID",
+   "name": "propertyChannel(lv/aspect/physique)",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "無",
+   "strength": "無",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:§4-property-table",
+     "kind": "client-prop-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 64,
+   "msg_id": "0x81",
+   "name": "characterCount",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterCount.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "protocol.json:families/0081",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "008100150100000004020eb0a2cbb9b6"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:42",
+     "kind": "go-frameNames-registry",
+     "name": "characterCount",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1280",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterCount.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 65,
+   "msg_id": "0x82",
+   "name": "characterDetail",
+   "direction": "s2c",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterDetail.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "protocol.json:families/0082",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "0082002201000000035431300a000000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|82|112",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a82005eb1002100b10000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|82|182",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a8200a4b4002100b40000"
+    },
+    {
+     "ref": "protocol.json:families/9c01|82|222",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "9c01ba853d8a8200ccaa002100aa0000"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:43",
+     "kind": "go-frameNames-registry",
+     "name": "characterDetail",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1283",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterDetail.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 66,
+   "msg_id": "0xB8",
+   "name": "baseAppLogin(tx2)",
+   "direction": "c2s",
+   "current_server_impl": 1,
+   "level": "verified",
+   "handler_candidate": "tools/recon/p0_state/joiner_check.json;b801/token",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "protocol.json:envelopes/b801",
+     "kind": "golden-envelope",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/framelog.go:342",
+     "kind": "go-clientOpNames(IE 0xC0 token)",
+     "name": "token",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:792 [case 0xC0(token)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1026 [case 0xC0(token)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1447 [case 0xC0(token)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:4386 [case 0xC0(token)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:4409 [case 0xC0(token)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:842 [case 0xC2(createChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1220 [case 0xC2(createChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:465 [case 0xC3(selectChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1222 [case 0xC3(selectChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:2869 [case 0xC3(selectChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:2875 [case 0xC3(selectChar)]",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "symbol": "onAccountLogin",
+     "va": "0x954820",
+     "ref": "tools/recon/p0_state/joiner_check.json;b801/token",
+     "strength": "exact",
+     "kind": "orig-va-anchor"
+    },
+    {
+     "symbol": "selectCharacter",
+     "va": "0x9661e0",
+     "ref": "tools/recon/p0_state/joiner_check.json;selectChar",
+     "strength": "exact",
+     "kind": "orig-va-anchor"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacketWith.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [
+    "b801/token",
+    "selectChar"
+   ],
+   "gap": "無"
+  },
+  {
+   "id": 67,
+   "msg_id": "0xBC",
+   "name": "baseAppLogin+ack",
+   "direction": "c2s",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "protocol.json:envelopes/bc01",
+     "kind": "golden-envelope",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:1444",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacketWith.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 68,
+   "msg_id": "0xC1",
+   "name": "enableEntities",
+   "direction": "c2s",
+   "current_server_impl": 1,
+   "level": "inferred",
+   "handler_candidate": "re/CLIENT-WIRE-CHEATSHEET.md:108",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:108",
+     "kind": "client-c2s-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:2858",
+     "kind": "go-handler-case",
+     "strength": "heuristic"
+    }
+   ],
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 69,
+   "msg_id": "0xC2",
+   "name": "createCharacter",
+   "direction": "c2s",
+   "current_server_impl": 1,
+   "level": "verified",
+   "handler_candidate": "extract/decompiled/supplement/server--__*Server.onCreateCharacter.c",
+   "strength": "exact",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:§5.1-5",
+     "kind": "client-live-verified",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": [
+    {
+     "ref": "src/internal/server/server_login.go:842",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    },
+    {
+     "ref": "src/internal/server/server_login.go:1220",
+     "kind": "go-handler-case",
+     "strength": "exact"
+    }
+   ],
+   "orig_evidence": [
+    {
+     "symbol": "Server.onCreateCharacter",
+     "va": "0x963fc0",
+     "ref": "extract/decompiled/supplement/server--__*Server.onCreateCharacter.c",
+     "strength": "exact",
+     "kind": "orig-va-anchor"
+    },
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/server--__*Server.onCreateCharacter.c",
+     "kind": "orig-corpus-builder",
+     "strength": "exact"
+    }
+   ],
+   "reproduced": [
+    "createChar"
+   ],
+   "gap": "無"
+  },
+  {
+   "id": 70,
+   "msg_id": "0xFF",
+   "name": "replyEnvelope",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "無",
+   "strength": "無",
+   "client_evidence": [
+    {
+     "ref": "protocol.json:families/00ff",
+     "kind": "golden-hex",
+     "strength": "exact",
+     "sample": "00ff00000009b81f0100ba853d8aa5"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": "無",
+   "reproduced": [],
+   "gap": "缺ORIG file:line；語義未重放→不准升verified"
+  },
+  {
+   "id": 71,
+   "msg_id": "0xFF#install",
+   "name": "channelInstall(onBaseAppReply)",
+   "direction": "s2c",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginReply.c",
+   "strength": "heuristic",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:§2-id-space",
+     "kind": "client-id-space-rule",
+     "strength": "heuristic"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginReply.c",
+     "kind": "orig-corpus-builder",
+     "strength": "heuristic"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 72,
+   "msg_id": "b8:0x02",
+   "name": "avatarUpdateImplicit(b8-wrapped)",
+   "direction": "c2s",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:102",
+     "kind": "client-c2s-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  },
+  {
+   "id": 73,
+   "msg_id": "b8:0x03",
+   "name": "avatarUpdateExplicit(b8-wrapped)",
+   "direction": "c2s",
+   "current_server_impl": 0,
+   "level": "inferred",
+   "handler_candidate": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+   "strength": "prefix",
+   "client_evidence": [
+    {
+     "ref": "re/CLIENT-WIRE-CHEATSHEET.md:103",
+     "kind": "client-c2s-table",
+     "strength": "exact"
+    }
+   ],
+   "go_evidence": "無",
+   "orig_evidence": [
+    {
+     "ref": "~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c",
+     "kind": "orig-corpus-builder",
+     "strength": "prefix"
+    }
+   ],
+   "reproduced": [],
+   "gap": "語義未重放→不准升verified"
+  }
+ ],
+ "counterexamples": [
+  {
+   "defect": "b801-ghost-14B",
+   "layout": "[b8 01][key=00000000][05][00 01 00 00 00 00 00] — 14B BuildClientInterface(0x05) mis-sent from onSaveShortcut via ghost ",
+   "rule": "classify_frame rejects; never mapped to a family"
+  }
+ ]
+}

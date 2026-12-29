@@ -1,0 +1,24 @@
+{
+  "case_id": "w5p06_set_game_time",
+  "cand_id": 5,
+  "fid": "msg_0004_set_game_time",
+  "seq": 6,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "0400000000",
+  "mutate": {
+    "game_time": [
+      0,
+      86400
+    ]
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0004_set_game_time",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p06_set_game_time",
+    "attempt_id": 1
+  }
+}

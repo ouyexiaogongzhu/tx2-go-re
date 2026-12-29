@@ -1,0 +1,24 @@
+{
+  "case_id": "w5p07_control_entity",
+  "cand_id": 54,
+  "fid": "msg_0035_control_entity",
+  "seq": 7,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "350000000000",
+  "mutate": {
+    "on": [
+      0,
+      1
+    ]
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0035_control_entity",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p07_control_entity",
+    "attempt_id": 1
+  }
+}
