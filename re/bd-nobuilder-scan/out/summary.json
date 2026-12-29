@@ -1,0 +1,740 @@
+[
+ {
+  "exe": "tw2actcode.exe",
+  "nfuncs": 12534,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x66b7e6",
+     "target": "0xde8768",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x77cf77(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x66b81c",
+     "target": "0xde87d8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x77cfb1(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x66b82e",
+     "target": "0xde87d0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x77cf97(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 114,
+   "0x5a": 35,
+   "0x5b": 51
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2actcodeq.exe",
+  "nfuncs": 6481,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {},
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 76,
+   "0x5a": 15,
+   "0x5b": 19
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2chat.exe",
+  "nfuncs": 4119,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x4f3ea6",
+     "target": "0x691ef0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x19e03f(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x4f3edc",
+     "target": "0x691f60",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x19e079(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x4f3eee",
+     "target": "0x691f58",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x19e05f(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 47,
+   "0x5a": 9,
+   "0x5b": 9
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2cluster.exe",
+  "nfuncs": 3994,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {},
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 50,
+   "0x5a": 7,
+   "0x5b": 13
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2ctl.exe",
+  "nfuncs": 4433,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x504826",
+     "target": "0x6bad48",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x1b6517(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x50485c",
+     "target": "0x6badb8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x1b6551(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x50486e",
+     "target": "0x6badb0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x1b6537(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 50,
+   "0x5a": 9,
+   "0x5b": 17
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2dbmgr.exe",
+  "nfuncs": 9438,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x503706",
+     "target": "0xb51d10",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x64e5ff(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x50373c",
+     "target": "0xb51d80",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x64e639(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x50374e",
+     "target": "0xb51d78",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x64e61f(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 88,
+   "0x5a": 32,
+   "0x5b": 40
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2game.exe",
+  "nfuncs": 4325,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x4f7586",
+     "target": "0x6a07a8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x1a9217(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x4f75bc",
+     "target": "0x6a0818",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x1a9251(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x4f75ce",
+     "target": "0x6a0810",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x1a9237(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 49,
+   "0x5a": 9,
+   "0x5b": 14
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2gate.exe",
+  "nfuncs": 15895,
+  "bems": "0x7e2880",
+  "n_bems_calls": 34,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x532e46",
+     "target": "0x1725b50",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x11f2cff(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x532e7c",
+     "target": "0x1725bc0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x11f2d39(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x532e8e",
+     "target": "0x1725bb8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x11f2d1f(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 153,
+   "0x5a": 64,
+   "0x5b": 73
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2gm.exe",
+  "nfuncs": 12659,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x6806a6",
+     "target": "0xe0f728",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x78f077(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x6806dc",
+     "target": "0xe0f798",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x78f0b1(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x6806ee",
+     "target": "0xe0f790",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x78f097(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 114,
+   "0x5a": 36,
+   "0x5b": 49
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2map.exe",
+  "nfuncs": 15879,
+  "bems": "0x7eb380",
+  "n_bems_calls": 34,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x533426",
+     "target": "0x1728b58",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x11f5727(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x53345c",
+     "target": "0x1728bc8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x11f5761(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x53346e",
+     "target": "0x1728bc0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x11f5747(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 153,
+   "0x5a": 65,
+   "0x5b": 73
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2mini.exe",
+  "nfuncs": 11984,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x643be6",
+     "target": "0xd838e0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x73fcef(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x643c1c",
+     "target": "0xd83950",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x73fd29(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x643c2e",
+     "target": "0xd83948",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x73fd0f(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 108,
+   "0x5a": 33,
+   "0x5b": 46
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2native.exe",
+  "nfuncs": 10050,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x506a86",
+     "target": "0x193b500",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x1434a6f(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x506abc",
+     "target": "0x193b570",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x1434aa9(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x506ace",
+     "target": "0x193b568",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x1434a8f(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 88,
+   "0x5a": 38,
+   "0x5b": 39
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2server.exe",
+  "nfuncs": 16625,
+  "bems": "0x803bc0",
+  "n_bems_calls": 38,
+  "calls_hit_2b_5a_5b": [
+   {
+    "site": "0xaaccf1",
+    "func": "tx2/internal/server.R279SmokeForTest",
+    "hit": {
+     "0x5b": [
+      "cmpq   $0x5b,0xf2a42e(%rip)"
+     ]
+    }
+   }
+  ],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x529986",
+     "target": "0x19d7090",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x14ad6ff(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x5299bc",
+     "target": "0x19d7100",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x14ad739(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x5299ce",
+     "target": "0x19d70f8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x14ad71f(%rip)"
+    },
+    {
+     "site": "0xa961b0",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee97fd(%rip)"
+    },
+    {
+     "site": "0xa962d2",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee96db(%rip)"
+    },
+    {
+     "site": "0xa96375",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee9638(%rip)"
+    },
+    {
+     "site": "0xa9644b",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee9562(%rip)"
+    },
+    {
+     "site": "0xa964f1",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee94bc(%rip)"
+    },
+    {
+     "site": "0xa965ec",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee93c1(%rip)"
+    },
+    {
+     "site": "0xa96691",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee931c(%rip)"
+    },
+    {
+     "site": "0xa96986",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee9027(%rip)"
+    },
+    {
+     "site": "0xa96f38",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee8a75(%rip)"
+    },
+    {
+     "site": "0xa96fdb",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee89d2(%rip)"
+    },
+    {
+     "site": "0xa970a4",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee8909(%rip)"
+    },
+    {
+     "site": "0xa97134",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee8879(%rip)"
+    },
+    {
+     "site": "0xa971ae",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee87ff(%rip)"
+    },
+    {
+     "site": "0xa973a5",
+     "target": "0x197f9b8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xee8608(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 15,
+  "imm_counts": {
+   "0x2b": 177,
+   "0x5a": 103,
+   "0x5b": 108
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2team.exe",
+  "nfuncs": 4123,
+  "bems": null,
+  "n_bems_calls": 0,
+  "calls_hit_2b_5a_5b": [],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x4f5e66",
+     "target": "0x6883e8",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x192577(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x4f5e9c",
+     "target": "0x688458",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x1925b1(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x4f5eae",
+     "target": "0x688450",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x192597(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 47,
+   "0x5a": 10,
+   "0x5b": 9
+  },
+  "imm_capped": {}
+ },
+ {
+  "exe": "tw2server.exe",
+  "nfuncs": 16562,
+  "bems": "0x803840",
+  "n_bems_calls": 38,
+  "calls_hit_2b_5a_5b": [
+   {
+    "site": "0xaa7d91",
+    "func": "tx2/internal/server.R279SmokeForTest",
+    "hit": {
+     "0x5b": [
+      "cmpq   $0x5b,0xf134ce(%rip)"
+     ]
+    }
+   }
+  ],
+  "global_writes": {
+   "0x2b": [
+    {
+     "site": "0x529826",
+     "target": "0x19bb1d0",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x2b,0x149199f(%rip)"
+    }
+   ],
+   "0x5a": [
+    {
+     "site": "0x52985c",
+     "target": "0x19bb240",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5a,0x14919d9(%rip)"
+    }
+   ],
+   "0x5b": [
+    {
+     "site": "0x52986e",
+     "target": "0x19bb238",
+     "func": "tx2/internal/config.init",
+     "insn": "movq   $0x5b,0x14919bf(%rip)"
+    },
+    {
+     "site": "0xa91210",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed289d(%rip)"
+    },
+    {
+     "site": "0xa91332",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed277b(%rip)"
+    },
+    {
+     "site": "0xa913d5",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed26d8(%rip)"
+    },
+    {
+     "site": "0xa914ab",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed2602(%rip)"
+    },
+    {
+     "site": "0xa91551",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed255c(%rip)"
+    },
+    {
+     "site": "0xa9164c",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed2461(%rip)"
+    },
+    {
+     "site": "0xa916f1",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed23bc(%rip)"
+    },
+    {
+     "site": "0xa919e6",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed20c7(%rip)"
+    },
+    {
+     "site": "0xa91f98",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed1b15(%rip)"
+    },
+    {
+     "site": "0xa9203b",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed1a72(%rip)"
+    },
+    {
+     "site": "0xa92104",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed19a9(%rip)"
+    },
+    {
+     "site": "0xa92194",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed1919(%rip)"
+    },
+    {
+     "site": "0xa9220e",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed189f(%rip)"
+    },
+    {
+     "site": "0xa92405",
+     "target": "0x1963ab8",
+     "func": "tx2/internal/server.R239SmokeForTest",
+     "insn": "movq   $0x5b,0xed16a8(%rip)"
+    }
+   ]
+  },
+  "slot_refs": 0,
+  "imm_counts": {
+   "0x2b": 177,
+   "0x5a": 102,
+   "0x5b": 108
+  },
+  "imm_capped": {}
+ }
+]
