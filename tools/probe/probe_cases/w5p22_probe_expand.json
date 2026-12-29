@@ -1,0 +1,30 @@
+{
+  "case_id": "w5p22_probe_expand",
+  "cand_id": null,
+  "fid": "msg_b801_410",
+  "seq": 22,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8a070004c2002100070004bd002100070004b9002100070004bc002100070004ba002100070004b60021000700047400210007000475002100070004b8002100070004be002100070004740121000700044c012100070004c1002100070004bb002100070004bf002100070004c0002100070004b700210007000486012100070004a7002100070004a9002100070004a8002100070004a5002100070004a60021000700048301210007000484012100070004840021000700043f012100070004ac002100070004ad002100070004ae0021000700044b002100070004ab002100070004c4002100070004af002100070004b00021000700045f00210007000465012100070004640121000700045e0021000700040700210007000408002100070004090021000700040c002100070004730021000700040b0021000700040a00210007000461012100070004580121000700045e0121000700045b01210007000454012100070004870121000700048a01210003020000000000000033a3304400800743295c0b4500000000c287b586551d0000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry b801|410 class=dispatch:manifestBurstWalk count_recorded=2 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: LIVE-window replay this exact frame once against ORIG 32201; if the reply set differs from the census class prediction (e.g. opaque-ack echo expected but a dispatch output appears), the class/layout guess is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame40096",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 410,
+    "frame_t": 865.227
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_410",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p22_probe_expand",
+    "attempt_id": 1
+  }
+}

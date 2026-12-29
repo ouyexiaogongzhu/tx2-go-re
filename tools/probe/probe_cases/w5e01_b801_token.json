@@ -1,0 +1,20 @@
+{
+  "case_id": "w5e01_b801_token",
+  "cand_id": 66,
+  "fid": "msg_b801_uplink",
+  "seq": null,
+  "dir": "c2s",
+  "port": 32201,
+  "template_hex": "b801ba853d8ac0b81f0100ba853d8aa500000000",
+  "mutate": {},
+  "note": "b801 [key][IE 0xc0 token][seq u32]; token from 00ff observation",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_uplink",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5e01_b801_token",
+    "attempt_id": 1
+  }
+}

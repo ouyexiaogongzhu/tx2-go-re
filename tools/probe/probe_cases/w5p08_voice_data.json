@@ -1,0 +1,20 @@
+{
+  "case_id": "w5p08_voice_data",
+  "cand_id": 55,
+  "fid": "msg_0036_voice_data",
+  "seq": 8,
+  "dir": "addr",
+  "port": 32201,
+  "template_hex": "36",
+  "mutate": {},
+  "note": "VARLEN_ADDR (addr-prefixed); template body only, addr framing pending Task 6",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0036_voice_data",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p08_voice_data",
+    "attempt_id": 1
+  }
+}

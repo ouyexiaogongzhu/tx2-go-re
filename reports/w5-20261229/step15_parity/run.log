@@ -1,0 +1,18 @@
+{
+ "orig_total": 16585,
+ "go_total": 11395,
+ "go_dedup": 11395,
+ "zword_total_raw": 4363,
+ "zword_total": 2875,
+ "matched": 2538,
+ "renamed": 27,
+ "stubbed": 194,
+ "missing": 310,
+ "artifacts_unmatched": 5,
+ "parity_metric": 0.8828,
+ "hot_missing": 55,
+ "cold_missing": 443,
+ "edges": 73859,
+ "reachable_zw": 180,
+ "reachable_go": 1713
+}

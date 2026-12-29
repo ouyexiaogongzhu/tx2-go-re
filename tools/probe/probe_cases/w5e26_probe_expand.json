@@ -1,0 +1,30 @@
+{
+  "case_id": "w5e26_probe_expand",
+  "cand_id": null,
+  "fid": "msg_9801_39",
+  "seq": null,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9801ba853d8a330200000033a3304400800743295c0b45000000000000000000000000872a0000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry 9801|39 class=unknown count_recorded=2 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: capture one more live frame of this msg-id in a future window; if body length/field order deviates from sample_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame38147",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 39,
+    "frame_t": 862.722
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_9801_39",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e26_probe_expand",
+    "attempt_id": 1
+  }
+}

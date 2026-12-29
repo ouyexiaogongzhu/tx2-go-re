@@ -1,0 +1,26 @@
+warning: both GOPATH and GOROOT are the same directory (/home/vincent/go); see https://go.dev/wiki/InstallTroubleshooting
+fuzz: elapsed: 0s, gathering baseline coverage: 0/59 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 59/59 completed, now fuzzing with 8 workers
+fuzz: elapsed: 3s, execs: 13279 (4426/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 6s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 9s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 12s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 15s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 18s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 21s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 24s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 27s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 30s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 33s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 36s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 39s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 42s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 45s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 48s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 51s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 54s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 57s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 1m0s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+fuzz: elapsed: 1m1s, execs: 13279 (0/sec), new interesting: 2 (total: 61)
+PASS
+ok  	w5probe/fuzz	61.126s

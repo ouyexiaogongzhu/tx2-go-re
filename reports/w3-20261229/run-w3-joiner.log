@@ -1,0 +1,11 @@
+# W3/T3 run receipts 2026-12-29T22:20:13+08:00 head=435a070
+== candidates ==
+impl_candidates=73 verified=2 inferred=71 no_match=0 total=73
+wrote /home/vincent/rea-work/tx2-go-re-wt-w3/staging/matrix_serverimpl_candidates.json and /home/vincent/rea-work/tx2-go-re-wt-w3/staging/matrix_serverimpl_candidates.csv
+== audit-ids ==
+total=73 missing=0 extra=0 dup=0
+== report ==
+report rows=73 divergences=2 wrote /home/vincent/rea-work/tx2-go-re-wt-w3/reports/w3-20261229/w3-joiner-mapping.md
+== pytest Step2.5 ==
+............                                                             [100%]
+12 passed in 0.37s

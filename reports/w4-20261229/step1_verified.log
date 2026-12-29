@@ -1,0 +1,5 @@
+rerun joiner: families_equal=True ids_same=True drift_ids=[]
+auditing level=verified selected=2 (available=2, seed=20261229)
+audit id=66 msg_id=0xB8 name=baseAppLogin(tx2) level=verified verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=69 msg_id=0xC2 name=createCharacter level=verified verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+sampled=2 confirmed=2 rejected=0

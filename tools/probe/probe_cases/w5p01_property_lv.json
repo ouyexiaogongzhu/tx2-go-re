@@ -1,0 +1,25 @@
+{
+  "case_id": "w5p01_property_lv",
+  "cand_id": 63,
+  "fid": "msg_0040_property_channel",
+  "seq": 1,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "4100000000",
+  "mutate": {
+    "eid": [
+      1,
+      4294967295
+    ]
+  },
+  "note": "0x41=Avatar.lv(dataID1); value empty; watch for replyEnvelope 0xFF",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0040_property_channel",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p01_property_lv",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case_id": "w5p02_reply_envelope",
+  "cand_id": 70,
+  "fid": "msg_00ff_reply_envelope",
+  "seq": 2,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "ff00000000",
+  "mutate": {},
+  "note": "0xFF observed 15B `00ff00000009b81f0100ba853d8aa5`; probe echo/reject behavior",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_00ff_reply_envelope",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p02_reply_envelope",
+    "attempt_id": 1
+  }
+}

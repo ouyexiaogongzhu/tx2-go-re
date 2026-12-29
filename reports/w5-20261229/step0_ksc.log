@@ -1,0 +1,30 @@
+# Step 0 — Kaitai toolchain verification (2026-12-29)
+
+## Fallback decision receipt (no silent downgrade)
+
+- `docker run --rm kaitai/kaitai_struct_cli --version` → pull access denied (image does not
+  exist on Docker Hub). `kaitai/struct-compiler` → same. EXIT≠0.
+- `java -jar ksc.jar` → no ksc.jar anywhere on 235 (`~/`, `~/bin`, `~/rea-work/**`: 0 hits).
+- GitHub release download (kaitai_struct_compiler 0.11 zip) → 404 "Not Found" (asset/repo path).
+- **Adopted**: ksc 0.10 assembled from Maven Central (io.kaitai:kaitai-struct-compiler_2.12:0.10
+  + scala-library 2.12.12 + scopt_2.12 3.6.0 + fastparse_2.12 1.0.0 + fastparse-utils_2.12 1.0.0
+  + sourcecode_2.12 0.1.4 + snakeyaml 1.28) → jars at `~/tools-kaitai/jars/`, classpath file
+  `~/tools-kaitai/classpath.txt`, entry class `io.kaitai.struct.JavaMain` (the jar manifest's
+  Main-Class; `io.kaitai.struct.Main` has no static main).
+
+## Version proof
+
+```
+$ java -cp $(cat ~/tools-kaitai/classpath.txt) io.kaitai.struct.JavaMain --version
+kaitai-struct-compiler 0.10
+(exit 0)
+```
+
+Result: 版本號印出 → **使用 ksc 0.10**；fallback（手寫 struct 模塊取代 .ksy 編譯）**不觸發**。
+Downstream consumers: `orig_prober.py schema-check|fuzzgen-gen` read the classpath file
+(override with env `KSC_CLASSPATH`); missing file = hard error, never silent.
+
+Repro (one line):
+```
+curl -s -f -O https://repo1.maven.org/maven2/io/kaitai/kaitai-struct-compiler_2.12/0.10/kaitai-struct-compiler_2.12-0.10.jar  # + 6 deps, see above
+```

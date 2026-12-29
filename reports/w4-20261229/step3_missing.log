@@ -1,0 +1,13 @@
+missing-search denominator=73 file_ids=73 covered=73 missing_ids=0
+no_match table: EMPTY (count=0 — every one of 73 families has at least one handler candidate)
+probe priority (weakest first, top 10 of 71):
+  id=63 0x40|propertyDataID propertyChannel(lv/aspect/physique) strength=無 orig_missing=True go_missing=True
+  id=70 0xFF replyEnvelope strength=無 orig_missing=True go_missing=True
+  id=58 0x39 versionPointIdentity strength=exact orig_missing=True go_missing=True
+  id=59 0x3a versionPointSummary strength=exact orig_missing=True go_missing=True
+  id=60 0x3b resourceFragment strength=exact orig_missing=True go_missing=True
+  id=5 0x04 setGameTime strength=heuristic orig_missing=False go_missing=True
+  id=54 0x35 controlEntity strength=heuristic orig_missing=False go_missing=True
+  id=55 0x36 voiceData strength=heuristic orig_missing=False go_missing=True
+  id=56 0x37 restoreClient strength=heuristic orig_missing=False go_missing=True
+  id=57 0x38 restoreBaseApp strength=heuristic orig_missing=False go_missing=True

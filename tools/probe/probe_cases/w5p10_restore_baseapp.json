@@ -1,0 +1,20 @@
+{
+  "case_id": "w5p10_restore_baseapp",
+  "cand_id": 57,
+  "fid": "msg_0038_restore_baseapp",
+  "seq": 10,
+  "dir": "s2c->tolerance",
+  "port": 32201,
+  "template_hex": "380000000000000000",
+  "mutate": {},
+  "note": "0x38 switchBaseApp(likely) per cheatsheet; varlen layout unverified",
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_0038_restore_baseapp",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261229",
+    "action_id": "w5p10_restore_baseapp",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,11 @@
+rerun joiner: families_equal=True ids_same=True drift_ids=[]
+auditing level=inferred selected=8 (available=71, seed=20261229)
+audit id=4 msg_id=0x03 name=tickSync level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=16 msg_id=0x0f name=leaveAoI level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=24 msg_id=0x17 name=avatarUpdateNoAliasOnChunkYawPitchRoll level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=25 msg_id=0x18 name=avatarUpdateNoAliasOnChunkYawPitch level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=29 msg_id=0x1c name=avatarUpdateNoAliasOnGroundYawPitch level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=46 msg_id=0x2d name=avatarUpdateAliasOnGroundYaw level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=61 msg_id=0x3c name=resourceVersionStatus level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+audit id=63 msg_id=0x40|propertyDataID name=propertyChannel(lv/aspect/physique) level=inferred verdict=CONFIRMED checks=[level:ok,refs:ok,hex:ok]
+sampled=8 confirmed=8 rejected=0
