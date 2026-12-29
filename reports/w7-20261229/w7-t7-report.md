@@ -70,3 +70,7 @@ branch 未登記（pk-2c44da76 已註明 code_search_text repo 未登記）。�
 - 實耗：偵察（marker 定位＋源碼 recon）~40%、工具編寫 ~25%、閘門修錨點迭代 ~20%、報告/commit ~15%。
 - 壓縮：原 ETA 1.5d → 實際半日內；依據：pk-9a430571（181 families golden 覆蓋基線直接可用）、
   單代理批次（無需多代理）；resolver 共用 `_scan.py`（10 份掃描邏輯唔重覆）。
+
+## ContextForge
+
+CF: record pk-a19ecfff-93c3-4e15-b314-b623a26d09ee W7/T7 v7 static：10 標記全 resolved
