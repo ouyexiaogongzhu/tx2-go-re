@@ -9,6 +9,7 @@
 package cluster
 
 import (
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -17,6 +18,10 @@ import (
 	"net"
 	"sync/atomic"
 	"time"
+
+	"go.opentelemetry.io/otel/attribute"
+
+	"tx2/internal/obstrace"
 )
 
 // Envelope type ids — decompile-verified round 5A from the binary encoders
@@ -1303,10 +1308,16 @@ func (s *Node) pingLoop() {
 		case <-s.stopCh:
 			return
 		case <-t.C:
+			// OBS-L5 (T10): heartbeat span at the one choke point every
+			// enrolled service already exercises (Beat/BeatAge: no callers).
 			p := Probe{Target: 0, Seq: atomic.AddUint32(&s.probeSeq, 1), Beat: uint32(time.Now().UnixMilli())}
+			_, span := obstrace.StartSpan(context.Background(), "cluster.ping",
+				attribute.Int("tx2.seq", int(p.Seq)))
 			if err := s.Send(p.Encode()); err != nil {
+				span.End()
 				return
 			}
+			span.End()
 		}
 	}
 }
