@@ -1,0 +1,7 @@
+{
+  "name": "e2e",
+  "path": "tests/fixtures/tx2ops_orig/e2e.sh",
+  "loc": 180,
+  "sha256": "25f955ff22e05a18552cfef3d3b1cfe48a93df8f1b6243495cdc4904a3cf4a17",
+  "probes": "tests/test_tx2ops_equivalence.py"
+}

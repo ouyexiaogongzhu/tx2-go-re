@@ -1,0 +1,7 @@
+{
+  "name": "stage-data",
+  "path": "tests/fixtures/tx2ops_orig/stage-data.sh",
+  "loc": 124,
+  "sha256": "884b88a27539c9991c0271855e1f76ac51e40bae23491cf1a6c242ccff75a20f",
+  "probes": "tests/test_tx2ops_equivalence.py"
+}
