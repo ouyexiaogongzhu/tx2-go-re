@@ -299,16 +299,20 @@ func BuildSkillResultHits(skillID uint32, hitCount uint16, flags uint8, extra ui
 	return BuildEntityClientMethod(0xffffff84, skillID, body, a5, a6, 0)
 }
 
-// BuildQuestFlagPropUpdate: [u8 flagCount][u32 LE flags...] via
-// BuildClientInterface(0xfffffff2). Recovered at 0x7ef680.
+// BuildQuestFlagPropUpdate: [u32 LE entityID][u8 flagCount][00 00 00 pad]
+// [u32 LE flags...] via BuildClientInterface(0xfffffff2). Recovered at
+// 0x7ef460. CORRECTION 2026-12-30 lane ㉓: ORIG prepends the entity id —
+// protocol--BuildQuestFlagPropUpdate.c writes arg1 at the outer buffer
+// head, and the families.csv real f2 frames open with [eid u32] before
+// [count=41]; the old form dropped the eid. Same body shape as
+// BuildQuestsPropUpdate (0xf1).
 func BuildQuestFlagPropUpdate(entityID uint32, flags []uint32, a5, a6 uint64) []byte {
-	body := make([]byte, 0, len(flags)*4+5)
-	body = append(body, byte(len(flags)))
-	body = append(body, 0, 0, 0) // pad matching binary's u24 zero prefix
+	body := make([]byte, 4, len(flags)*4+8)
+	binary.LittleEndian.PutUint32(body, entityID)
+	body = append(body, byte(len(flags)), 0, 0, 0)
 	for _, f := range flags {
 		body = append(body, le32(f)...)
 	}
-	_ = entityID
 	return BuildClientInterface(0xfffffff2, body, len(body), len(body), a5, a6)
 }
 

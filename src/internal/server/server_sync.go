@@ -1071,6 +1071,29 @@ func (s *Server) pushPP(e *aoiEntry) {
 	slog.Printf("pushPP: eid=%d pushed", e.EID)
 }
 
+// questFlagSlots — ORIG packs completed quest ids into a u32 bit array:
+// slot = qid>>5, bit = qid&31 (server--__*Server.onQuestCompleteIE.c:
+// v92 = questID>>5 grows the avatar +0xf8 slice, v100 = 1<<(questID&0x1f)
+// ORs the bit). Cross-checked against families.csv real f2 frames:
+// 1301→slot40 bit21 (0x200000), 1301+1302→0x600000; array length =
+// max slot+1 (41 slots for the captured session).
+func questFlagSlots(done []int) []uint32 {
+	if len(done) == 0 {
+		return nil
+	}
+	maxSlot := 0
+	for _, q := range done {
+		if sl := q >> 5; sl > maxSlot {
+			maxSlot = sl
+		}
+	}
+	slots := make([]uint32, maxSlot+1)
+	for _, q := range done {
+		slots[q>>5] |= 1 << (uint(q) & 31)
+	}
+	return slots
+}
+
 // sig-inferred: tx2/internal/server.(*Server).pushQiXingReliveQuest
 func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
 	if e == nil {
@@ -1081,6 +1104,11 @@ func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
 	}
 	// a5 key slot — key0 would be gate-dropped (see questAccept).
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
+	// f2 pair (lane ㉓): real captures pair f1→f2 (same ms, seq+1,
+	// families.csv 5+1 pairs). No completed quests → no send (⑰ c1 rule).
+	if flags := questFlagSlots(e.QuestDone); len(flags) > 0 {
+		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
+	}
 	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
 }
 
@@ -1094,6 +1122,10 @@ func (s *Server) pushQuestList(e *aoiEntry) {
 	}
 	// a5 key slot — key0 would be gate-dropped (see questAccept).
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
+	// f2 pair (lane ㉓): same rule as pushQiXingReliveQuest above.
+	if flags := questFlagSlots(e.QuestDone); len(flags) > 0 {
+		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
+	}
 	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
 }
 

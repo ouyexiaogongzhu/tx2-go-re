@@ -88,6 +88,7 @@ var decompCitedIDs = map[byte]string{
 	0x8b: "BuildMonsterShowItem@0x80f2e0",
 	0x8c: "BuildChatDirect@0x7e26e5 / BuildChatByID@0x7e32d8",
 	0x93: "BuildChatToGM (build_gmchat.go)",
+	0xf2: "BuildQuestFlagPropUpdate@0x7ef460 CI(0xfffffff2) quest-flag slot array (lane ㉓ 2026-12-30: wt-f0 families.csv 6 real f2 frames byte-verified; send wired server_sync.go pushQuestList/pushQiXingReliveQuest)",
 	0xa0: "BuildAvatarPropUpdate@0x8113a0 propType 0xE0 (server_sync.go:601)",
 	0xa4: "BuildAvatarPropUpdate@0x8113a0 propType 0xE4 (server_sync.go:743)",
 	0xbc: "BuildResRemove (res family 0x7eddb9)",
