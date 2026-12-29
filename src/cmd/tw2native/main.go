@@ -25,6 +25,7 @@ func main() {
 
 	lg := svclib.NewLogger("native", "")
 	lg.Infof("tw2native starting (%s)", svclib.Version)
+	svclib.EmitManifest(lg, "native", "none", "")
 
 	sess := miniclient.New(*host, *port, *account, *password)
 	fmt.Fprintf(os.Stdout, "[native] driving %s:%d account=%s space=%d\n", *host, *port, *account, *space)

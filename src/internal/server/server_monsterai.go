@@ -169,9 +169,14 @@ func (s *Server) monsterAIStep(m *monsterRec, now time.Time, dt float64) {
 		return
 	}
 	// leash gate: distance from anchor beyond the leash radius → walk home.
+	// F-D auditgmf2b: LeashM is written under monstersMu by GM patrol
+	// handlers; this tick path runs outside the registry lock.
+	monstersMu.RLock()
+	leash := m.LeashM
+	monstersMu.RUnlock()
 	dx := m.HomeX - m.Pos[0]
 	dz := m.HomeZ - m.Pos[2]
-	if math.Hypot(dx, dz) > m.LeashM {
+	if math.Hypot(dx, dz) > leash {
 		s.monsterLeashBack(m, now, dt)
 		return
 	}
@@ -277,7 +282,23 @@ func (s *Server) monsterAggroScan(m *monsterRec, now time.Time) int32 {
 	r2 := r * r
 	var best *aoiEntry
 	var bestD2 float64
-	for _, o := range s.worldValues() {
+	// Unsorted direct scan under RLock: the old worldValues() copy+sort ran
+	// per aggressive monster per AI tick (3253 monsters x 5 ticks/s) and was
+	// the remaining >50% CPU burn with zero clients after the
+	// monsterWorldEntry fix (obs-f216267-r1 still 51-64%, 2026-12-28).
+	// Sort order never mattered here: strict d2 < bestD2 keeps first best.
+	s.worldMu.RLock()
+	// R351: space census gate. The scan below skips o.Sess == nil and
+	// o.SpaceID != m.SpaceOf() anyway, so a space with zero counted
+	// player entries cannot yield a target. Uncached, this ran per
+	// aggressive monster per AI tick (3253 x 3870 x 5/s, in every
+	// process incl. gates) = the dominant idle-CPU burn (SIGQUIT
+	// goroutine runnable inside this loop, obs-a9de545-r5).
+	if s.spacePlayers[m.SpaceOf()] == 0 {
+		s.worldMu.RUnlock()
+		return 0
+	}
+	for _, o := range s.world {
 		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
 			continue
 		}
@@ -289,6 +310,7 @@ func (s *Server) monsterAggroScan(m *monsterRec, now time.Time) int32 {
 			best, bestD2 = o, d2
 		}
 	}
+	s.worldMu.RUnlock()
 	if best == nil {
 		return 0
 	}
@@ -354,7 +376,9 @@ func (s *Server) monsterIdleHealTick(m *monsterRec, now time.Time) {
 // rest on arrival, then pick the next one.
 func (s *Server) monsterHomeStep(m *monsterRec, now time.Time, dt float64) {
 	w := s.monWanderOf(m)
+	monstersMu.RLock()
 	r := m.LeashM
+	monstersMu.RUnlock()
 	if r <= 0 {
 		r = 10
 	}
@@ -443,7 +467,10 @@ func (s *Server) monsterFleeStep(m *monsterRec, now time.Time, dt float64) {
 	// leash clamp: never flee beyond 2× the leash radius.
 	hx := m.HomeX - m.Pos[0]
 	hz := m.HomeZ - m.Pos[2]
-	if math.Hypot(hx, hz) > m.LeashM*2 {
+	monstersMu.RLock()
+	leash2 := m.LeashM * 2
+	monstersMu.RUnlock()
+	if math.Hypot(hx, hz) > leash2 {
 		m.FleeUntil = now
 	}
 	s.monsterSyncPos(m, now)
@@ -597,11 +624,23 @@ func (s *Server) monsterSyncPos(m *monsterRec, now time.Time) {
 }
 
 // monsterWorldEntry finds the monster's world aoiEntry (created at spawn).
+// Spawn keys entries worldKey(eid, space), so the hit path is an O(1)
+// worldGet2. The old sorted worldValues() scan ran per monster per AI tick
+// (3253 monsters x full-world copy+sort, up to 4x/tick via monsterSyncPos)
+// and pinned every process running monster AI at >50% CPU with zero clients
+// online (goroutine dump 2026-12-28: sort.Slice under monsterAITick ->
+// monsterSyncPos -> monsterWorldEntry -> worldValues).
 func (s *Server) monsterWorldEntry(m *monsterRec) *aoiEntry {
 	if m == nil {
 		return nil
 	}
-	for _, e := range s.worldValues() {
+	if e := s.worldGet2(int(m.EID), m.SpaceOf()); e != nil && e.EID == int(m.EID) && e.Sess == nil {
+		return e
+	}
+	// Legacy entries keyed to another space: same predicate, unsorted scan.
+	s.worldMu.RLock()
+	defer s.worldMu.RUnlock()
+	for _, e := range s.world {
 		if e.EID == int(m.EID) && e.Sess == nil {
 			return e
 		}
@@ -719,7 +758,9 @@ func (s *Server) monsterNamedTargetPos(eid int32) ([3]float64, bool) {
 }
 
 // monsterSendCombat @0xa43600 func1 — broadcast the in-combat flag as
-// BuildEntityProperty(eid, 0, flag, 1, 1, 0, 0) to same-space viewers.
+// BuildEntityProperty(eid, 0, flag, 0, 1, 0) (flags=0 → key slot zero,
+// rawSend keystamp stamps per viewer; comment updated 2026-12-27 stub05)
+// to same-space viewers.
 func (s *Server) monsterSendCombat(m *monsterRec) {
 	if m == nil {
 		return
@@ -728,7 +769,9 @@ func (s *Server) monsterSendCombat(m *monsterRec) {
 	if m.CombatOn {
 		flag = 1
 	}
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, []byte{flag}, 1, 1, 0)
+	// key slot 0: one pkt is shared by all viewers — rawSend keystamp stamps
+	// each viewer's channel key (any non-zero slot would leak viewer #1's key).
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, []byte{flag}, 0, 1, 0)
 	for _, o := range s.worldValues() {
 		if o == nil || o.Sess == nil || o.Dead || o.SpaceID != m.SpaceOf() {
 			continue
@@ -778,7 +821,8 @@ func (s *Server) pushMonsterCombatOn(m *monsterRec) {
 	m.CombatAt = time.Now()
 	var b [4]byte
 	binary.LittleEndian.PutUint32(b[:], 1)
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	// key slot 0: broadcast pkt shared by viewers — keystamp stamps per sess.
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 0, 0, 0)
 	s.spawnedBroadcastRaw(pkt)
 	slog.Printf("pushMonsterCombatOn eid=%d %s", m.EID, m.Name)
 }
@@ -791,7 +835,8 @@ func (s *Server) pushMonsterCombatOff(m *monsterRec) {
 	m.CombatOn = false
 	var b [4]byte
 	binary.LittleEndian.PutUint32(b[:], 0)
-	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 1, 0, 0)
+	// key slot 0: broadcast pkt shared by viewers — keystamp stamps per sess.
+	pkt := protocol.BuildEntityProperty(uint32(m.EID), 0, b[:], 0, 0, 0)
 	s.spawnedBroadcastRaw(pkt)
 	slog.Printf("pushMonsterCombatOff eid=%d %s", m.EID, m.Name)
 }
@@ -915,37 +960,3 @@ func (s *Server) monsterCastSkill(m *monsterRec, targetEID int32, skillID int) b
 	m.SkillNextAt = time.Now().Add(time.Duration(config.EnvInt("TW2_MON_SKILL_CD_MS", 6000)) * time.Millisecond)
 	return true
 }
-
-// monsterPush @0xa36220 — spawn-in push: alias hold, enterAoI, create with
-// tagged props, avatar props, then arm the life timer.
-func (s *Server) monsterPush(m *monsterRec) {
-	if m == nil {
-		return
-	}
-	we := s.monsterWorldEntry(m)
-	if we == nil {
-		we = &aoiEntry{
-			Key: worldKey(int(m.EID), m.SpaceOf()), EID: int(m.EID), WireEID: int(m.EID),
-			Name: m.Name, SpaceID: m.SpaceOf(), Pos: m.Pos, Home: m.Pos,
-			Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
-		}
-		s.worldSet(we.Key, we)
-		if s.grid != nil {
-			s.grid.noteCreated(we)
-		}
-	}
-	alias := s.npcAliasHoldAt(we)
-	s.spawnedEnsureCombatRec(m)
-	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID), nil, 0, 0, 0)
-	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
-		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
-		[3]float64{0, 0, 0}, props, -1, 0, 0)
-	avatar := protocol.BuildAvatarPropUpdate(uint32(we.WireEID), 158, []byte{byte(max1(m.Lv, 1) & 0xff)}, 0, 0, 0)
-	enter := protocol.BuildEnterAoI(uint32(we.WireEID), 0, 0, 0)
-	s.spawnedBroadcastRaw(enter)
-	s.spawnedBroadcastRaw(create)
-	s.spawnedBroadcastRaw(avatar)
-	slog.Printf("monsterPush eid=%d alias=%d pos=%s", m.EID, alias, posStr(m.Pos))
-	s.scheduleMonsterLife(m, "spawn-life")
-}
-

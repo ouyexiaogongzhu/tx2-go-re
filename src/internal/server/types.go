@@ -20,6 +20,7 @@ import (
 	"tx2/internal/itemrepair"
 	"tx2/internal/logg"
 	"tx2/internal/monsterdata"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
 	"tx2/internal/randprop"
 	"tx2/internal/session"
@@ -169,51 +170,65 @@ type c3DedupeSlot struct {
 type Server struct {
 	// golden entry-replay window: suppress geometry AOI pushes that would
 	// duplicate the verbatim replay stream (byte parity round 5, 2026-12-24).
-	replayQuiet        sync.Map // map[int32 eid]time.Time (quiet until)
-	Log                *logg.Logger
+	replayQuiet sync.Map // map[int32 eid]time.Time (quiet until)
+	Log         *logg.Logger
 	// frame-fields (log/frame-fields 2026-12-25): TW2_FRAMELOG=1 splits the
 	// per-frame trace into this dedicated logg (nil = legacy main-log form).
-	frameLog          *logg.Logger
-	Store              *store.Store
-	bootAt             time.Time
-	actCode            *actcode.Manager
-	actCodeLogFile     string
-	mu                 tracedMutex
-	sessions           map[string]*session.Session
-	recvClock          recvClockT
-	onSessionCreated   func(string, net.IP, int, uint32, string, uint32)
-	teamApplyMu        sync.Mutex
-	teamMu             sync.RWMutex
-	team               teamMirror
-	teamVitalFP        map[string]teamVitalStamp
-	friendPend         map[string]map[string]friendAsk
-	friendTPWaits      map[uint32]*friendTPWait
-	friendTPSeq        uint32
-	onFriendTP         func(cluster.FriendTP) error
-	onTeamAsk          func(uint8, cluster.TeamPeer, string, uint32) error
-	onCharOnline       func(string, []int64, string)
-	onChatFwd          func(cluster.ChatFwd) error
-	onSessionMigrate   func(cluster.SessionMigrate) error
-	ownSpaces          []uint32
-	cellLayouts        map[uint32]cellmap.Layout
-	lastVisPairs       int
-	grid               *playerGrid
-	tradeMu            sync.Mutex
-	trades             map[int32]*tradeSession
-	worldMu            sync.RWMutex
-	loginSock          *net.UDPConn
-	baseSock           *net.UDPConn
-	httpSrv            *http.Server
-	gmSrv              *http.Server
-	stopOnce           sync.Once
-	stopCh             chan (struct{})
-	wg                 sync.WaitGroup
-	world              map[string]*aoiEntry
+	frameLog *logg.Logger
+	// obs-l1 (2026-12-26): boot-window event aggregation and the wire-gate
+	// mode stamped onto frame prefix lines.
+	bootAgg  map[string]*bootCell
+	muBoot   sync.Mutex
+	booted   bool
+	wireMode string
+	// obs-l2: fact emission handles; nil in unit tests (EnableFacts opts in).
+	tracker          *obs.Tracker
+	facts            *obs.Facts
+	Store            *store.Store
+	bootAt           time.Time
+	actCode          *actcode.Manager
+	actCodeLogFile   string
+	mu               tracedMutex
+	sessions         map[string]*session.Session
+	recvClock        recvClockT
+	onSessionCreated func(string, net.IP, int, uint32, string, uint32)
+	teamApplyMu      sync.Mutex
+	teamMu           sync.RWMutex
+	team             teamMirror
+	teamVitalFP      map[string]teamVitalStamp
+	friendPend       map[string]map[string]friendAsk
+	friendTPWaits    map[uint32]*friendTPWait
+	friendTPSeq      uint32
+	onFriendTP       func(cluster.FriendTP) error
+	onTeamAsk        func(uint8, cluster.TeamPeer, string, uint32) error
+	onCharOnline     func(string, []int64, string)
+	onChatFwd        func(cluster.ChatFwd) error
+	onSessionMigrate func(cluster.SessionMigrate) error
+	ownSpaces        []uint32
+	cellLayouts      map[uint32]cellmap.Layout
+	lastVisPairs     int
+	grid             *playerGrid
+	tradeMu          sync.Mutex
+	trades           map[int32]*tradeSession
+	worldMu          sync.RWMutex
+	loginSock        *net.UDPConn
+	baseSock         *net.UDPConn
+	httpSrv          *http.Server
+	gmSrv            *http.Server
+	stopOnce         sync.Once
+	stopCh           chan (struct{})
+	wg               sync.WaitGroup
+	world            map[string]*aoiEntry
+	// spacePlayers: census of world entries with Sess != nil per space, kept
+	// by worldSet/worldDelete under worldMu. monsterAggroScan skips its
+	// O(world) scan when the monster space has zero counted entries (R351).
+	spacePlayers       map[uint32]int
 	worldOrder         []string
 	fixMu              sync.Mutex
 	fixPend            []fixPendItem
 	npcSeen            map[string]map[int32]int32
 	dakBooted          sync.Map
+	bc01LogSeen        sync.Map // sessTag -> {}; bc01Envelope log once per session
 	geoEntry           geoEntryTracker
 	npcAliases         map[int32]int
 	npcAliasSpace      map[int32]uint32
@@ -239,7 +254,10 @@ type Server struct {
 	// every established b801 channel every readProbeEvery (~5s), ctr drawn
 	// from the shared B801ChanCtr). readProbeTick runs off the 200ms main
 	// loop, so it is throttled to readProbeEvery here.
-	chanHBAt       time.Time
+	chanHBAt time.Time
+	// roleScanAt: last worldValues() role-save scan. TW2_ROLE_SAVE_MS was
+	// parsed+logged but never gated the scan (ran every 200ms tick).
+	roleScanAt     time.Time
 	npcUseTotal    int
 	npcUseSeenMiss int
 	npcUseEIDStale int
@@ -394,6 +412,7 @@ type aoiEntry struct {
 	Alias         int
 	WireEID       int
 	LeftOnce      bool
+	idleSavedAt   time.Time
 	LastRotateAt  int64
 	ArmIdx        int
 	Order         int
@@ -402,7 +421,6 @@ type aoiEntry struct {
 	AppearanceHex string
 	PhysiqueHex   string
 	SpaceID       uint32
-	NPCSpace      uint32
 	Pos           [3]float64
 	Home          [3]float64
 	combatMsgSec  int64
@@ -418,6 +436,11 @@ type aoiEntry struct {
 	RoleLoaded    bool
 	roleSavedFP   uint64
 	roleSavedN    int
+	// obs-l2: pending purchase action_ids the next persist snapshot covers.
+	factActs []string
+	// D5 (fix-w1/stall-dedup): last accepted 0x84 buy attempt id — an
+	// identical re-send is refused regardless of timing.
+	lastBuyAtt    string
 	Cash          int
 	PP            int
 	HP            int
@@ -923,6 +946,7 @@ type gmSkillStateRow struct {
 type gmSpawnResult struct {
 	OK         bool    `json:"ok"`
 	Msg        string  `json:"msg"`
+	Error      string  `json:"error,omitempty"`
 	EID        int32   `json:"eid,omitempty"`
 	Name       string  `json:"name,omitempty"`
 	Lv         int     `json:"lv,omitempty"`
@@ -1123,19 +1147,27 @@ type monsterRec struct {
 	HomeX       float64
 	HomeZ       float64
 	LeashM      float64
-	Def         int
-	MagDef      int
-	AtkLo       int
-	AtkHi       int
-	FleeUntil   time.Time
-	FleeDX      float64
-	FleeDZ      float64
-	CalledAt    time.Time
-	Called      bool
-	ActDmg      int
-	ActSig      int
-	ActTrg      int
-	AggroMark   int
+	// gm-mon server slice: GM-set state surfaced by /gm/api/spawned.
+	Persist    bool
+	CreatedAt  time.Time
+	Creator    string
+	RestWindow bool
+	RestFrom   int
+	RestTo     int
+	Route      []SpawnRoutePoint
+	Def        int
+	MagDef     int
+	AtkLo      int
+	AtkHi      int
+	FleeUntil  time.Time
+	FleeDX     float64
+	FleeDZ     float64
+	CalledAt   time.Time
+	Called     bool
+	ActDmg     int
+	ActSig     int
+	ActTrg     int
+	AggroMark  int
 }
 
 type nopDakLog struct {
@@ -1403,6 +1435,7 @@ type spawnedPersistDoc struct {
 
 type spawnedPersistRow struct {
 	Space        uint32            `json:"space"`
+	EID          int32             `json:"eid,omitempty"`
 	X            float64           `json:"x"`
 	Y            float64           `json:"y"`
 	Z            float64           `json:"z"`
@@ -1836,7 +1869,6 @@ type Msg int                // placeholder: server.Msg def missing (empty recons
 type Msp int                // placeholder: server.Msp def missing (empty reconstruction)
 type N int                  // placeholder: server.N def missing (empty reconstruction)
 type NPC int                // placeholder: server.NPC def missing (empty reconstruction)
-type NPCSpace int           // placeholder: server.NPCSpace def missing (empty reconstruction)
 type Name int               // placeholder: server.Name def missing (empty reconstruction)
 type NameHex int            // placeholder: server.NameHex def missing (empty reconstruction)
 type Need int               // placeholder: server.Need def missing (empty reconstruction)

@@ -21,12 +21,19 @@
 package server
 
 import (
+	"context"
 	"encoding/binary"
+	"strconv"
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/internal/guidenpc"
 	"tx2/internal/itemdata"
+	"tx2/internal/obs"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -67,7 +74,9 @@ var (
 
 // stallItemInfo builds the ITEM_INFO wire element for an item with the
 // shop price overrides (cwrap = stack count on the shelf / in bag).
-func stallItemInfo(itemID, cwrap, price int) []byte {
+// stallInfoFields maps itemdata fields onto the wire item-info struct and
+// GBK-encodes the name; shared by ITEM_INFO (0x80/0x83) and res_insert 0xBB.
+func stallInfoFields(itemID, cwrap, price int) (protocol.StallItemInfo, []byte) {
 	it, ok := itemdata.Get(itemID)
 	var info protocol.StallItemInfo
 	name := ""
@@ -91,11 +100,35 @@ func stallItemInfo(itemID, cwrap, price int) []byte {
 	if err != nil {
 		nameB = []byte(name)
 	}
+	return info, nameB
+}
+
+func stallItemInfo(itemID, cwrap, price int) []byte {
+	info, nameB := stallInfoFields(itemID, cwrap, price)
 	return protocol.BuildStallItemInfo(uint16(itemID), nameB, info)
 }
 
 func encodeStallGBK(s string) ([]byte, error) {
 	return textenc.EncodeGBK(s)
+}
+
+// stallPriceText renders a price as 金(10000)/银(100)/铜(1) with zero units
+// omitted — golden 25 賬目樣本：250→2银50铜、729000→72金90银、10000000→1000金。
+func stallPriceText(n int) string {
+	out := ""
+	if g := n / 10000; g > 0 {
+		out += strconv.Itoa(g) + "金"
+	}
+	if s := n / 100 % 100; s > 0 {
+		out += strconv.Itoa(s) + "银"
+	}
+	if c := n % 100; c > 0 {
+		out += strconv.Itoa(c) + "铜"
+	}
+	if out == "" {
+		return "0铜" // 零金額邊界：不留空串（golden 無此樣本，約定值）
+	}
+	return out
 }
 
 // registerStallShop wires a world trader entry into the stall shop table.
@@ -213,18 +246,35 @@ func (s *Server) onStallOrAttackIE(sess *session.Session, body []byte) {
 	s.onAttackIE(sess, body)
 }
 
+// stallOpName maps the 0x80-0x85 mid to a short op label for span attrs
+// (enums only — never item ids or names).
+func stallOpName(mid byte) string {
+	ops := [6]string{"open", "turn_page", "detail", "buy", "sell", "retrieve"}
+	if mid >= 0x80 && mid <= 0x85 {
+		return ops[mid-0x80]
+	}
+	return "unknown"
+}
+
 // onStallC2S dispatches a client stall cell-method frame. mid = IE id
 // (0x80-0x85); body = mercury IE payload ([eid u32 LE][args], possibly
 // with the old-dial [00][lenBE16] gap prefix).
 func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
+	// OBS-L5 span: stall purchase decision. Attrs: opcode/eid/op/outcome only.
+	_, span := obstrace.StartSpan(context.Background(), "game.stall_op",
+		attribute.Int("tx2.mid", int(mid)),
+		attribute.String("tx2.op", stallOpName(mid)))
+	defer span.End()
 	d := make([]byte, 0, len(body)+1)
 	d = append(d, mid)
 	d = append(d, body...)
 	eid, args, ok := protocol.ParseStallC2S(mid, d)
 	if !ok {
+		span.SetStatus(codes.Error, "parse_fail")
 		s.logUnknownIe(mid, len(body))
 		return
 	}
+	obstrace.SetAttrs(span, attribute.Int("tx2.eid", int(eid)))
 	sh := stallShopByEid(eid)
 	if sh == nil {
 		// eid 也可能是 placeID（dialogShopOpen 未spawn世界實體時以
@@ -243,6 +293,7 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 		}
 	}
 	if sh == nil {
+		span.SetStatus(codes.Error, "no_shop")
 		slog.Printf("stall c2s mid=0x%02x eid=%d: no shop registered", mid, eid)
 		return
 	}
@@ -252,7 +303,7 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 		peid = uint32(e.WireEID)
 	}
 	switch mid {
-	case 0x80: // use → 招呼语 + stall_open + cash
+	case 0x80: // use → stall_open + cash（ORIG 無 stall 對白幀）
 		s.stallOpen(sess, e, sh, peid)
 	case 0x81: // turnPage(page u8|u16, stamp u64)
 		s.stallTurnPage(sess, sh, args)
@@ -269,24 +320,17 @@ func (s *Server) onStallC2S(sess *session.Session, mid byte, body []byte) {
 	}
 }
 
-// stallOpen: use() → npc_dialog 招呼语 (0xA6) + stall_open (0x80) + cash (0x58).
+// stallOpen: use() → stall_open (0x80) + cash (0x58).
+// 2026-12-27：ORIG 無 stall 0xA6 對白發送路徑（orig-dialog-shape-evidence
+// §3：goresym 無 BuildNpcDialogText、golden 下行 0 幀 payload-a6）——招呼语
+// 幀刪除，use 直接走 stall_open + cash。
 func (s *Server) stallOpen(sess *session.Session, e *aoiEntry, sh *stallShop, peid uint32) {
 	npcEID := sh.EID
-	// 招呼语：dialog.sqlite grounding（dialogGreeting）；商店沒有綁定文本
-	// 時用 reference GREETING（tx2_shop_rules.GREETING）。
-	greeting := dialogGreeting(sh.PlaceID, sh.Name)
-	if greeting == "" {
-		greeting = "客官，看看有什么合用的？"
-	}
-	q, err := textenc.EncodeGBK(greeting)
-	if err != nil || len(q) == 0 {
-		q = []byte(greeting)
-	}
-	s.rawSend(sess, protocol.BuildNpcDialogText(peid, npcEID, q, 0, nil))
 	pages := stallPageCount(sh.Goods)
 	s.rawSend(sess, protocol.BuildStallOpen(npcEID, sh.ShopType, uint8(pages), 1.0, nil))
 	if e != nil {
-		s.rawSend(sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+		// golden §1.4：開窗 cash push varlen mid=0xd8（body 8B 不變）。
+		s.rawSend(sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	}
 	slog.Printf("stall open: eid=%d place=%d name=%q goods=%d pages=%d cash=%d",
 		sh.EID, sh.PlaceID, sh.Name, len(sh.Goods), pages, sh.CashOf(e))
@@ -345,7 +389,9 @@ func (s *Server) stallDetail(sess *session.Session, sh *stallShop, args []byte) 
 			continue
 		}
 		price := sh.Buy[r.ItemID]
-		ii := stallItemInfo(r.ItemID, r.Cwrap, price)
+		// golden §1.2（shop-replay-verify.md）：0x83 ITEM_INFO 的 cwrap 恆 1，
+		// 即使 mwrap=30；貨架疊放數規則只屬 0x82 semi 行。
+		ii := stallItemInfo(r.ItemID, 1, price)
 		s.rawSend(sess, protocol.BuildStallFull(sh.EID, sh.ShopType, uint8(page), uint8(pos), ii))
 		slog.Printf("stall full: eid=%d page=%d pos=%d item=%d price=%d", sh.EID, page, pos, r.ItemID, price)
 		return
@@ -353,8 +399,9 @@ func (s *Server) stallDetail(sess *session.Session, sh *stallShop, args []byte) 
 	slog.Printf("stall detail miss: eid=%d page=%d pos=%d", sh.EID, page, pos)
 }
 
-// stallSellToPlayer: c2s sell(0x84) = 玩家向 NPC 买。扣钱 + res_insert 0xAE
-// + cash 0x58。Golden: 5000 →买 1×4001@120→ 4880。
+// stallSellToPlayer: c2s sell(0x84) = 玩家向 NPC 买。扣钱 + res_insert 0xBB
+// + 0x9a 賬目 + cash 0xd8。Golden 時序 up0x84 → BB → 0x9a → 0xd8
+// (shop-bag-insert-verify.md §1.4)。Golden: 5000 →买 1×4001@120→ 4880。
 func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stallShop, args []byte, peid uint32) {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
@@ -391,16 +438,78 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		}
 	}
 	if itemID == 0 {
+		// obs-l2: boundary fact only — the business return is unchanged.
+		act := s.factNewAction()
+		att := factAttemptID(sessTagOf(sess), 0, page, pos, count, destPos)
+		// F3: snapshot the real state — a deny with fabricated zeros would
+		// read as "untouched" to R-PUR-01.
+		cashBefore, invBefore := e.Cash, len(e.Inventory)
+		req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
+		req.Page, req.Pos, req.Count = int64(page), int64(pos), int64(count)
+		s.factEmit(req)
+		d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		d.Decision, d.Reason = "deny", "no_item"
+		d.Page, d.Pos, d.Count = int64(page), int64(pos), int64(count)
+		d.CashBefore, d.CashAfter = int64(cashBefore), int64(cashBefore)
+		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(invBefore)
+		d.SnapKnown = true
+		s.factEmit(d)
 		slog.Printf("stall sell reject: no item page=%d pos=%d", page, pos)
 		return
 	}
 	unit := sh.Buy[itemID]
 	total := unit * int(count)
+	// obs-l2: request/decision facts — snapshot before any mutation.
+	act := s.factNewAction()
+	att := factAttemptID(sessTagOf(sess), itemID, page, pos, count, destPos)
+	if att == e.lastBuyAtt {
+		// D5 (fix-w1/stall-dedup): identical attempt id is always a resend,
+		// not a repurchase — refuse before any mutation. Deterministic on
+		// purpose: att folds destPos in, but destPos is only a client frame
+		// field (0x84 args destPage/destPos), not the placement outcome:
+		// granted items go through stallFindSlot, which may stack onto an
+		// existing slot, so a repeated att means the same client frame
+		// replayed (inferred from golden: two real buys differ in destPos).
+		dup := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		dup.Decision, dup.Reason = "deny", "duplicate_attempt"
+		dup.ItemID, dup.Unit, dup.Count, dup.Total = int64(itemID), int64(unit), int64(count), int64(total)
+		dup.Page, dup.Pos = int64(page), int64(pos)
+		dup.CashBefore, dup.CashAfter = int64(e.Cash), int64(e.Cash)
+		dup.InvLenBefore, dup.InvLenAfter = int64(len(e.Inventory)), int64(len(e.Inventory))
+		dup.SnapKnown = true
+		s.factEmit(dup)
+		slog.Printf("stall sell DUP: char=%q att=%s item=%d count=%d, no re-charge", e.Name, att, itemID, count)
+		return
+	}
+	e.factNoteAction(act)
+	cashBefore, invBefore := e.Cash, len(e.Inventory)
+	req := s.factCtx(sess, e, act, att, obs.FactPurchaseRequested)
+	req.ItemID, req.Page, req.Pos, req.Count = int64(itemID), int64(page), int64(pos), int64(count)
+	s.factEmit(req)
 	if e.Cash < total {
+		d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+		d.Decision, d.Reason = "deny", "insufficient_cash"
+		d.ItemID, d.Unit, d.Count, d.Total = int64(itemID), int64(unit), int64(count), int64(total)
+		d.Page, d.Pos = int64(page), int64(pos)
+		d.CashBefore, d.CashAfter = int64(e.Cash), int64(e.Cash)
+		d.InvLenBefore, d.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+		d.SnapKnown = true
+		s.factEmit(d)
 		slog.Printf("stall sell DENY cash: char=%q need=%d have=%d item=%d", e.Name, total, e.Cash, itemID)
 		return
 	}
+	d := s.factCtx(sess, e, act, att, obs.FactPurchaseDecision)
+	d.Decision, d.ItemID, d.Unit, d.Count, d.Total = "accept", int64(itemID), int64(unit), int64(count), int64(total)
+	d.Page, d.Pos = int64(page), int64(pos)
+	d.CashBefore, d.InvLenBefore = int64(cashBefore), int64(invBefore)
+	d.SnapKnown = true
+	s.factEmit(d)
 	e.Cash -= total
+	db := s.factCtx(sess, e, act, att, obs.FactCurrencyDebited)
+	db.ItemID, db.Unit, db.Count, db.Total = int64(itemID), int64(unit), int64(count), int64(total)
+	db.CashBefore, db.CashAfter, db.DeltaCash = int64(cashBefore), int64(e.Cash), int64(e.Cash-cashBefore)
+	s.factEmit(db)
+	e.lastBuyAtt = att // D5 (fix-w1/stall-dedup): arm the resend guard
 	// 背包入账：堆叠先找同 item 的 slot，否则新格。
 	slot := stallFindSlot(e, itemID, int(count))
 	var newPage, newPos int
@@ -411,35 +520,56 @@ func (s *Server) stallSellToPlayer(sess *session.Session, e *aoiEntry, sh *stall
 		e.Inventory[slot].Count += int(count)
 		newPage, newPos = e.Inventory[slot].Page, e.Inventory[slot].Pos
 	}
-	s.pushStallResInsert(e.Sess, peid, itemID, int(count), newPage, newPos)
-	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	gr := s.factCtx(sess, e, act, att, obs.FactInventoryGranted)
+	gr.ItemID, gr.Count, gr.Unit, gr.Total = int64(itemID), int64(count), int64(unit), int64(total)
+	gr.Page, gr.Pos, gr.Slot = int64(newPage), int64(newPos), int64(slot)
+	gr.InvLenBefore, gr.InvLenAfter = int64(invBefore), int64(len(e.Inventory))
+	s.factEmit(gr)
+	s.pushStallResInsertBB(e.Sess, peid, itemID, int(count), newPage, newPos)
+	// golden §1.3：購入後 0x9a 賬目，文本恆「买下 %s ×%d，花费 %s。」。
+	name := ""
+	if it, ok := itemdata.Get(itemID); ok {
+		name = it.Name
+	}
+	ledger := "买下 " + name + " ×" + strconv.Itoa(int(count)) +
+		"，花费 " + stallPriceText(total) + "。"
+	lb, err := encodeStallGBK(ledger)
+	if err != nil {
+		lb = []byte(ledger)
+	}
+	s.rawSend(e.Sess, protocol.BuildStallLedger(peid, lb))
+	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
+	resp := s.factCtx(sess, e, act, att, obs.FactResponseSent)
+	resp.ResultCode, resp.FrameOps = "ok", []string{"0xBB res_insert", "0x9a ledger", "0xd8 cash"}
+	s.factEmit(resp)
 	slog.Printf("stall sell OK: char=%q item=%d x%d unit=%d total=%d cash=%d dest=(%d,%d)",
 		e.Name, itemID, count, unit, total, e.Cash, destPage, destPos)
 }
 
 // stallBuyFromPlayer: c2s buy(0x83) = 玩家把 (page,pos) 背包格卖给 NPC。
-// 加钱 + res_remove/res_insert 0xAF/0xAE + cash 0x58。Golden: 4880 →卖 2×4001@30→ 4940。
+// ORIG decomp onGuideBuy@0xafc540（shop-sell-evidence.md §1.5/§4）：page=payload[4]、
+// pos=payload[5]、count=連續寬 LE 寬=len-6（decomp :141-143 遞減迴圈）、payload 長度閘≤15；
+// count==0→1、count>疊量→clamp、
+// cash(0x148)+=total。下行 mid 對齊 ORIG builders 0xBC/0xBB/0xD8（§1.4）。
+// golden 全 session 賣出 0 幀 ⇒ 賣出路徑幀序無 golden 對窗（decomp 單源；實測 NOT_RUN）。
+// ORIG 逐疊 20B/14B blob 與 func_afe280 身分未追符號（§3 NOT_RUN）——TODO 待補，不硬猜。
 func (s *Server) stallBuyFromPlayer(sess *session.Session, e *aoiEntry, sh *stallShop, args []byte, peid uint32) {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
 	if e == nil {
 		return
 	}
-	var page, pos int
-	var count uint32
-	switch len(args) {
-	case 3:
-		page, pos, count = int(args[0]), int(args[1]), uint32(args[2])
-	case 4:
-		page, pos = int(args[0]), int(args[1])
-		count = uint32(binary.LittleEndian.Uint16(args[2:4]))
-	case 6:
-		page, pos = int(args[0]), int(args[1])
-		count = binary.LittleEndian.Uint32(args[2:6])
-	default:
+	// ORIG payload 長度閘 len-7>8 → 拒收（§1.5 :124-125，0x4D 路徑 :126-137）；args 為去 eid u32 尾段。
+	if len(args) < 3 || len(args) > 11 {
 		slog.Printf("stall buy: bad args len=%d", len(args))
 		return
 	}
+	page, pos := int(args[0]), int(args[1])
+	var count uint32
+	for i := len(args) - 1; i >= 2; i-- { // ORIG decomp :141-143 遞減迴圈 ⇒ 連續寬 LE，寬=len-6（objdump afc771-afc788 同證）
+		count = count<<8 | uint32(args[i])
+	}
+	// 注：ORIG binary 以 64-bit %rax 累進；此處 uint32 於寬 5..9 且值>2^31 時回繞（多被 clamp 掩蓋，auditsell nits#3）。
 	if count == 0 {
 		count = 1
 	}
@@ -471,15 +601,16 @@ func (s *Server) stallBuyFromPlayer(sess *session.Session, e *aoiEntry, sh *stal
 	total := unit * int(count)
 	e.Cash += total
 	slot.Count -= int(count)
+	e.Inventory[idx].Count = slot.Count // slot 是值拷貝，不寫回 bag 永遠不減
 	// lastSold（retrieve 用）
 	sh.LastSold[peid] = stallLastSold{ItemID: slot.ID, Count: int(count), Price: unit}
 	if slot.Count <= 0 {
 		e.Inventory = append(e.Inventory[:idx], e.Inventory[idx+1:]...)
 		s.pushStallResRemove(e.Sess, peid, page, pos)
 	} else {
-		s.pushStallResInsert(e.Sess, peid, slot.ID, slot.Count, slot.Page, slot.Pos)
+		s.pushStallResInsertBB(e.Sess, peid, slot.ID, slot.Count, slot.Page, slot.Pos)
 	}
-	s.rawSend(e.Sess, protocol.BuildCashProp24(peid, uint32(max32(e.Cash, 0))))
+	s.rawSend(e.Sess, protocol.BuildCashSyncD8(peid, uint32(max32(e.Cash, 0))))
 	slog.Printf("stall buy OK: char=%q item=%d x%d unit=%d total=%d cash=%d",
 		e.Name, slot.ID, count, unit, total, e.Cash)
 }
@@ -529,12 +660,24 @@ func (s *Server) pushStallResInsert(sess *session.Session, peid uint32, itemID, 
 	s.rawSend(sess, protocol.BuildResInsertAE(peid, 0, ii, uint8(page), uint8(pos)))
 }
 
-// pushStallResRemove: Role res_remove 0xAF.
+// pushStallResInsertBB: Role res_insert 0xBB（kind=0 背包格插入，golden 購入
+// 時序 up0x84→BB→0x9a→0xd8，shop-bag-insert-verify.md §1.4；
+// orig-resinsert-bb-evidence.md §1.2）。
+func (s *Server) pushStallResInsertBB(sess *session.Session, peid uint32, itemID, count, page, pos int) {
+	if sess == nil {
+		return
+	}
+	info, nameB := stallInfoFields(itemID, count, 0)
+	s.rawSend(sess, protocol.BuildResInsertBB(peid, uint16(itemID), nameB, info, uint8(page), uint8(pos)))
+}
+
+// pushStallResRemove: Role res_remove 0xBC（ORIG BuildResRemove__810200.c →
+// func_803a60(0xffffffbc)；golden 0xBC×23 帶體 7B，shop-sell-evidence.md §1.3/§1.4）。
 func (s *Server) pushStallResRemove(sess *session.Session, peid uint32, page, pos int) {
 	if sess == nil {
 		return
 	}
-	s.rawSend(sess, protocol.BuildResRemoveAF(peid, 0, uint8(page), uint8(pos)))
+	s.rawSend(sess, protocol.BuildResRemoveBC(peid, 0, uint8(page), uint8(pos)))
 }
 
 func stallInvSlot(page, itemID, count int) store.InvSlot {

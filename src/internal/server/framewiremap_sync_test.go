@@ -42,17 +42,21 @@ type wireMapMeta struct {
 }
 
 type wireMapEntry struct {
-	Prefix     string            `json:"prefix"`
-	Dir        string            `json:"dir"`
-	Layout     string            `json:"layout"`
-	SeqOffset  string            `json:"seq_offset"`
-	AckShape   string            `json:"ack_shape"`
-	AckRule    *wireMapAckRule   `json:"ack_rule"`
-	OpNames    map[string]string `json:"op_names"`
-	GoldenSeen string            `json:"golden_seen"`
-	Todo       string            `json:"todo"`
-	Status     string            `json:"status"`
-	Evidence   []string          `json:"evidence"`
+	Prefix    string `json:"prefix"`
+	Dir       string `json:"dir"`
+	Layout    string `json:"layout"`
+	SeqOffset string `json:"seq_offset"`
+	// bc01 only: in-world echo envelopes embed the shared seq just before
+	// the inner tail block (sid=35049/57190); the default stays SeqOffset.
+	// Free-form rule expr, pinned verbatim by the sync test.
+	SeqRuleExpr string            `json:"seq_rule_expr,omitempty"`
+	AckShape    string            `json:"ack_shape"`
+	AckRule     *wireMapAckRule   `json:"ack_rule"`
+	OpNames     map[string]string `json:"op_names"`
+	GoldenSeen  string            `json:"golden_seen"`
+	Todo        string            `json:"todo"`
+	Status      string            `json:"status"`
+	Evidence    []string          `json:"evidence"`
 }
 
 type wireMapFile struct {
@@ -160,6 +164,10 @@ func TestFrameWireMapSyncWithCode(t *testing.T) {
 	// seq-offset drift reminders (behavior pinned in bc01_seq_ack_golden_test).
 	if byName["bc01"].SeqOffset != "inner[0:4]" {
 		t.Fatalf("bc01.seq_offset = %q, want inner[0:4] (onB8Channel BC01-SEQ FIX)", byName["bc01"].SeqOffset)
+	}
+	wantRule := "N = inner[len-1] (1..3): if len(inner) >= 4N+5 and inner[len-4N-1:len-1] all 00 -> LE(inner[len-4N-5:len-4N-1]) (tail block = 4N zeros + byte N; N=1 -> inner[len-9:len-5], N=2 -> inner[len-13:len-9], N=3 e.g. 52B/inner46 -> inner[29:33]); else LE(inner[0:4])"
+	if byName["bc01"].SeqRuleExpr != wantRule {
+		t.Fatalf("bc01.seq_rule_expr = %q, want %q (onB8Channel IN-WORLD SEQ N RULE 2026-12-26)", byName["bc01"].SeqRuleExpr, wantRule)
 	}
 	if byName["b801"].SeqOffset != "inner[len-4:]" {
 		t.Fatalf("b801.seq_offset = %q, want inner[len-4:] (onB8Channel tail seq)", byName["b801"].SeqOffset)

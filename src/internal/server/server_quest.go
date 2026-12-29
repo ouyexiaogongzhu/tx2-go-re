@@ -79,27 +79,47 @@ func (s *Server) questAccept(e *aoiEntry, qid int) {
 	if e == nil || qid <= 0 {
 		return
 	}
+	// ORIG onAcceptQuestIE has no already-have early return: the Quests
+	// dedupe loop only skips the duplicate append (pseudo-text
+	// server/__*Server.onAcceptQuestIE.c 行 200-229, break at 行 227), then
+	// pushQuestList/BuildAcceptQuest/rawSend still run (行 250/251/295) —
+	// the accept tap must always be answered (live 2026-12-27 19:35:02:
+	// "already have q=1301" + silent return left the client with no
+	// downlink, live 19:39:52.733 96B frame).
+	already := false
 	for _, q := range e.Quests {
 		if q == qid {
 			slog.Printf("quest accept: already have q=%d char=%q", qid, e.Name)
-			return
+			already = true
+			break
 		}
 	}
-	// Level gate (questdata chain req_lv).
-	if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
-		slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
-		return
+	// Level gate (questdata chain req_lv) — first accept only.
+	if !already {
+		if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
+			slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
+			return
+		}
+		e.Quests = append(e.Quests, qid)
 	}
-	e.Quests = append(e.Quests, qid)
 	s.spawnQuestFixed(e, qid)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		// a6 lands in the b801 header key slot [2:6] (via BuildEntityClientMethodSub
+		// the extra args map a5_b->a4 dropped, a6_b->BuildClientInterface a5=key
+		// slot): golden-1222 downlink carries a non-zero channel key in all
+		// 40,967 frames, and key0 envelopes to a keyed session are dropped by
+		// the rawSend KEY0 GATE (live crash C0000005@0x460CB3) — so pass the
+		// session key, not 0 (live sid=34342 quest taps never reached the client).
+		s.rawSend(e.Sess, protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
 		// Quest item grants (questdata.questItems -> grantItems in the binary).
 		s.grantQuestItems(e, qid)
-		// Quest data update (progress map placeholder: state=1 accepted).
-		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 1,
-			map[uint64]int64{1: 0}, 0, 0))
+		// No QuestDataUpdate here: ORIG's accept path (onAcceptQuestIE
+		// 149/189/250/251/295) sends only pushQuestList + BuildAcceptQuest +
+		// grantItems - the 0x59 builder is called from repushQuestProgress /
+		// creditSceneKill / killMonsterBy, and golden-1222 carries zero real
+		// 0x59 downlinks (census: 124x 15B ACKs only). The 43B placeholder
+		// frame had no ORIG counterpart.
 	}
 	// Henshin (form change) quests.
 	if h, ok := questdata.HenshinOf(qid); ok {
@@ -245,17 +265,18 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 			}
 		}
 	}
-	// Rewards.
+	// Rewards. Cash/exp push rides the a5 key slot — key0 would be
+	// gate-dropped (see questAccept).
 	if money := questdata.BonusMoney(qid); money > 0 {
 		e.Cash += int(money)
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(money), 0, 0, 0))
+			s.rawSend(e.Sess, protocol.BuildCashPropUpdate(uint32(money), 0, uint64(e.Sess.ChannelKey), 0))
 		}
 	}
 	if exp := questdata.BonusExp(qid); exp > 0 {
 		e.Exp += int(exp)
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(e.Sess.ChannelKey), 0))
 		}
 	}
 	s.grantQuestItems(e, qid)
@@ -263,13 +284,15 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 	e.Quests = append(e.Quests[:idx], e.Quests[idx+1:]...)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, 0))
+		// Same gate rule as questAccept: entity-method frames take the a6
+		// key slot — key0 would be gate-dropped.
+		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
 		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2,
-			map[uint64]int64{1: 1}, 0, 0))
+			map[uint64]int64{1: 1}, 0, uint64(e.Sess.ChannelKey)))
 		// Chain next offer.
 		if next := questdata.NextInChain(qid); next > 0 {
-			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), uint32(e.WireEID),
-				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, 0))
+			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), npcDialogParam1222, "", 2,
+				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, uint64(e.Sess.ChannelKey)))
 		}
 	}
 	s.saveQuestsNow(e)
@@ -302,7 +325,6 @@ func (s *Server) onAbandonQuestReal(sess *session.Session, body []byte) {
 	questKillsDrop(e, qid)
 	s.pushQuestListReal(e)
 	s.saveQuestsNow(e)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 	slog.Printf("quest abandon: char=%q q=%d (%s)", e.Name, qid, questName(qid, wire))
 }
 
@@ -316,7 +338,8 @@ func (s *Server) pushQuestListReal(e *aoiEntry) {
 	for _, q := range e.Quests {
 		ids = append(ids, uint64(q))
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, 0, 0))
+	// a5 = b801 header key slot (see questAccept) — key0 would be gate-dropped.
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, uint64(e.Sess.ChannelKey), 0))
 }
 
 // questSpawnMonstersAll mirrors spawnQuestMonsters.c: spawn the monster list

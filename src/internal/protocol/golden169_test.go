@@ -25,6 +25,7 @@ package protocol
 
 import (
 	"encoding/hex"
+	"strings"
 	"testing"
 
 	"tx2/internal/randprop"
@@ -142,12 +143,16 @@ func TestGolden169ForcedPosition(t *testing.T) {
 	// server path: a5<=0 → default forcedPosID 0x34 (a5==0 must never yield
 	// msgID 0 — [0x00][0x00] downlink = C0000005 crash class, pk-df05c962);
 	// Fixed frame a5=0 → [0x00][msgID][body 36B].
-	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0)
+	got := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0, 0)
 	goldenHex(t, got, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition")
-	// server path: method=-1 encoded as a5=0xffffffffffffffff → msgID 0x34;
-	// Fixed frame a5!=0 → [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
-	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
+	// server path: key slot (ORIG param_7) 0xffffffff → b8 frame with the
+	// slot verbatim; methodSel<=0 → default 0x34. Fixed frame a5!=0 →
+	// [b8 01][a5 u32][msgID][body 36B][a6 u32], no len.
+	got2 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0, 0)
 	goldenHex(t, got2, "b801ffffffff340700000064000000c80000000000003f0000803f0000004000004040000080400000a04000000000", "ForcedPosition srv")
+	// methodSel=-1 (ORIG param_9) → msgID 0x34; key0 stays the bare frame.
+	got3 := BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0, 0xffffffffffffffff)
+	goldenHex(t, got3, "00340700000064000000c80000000000003f0000803f0000004000004040000080400000a040", "ForcedPosition methodSel")
 }
 
 func TestGolden169DetailedPosition(t *testing.T) {
@@ -366,10 +371,11 @@ func TestGolden169ResInsertRemove(t *testing.T) {
 }
 
 func TestGolden169QuestFamily(t *testing.T) {
-	// AcceptQuest zword 0x7eef10 / FinishQuest 0x7ef050: entity method sub
-	// 0x52/0x54, body [questID u16][30 zeros] (32B).
+	// AcceptQuest zword 0x7eef10: entity method sub wire 0xbd (g_17255fc
+	// runtime, golden-1222 idx 4687) subID 0x5d (g_1725ac0); FinishQuest
+	// 0x7ef050 wire 0x54, body [questID u16][30 zeros] (32B).
 	got := BuildAcceptQuest(7, 0x100, 0, 0)
-	goldenHex(t, got, "b801000000005200250700000000000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
+	goldenHex(t, got, "b80100000000bd0025070000005d000100000000000000000000000000000000000000000000000000000000000000000000", "AcceptQuest")
 	got = BuildFinishQuest(7, 0x101, 0, 0)
 	goldenHex(t, got, "b801000000005400250700000000010100000000000000000000000000000000000000000000000000000000000000000000", "FinishQuest")
 	// ReliveQuest zword 0x7f3680: method sub 0x5a, body [questID u32]
@@ -443,9 +449,10 @@ func TestGolden169CountersValue(t *testing.T) {
 }
 
 func TestGolden169QuestsPropUpdate(t *testing.T) {
-	// zword 0x7ef432: msgID 0xf1, body [count u8][3 zero pad][u64 LE ids].
+	// msgID 0xf1; body [eid u32][u8 count][3 zero pad][u32 LE ids] -
+	// golden-1222 idx 4685/4976/46995 (bodyLen = 8+4*count, eid prefixed).
 	got := BuildQuestsPropUpdate(7, []uint64{1, 2}, 0, 0)
-	goldenHex(t, got, "b80100000000f10014020000000100000000000000020000000000000000000000", "QuestsPropUpdate")
+	goldenHex(t, got, "b80100000000f100100700000002000000010000000200000000000000", "QuestsPropUpdate")
 }
 
 // ---------------------------------------------------------------------------
@@ -453,21 +460,57 @@ func TestGolden169QuestsPropUpdate(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestGolden169NpcDialog(t *testing.T) {
-	// zword 0x7eaxxx: entClientMethod 0x51 (entityID≥0 → sub variant,
-	// subID=npcID low byte), body [optCount u8][npcID u32][PyPickleNpcOptions].
-	// pickle: 8002 5d71 28 28 4b0b 5502 "go" 4b00 5500 742e 652e
-	got := BuildNpcDialog(7, 0x1005, []NpcOption{{Value: 11, Text: "go", Flag: 0}}, 0, 0)
-	goldenHex(t, got, "b8010000000051001e0510000007010510000080025d7128284b0b5502676f4b005500742e652e00000000", "NpcDialog")
+	// ORIG 0x80b4e0, wire 0xb3. golden-1222 idx 44574 (t=930.572 拜入太虛觀)
+	// 逐 byte：frame [b801][key][b3][00c7][eid=2][param=0x00210060][96]
+	// [GBK 150B 問題文本][flag=2][26][pickle 38B][a6slot]。flag=2 語義
+	// inferred；param [u16 96][u16 33] 拆讀 inferred（decompile 寫 u32）。
+	opts := []NpcOption{{Value: 1, Text: "拜师入门", Flag: 2}, {Value: 2, Text: "离开", Flag: 3}}
+	question := "$P，你想拜入#cFFD700太虚观#n门下吗？#r#cEE1122需要注意的是：#n加入门派后，你将不再受到仙法保护，每次被击败都会一定损失，并且有可能受到其它玩家的攻击。"
+	got := BuildNpcDialog(2, 0x00210060, question, 2, opts, 0, 0)
+	goldenHex(t, got, "b80100000000b300c70200000060002100962450a3acc4e3cfebb0ddc8eb2363464644373030ccabd0e9b9db236ec3c5cfc2c2f0a3bf23722363454531313232d0e8d2aad7a2d2e2b5c4cac7a3ba236ebcd3c8ebc3c5c5c9baf3a3acc4e3bdabb2bbd4d9cadcb5bdcfc9b7a8b1a3bba4a3acc3bfb4ceb1bbbbf7b0dcb6bcbbe1d2bbb6a8cbf0caa7a3acb2a2c7d2d3d0bfc9c4dccadcb5bdc6e4cbfccde6bcd2b5c4b9a5bbf7a1a3022680025d28284b015508b0ddcaa6c8ebc3c54b02550074284b025504c0ebbfaa4b03550074652e00000000", "NpcDialog golden-1222 idx44574")
+}
+
+func TestGolden169NpcDialogShort(t *testing.T) {
+	// golden-1222 idx 44692 (t=931.98「你已经是太虚观的弟子了」)：b3 短文本形，
+	// blob 20B = [(2,"离开",3,"")]。
+	got := BuildNpcDialog(2, 0x00210060, "你已经是太虚观的弟子了", 2,
+		[]NpcOption{{Value: 2, Text: "离开", Flag: 3}}, 0, 0)
+	goldenHex(t, got, "b80100000000b30035020000006000210016c4e3d2d1beadcac7ccabd0e9b9dbb5c4b5dcd7d3c1cb021480025d28284b025504c0ebbfaa4b03550074652e00000000", "NpcDialog golden-1222 idx44692")
 }
 
 func TestGolden169NpcDialog2(t *testing.T) {
-	// entClientMethod 0x50, body [itemCount u8][npcID u32]
-	// [PyPickleLootItemList]. ORIG objdump 2026-12-22 pickleLootItemObject
-	// @0x80e860: c "Item\nItem\n" ( 4a(id) 4a(count) 7452 — no attrs (star=0,
-	// no rows) → early return @80eb43, no dict tail; list @0x80ef40: 8002 5d 28
-	// item e 2e (no 0x71).
-	got := BuildNpcDialog2(7, 0x1005, []LootItemRef{{ID: 4001, Count: 1}}, 0, 0)
-	goldenHex(t, got, "b801000000005000280510000007010510000080025d28634974656d0a4974656d0a284aa10f00004a010000007452652e00000000", "NpcDialog2")
+	// ORIG 0x80b820, wire 0xb4. golden-1222 idx 37801 (t=859.701 傳送確認)
+	// 逐 byte：body [eid=2][p1=0x0090006c][p2=22][flag=3][b0][pickle 176B
+	// 5 選項]。p1/p2/flag 語義 inferred（位置/值已證）。ORIG 呼叫
+	// PyPickleNpcOptions（decompile 已證），非 loot list。
+	opts := []NpcOption{
+		{Value: 5, Text: "太虚观", Flag: 2, Confirm: "确定要前往太虚观吗？"},
+		{Value: 6, Text: "云麓仙居", Flag: 2, Confirm: "确定要前往云麓仙居吗？"},
+		{Value: 7, Text: "冰心堂", Flag: 2, Confirm: "确定要前往冰心堂吗？"},
+		{Value: 8, Text: "弈剑听雨阁", Flag: 2, Confirm: "确定要前往弈剑听雨阁吗？"},
+		{Value: 0, Text: "离开", Flag: 3},
+	}
+	got := BuildNpcDialog2(2, 0x0090006c, 22, 3, opts, 0, 0)
+	goldenHex(t, got, "b80100000000b400be020000006c0090001600000003b080025d28284b055506ccabd0e9b9db4b025514c8b7b6a8d2aac7b0cdf9ccabd0e9b9dbc2f0a3bf74284b065508d4c6c2b4cfc9bed34b025516c8b7b6a8d2aac7b0cdf9d4c6c2b4cfc9bed3c2f0a3bf74284b075506b1f9d0c4ccc34b025514c8b7b6a8d2aac7b0cdf9b1f9d0c4ccc3c2f0a3bf74284b08550adec4bda3ccfdd3eab8f34b025518c8b7b6a8d2aac7b0cdf9dec4bda3ccfdd3eab8f3c2f0a3bf74284b005504c0ebbfaa4b03550074652e00000000", "NpcDialog2 golden-1222 idx37801")
+}
+
+func TestGolden169NpcDialogEdges(t *testing.T) {
+	// Edge 1：空文本 → [00]；empty opts → blob \x80\x02]\x2e（golden 無空
+	// opts 對白樣本，此形沿 loot-list 的 EMPTY_LIST 前例）。
+	got := BuildNpcDialog(7, 1, "", 2, nil, 0, 0)
+	// body = [eid=7][param=1][len 00][flag 02][bloblen 04][80025d2e] = 15B
+	goldenHex(t, got, "b80100000000b3000f070000000100000000020480025d2e00000000", "NpcDialog empty-text")
+	// Edge 2：超長文本 cap 0xff — 300 個 'a'（GBK 1B/字）→ len byte = ff。
+	long := strings.Repeat("a", 300)
+	got = BuildNpcDialog(7, 1, long, 2, nil, 0, 0)
+	// out = 9(header) + body[4 eid + 4 param + 1 len + 0xff text + 1 flag
+	// + 1 bloblen + 5 blob] + 4(trailing) = 283
+	if len(got) != 283 {
+		t.Fatalf("cap 0xff: out len=%d, want 283", len(got))
+	}
+	if got[17] != 0xff {
+		t.Fatalf("cap 0xff: text len byte=%02x, want ff", got[17])
+	}
 }
 
 func TestGolden169DakStationOffer(t *testing.T) {
@@ -588,4 +631,32 @@ func TestGolden169TaggedPropsFamily(t *testing.T) {
 	// [tail u32].
 	got = BuildMonsterTaggedPropsFull(7, []uint32{1, 2}, 3, 0, 0)
 	goldenHex(t, got, "b80100000000f80013070000001d010000001d020000001e0300000000000000", "MonsterTaggedPropsFull")
+}
+// golden1222Wire compares a builder frame against the captured 9c01 wire
+// frame: chanWrapB801 maps builder[6:len-4] to wire[6:len-9] (msgID byte,
+// u16 BE bodyLen, body - head key/trailer are transport).
+func golden1222Wire(t *testing.T, got []byte, wireHex, name string) {
+	t.Helper()
+	wire, err := hex.DecodeString(wireHex)
+	if err != nil {
+		t.Fatalf("%s: golden hex: %v", name, err)
+	}
+	g := hex.EncodeToString(got[6 : len(got)-4])
+	w := hex.EncodeToString(wire[6 : len(wire)-9])
+	if g != w {
+		t.Fatalf("%s: builder[6:] = %s, want wire[6:] = %s", name, g, w)
+	}
+}
+
+func TestGolden1222QuestAcceptDownlink(t *testing.T) {
+	// golden-1222 quest-1301 accept downlink, t=397.885 (frames.json):
+	// idx 4685 0xf1 30B quest-list push, then idx 4687 0xbd 55B accept ack.
+	// Byte-level: builder frames must reproduce the wire payload fields.
+	const key = uint64(0x8a3dba85) // wire key slot ba853d8a LE
+	golden1222Wire(t, BuildQuestsPropUpdate(2, []uint64{1301}, key, key),
+		"9c01ba853d8af1000c0200000001000000150500006c0500009602000001",
+		"QuestsPropUpdate idx4685")
+	golden1222Wire(t, BuildAcceptQuest(2, 1301, key, key),
+		"9c01ba853d8abd0025020000005d15050000000000000000000000000000000000000000000000000000000000006d0500009602000001",
+		"AcceptQuest idx4687")
 }

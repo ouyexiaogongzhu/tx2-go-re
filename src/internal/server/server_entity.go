@@ -17,18 +17,42 @@ var monsters = map[int32]*monsterRec{}
 var monstersMu sync.RWMutex
 // sig-inferred: tx2/internal/server.(*Server).gmSpawnMonster
 func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
-	gsp := uint32(1)
-	if len(s.ownSpaces) > 0 {
-		gsp = s.ownSpaces[0]
+	return s.gmSpawnMonsterEx(no, lv, 0, 0, 0, 0, false, false, false, "gm")
+}
+
+// gmSpawnMonsterEx — real spawn with the console form's fields: explicit
+// space (0 = ownSpaces[0], guarded against an empty roster) and pos
+// (hasPos=false keeps the legacy default spot; hasY=false snaps to terrain,
+// an explicit y — including 0 — is honored as sent), persist flag and
+// creator tag. Registry + world entry + interest grid, so clients inside
+// AoI actually see the monster.
+func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, hasPos, hasY, persist bool, creator string) gmSpawnResult {
+	if no <= 0 {
+		return gmSpawnResult{OK: false, Msg: "missing monster no", Error: "bad_request"}
+	}
+	if space == 0 {
+		// auditgmstub F3: indexing an empty ownSpaces panicked; guard it.
+		if len(s.ownSpaces) == 0 {
+			return gmSpawnResult{OK: false, Msg: "no own space", Error: "bad_request"}
+		}
+		space = s.ownSpaces[0]
+	}
+	if !hasPos {
+		x, z = float64(10+len(s.world)%50), float64(10)
+	}
+	// auditgmstub F4: only an absent y snaps to terrain; explicit y=0 stays.
+	if !hasY {
+		y = terrainYAtSrc(space, x, z)
 	}
 	m := &monsterRec{
-		EID: int32(s.nextGeoEntry()), Space: gsp, Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
+		EID: int32(s.nextGeoEntry()), Space: space, Name: fmt.Sprintf("怪%d", no), Lv: max1(lv, 1),
 		MonsterNo: no, Prototype: uint16(no), Star: 0, Expf: 1.0, Dropf: 1.0,
 		Hp: monHpBase(lv), Mhp: monHpBase(lv), HpBase: monHpBase(lv),
 		Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
-		HomeX: 0, HomeZ: 0, LeashM: 30,
+		HomeX: x, HomeZ: z, LeashM: 30,
+		Persist: persist, CreatedAt: time.Now(), Creator: creator,
 	}
-	m.Pos = [3]float64{float64(10 + len(s.world)%50), 0, float64(10)}
+	m.Pos = [3]float64{x, y, z}
 	monApplyMonsterData(m)
 	// G10: HpBase scaled by rate_mul hp tier mul, then Hp/Mhp follow.
 	m.HpBase = monHpBaseTier(m.Lv, m)
@@ -37,18 +61,20 @@ func (s *Server) gmSpawnMonster(no int, lv int) gmSpawnResult {
 	// world entry so the client sees the monster (loadSpawnedOnce parity):
 	// grid.noteCreated arms the interest grid; player movement within AoI
 	// radius fires enter events delivering createEntity.
-	sp := gsp
 	we := &aoiEntry{
-		Key: worldKey(int(m.EID), sp), EID: int(m.EID), WireEID: int(m.EID),
-		Name: m.Name, SpaceID: sp, Pos: m.Pos, Home: m.Pos,
+		Key: worldKey(int(m.EID), space), EID: int(m.EID), WireEID: int(m.EID),
+		Name: m.Name, SpaceID: space, Pos: m.Pos, Home: m.Pos,
 		Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
 	}
 	s.worldSet(we.Key, we)
 	if s.grid != nil {
 		s.grid.noteCreated(we)
 	}
+	if persist {
+		gmSpawnedPersistRowSave(m)
+	}
 	return gmSpawnResult{OK: true, Msg: fmt.Sprintf("spawned %s eid=%d", m.Name, m.EID),
-		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: sp, Count: 1}
+		EID: m.EID, Name: m.Name, Lv: m.Lv, Space: space, Count: 1}
 }
 // sig-inferred: tx2/internal/server.(*Server).registerMonster
 func (s *Server) registerMonster(m *monsterRec) {
@@ -59,8 +85,21 @@ func (s *Server) registerMonster(m *monsterRec) {
 	// monsterCombatIdleTick/botFindMonster iterate under monstersMu.RLock
 	// (concurrent map iteration and map write fatal otherwise).
 	monstersMu.Lock()
+	_, dup := monsters[m.EID]
 	monsters[m.EID] = m
 	monstersMu.Unlock()
+	if dup {
+		// obs-l1: a duplicate eid silently overwrote a live monster — an
+		// anomaly, so it stays per-line even inside the boot window.
+		slog.Printf("registerMonster DUP eid=%d %s lv=%d overwrites existing entry", m.EID, m.Name, m.Lv)
+		return
+	}
+	// obs-l1: the boot load registers thousands of monsters; aggregate until
+	// Start() closes the boot window, full per-line detail afterwards.
+	if !s.booted {
+		s.bootEvent("registerMonster")
+		return
+	}
 	slog.Printf("registerMonster eid=%d %s lv=%d", m.EID, m.Name, m.Lv)
 }
 // sig-inferred: tx2/internal/server.(*Server).attackGateForMonster
@@ -398,7 +437,6 @@ func (s *Server) onBoatArrive(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onBoatUse
 func (s *Server) onBoatUse(sess *session.Session, body []byte) {
@@ -407,7 +445,6 @@ func (s *Server) onBoatUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCorpseCancelUse
 // SEM-DIFF fixed 2026-12-21 (C2): ORIG 0x9b5c80 is log-only — the invented
@@ -427,7 +464,6 @@ func (s *Server) onCorpseUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortAnswer
 func (s *Server) onNpcPortAnswer(sess *session.Session, body []byte) {
@@ -436,7 +472,6 @@ func (s *Server) onNpcPortAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortProxyAnswer
 func (s *Server) onNpcPortProxyAnswer(sess *session.Session, body []byte) {
@@ -445,7 +480,6 @@ func (s *Server) onNpcPortProxyAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortTownAnswer
 func (s *Server) onNpcPortTownAnswer(sess *session.Session, body []byte) {
@@ -454,7 +488,6 @@ func (s *Server) onNpcPortTownAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onNpcPortUse
 func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
@@ -463,7 +496,6 @@ func (s *Server) onNpcPortUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // onQuestNpcTouchIE — G5: IE 0x23 npc touch routed to the real dialog
 // handler (server_dialog.go onNpcDialogC2S, ported from zword

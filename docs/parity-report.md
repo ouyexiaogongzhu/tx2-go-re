@@ -412,3 +412,26 @@ Probe（probe_orig_replay，acct v，single-session LAN-IP）：
   server_login.go 七個呼叫點補參；protocol 測試全綠＋新增 crash43e12f_trailer_x_test.go
   回歸閘。full go test ./src/... 僅剩兩項 branch 既有問題（TestCheckBoatsLoopBodyGolden、
   TestNPCGoldenTickIdempotent ORIG-live hang），與本 diff 無關（pk-abcdc6c1 stash 驗證在案）。
+
+---
+
+## 2026-12-28 四缺陷票（docs/fix-log-20261228-four-defects.md）
+
+- `tools/parity_diff.py`：**NOT_RUN** — 235 無 `map-pm-pg` 容器（`docker ps -a` 無此
+  container；`docker start` 報 No such container），postgres `map_platform_dev`
+  entities 表不可達。前輪 12-28 已實證該 DB public schema 0 tables；本票 blast
+  radius 改用源碼級 callers 列舉（見 fix-log D4 節）。
+- baseline 0.9952 無退化比對；push 後由 Qwen4 補跑。
+
+---
+
+## 2026-12-28 lifecycle 三修票（branch fix/lifecycle-triple-20261228）
+
+- `tools/parity_diff.py`：**RUN** — map-pm-pg 容器已重啟（Exited(1) 6h → Up），
+  經 `MAP_PM_PSQL="ssh 192.168.100.183 docker exec -i map-pm-pg psql …"` tunnel 行通。
+- parity_metric **0.8828**（matched 2538 / zword_total 2875）≥ 前次 0.8744（同分母），
+  判定：**PASS 無退步**。本票改動（EnvNotOff 值域、gate 300s idle reap、tw2cluster
+  stop 按 pid+行程名收割）唔涉及 9c01/協議 builder，matched 變化屬源碼面常規浮動。
+- blast radius（map_platform_dev, tx2-go-re entities, kind=call incoming）：
+  sessionsSnapshot=15、dropSessionLocked=4、sweepSessions=0、sessionEntity=0、
+  sessionSeq=0（graph 索引 revision 29fb79e8，早過本分支；ReapIdleSessions 未入圖）。

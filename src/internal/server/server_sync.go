@@ -2,8 +2,10 @@ package server
 
 import (
 	"encoding/hex"
+	"math"
 	"time"
 	"tx2/internal/config"
+	"tx2/internal/itemdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -375,11 +377,25 @@ func (s *Server) itemCoolPush(e *aoiEntry) {
 	slog.Printf("itemCoolPush: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).koboldCoolPush
-func (s *Server) koboldCoolPush() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("koboldCoolPush: world=%d", n)
+// decompile-verified: koboldCoolPush @ 0xa2b120 (orig-kobold-evidence.md
+// §1.4): 0xBD/sub46 order_cool_down，order 鍵 3（orderToId(3)=格 11，格號由
+// 客戶端自己算，服務端不發）；與返回神石（鍵 1）／斂財鬼（鍵 4）共用
+// TW2_ORDER_CD 線、槽位不撞；只發本人。早退：entry nil／無 conn／cool<=0。
+// ORIG 的 carrier(g_19d73a0)==0 早退不移植：go-re orderCoolDownWire() 是常數
+// 0x50（config_impl.go），分支恆死。cd 單位與逐位元組線形屬 §3 UNVERIFIED，
+// body 沿 go-re 既有 orderID+cd 雙 u32 形。
+func (s *Server) koboldCoolPush(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	cool := config.KoboldCoolSec()
+	if cool <= 0 {
+		return
+	}
+	body := append(u32le(3), u32le(uint32(cool))...)
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarOrderCoolDownMsgID), uint32(e.WireEID), uint8(config.AvatarOrderCoolDownSubIdx), body, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★[土地公公] order_cool_down(msgID=0x%02X sub=%d) id=3(kobold) cd=%d 秒（⚠ 与返回神石共用 TW2_ORDER_CD）", config.AvatarOrderCoolDownMsgID, config.AvatarOrderCoolDownSubIdx, cool)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).landHitState
@@ -435,7 +451,6 @@ func (s *Server) onAttribUp(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onDiscardEquipment
@@ -445,7 +460,6 @@ func (s *Server) onDiscardEquipment(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onDoEmote
@@ -455,7 +469,6 @@ func (s *Server) onDoEmote(sess *session.Session, body []byte) {
 	if e != nil {
 		s.pushEmote(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onExchangeInv
@@ -465,17 +478,299 @@ func (s *Server) onExchangeInv(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
-// sig-inferred: tx2/internal/server.(*Server).onExchangeInvEqu
+// decompile-grounded: tx2/internal/server.(*Server).onExchangeInvEqu
+// (dispatchIE case 0x99, ORIG 0x9e2560; ParseExchangeInvEqu @0x9e03a0).
+// Evidence reports/obs-v3.2/equip-state-0x99-evidence.md (sha256 ba3b54f9...)
+// 1.2-1.4: parse body (tail 3B = (page,pos,part), part<0xa), gate (inv cell
+// empty AND equ slot empty -> no-op, no burst), swap inv<->equ on the held
+// slices, persist equipment immediately (ORIG SaveCharacterEquipment, 1.4),
+// then push the own-attr burst. golden-1222: ORIG answers every accepted 0x99
+// with the burst ~3-9ms later - event-driven, no schedule (D12 removed the
+// timed re-push; this client-triggered path does not restore it).
+// TODO(evidence): ORIG gates with proven strings but unproven internals are
+// NOT implemented (evidence 1.3/3): R488 幻化閘 (@0xd426b8), 裝備類型閘
+// (@0xd27668), R252 EquipGateVerdict (@0xd24355, level-field source
+// unexpanded), world-table entry lookup (@0xd17d58). Rejected parses do not
+// touch state and do not burst (ORIG 无法解析（不动手）@0xd16330).
 func (s *Server) onExchangeInvEqu(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onExchangeInvEqu: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if e == nil {
+		return
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	page, pos, part, ok := parseExchangeInvEqu(body)
+	if !ok {
+		return
+	}
+	e.Signal++
+	invBefore := append([]store.InvSlot(nil), e.Inventory...)
+	equBefore := append([]store.EquipSlot(nil), e.Equipment...)
+	if !exchangeInvEquState(e, page, pos, part) {
+		return
+	}
+	s.persistExchangeInvEqu(e)
+	s.sendExchangeItemRows(e, invBefore, equBefore)
+	s.sendOwnAttrRows(e)
+}
+
+// sendExchangeItemRows — the item-card rows ORIG pushes between the state
+// swap and the attr burst (equip-state-0x99-evidence §1.5 static order:
+// syncInvCell → sendEquipRemove → sendEquipInsert+pushEquipDurAt, then the
+// attr family). Rows derive from the exchangeInvEquState diff:
+//   bb kind=0 — inventory cell that gained an item (equ→inv; golden win5 1st
+//               bb: 木弓 kind=0 page=0 pos=4)
+//   bc        — inventory cell that was emptied (inv→equ; golden win1/2/3/6
+//               bodies 000000/000001/000002/000005 = [0][page][pos]). The
+//               sendEquipRemove decompile (0x9e1da0, low-confidence store
+//               order) shows byte0=2, contradicted 4/4 by golden — golden
+//               wins (fix-log).
+//   bb kind=2 — equip slot written (golden: page=0, pos=slot; resinsert-bb
+//               verify §1.2 kind=2 同形 kind=0).
+//   bd        — durability of that slot: [06][slot][mdur u16][mdur u16]
+//               [rpr u32]. Shape from golden 6/6 windows (leading 06 and the
+//               doubled u16 not ORIG-read directly, g_1725606 indirect);
+//               mdur/rpr match itemdata for all five golden items (弓130/62
+//               鞋210/1035 冠210/1552 袍220/2712 劍260/6412).
+// NOT covered (inferred branches, evidence §2 — fix-log): golden win4/7
+// re-wear (no bc, no d6) and win5's missing bc alongside the double bb.
+func (s *Server) sendExchangeItemRows(e *aoiEntry, invBefore []store.InvSlot, equBefore []store.EquipSlot) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sess := e.Sess
+	eid := u32le(uint32(e.WireEID))
+	mk := func(msgID byte, payload []byte) {
+		body := append(append([]byte{}, eid...), payload...)
+		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
+	}
+	invHad := func(list []store.InvSlot, page, pos int) bool {
+		for _, c := range list {
+			if c.Page == page && c.Pos == pos {
+				return true
+			}
+		}
+		return false
+	}
+	// equ→inv: the cell that gained an item (ORIG syncInvCell row).
+	for _, c := range e.Inventory {
+		if invHad(invBefore, c.Page, c.Pos) {
+			continue
+		}
+		info, nameB := stallInfoFields(c.ID, c.Count, 0)
+		// BuildResInsertBBBody 已含前導 eid u32，mk 會再補一份 → 取 [4:]
+		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(c.ID), nameB, info, 0, uint8(c.Page), uint8(c.Pos))[4:])
+	}
+	// inv→equ: the emptied cell (ORIG sendEquipRemove).
+	for _, c := range invBefore {
+		if invHad(e.Inventory, c.Page, c.Pos) {
+			continue
+		}
+		mk(0xbc, []byte{0, uint8(c.Page), uint8(c.Pos)})
+	}
+	// equip slot written: bb kind=2 (sendEquipInsert) + bd (pushEquipDurAt).
+	for _, slot := range e.Equipment {
+		written := true
+		for _, b := range equBefore {
+			if b.Part == slot.Part && b.ID == slot.ID {
+				written = false
+				break
+			}
+		}
+		if !written {
+			continue
+		}
+		info, nameB := stallInfoFields(slot.ID, 1, 0) // golden kind=2 cwrap=1
+		mk(0xbb, protocol.BuildResInsertBBBody(uint32(e.WireEID), uint16(slot.ID), nameB, info, 2, 0, uint8(slot.Part))[4:])
+		mdur, rpr := uint16(slot.Dur), uint32(slot.MaxDur)
+		if it, ok := itemdata.Get(slot.ID); ok {
+			mdur, rpr = uint16(it.Mdur), uint32(it.Rpr)
+		}
+		b := []byte{0x06, uint8(slot.Part)} // 前導 06：golden 6/6 窗常量（ORIG g_1725606 間接，未直讀）
+		b = append(b, byte(mdur), byte(mdur>>8))
+		b = append(b, byte(mdur), byte(mdur>>8))
+		b = append(b, byte(rpr), byte(rpr>>8), byte(rpr>>16), byte(rpr>>24))
+		mk(0xbd, b)
+	}
+}
+
+// parseExchangeInvEqu — ParseExchangeInvEqu @0x9e03a0 (evidence 1.2):
+// accepted shapes: len==3 minimal (直接取 3B @0xcd839b); len>=7 with tail 3B
+// (page,pos,part) and prefix len-3 bytes all-zero (clean @0xd0654c) or
+// non-zero (still accepted, logged suspicious @0xd0fe9f). len<3 or 4..6 ->
+// reject (ORIG v6<7 branch; no accepted form in evidence for 4..6).
+// part>=0xa -> reject (part 越界 @0xcfe1f0).
+func parseExchangeInvEqu(body []byte) (page, pos, part int, ok bool) {
+	if len(body) == 3 {
+		page, pos, part = int(body[0]), int(body[1]), int(body[2])
+	} else if len(body) >= 7 {
+		tail := body[len(body)-3:]
+		page, pos, part = int(tail[0]), int(tail[1]), int(tail[2])
+		for _, b := range body[:len(body)-3] {
+			if b != 0 {
+				slog.Printf("parseExchangeInvEqu: 前导非全 0 —— 存疑, still accepted")
+				break
+			}
+		}
+	} else {
+		return 0, 0, 0, false
+	}
+	if part >= 0xa {
+		slog.Printf("parseExchangeInvEqu: part=%d >= 0xa 越界, reject", part)
+		return 0, 0, 0, false
+	}
+	return page, pos, part, true
+}
+
+// exchangeInvEquState — ORIG ExchangeInvEqu (evidence 1.4): swap inv cell
+// (page,pos) <-> equipment slot part on the entry's held slices (player
+// +0x2e0 inventory / +0x300 equipment). Both empty -> 空閘 reject
+// (@0xd10218): no state change, no burst. Returns whether the swap happened.
+// TODO(evidence): ORIG InvPutInst/EquipSetInst internals (0x58-stride scan,
+// cell+0/+8 keys, whether the equip landing slot is corrected by item type)
+// are unproven — direct slot swap here; EquipSlot.WearMilli has no InvSlot
+// column and is dropped on equ->inv moves.
+func exchangeInvEquState(e *aoiEntry, page, pos, part int) bool {
+	invIdx, equIdx := -1, -1
+	for i := range e.Inventory {
+		if e.Inventory[i].Page == page && e.Inventory[i].Pos == pos {
+			invIdx = i
+			break
+		}
+	}
+	for i := range e.Equipment {
+		if e.Equipment[i].Part == part {
+			equIdx = i
+			break
+		}
+	}
+	if invIdx < 0 && equIdx < 0 {
+		slog.Printf("exchangeInvEquState: (%d,%d)->part%d 背包空且该位无装备, reject", page, pos, part)
+		return false
+	}
+	switch {
+	case invIdx >= 0 && equIdx >= 0: // both held: swap in place
+		inv := e.Inventory[invIdx]
+		equ := e.Equipment[equIdx]
+		e.Equipment[equIdx] = store.EquipSlot{Part: equ.Part, ID: inv.ID,
+			Count: inv.Count, Star: inv.Star, Props: inv.Props,
+			Dur: inv.Dur, MaxDur: inv.MaxDur, Broken: inv.Broken}
+		e.Inventory[invIdx] = store.InvSlot{Page: inv.Page, Pos: inv.Pos, ID: equ.ID,
+			Count: equ.Count, Star: equ.Star, Props: equ.Props,
+			Dur: equ.Dur, MaxDur: equ.MaxDur, Broken: equ.Broken}
+	case invIdx >= 0: // equip from the cell into the empty slot
+		inv := e.Inventory[invIdx]
+		e.Equipment = append(e.Equipment, store.EquipSlot{Part: part, ID: inv.ID,
+			Count: inv.Count, Star: inv.Star, Props: inv.Props,
+			Dur: inv.Dur, MaxDur: inv.MaxDur, Broken: inv.Broken})
+		e.Inventory = append(e.Inventory[:invIdx], e.Inventory[invIdx+1:]...)
+	default: // unequip into the empty cell
+		equ := e.Equipment[equIdx]
+		e.Inventory = append(e.Inventory, store.InvSlot{Page: page, Pos: pos, ID: equ.ID,
+			Count: equ.Count, Star: equ.Star, Props: equ.Props,
+			Dur: equ.Dur, MaxDur: equ.MaxDur, Broken: equ.Broken})
+		e.Equipment = append(e.Equipment[:equIdx], e.Equipment[equIdx+1:]...)
+	}
+	slog.Printf("exchangeInvEquState: (%d,%d)->(page=%d,pos=%d,part=%d) applied", page, pos, page, pos, part)
+	return true
+}
+
+// persistExchangeInvEqu — ORIG handler calls SaveCharacterEquipment
+// synchronously at exchange time (evidence 1.4: player +0x300 slice written
+// to the character row immediately, not at logout). The swap also mutates the
+// inventory slice; evidence proves only the equipment write — the inventory
+// write here is an inferred consistency guard, not a proven ORIG step.
+func (s *Server) persistExchangeInvEqu(e *aoiEntry) {
+	if s.Store == nil || e.Sess == nil || e.Sess.CharDBID <= 0 {
+		return
+	}
+	c := roleToCharacter(e)
+	if err := s.Store.SaveCharacterEquipment(c); err != nil {
+		slog.Printf("persistExchangeInvEqu: equipment %q: %v", e.Name, err)
+	}
+	if err := s.Store.SaveCharacterInventory(c); err != nil { // inferred (evidence 1.4 只証 equipment)
+		slog.Printf("persistExchangeInvEqu: inventory %q: %v", e.Name, err)
+	}
+}
+
+// sendOwnAttrRows pushes the own-attr row set ORIG sends after each equip
+// exchange. golden-1222 evidence (frames.json sha256 d8c16d73..., bursts at
+// t=466.038/1073.506/1074.260/1074.786/1075.385/1076.077/1076.633, each
+// 3-9ms after the upstream IE 0x99): bc,bb,bd,d6,c3,c4,e5,e6,e4,cb,cc,da,
+// e9,c7. Here: the attr-family rows d6,c3,c4,e5,e6,e4,cb,cc,da,e9 in golden
+// order, then c7 (weapon attack range, float32). COLANCE (evidence 5.2):
+// the earlier "c7 NOT emitted" note was wrong — golden emits c7 in 7/7
+// windows, win1-4 bow=30.0 / win5-7 melee=3.0 float32 (frames.json), and
+// ORIG pushCombatProps tail-calls pushAtkRange (1.5). bc/bb/bd item-card
+// rows are emitted by sendExchangeItemRows just before this (fix/equip-bcbd);
+// golden win4/win7's missing bc/d6 conditional branch is not implemented
+// (inferred, evidence 2) — d6 rides every burst here. cd never rides the burst (audit: zero
+// cd frames on eid=2 9c01 stream). cb/cc are equipment-driven via
+// DerivedStatsForAttrWithEquipCombat (orig-equip-derived-evidence.md 1.2,
+// pk-0fefd80c); the unresolved cc1 delta+7 (3.2) is not compensated.
+func (s *Server) sendOwnAttrRows(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sess := e.Sess
+	eid := u32le(uint32(e.WireEID))
+	lv := e.Level
+	if lv < 1 {
+		lv = 1
+	}
+	mk := func(msgID byte, payload []byte) {
+		body := append(append([]byte{}, eid...), payload...)
+		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
+	}
+	d6 := entryAspect15B(e.AppearanceHex, e.Equipment)
+	mk(0xd6, d6[:])
+	mk(0xc3, u32le(uint32(config.MaxHPForSchool(e.School, lv))))
+	mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
+	mk(0xe5, u32le(uint32(e.HP)))
+	mk(0xe6, u32le(uint32(e.SP)))
+	base := config.AttrBaseForLevelSchool(lv, e.School)
+	attrib := make([]byte, 0, 26)
+	for _, v := range config.AttributeSlots13(base, e.AttribAdd) {
+		attrib = append(attrib, u16le(uint16(v))...)
+	}
+	mk(0xe4, attrib)
+	b := base
+	for i := range b {
+		b[i] += e.AttribAdd[i]
+	}
+	equipIDs := make([]int, 0, len(e.Equipment))
+	for _, slot := range e.Equipment {
+		equipIDs = append(equipIDs, slot.ID)
+	}
+	d := config.DerivedStatsForAttrWithEquipCombat(b, equipIDs)
+	pmk := u32le(uint32(len(d.PhyMagic)))
+	for _, v := range d.PhyMagic {
+		pmk = append(pmk, u16le(uint16(v))...)
+	}
+	mk(0xcb, pmk)
+	hac := u32le(uint32(len(d.HitAvoidCri)))
+	for _, v := range d.HitAvoidCri {
+		hac = append(hac, u16le(uint16(v))...)
+	}
+	mk(0xcc, hac)
+	maxLoad := e.LoadMax
+	if maxLoad <= 0 {
+		maxLoad = config.MaxLoadFinal(10, lv)
+	}
+	mk(0xda, u32le(uint32(maxLoad)))
+	mk(0xe9, u16le(uint16(e.AttribPoint)))
+	// c7 tail row: eid + float32 weapon attack range. Source: itemdata
+	// range col (木弓 1104=30, 天羅劍 1066=3 — matches golden float32 values);
+	// the bare-hand default 3.0 matches the melee windows but is unproven
+	// for a truly empty equipment slice (TODO: ORIG no-weapon value).
+	rng := 3.0
+	for _, slot := range e.Equipment {
+		if it, ok := itemdata.Get(slot.ID); ok && it.Rng > int(rng) {
+			rng = float64(it.Rng)
+		}
+	}
+	mk(0xc7, u32le(math.Float32bits(float32(rng))))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onFriendApply
@@ -485,7 +780,6 @@ func (s *Server) onFriendApply(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onSaveShortcut
@@ -495,7 +789,6 @@ func (s *Server) onSaveShortcut(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onShapeShift
@@ -506,7 +799,6 @@ func (s *Server) onShapeShift(sess *session.Session, body []byte) {
 		e.Henshin = int(u32at(body, 0))
 		s.pushShapeshift(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onTeamApply
@@ -516,7 +808,6 @@ func (s *Server) onTeamApply(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).portProxyPush
@@ -770,7 +1061,8 @@ func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	// a5 key slot — key0 would be gate-dropped (see questAccept).
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
 }
 
@@ -782,7 +1074,8 @@ func (s *Server) pushQuestList(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, 0, 0))
+	// a5 key slot — key0 would be gate-dropped (see questAccept).
+	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
 }
 
@@ -1048,11 +1341,28 @@ func (s *Server) pushVital(e *aoiEntry) {
 	slog.Printf("pushVital: eid=%d pushed", e.EID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).repushQuestProgress
-func (s *Server) repushQuestProgress() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("repushQuestProgress: world=%d", n)
+// decompile-verified: tx2/internal/server.(*Server).repushQuestProgress
+// (extract/pseudo-text/server/__*Server.repushQuestProgress.c:23-45).
+// Per active quest: questProgressPayload(e, qid) -> BuildQuestDataUpdate
+// state=0, only when the payload map is non-empty. ORIG's kill targets
+// come from quest-data slot 3 (questItems(qid,3), line 31); Go loads only
+// slots 0/1/2, so a quest with no need rows repushes nothing — the
+// journal list itself is rebuilt by pushQuestListReal at aoiEnter (D2).
+// D2 FIX 2026-12-28: replaces the log-only stub.
+func (s *Server) repushQuestProgress(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	sent := 0
+	for _, qid := range e.Quests {
+		payload := questProgressPayload(e, qid)
+		if len(payload) == 0 {
+			continue
+		}
+		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 0, payload, 0, uint64(e.Sess.ChannelKey)))
+		sent++
+	}
+	slog.Printf("repushQuestProgress: char=%q quests=%d sent=%d", e.Name, len(e.Quests), sent)
 }
 
 // repushStateIconsAfterSceneRebuild — decompile-verified structure

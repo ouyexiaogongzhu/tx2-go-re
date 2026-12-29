@@ -1,6 +1,8 @@
 package server
 
 import (
+	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -13,8 +15,12 @@ import (
 	"time"
 	"tx2/internal/looks"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/internal/config"
 	"tx2/internal/itemdata"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -25,11 +31,19 @@ import (
 // ---------------------------------------------------------------- login channel
 
 func (s *Server) onLoginPacket(sess *session.Session, body []byte) {
+	// OBS-L5 span: auth handshake. Attrs are ids/counts only — no account or
+	// password material (obstrace filters sensitive keys regardless).
+	_, span := obstrace.StartSpan(context.Background(), "session.auth")
+	defer span.End()
 	pk := protocol.ParseLoginRequest(body)
 	if pk == nil {
+		span.SetStatus(codes.Error, "parse_fail")
 		slog.Printf("onLoginPacket: parse fail len=%d", len(body))
 		return
 	}
+	obstrace.SetAttrs(span,
+		attribute.Int("tx2.req_id", int(pk.RequestID)),
+		attribute.Int("tx2.acks", len(pk.Acks)))
 	if pk.Account != "" {
 		sess.Account = pk.Account
 	}
@@ -152,6 +166,7 @@ func (s *Server) onLoginPacketLocked(sess *session.Session, body []byte) {
 	}
 	if !s.actCodeGateCheck(sess, acct, actCodeFromLoginTail(tail)) {
 		sess.Rejected = true
+		bbRecordAnomaly(sess, "actcode_gate", "actcode rejected")
 		s.sendLoginFail(sess, "actcode rejected")
 		return
 	}
@@ -560,6 +575,123 @@ func (s *Server) manifestBurstWalk(sess *session.Session, region []byte) int {
 // WAS the name tail; C2/C3 now ride b8AckFrame like the rest of the
 // family. See c2c3_nameack_golden_test.go.)
 
+// bc01TailZeros reports whether b is all zero — the zero pad of the
+// bc01 inner tail block (N RULE in onB8Channel's bc01 branch).
+func bc01TailZeros(b []byte) bool {
+	return bytes.Count(b, []byte{0}) == len(b)
+}
+
+// isOpaqueMovementBundle reports whether the seq-stripped inner region is
+// a client movement/compound frame: the 31B/39B movement heads — ANY
+// [02|03|05] head byte — and the bd 00 10 compound family. The 31B family
+// is [02][X f32][Y f32][Z f32][8B][seq4]: inner[1] is a big-endian float
+// prefix that varies with position, so a 02 XX pair match caught only
+// 20% of golden (31B inner[:2]: 02 39 x1050 / 02 00 x526 / 02 2c x520 /
+// 02 2b x138 / 02 7d x90 / 02 56 x14 + an x2-x6 tail; live sid=36145
+// 08:03:45 X=1557.25 -> 02 11 slipped through to the ghost-IE split).
+// ORIG never splits these uplink frames (golden-1222: 03 01 x11516 /
+// 03 02 x13356 -> plain echoes only, zero IE dispatch); ghost-IE
+// splitting on them mis-fires onAccountLogin/onSelectCharacter, draws
+// the key=0 ghost push and drops the session (live sid=45890
+// 02:10:41-43, sid=36145 08:03:48.674). Family cases pinned by
+// b8_opaque_movement_test.go.
+func isOpaqueMovementBundle(ieRegion []byte) bool {
+	if len(ieRegion) < 2 {
+		return false
+	}
+	switch ieRegion[0] {
+	case 0x02, 0x03, 0x05:
+		return true
+	}
+	return len(ieRegion) >= 3 &&
+		ieRegion[0] == 0xbd && ieRegion[1] == 0x00 && ieRegion[2] == 0x10
+}
+
+// movementFramePos feeds the opaque movement family's inline coordinates
+// into the same position pipeline as onAvatarUpdate. ORIG dispatch
+// (onBaseAppPacketLocked 0x9502c0) sends head 0x02 → onAvatarUpdate 0x958580
+// (payload after the head: 3×f32 LE, min 12B, finite-checked, written to the
+// avatar pos with the dirty flag +0xb0=1, yaw byte @payload+12 when
+// len≥14) and head 0x03 → onPoseUpdate 0x9578e0 (same coords, pose
+// broadcast). Wire offsets verified byte-by-byte against golden-1222 +
+// live captures (b8_movement_pos_test.go): 31B [02] coords @inner[1:13],
+// 39B [03] @inner[9:21], [05] @inner[13:25]. Ack shape, seq counting and
+// the opaque (no-IE-dispatch) routing are untouched — ORIG echoes the
+// family too; only the avatar state now moves.
+func (s *Server) movementFramePos(sess *session.Session, region []byte) {
+	var off int
+	switch region[0] {
+	case 0x02:
+		off = 1
+	case 0x03:
+		off = 9
+	case 0x05:
+		off = 13
+	default: // bd 00 10 compounds carry no inline coords
+		return
+	}
+	if off+12 > len(region) {
+		return
+	}
+	e := s.entryOfSession(sess)
+	if e == nil {
+		return
+	}
+	pos := [3]float64{
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off:]))),
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off+4:]))),
+		float64(math.Float32frombits(binary.LittleEndian.Uint32(region[off+8:]))),
+	}
+	if !entPosFinite(pos) {
+		return
+	}
+	before := e.Pos
+	e.Pos = pos
+	if region[0] == 0x02 && len(region) >= 14 { // ORIG 0x958580 payload+12 yaw byte
+		e.YawB = int8(region[13])
+		e.HasPoseDir = true
+	}
+	e.HasLastPos = true
+	e.LastPosSent = pos
+	sess.PlayerPos = pos
+	sess.HasPlayerPos = true
+	entFact("pos_updated", sess, e.Name, map[string]any{
+		"before": before, "after": pos, "source": "b8_movement", "valid": true,
+	})
+	s.aoiBroadcastPos(e)
+	// mirror the move into the aoi grid so AOI enter/leave hooks fire
+	// (same as onAvatarUpdate); persistence rides the existing
+	// roleSaveTick→persistRoleData→SaveCharacterPosition chain.
+	if s.grid != nil {
+		s.grid.gridSyncPos(e)
+	}
+}
+
+// bdEquipBundleIEs unwraps the golden-1222 equip uplink bundle
+// (frames.json idx 55248..55542): [bd][len u16 BE][body][99][len u16 BE]
+// [body] followed by an unframed tail (movement record + channel token)
+// that no consumer reads. Returns the two dispatchable IEs, or nil for
+// any other bd compound — those stay on the opaque ack-only path.
+func bdEquipBundleIEs(region []byte) []*protocol.IE {
+	if len(region) < 6 || region[0] != 0xbd || region[1] != 0x00 {
+		return nil
+	}
+	l1 := int(binary.BigEndian.Uint16(region[1:3]))
+	p2 := 3 + l1
+	if p2+3 > len(region) || region[p2] != 0x99 {
+		return nil
+	}
+	l2 := int(binary.BigEndian.Uint16(region[p2+1 : p2+3]))
+	end := p2 + 3 + l2
+	if end > len(region) {
+		return nil
+	}
+	return []*protocol.IE{
+		{ID: 0xbd, Len: l1, Body: region[3:p2], Offset: 0, End: p2},
+		{ID: 0x99, Len: l2, Body: region[p2+3:end], Offset: p2, End: end},
+	}
+}
+
 // onB8Channel handles the real-client [b8|bc][01][key] reliable-channel
 // wrapper, ORIG-faithful (see the b801 channel block comment above).
 func (s *Server) onB8Channel(sess *session.Session, body []byte) {
@@ -579,15 +711,17 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		return
 	}
 	// BC01-SEQ FIX 2026-12-25 (world-entry 0.45s crash, live sid=45535,
-	// run/framelog-c0ack.log): bc01 envelopes carry the client's reliable
-	// seq at inner[0:4] — the SAME counter that continues as the b801 tail
+	// run/framelog-c0ack.log): the 15B/23B control bc01 envelopes carry
+	// the client's reliable seq at inner[0:4] — the SAME counter that
+	// continues as the b801 tail
 	// (b801 31B position frames seq 82..85, then bc01 15B seq=86 / 23B
 	// seq=89). The old tail read produced echo=0x01000000/0x03000000, a
 	// value the client never recognizes: 13/11 retries at ~64ms median
 	// until the post-entry crash C0000005@0x460CB3. Envelope dictionary:
 	// docs/frame-wire-map.md (index; this code is the truth).
 	//
-	// bc01 handling: ack with the HEAD seq using the same 15B b8AckFrame
+	// bc01 handling: ack with the envelope seq (position by the inner
+	// tail-block N rule, see the bc01 branch below) using the same 15B b8AckFrame
 	// as the whole 9c01 family (chanSeqSend pre-increments B801ChanCtr —
 	// ack semantics unchanged), NO IE split, NO dispatch. The 0x07 00 04
 	// manifest burst keeps its record walk (pk-95805232: bc01 1121B
@@ -595,9 +729,27 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	// bc01 both directions — the head-seq rule rests on the live
 	// sid=45535 capture alone.
 	if body[0] == 0xbc {
+		// IN-WORLD SEQ 2026-12-26 (live sid=37539, 7038 retries; sid=57190
+		// 36B x255 dup=254): echo envelopes embed the shared seq
+		// mid-frame, not at the head — continuity (b801 281 → 282 → b801
+		// 283; 48B 373 → b801 374 → 44B 375 → b801 376 → 377). N RULE
+		// 2026-12-26 (zero-gap on live sid=35049 seq 0..549, sid=57190
+		// 89..663, sid=51897 0..1661): N = inner[len-1] (1..3) sizes the
+		// inner tail block — 4N zeros + the byte N; when it fits
+		// (len >= 4N+5) and the pad is all zero, the seq is the u32 just
+		// before it, LE(inner[len-4N-5:len-4N-1]); otherwise the control
+		// head LE(inner[0:4]). N=1/2 are the old `00 x4 01`/`00 x8 02`
+		// suffixes (bit-identical on those families); N=3 is the 52B
+		// (inner 46B) family neither old suffix matched — 508 frames
+		// dup=504, counter gap exactly seq 1405/1407.
 		bcSeq := uint32(0)
-		if len(inner) >= 4 {
-			bcSeq = binary.LittleEndian.Uint32(inner[:4])
+		if n := len(inner); n >= 4 {
+			if N := int(inner[n-1]); N >= 1 && N <= 3 && n >= 4*N+5 &&
+				bc01TailZeros(inner[n-4*N-1 : n-1]) {
+				bcSeq = binary.LittleEndian.Uint32(inner[n-4*N-5 : n-4*N-1])
+			} else {
+				bcSeq = binary.LittleEndian.Uint32(inner[:4])
+			}
 		}
 		if len(inner) >= 3 && inner[0] == 0x07 && inner[1] == 0x00 && inner[2] == 0x04 {
 			// manifest burst special path preserved (record walk via the
@@ -616,8 +768,11 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		}
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, bcSeq))
 		sess.LastAckedClientSeq = int64(bcSeq)
-		slog.Printf("bc01Envelope: tag=%q len=%d seq=%d (ack-only, no IE split)",
-			sessTag(sess), len(body), bcSeq)
+		// once per session: in-world retry bursts reach 7038 frames
+		if _, seen := s.bc01LogSeen.LoadOrStore(sessTag(sess), struct{}{}); !seen {
+			slog.Printf("bc01Envelope: tag=%q len=%d seq=%d (ack-only, no IE split)",
+				sessTag(sess), len(body), bcSeq)
+		}
 		return
 	}
 	// trailing reliable seq u32 (ORIG StripTail tail / old-dial counter).
@@ -756,6 +911,44 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if len(inner) >= 4 {
 		ieRegion = inner[:len(inner)-4]
 	}
+	// BD-BUNDLE FIX 2026-12-27 (golden-1222 frames.json idx 55248..55542,
+	// six 68B equip uplinks; reports/obs-v3.2/equip-uplink-0xbd-evidence.md):
+	// the equip datagram is a [id][len u16 BE] two-record bundle — rec1
+	// 0xbd len=16 (sub-slot, body[4]=0x83 -> onDoEmote) + rec2 0x99 len=7
+	// (equip exchange; ORIG onBaseAppPacketLocked 0x9502c0 routes IE 0x99
+	// -> onExchangeInvEqu 0x9e2560). The opaque path below acked the whole
+	// frame with no dispatch, so the 0x99 record never reached the handler.
+	// Only this exact record shape unwraps; every other bd 00 10 compound
+	// (bd+movement, bd+bd — live sid=57190/45890 families) stays opaque.
+	if bdies := bdEquipBundleIEs(ieRegion); bdies != nil {
+		sess.LastAckedClientSeq = int64(seq)
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		for _, ie := range bdies {
+			s.dispatchIE(sess, ie)
+		}
+		return
+	}
+	// OPAQUE MOVEMENT FIX 2026-12-26 (live sid=45890 02:10:41.383-43.071,
+	// run/framelog-c0ack.log + cluster-manual-c0ack.log): the 39B 03 01/
+	// 03 02/05 02 movement frames and the bd 00 10 compound bundles are
+	// raw coordinate/path byte streams — the lenient split below read
+	// their float bytes as ghost IEs (0xc3 -> onSelectCharacter, 0x01 ->
+	// onAccountLogin) and drew sendLoginFail -> session drop -> the
+	// client stuck resending 39B 05 02 (3,173x, framelog n=1598 dup=12
+	// spurious key=0 18B pushes). golden-1222: ORIG acks ALL uplink
+	// movement frames (03 01 x11516 / 03 02 x13356 / 02 00 x2620; 14,464
+	// echoes, zero IE dispatch) — route the family into the same opaque
+	// ack-only path as the 02 00 fallback below, before any split.
+	if isOpaqueMovementBundle(ieRegion) {
+		sess.LastAckedClientSeq = int64(seq)
+		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		s.movementFramePos(sess, ieRegion)
+		if _, seen := s.bc01LogSeen.LoadOrStore("mv:"+sessTag(sess), struct{}{}); !seen {
+			slog.Printf("opaque-b801-movement: tag=%q len=%d (ack-only, no IE split)",
+				sessTag(sess), len(body))
+		}
+		return
+	}
 	// G10 in-world bundles carry a [02 00] mercury channel header before
 	// the IE stream (old-dial BUNDLE-UP shape); the pre-b801-channel code
 	// split from offset 2 — keep that so the header does not dispatch as
@@ -765,6 +958,66 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 		ieStart = 2
 	}
 	ies, consumed := protocol.SplitIEsWith(ieRegion, ieStart)
+	// Q1 headerless compound fix 2026-12-26 (live sid=34342 12:24:37.342,
+	// run/cluster-manual-a8626fe.log n=394 seq=387): quest-accept taps ride
+	// a headerless [id][len u16 BE] compound (manifest burst record shape,
+	// manifestBurstWalk above): rec1 id=0x80 len=6 = [eid u32 LE][qid u16
+	// LE], rec2/rec3 id=0xbd len=16, tail a movement record. The lenient
+	// [id][len u8] walk turned it into phantom IE{0x80,len=0} + overrun
+	// IE{0x06,len=81} — live logs "onAcceptQuestIE: short body len=0" +
+	// "unknown IE 0x06 len=81" — and the accept payload never reached
+	// onAcceptQuestIE. Recover the first record only; rec2/rec3 (0xbd
+	// sub-slot) keep the legacy lenient treatment.
+	// GUIDE-DIALOG FIX 2026-12-26 (live 21:55:44.830, trader 王得力 tap,
+	// frame b8 01 c3 0c 85 32 80 00 04 87 00 21 00): the same headerless
+	// shape carries len=4 = [eid u32 LE] for plain NPC use (eid 0x00210087
+	// = guide trader, place 135); the lenient walk made the live pair
+	// "onAcceptQuestIE: short body len=0" + "unknown IE 0x04 len=135".
+	// D1 FIX 2026-12-28 (live 01:15:33.645, run/cluster-manual-obs-07fb8da-
+	// r2.log:41630-41660): the turn-in tap rides id=0x81 len=7 =
+	// [u32 wireNPC][u16 qid][u16 extra] (frame 81 00 07 513d1100 1505 00 ...
+	// — the lenient walk read len=0x00 and the stub logged len=0). Same
+	// headerless [id][len u16 BE] record shape, same rescue.
+	if ieStart == 0 && len(ieRegion) >= 3 &&
+		(ieRegion[0] == 0x80 || ieRegion[0] == 0x81) && ieRegion[1] == 0x00 &&
+		(ieRegion[2] == 0x06 || ieRegion[2] == 0x04 ||
+			(ieRegion[0] == 0x81 && ieRegion[2] == 0x07)) {
+		recLen := int(ieRegion[2])
+		end := 3 + recLen
+		if len(ieRegion) >= end {
+			ies = []*protocol.IE{{ID: ieRegion[0], Len: recLen, Body: ieRegion[3:end], Offset: 0, End: end}}
+			consumed = end
+			// RESCUE-TAIL FIX 2026-12-27 (live 19:39:52.733 sid=40648,
+			// cluster-manual-obs-9da78db.log:66943-66952): the 96B frame is
+			// [80 0004][eid] + [c0 002a]<42B save-shortcut hotkeys> + [c1
+			// 0002] + mercury tail. The old code kept only rec1 and dropped
+			// the rest ("dropped tail len=79 op=0xc0"), so the 0xc0 never
+			// reached onSaveShortcut. ORIG onBaseAppPacketLocked dispatches
+			// EVERY IE the split yields (extract/pseudo-text/server/
+			// __*Server.onBaseAppPacketLocked.c:709-723, eid routing
+			// :1183-1244), so walk the tail as [id][len u16 BE] records —
+			// the same shape rec1 uses — and append them for the shared
+			// dispatchIE loop below (0xc0 -> onSaveShortcut, unknown ids
+			// fall to logUnknownIe). A truncated/overrunning record means
+			// the mercury tail bytes: log and stop, never dispatch.
+			for pos := end; pos < len(ieRegion); {
+				id := ieRegion[pos]
+				if pos+3 > len(ieRegion) {
+					slog.Printf("headerless-0x80-rescue: tail 0x%02x truncated at %d (no dispatch)", id, pos)
+					break
+				}
+				n := int(binary.BigEndian.Uint16(ieRegion[pos+1 : pos+3]))
+				if n == 0 || pos+3+n > len(ieRegion) {
+					slog.Printf("headerless-0x80-rescue: tail 0x%02x len=%d overruns at %d (no dispatch)", id, n, pos)
+					break
+				}
+				ies = append(ies, &protocol.IE{ID: id, Len: n, Body: ieRegion[pos+3 : pos+3+n], Offset: pos, End: pos + 3 + n})
+				pos += 3 + n
+			}
+		}
+	}
+	// Post-fix unreachable for 02 00 heads (isOpaqueMovementBundle returns
+	// them opaque above); kept for the evidence trail.
 	// STRICT-SPLIT FIX 2026-12-25 (31B world-entry position frames, live
 	// sid=45535): the `02 00` header marks a mercury IE stream — dispatch
 	// its split ONLY when every IE is well-formed (no Overrun/Truncated)
@@ -947,6 +1200,16 @@ func (s *Server) onC2SSubSlotOp(sess *session.Session, body []byte) {
 
 // dispatchIE routes a baseapp IE by inner id.
 func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
+	// OBS-L5 span: per-IE business op on the shared gate/map dispatch. Attrs
+	// carry wire ids only (IE id + leading eid); every span is a root — the
+	// existing session.enter_world / game.stall_op sites also start from
+	// context.Background(), so no parent hierarchy changes.
+	_, span := obstrace.StartSpan(context.Background(), "game.ie_op",
+		attribute.Int("tx2.ie", int(ie.ID)))
+	defer span.End()
+	if eid := eidOfBody(ie.Body); eid >= 0 {
+		obstrace.SetAttrs(span, attribute.Int("tx2.eid", int(eid)))
+	}
 	switch ie.ID {
 	case 0x01:
 		s.onAccountLogin(sess, ie.Body)
@@ -1083,6 +1346,9 @@ func (s *Server) dispatchIE(sess *session.Session, ie *protocol.IE) {
 		// targets the 0x951ef8-0x951f0d block directly. Evidence A
 		// (onSwitchChannel) wins over evidence B (eid family); no
 		// TW2_0X89_ROUTE env switch needed.
+		s.onSwitchChannel(sess, ie.Body)
+	case 0xc5:
+		// ORIG cmp r12,0xc5 @0x951349 → je → same onSwitchChannel call.
 		s.onSwitchChannel(sess, ie.Body)
 	case 0x8b:
 		// D20 A6 (ORIG bVar3==0x8b -> onChatChannelIE 0x96a820 with its
@@ -1546,6 +1812,32 @@ func isGuideEIDBodyAt(body []byte, off int) bool {
 	return r >= 0 && r <= 0xFFF
 }
 
+// leaveStaleAccountEntry drops the previous session's world entry + session
+// for the same account (ORIG onAccountLogin.c:1055-1059 relogin path calls
+// aoiLeave then dropSession). aoiLeave persists the role incl. position
+// (persistRoleData @aoiLeave.c:290), so the crashed client's last position
+// reaches the store before the new login reads it - roleSaveTick cannot do
+// this (fingerprint has no pos/SpaceID), which is the relogin-respawn bug.
+func (s *Server) leaveStaleAccountEntry(sess *session.Session) {
+	if sess == nil || sess.Account == "" {
+		return
+	}
+	for _, old := range s.worldValues() {
+		if old.Sess == nil || old.Sess == sess || old.Sess.Account != sess.Account {
+			continue
+		}
+		// D4 FIX 2026-12-28: the stale entry must leave the world map —
+		// exactly-once teardown (freeEntry = aoiLeave broadcast+persist +
+		// worldDelete + gridDrop). aoiLeave alone kept the entry live in
+		// s.world, so a relogin inside the C0 grace window showed a second
+		// same-name entity until the 1.2s sweep (obs-07fb8da-r2 同名 id=11).
+		// ORIG aoiLeave.c:110 deletes the world entry inside aoiLeave; Go's
+		// teardown point is freeEntry.
+		s.freeEntry(old)
+		s.dropSessionLocked(old.Sess.Tag)
+	}
+}
+
 // onAccountLogin: pk-e60ec2d5 — loginReply needs eid=1 (Account entity) +
 // A4 ordered envelope + independent RESET_ENTITIES(0x05, FIXED 1B keepBase=0)
 // after SELECT REPLY.
@@ -1554,6 +1846,10 @@ func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
 		s.sendLoginFail(sess, "no store")
 		return
 	}
+	// ORIG onAccountLogin.c:1055-1059: the same account's stale session is
+	// left (aoiLeave -> persist incl. position) and dropped before the
+	// charlist answer.
+	s.leaveStaleAccountEntry(sess)
 	// CRASH-460CB3 (live tw2.exe C0000005@0x460cb3 2026-12-21 12:59:54,
 	// gate.log peer .183:38248): the account entity goes out ONCE per
 	// session, and the charlist burst must NOT carry 0005 / duplicates.
@@ -1918,6 +2214,22 @@ func aspectFromEquipCharlist(equips []store.EquipSlot) [15]byte {
 	return aspect
 }
 
+// entryAspect15B is the world-entry d6 aspect source, byte-equal to the
+// charlist detail card: the stored appearance blob when it carries a
+// non-zero 15B APPEARANCE_INFO, else the equipment-derived aspect
+// (aspectFromEquipCharlist — ship-side stored blobs are zeros).
+func entryAspect15B(appearanceHex string, equips []store.EquipSlot) [15]byte {
+	aspect := aspectFromEquipCharlist(equips)
+	if b, err := hexBytes(appearanceHex); err == nil && len(b) >= 15 {
+		var stored [15]byte
+		copy(stored[:], b[:15])
+		if stored != ([15]byte{}) {
+			return stored
+		}
+	}
+	return aspect
+}
+
 // displayWeaponIDCharlist ports ORIG server.displayWeaponID (zword 0x946b20):
 // weapon alias lookup; kind "quiver" swaps when TW2_WEAPON_ALIAS is not off
 // (default on), kind "nosset" (zword byte-exact 6e 6f 73 73 65 74) swaps when
@@ -2098,22 +2410,36 @@ func (s *Server) selectCharacterFromC3Wrap(sess *session.Session, name string) {
 }
 
 func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedupe bool) {
+	// OBS-L5 span: enter-world flow (load → seed → AoI → entry bundle).
+	// Char name/account deliberately absent from attrs (sensitive).
+	_, span := obstrace.StartSpan(context.Background(), "session.enter_world",
+		attribute.Bool("tx2.dedupe", tryDedupe))
+	defer span.End()
+	// OBS-L2 pilot-B: entry requested (records-only; each later reject
+	// records its own decision with a reason).
+	entFact("entry_requested", sess, name, map[string]any{"try_dedupe": tryDedupe})
 	if s.Store == nil || name == "" {
+		span.SetStatus(codes.Error, "blank_name")
 		// D3 (ORIG live 2026-12-20): ORIG draws no error frame for a blank
 		// select — the 0080 loginFail re-armed the client's empty-name loop
 		// (M0 pk-0f5d8b3f). Log only, no reply.
 		slog.Printf("selectCharacter: blank name from %q dropped (no reply, ORIG-parity)", sess.Account)
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "blank_name"})
 		return
 	}
 	c, err := s.Store.FindCharacterByNameGlobal(name)
 	if err != nil || c == nil {
+		span.SetStatus(codes.Error, "no_char")
 		s.sendLoginFail(sess, "select: no char "+name)
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "no_char"})
 		return
 	}
 	// G15: char-name ban gate (ch16 "ban <char>" / HTTP ban by char name).
 	if ban, ok := GMBanned(name); ok {
+		span.SetStatus(codes.Error, "banned")
 		sess.Rejected = true
 		s.sendLoginFail(sess, "char banned until "+ban.Until.Format("2006-01-02 15:04"))
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "banned"})
 		return
 	}
 	// names are global but accounts are not: when several chars share the name,
@@ -2132,6 +2458,7 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	// (lowercase) while sess.Account keeps the wire casing.
 	if c.Account != "" && !strings.EqualFold(c.Account, sess.Account) {
 		s.sendLoginFail(sess, "select: not your char")
+		entFact("entry_decision", sess, name, map[string]any{"decision": "deny", "reason": "not_your_char"})
 		return
 	}
 	// D8 (m0v30 2026-12-20): the real client polls EMPTY 0xC3 selects
@@ -2145,10 +2472,12 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	// session entry entity is live, a repeat select for the SAME char is
 	// a poll - no replay.
 	if tryDedupe && s.c3DedupeSuppress(sess, c.ID) {
+		entFact("entry_poll_no_replay", sess, c.Name, map[string]any{"reason": "c3_dedupe"})
 		return
 	}
 	if cur := s.sessionEntity(sess); cur != nil && cur.Name == c.Name {
 		slog.Printf("selectCharacter: repeat select %q while entry entity live - poll, no replay (D8)", c.Name)
+		entFact("entry_poll_no_replay", sess, c.Name, map[string]any{"reason": "entity_live_poll"})
 		return
 	}
 	sess.Selected = c.Name
@@ -2198,7 +2527,9 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		})
 	}
 	e.LoadInited = true
-	e.LoadMax = config.MaxLoadFinal(10, c.Level)
+	// ORIG MaxLoadFinal = AttrBaseFinal[0]·20 (orig-attr-curve-evidence.md
+	// §3): first arg is str, not (school, level).
+	e.LoadMax = config.MaxLoadFinal(config.AttrBaseFinalSchool(c.Level, c.School, c.AttribAdd)[0], c.Level)
 	e.LoadCur = e.LoadMax
 	if len(e.Inventory) == 0 && len(e.Equipment) == 0 {
 		// Starter template grounded on the VM original char (account 123 / T1
@@ -2250,9 +2581,31 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	s.gridAfterTeleportLocked(e)
 	s.ensureNPCsSpawned(e.SpaceID)
 	s.aoiEnter(e)
+	// OBS-L2 pilot-B: own entity registered (R-ENT-02/07 evidence). valid
+	// flags positions the store handed us with zero boundary checking.
+	entFact("entity_registered", sess, e.Name, map[string]any{
+		"eid": eid, "space_id": e.SpaceID, "pos": e.Pos, "valid": entPosFinite(e.Pos),
+	})
 	sess.AvatarID = eid
 	sess.InWorldAt = time.Now()
+	obstrace.SetAttrs(span,
+		attribute.Int("tx2.eid", eid),
+		attribute.Int("tx2.space_id", int(e.SpaceID)))
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
+	// bind2 (0x491533 crash, VM 76b31ae4): ORIG sends a 0x82 characterDetail
+	// row on EVERY select/create completion (golden-1222 create: frames.json
+	// #1205 C2 -> #1218 row). The client LoginReplyHandler (0x48eb90)
+	// stores the row first byte - entityID u32 LE, must be 1 - into the
+	// bind record at [0x21]; on timeout it writes 2 (0x48c0f0) and bind
+	// 0x490b90 skips the copy path, leaving [esi+0x1ddc] null so the first
+	// own-avatar client method (0xa6 npc dialog) crashes at 0x491533.
+	if sess.C3DetailRowSent {
+		// H3: onSelectCharWrapped already sent this row BEFORE the immediate
+		// 0005 RESET (cold C3 select path); do not duplicate it.
+		sess.C3DetailRowSent = false
+	} else {
+		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
 }
@@ -2268,6 +2621,276 @@ func (s *Server) sessionEntity(sess *session.Session) *aoiEntry {
 		if o.Sess == sess {
 			return o
 		}
+	}
+	return nil
+}
+
+// replaySelfIdentityRewrite masks the entry doc's captured self-identity
+// accounts (wire shape [00][op][len u16be][eid u32le][payload]; capture char
+// 「顶顶顶顶地方」: d7 sex=02, d6 aspect 15×00, d3 captured name) with the live
+// player's identity, re-pointing the account eid to the live wire eid (the
+// second login's eid drift, obs F5). Fires for ops 0xd3/0xd6/0xd7 and the
+// self-stat frames 0006/c1/e3/c3/c4/e5/e6/e4 (doc #2/#589-#595) whose
+// account eid is the capture player's (2) and for 0007 (via
+// replayCCPNameRewrite); every other replay account stays
+// byte-verbatim — including cb/cc/cd: their live-value derivation is now
+// ORIG-verified (DerivedStatsForAttr, pk-8fcefc1a), but the replay rewrite
+// path doesn't rebuild them (fix-log-20261227-replay-ch0 未定清單 已了結
+// formula 部分). Payload semantics = charlist card
+// (entryAspect15B /
+// PhysiqueWithSchoolHex byte0 forced to the live school / NameBytes GBK).
+// replayCCPNameRewrite swaps the docHasHead replay's 0007 createCellPlayer
+// captured name (顶顶顶顶地方) for the live player's (obs-30f87b4 sid=33712:
+// the client model kept the capture char's name because the golden frame
+// replays verbatim). mercFrame shape [00][07][len u16be][body]: body = 32B
+// header + attr blob, then [namelen u8][name GBK][421B pickle tail]. Only
+// the name slice moves (envelope len adjusted); the tail-width + capture-
+// name gates keep every other 0007 shape byte-verbatim — except the tail's
+// physique9 @17 (capture sex=02), spliced in place from the same live
+// source as the d7 account so the two frames cannot disagree on sex
+// (replay-ch0 2026-12-27). fix/replay-0007: the doc's 155B attr blob and
+// tail numeric sections (load @32..33, str×13 @73..98, cur hp/sp @99..106)
+// are the capture char's (lv1 school9 92/240) — the whole orig155 body is
+// rebuilt from the live char with the synth path's builder
+// (protocol.buildCCPOrig155); TestReplay0007BuilderParityForGoldenChar
+// proves the golden-value build reproduces the doc byte-for-byte, so the
+// aligned shape (32B header + 155B blob + namelen/name + 421B tail) is
+// preserved and only the numeric fields follow the live char.
+func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
+	const nameAt = 191 // doc[191]=namelen u8, doc[192:]=name (asset frame #1311)
+	const tailLen = 421
+	if e == nil || len(doc) < nameAt+1+tailLen || doc[0] != 0x00 || doc[1] != 0x07 {
+		return nil
+	}
+	if int(doc[2])<<8|int(doc[3]) != len(doc)-4 {
+		return nil
+	}
+	nl := int(doc[nameAt])
+	if nl <= 0 || nameAt+1+nl+tailLen != len(doc) {
+		return nil
+	}
+	capName, _ := hex.DecodeString("b6a5b6a5b6a5b6a5b5d8b7bd")
+	if !bytes.Equal(doc[nameAt+1:nameAt+1+nl], capName) {
+		return nil
+	}
+	nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
+	if len(nb) == 0 || bytes.Equal(nb, capName) {
+		return nil
+	}
+	// fix/replay-0007: rebuild the whole orig155 body from the live char via
+	// the synth path's builder (protocol.buildCCPOrig155) — the golden-value
+	// build reproduces the doc byte-for-byte (entry_ccp_blob_test.go parity
+	// test), so header space/pos ride the doc (position-consistent with the
+	// replayed 9c33/ed storm) while blob lv/vitals/str/skills and tail
+	// load/str-run/cur-hp/sp/physique9 follow the live char.
+	var pos [6]float32
+	for i := range pos {
+		pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(doc[12+4*i:]))
+	}
+	attrs := config.AttrBaseForLevelSchool(e.Level, e.School)
+	ch := protocol.CCPChar{
+		SpaceID:   binary.LittleEndian.Uint32(doc[4:8]),
+		VehicleID: binary.LittleEndian.Uint32(doc[8:12]),
+		Pos:       pos,
+		Level:     uint32(e.Level),
+		School:    e.School,
+		HP:        uint32(e.HP),
+		SP:        uint32(e.SP),
+		Attrs: [8]uint32{uint32(attrs[0]), uint32(attrs[1]), uint32(attrs[2]),
+			uint32(attrs[3]), uint32(attrs[4]), uint32(attrs[5]),
+			uint32(e.LoadCur), uint32(e.LoadMax)},
+		Name:      string(nb),
+		Physique9: livePhysique9(e),
+	}
+	body := protocol.BuildCellPlayerFrame(protocol.CCPOrig155, ch)
+	out := make([]byte, 4+len(body))
+	out[0], out[1] = 0x00, 0x07
+	out[2] = byte((len(out) - 4) >> 8)
+	out[3] = byte(len(out) - 4)
+	copy(out[4:], body)
+	return out
+}
+
+// livePhysique9 is the single physique source shared by the d7 account and
+// the 0007 tail physique9 (stored PhysiqueHex, byte0 forced to the live
+// school; empty storage falls back to the D15 go.exe default 9B).
+func livePhysique9(e *aoiEntry) [9]byte {
+	phys := [9]byte{9, 1, 0, 0, 0, 0x00, 0x00, 0x80, 0x3f}
+	if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
+		copy(phys[:min(9, len(b))], b)
+	}
+	phys[0] = byte(e.School)
+	return phys
+}
+
+// spaceMapPaths — 0008 spaceData map path per live spaceID. Only space 1 is
+// known (ORIG capture "universes/eg/jn"); an unmapped live space keeps the
+// doc's captured path (replay0008LiveEnvRewrite warns) rather than a guess.
+var spaceMapPaths = map[uint32]string{1: "universes/eg/jn"}
+
+// buildSpaceDataBody builds the 0008 spaceData body (93B, golden #011 shape):
+// [spaceID u32][u32 0][u32 0][u32 1] + 3×([u32 0x3f80][16B zeros]) +
+// [u16 0x3f80] + path. Shared by the synth entry burst and the docHasHead
+// replay rewrite (fix/replay-0008) so both paths stay byte-identical.
+func buildSpaceDataBody(spaceID uint32, path string) []byte {
+	body := make([]byte, 0, 93)
+	body = append(body, u32le(spaceID)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u32le(1)...)
+	for k := 0; k < 3; k++ {
+		body = append(body, u32le(0x3f80)...)
+		body = append(body, make([]byte, 16)...)
+	}
+	body = append(body, u16le(0x3f80)...)
+	body = append(body, []byte(path)...)
+	return body
+}
+
+// buildTodBody builds the 0008 Tod body (22B, golden #012 shape):
+// [spaceID][flags=0][x=0][y=0][z=0 u16][f32 worldTime][f32 8.0].
+func buildTodBody(spaceID uint32, worldTime float64) []byte {
+	body := make([]byte, 0, 22)
+	body = append(body, u32le(spaceID)...)
+	body = append(body, u32le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, u16le(0)...)
+	body = append(body, f32le(float32(worldTime))...)
+	body = append(body, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
+	return body
+}
+
+// replay0008LiveEnvRewrite rebuilds the docHasHead replay's ch=0 0008
+// spaceData (93B) and Tod (22B) frames from the live session (fix/replay-0008):
+// the doc carries the capture's spaceID=1 and a frozen worldTime=22236.39,
+// which glued the client to the golden environment. Rebuilds reuse the synth
+// builders (spaceID = live e.SpaceID, Tod worldTime = s.worldTimeSeconds());
+// with live space 1 both bodies stay byte-identical to the doc except the Tod
+// worldTime. Only the capture's space-1 frames are rewritten — a live space
+// outside spaceMapPaths keeps the doc's map path with a warning.
+func replay0008LiveEnvRewrite(doc []byte, e *aoiEntry, s *Server) []byte {
+	if e == nil || s == nil || len(doc) < 8 || doc[0] != 0x00 || doc[1] != 0x08 {
+		return nil
+	}
+	if n := int(doc[2])<<8 | int(doc[3]); len(doc) != 4+n {
+		return nil
+	}
+	if binary.LittleEndian.Uint32(doc[4:8]) != 1 { // only golden capture space frames
+		return nil
+	}
+	switch len(doc) - 4 {
+	case 93: // spaceData: live spaceID; unmapped spaces keep the doc map path
+		path, ok := spaceMapPaths[e.SpaceID]
+		if !ok {
+			path = string(doc[82:97])
+			if s.Log != nil {
+				s.Log.Infof("replay0008: WARN live spaceID=%d not in spaceMapPaths — keeping doc map path %q", e.SpaceID, path)
+			}
+		}
+		return mercFrame(0x08, buildSpaceDataBody(e.SpaceID, path))
+	case 22: // Tod: live spaceID + live world clock (same source as the synth path)
+		return mercFrame(0x08, buildTodBody(e.SpaceID, s.worldTimeSeconds()))
+	}
+	return nil
+}
+
+func replaySelfIdentityRewrite(doc []byte, e *aoiEntry) []byte {
+	if e == nil || len(doc) < 8 || doc[0] != 0x00 {
+		return nil
+	}
+	if doc[1] == 0x07 { // mercFrame shape (no eid): the capture player's CCP
+		return replayCCPNameRewrite(doc, e)
+	}
+	switch doc[1] {
+	case 0xd3, 0xd6, 0xd7, 0x06, 0xc1, 0xe3, 0xc3, 0xc4, 0xe5, 0xe6, 0xe4:
+	default:
+		return nil
+	}
+	n := int(doc[2])<<8 | int(doc[3])
+	if len(doc) != 4+n || n < 4 ||
+		binary.LittleEndian.Uint32(doc[4:8]) != 2 { // 2 = capture player eid (doc #586-#588)
+		return nil
+	}
+	var payload []byte
+	switch doc[1] {
+	case 0xd6:
+		a := entryAspect15B(e.AppearanceHex, e.Equipment)
+		payload = a[:]
+	case 0xd7:
+		phys := livePhysique9(e)
+		payload = phys[:]
+	case 0xd3:
+		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
+		payload = append([]byte{byte(len(nb))}, nb...)
+	default:
+		// goldenPayload gates the frame shape: an unexpected length returns
+		// nil and the frame replays byte-verbatim.
+		if payload = replaySelfStatsPayload(doc[1], doc[8:], e); payload == nil {
+			return nil
+		}
+	}
+	out := make([]byte, 0, 8+len(payload))
+	out = append(out, 0x00, doc[1], byte((len(payload)+4)>>8), byte(len(payload)+4))
+	out = append(out, u32le(uint32(e.WireEID))...)
+	return append(out, payload...)
+}
+
+// replaySelfStatsPayload rebuilds the capture player's stat frames (doc
+// #2/#589-#595: 0006/c1/e3/c3/c4/e5/e6/e4) with this session's live values;
+// payload formulas mirror the sendOrigWorldAttrPush attrBlock builders
+// (mhp=MaxHPForSchool, e4=BaseAttributeBuf+加点 per the ORIG 13-slot vector,
+// hp/sp=store fields) — the only ops whose live derivation reproduces the
+// ORIG golden bytes at lv1 (mhp=92 msp=240 base 6×13). cb/cc/cd derivation
+// is now ORIG-verified (DerivedStatsForAttr, pk-8fcefc1a), but the replay
+// rewrite path doesn't rebuild them, so those frames stay byte-verbatim.
+func replaySelfStatsPayload(op byte, golden []byte, e *aoiEntry) []byte {
+	lv := e.Level
+	if lv < 1 {
+		lv = 1
+	}
+	switch op {
+	case 0x06: // createBasePlayer [eid u32le][type u16le]; type stays golden
+		if len(golden) != 2 {
+			return nil
+		}
+		return golden
+	case 0xc1, 0xe3: // lv u8 / isAlive u8
+		if len(golden) != 1 {
+			return nil
+		}
+		if op == 0xc1 {
+			return []byte{byte(lv)}
+		}
+		if e.Dead {
+			return []byte{0}
+		}
+		return []byte{1}
+	case 0xc3, 0xc4, 0xe5, 0xe6: // u32 mhp / msp / hp / sp
+		if len(golden) != 4 {
+			return nil
+		}
+		var v uint32
+		switch op {
+		case 0xc3:
+			v = uint32(config.MaxHPForSchool(e.School, lv))
+		case 0xc4:
+			v = uint32(config.MaxSPForSchool(e.School, lv))
+		case 0xe5:
+			v = uint32(e.HP)
+		case 0xe6:
+			v = uint32(e.SP)
+		}
+		return u32le(v)
+	case 0xe4: // 13×u16 ORIG vector, slots 0-5 + unspent 加点
+		if len(golden) != 26 {
+			return nil
+		}
+		out := make([]byte, 0, 26)
+		for _, v := range config.AttributeSlots13(config.AttrBaseForLevelSchool(lv, e.School), e.AttribAdd) {
+			out = append(out, u16le(uint16(v))...)
+		}
+		return out
 	}
 	return nil
 }
@@ -2310,6 +2933,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		fn func()
 	}
 	var steps []pacedStep
+	var bundleFrames []string // pilot-B: labels of synth frames, for the entry_bundle_sent fact
 	emit := func(atMs int, fs ...[]byte) {
 		steps = append(steps, pacedStep{time.Duration(atMs) * time.Millisecond,
 			func() {
@@ -2351,12 +2975,31 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		resetAt = 0 // cold C3 select: immediate RESET already sent at select (B9)
 		s.Log.Infof("B9: cold C3 select — skipping paced 0005 duplicate (immediate RESET already sent at select)")
 	} else {
+		bundleFrames = append(bundleFrames, "0005_reset")
 		emit(resetAt, protocol.BuildClientInterfaceFixed(0x05, []byte{0}, 1, 1, 0, 0)) // 0005 RESET, golden-1222 crel 947 = goroutine-rel resetAt (frames.json C2+1010)
 	}
+
+	// replayOnly head short-circuit: when the entryReplay doc already
+	// carries the entry bundle head (its bare 0080 flag=6 marks a head9-era
+	// asset), the synthesized head below would double-send
+	// 0006/0008×2/0007/0080 flag=6/33/ed on the same slots — a second
+	// flag=6 re-triggers the client loading reset and ORIG sends the
+	// bundle once (入場只 1 次). Headless docs (old assets) keep the synth.
+	docHasHead := false
+	for _, rf := range entryReplayFrames() {
+		if rf.Ch == 0 && strings.HasPrefix(rf.D, "00800006") {
+			docHasHead = true
+			break
+		}
+	}
+
 	emitFn(resetAt+208, func() {
 		s.Log.Infof("★ 世界入口包序列（go.exe 對齊）：resetEntities(0005) → 200ms 觀察窗口 → createBasePlayer(0006) / spaceData(0008) / createCellPlayer(0007+屬性流) / loginReply(0080 放行)；AOI [ENTER] 交由九宮格下一拍按幾何推送")
 	})
-	emit(resetAt+208, mercFrame(0x06, baseBody))
+	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0006")
+		emit(resetAt+208, mercFrame(0x06, baseBody))
+	}
 
 	// 0008 spaceData 93B (golden #011): [spaceID u32][flags u32=0]
 	// [w u16=0][h u16=0][tod u16=1][entries 16×u32: f32 1.0 at idx 0,4,8,12]
@@ -2371,34 +3014,20 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	// [spaceID u32][u32 0][u32 0][u32 1]
 	// then 3x ([u32 0x00003f80][16B zeros]) then [u16 0x3f80]
 	// then path "universes/eg/jn" raw (15B). 16+60+2+15 = 93.
-	sdBody := make([]byte, 0, 93)
-	sdBody = append(sdBody, u32le(e.SpaceID)...)
-	sdBody = append(sdBody, u32le(0)...)
-	sdBody = append(sdBody, u32le(0)...)
-	sdBody = append(sdBody, u32le(1)...)
-	for k := 0; k < 3; k++ {
-		sdBody = append(sdBody, u32le(0x3f80)...)
-		sdBody = append(sdBody, make([]byte, 16)...)
-	}
-	sdBody = append(sdBody, u16le(0x3f80)...)
-	sdBody = append(sdBody, []byte("universes/eg/jn")...)
+	sdBody := buildSpaceDataBody(e.SpaceID, "universes/eg/jn")
 
 	// 0008 Tod 22B (golden #012): [spaceID][flags=0][x=0][y=0][z=0 u16]
 	// [f32 worldTime][f32 8.0]. Golden f32a=28401.119 (world clock ms era),
 	// f32b=8.0. Go-re sent zeros; use the same shape with clock-derived tod.
-	todBody := make([]byte, 0, 22)
-	todBody = append(todBody, u32le(e.SpaceID)...)
-	todBody = append(todBody, u32le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, u16le(0)...)
-	todBody = append(todBody, f32le(float32(s.worldTimeSeconds()))...)
-	todBody = append(todBody, 0x00, 0x00, 0x00, 0x41) // f32 8.0 per golden
+	todBody := buildTodBody(e.SpaceID, s.worldTimeSeconds())
 
 	// golden-1222 frames.json @361.740 walk order: 0008-Tod (24B) precedes
 	// 0008-spaceData (95B) inside the same bundle — swap done 2026-12-24.
-	emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
-	emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
+	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0008", "0008_tod")
+		emit(resetAt+208, mercFrame(0x08, sdBody))  // golden-1222 raw order idx1305-1309: 0006→0008-spaceData(95B)→0008-Tod(24B), all @C2+1218
+		emit(resetAt+208, mercFrame(0x08, todBody)) // 0008-Tod same-ms AFTER spaceData (raw capture order; sniffer intra-ms jitter caused the earlier reverse walk)
+	}
 
 	// 0007 createCellPlayer — G1 3-format (TW2_CCP_MODE env, default
 	// plain32 = dial2 client-verified shape per claim gui-enters-world-
@@ -2431,12 +3060,18 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
 	s.Log.Infof("CCP 0007 mode=%d bodyLen=%d field2=%d", ccpMode, len(cellBody),
 		binary.LittleEndian.Uint32(cellBody[4:8]))
-	emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
+	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0007")
+		emit(resetAt+222, mercFrame(0x07, cellBody)) // golden-1222: 0005→0007 gap 222ms (frames.json 361.532→361.754)
+	}
 
 	// 0080 loginStatus flag=6 (golden #014). golden-1222 real client:
 	// bundle-end +222ms after 0005 (frames.json 361.754) → 放行 +0.41s
 	// after C3 — kills the dup-C3 retry pump (deviation #1).
-	emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
+	if !docHasHead {
+		bundleFrames = append(bundleFrames, "0080_flag6")
+		emit(resetAt+222, mercLoginStatus(1, 6)) // SINGLE flag6, golden bundle-end +222ms
+	}
 
 	// D11 REMOVED 0009 spaceViewport + 0x0D enterAoIThruViewport (D7/D8).
 	// ORIG ground truth: neither frame appears in the 51s live probe nor
@@ -2467,18 +3102,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		return v
 	}
 	// Player self frames (origF fr022-023). D11 pace: ORIG +2.74s / +2.89s.
-	selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
-		[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
-		[3]float32{0, 0, 0}, sess.B8EchoTail)
-	selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
-	// golden-1222 audit (2026-12-22): ORIG streams the player self frames
-	// right after the bundle — frames.json phase1: first 3302 detailedPosition
-	// +0.415s, shapeshift 0xed +0.565s after C3 (pre-audit Go sent them at
-	// +2.74s/+2.89s, probe_d11 synthetic epoch — ~2.3s late vs golden).
-	// golden-1222 (frames.json): first 3302 @C2-rel 1233, 0xed @1383 —
-	// createOK-rel 1170/1320; atMs epoch = createOK-rel − 9 (goroutine).
-	emit(1161, selfPos)
-	emit(1311, selfEd)
+	// replayOnly: the doc replays its own 9c 33/ed (@1161/@1311); building
+	// these would double-send them AND burn 2 channel seq slots ahead of
+	// the doc replay.
+	if !docHasHead {
+		// D3 (2026-12-28, golden census): the own-avatar 0x33 is ORIG's
+		// entry position anchor (golden frames.json: own 33 x20, ZERO 0x34
+		// forcedPosition in the whole session). With a head doc the replay
+		// delivers it — see the ch=1 rewrite below.
+		selfPos := protocol.BuildChanDetailedPosition(chKey, uint32(e.WireEID), nextSeq(),
+			[3]float32{float32(e.Pos[0]), float32(e.Pos[1]), float32(e.Pos[2])},
+			[3]float32{0, 0, 0}, sess.B8EchoTail)
+		selfEd := protocol.BuildChanShapeshift(chKey, nextSeq(), sess.B8EchoTail) // 0xed consumes a channel slot; seq = its own channel index (origF fr023 seq=5)
+		// golden-1222 audit (2026-12-22): first 3302 @C2-rel 1233, 0xed
+		// @1383 — createOK-rel 1170/1320; atMs epoch = createOK-rel − 9.
+		emit(1161, selfPos)
+		emit(1311, selfEd)
+		bundleFrames = append(bundleFrames, "9c33", "9ed")
+	}
 
 	// Visible NPCs: same space, within AoI radius, no session.
 	type stormNPC struct {
@@ -2561,6 +3202,24 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			continue
 		}
 		if rf.Ch == 1 {
+			// D3 FIX 2026-12-28: the head doc's player 0x33 detailedPosition
+			// is ORIG's entry position anchor (golden frames.json census:
+			// own 33 x20, zero 0x34). Replayed verbatim it carried the
+			// capture eid=2 + capture birthplace pos, so a relogged char
+			// (obs-07fb8da-r2 selects eid=3/eid=4) got no anchor for its own
+			// avatar and the client respawned at the jn birthplace default
+			// while e.Pos held the walked position. Re-point eid+pos to the
+			// live entry, same rule as the [00] self frames; mover 33s
+			// (fam-prefixed eids) replay verbatim.
+			if len(data) >= 17 && data[0] == 0x33 &&
+				binary.LittleEndian.Uint32(data[1:5]) == 2 {
+				data = append([]byte(nil), data...)
+				binary.LittleEndian.PutUint32(data[1:5], uint32(e.WireEID))
+				for i := 0; i < 3; i++ {
+					binary.LittleEndian.PutUint32(data[5+4*i:9+4*i],
+						math.Float32bits(float32(e.Pos[i])))
+				}
+			}
 			b := []byte{0x9c, 0x01}
 			b = append(b, u32le(chKey)...)
 			b = append(b, data...)
@@ -2569,6 +3228,18 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			b = append(b, 0x01)
 			emit(rf.At, b)
 		} else {
+			// aspect-live (2026-12-26, obs-v3.2 §5 方案 A): the doc's captured
+			// self-identity accounts replay as the LIVE player's identity
+			// (hardcoded zeros/sex=2/capture name switched the client model);
+			// every other account stays byte-verbatim.
+			if m := replaySelfIdentityRewrite(data, e); m != nil {
+				data = m
+			}
+			// fix/replay-0008: the doc's 0008 spaceData/Tod carry the capture's
+			// spaceID=1 + frozen worldTime — rebuild from the live session.
+			if m := replay0008LiveEnvRewrite(data, e, s); m != nil {
+				data = m
+			}
 			emitFn(rf.At, func() { s.rawSend(sess, data) })
 		}
 	}
@@ -2771,7 +3442,25 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 
 	sess.PreEntryDone = true
+	entFact("pre_entry_done", sess, e.Name, map[string]any{"value": true})
+	// D1 inworld black hole: entry-time AoI pairs were dropped by the
+	// PreEntryDone guard after aoi marked seen — repair the missed spawned
+	// monsters now that the guard is open (inworld-triage-monsters.md §4).
+	s.d1ReentryReconcile(e)
 	slog.Printf("autoEnter: eid=%d space=%d pos=%s", e.EID, e.SpaceID, posStr(e.Pos))
+	// OBS-L2 pilot-B: the planned paced bundle (R-ENT-02 evidence). When the
+	// entryReplay doc already carries the head, the synth frames above are
+	// suppressed — recorded here with its reason instead of silently.
+	if docHasHead {
+		entFact("entry_bundle_sent", sess, e.Name, map[string]any{
+			"eid": e.EID, "frames": bundleFrames, "suppressed": true,
+			"head_from_replay": true, "reason": "entry_replay_doc_has_head",
+		})
+	} else {
+		entFact("entry_bundle_sent", sess, e.Name, map[string]any{
+			"eid": e.EID, "frames": bundleFrames, "suppressed": false,
+		})
+	}
 
 	// D11 paced delivery: all entry frames above are prebuilt; this single
 	// goroutine releases them on the ORIG live schedule. After the last
@@ -2790,8 +3479,11 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		defer s.wg.Done()
 		// entryOfSession does a full world-map scan — hoisted out of the
 		// per-step loop (round 8): per-step scans contended with the 100ms
-		// map tick and cost ~2.2ms/step send backlog. A cleaned-up entry
-		// nils Sess, which the per-step guard still catches.
+		// map tick and cost ~2.2ms/step send backlog. Teardown
+		// (c0LogoutTick→freeEntry) removes the entry from the world map
+		// WITHOUT nil-ing Sess, so the ee/ee.Sess guards alone never fire;
+		// each step rechecks world membership by identity — an O(1) map
+		// lookup, no round-8 scan regression (replay-pacer 2026-12-26).
 		ee := s.entryOfSession(sess)
 		for _, st := range steps {
 			wait := entryAt.Add(st.at).Sub(time.Now())
@@ -2802,7 +3494,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 				case <-time.After(wait):
 				}
 			}
-			if ee == nil || ee.Sess == nil || ee.SpaceID != space {
+			if ee == nil || ee.Sess == nil || ee.SpaceID != space || s.worldGet(ee.Key) != ee {
 				return
 			}
 			if s.sessDead(sess) {
@@ -3034,6 +3726,28 @@ func (s *Server) chanMethodFrame(sess *session.Session, msgID byte, body []byte)
 	return out
 }
 
+// atkRangeOfEquip — ORIG weaponAtkRangeOf @0x9a77c0 (orig-attr-curve-
+// evidence.md §4): scan the weapon slot (type 5) first, first item with
+// range > 0 wins, then all equip slots; none ⇒ 0 (naked). atkRangeOf's
+// env-default branch (field_180 ≠ 0 && weapon-type ≠ "weapon", g_19d7538)
+// has no evidence-defined default — normal path only, per ticket.
+func atkRangeOfEquip(equip []store.EquipSlot) float64 {
+	for _, sl := range equip {
+		if sl.Part != 5 {
+			continue
+		}
+		if it, ok := itemdata.Get(sl.ID); ok && it.Rng > 0 {
+			return float64(it.Rng)
+		}
+	}
+	for _, sl := range equip {
+		if it, ok := itemdata.Get(sl.ID); ok && it.Rng > 0 {
+			return float64(it.Rng)
+		}
+	}
+	return 0
+}
+
 // sendOrigWorldAttrPush is the D6 post-manifest own-attr timeline, kinds and
 // order byte-matched to orig-burst orv4 (map-1.log 12:07:11.429-14.434):
 //
@@ -3057,6 +3771,9 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 	if lv < 1 {
 		lv = 1
 	}
+	// ORIG maxLoad cheap form = AttrBaseFinal[0]·20 (evidence §3);
+	// equipment attr add not modelled here (golden windows are naked).
+	strFinal := config.AttrBaseFinalSchool(lv, e.School, e.AttribAdd)[0]
 	mk := func(msgID byte, payload []byte) {
 		body := append(append([]byte{}, eid...), payload...)
 		s.chanSeqSend(sess, s.chanMethodFrame(sess, msgID, body))
@@ -3073,12 +3790,18 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0xc1, []byte{byte(lv)})
 		nb := protocol.NameBytes(e.NameHex, len(e.NameHex), e.Name, len(e.Name))
 		mk(0xd3, append([]byte{byte(len(nb))}, nb...))
-		// d6 aspect: 15B APPEARANCE_INFO — fresh char no-equip ⇒ zeros
-		// (ORIG orv4 12:07:10.411: 15B zeros); equip-derived upgrade on a diff.
-		mk(0xd6, make([]byte, 15))
+		// d6 aspect: 15B APPEARANCE_INFO — same source as the charlist card:
+		// stored appearance blob when non-zero 15B, else equipment-derived
+		// aspectFromEquipCharlist; hardcoded zeros switched an equipped char
+		// to the default model after entry (acct v id=11/12, 2026-12-26).
+		d6 := entryAspect15B(e.AppearanceHex, e.Equipment)
+		mk(0xd6, d6[:])
 		// d7 physique: stored 9B with byte0 = school (ORIG
-		// PhysiqueWithSchoolHex); fallback literal = ORIG orv4 09 01 03 …
-		phys := [9]byte{byte(e.School), 1, 3, 0x00, 0x00, 0x80, 0x3f, 2, 3}
+		// PhysiqueWithSchoolHex); fallback literal = school + 02 01 00 00
+		// 80 3f 00 02 (golden t=931.978 school=5 05 02 01 00 00 80 3f 00
+		// 02, attr-family-reconcile.md:37; map-2.log:468 entry template
+		// 09 02 01 0000803f 00 02 school=9 — both agree on the tail 8B).
+		phys := [9]byte{byte(e.School), 2, 1, 0x00, 0x00, 0x80, 0x3f, 0, 2}
 		if b, err := hexBytes(strings.TrimSpace(e.PhysiqueHex)); err == nil && len(b) > 0 {
 			copy(phys[:min(9, len(b))], b)
 			phys[0] = byte(e.School)
@@ -3093,20 +3816,28 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		mk(0xc4, u32le(uint32(config.MaxSPForSchool(e.School, lv))))
 		mk(0xe5, u32le(uint32(e.HP)))
 		mk(0xe6, u32le(uint32(e.SP)))
-		// e4 attrib: 13×u16 — slots 0-5 base attrs (+ unspent 加点), slots
-		// 6-12 mirror the base vector (ORIG lv1 no-alloc sends [6×13];
-		// shortcut: derived-slot semantics unverified, upgrade on a diff).
-		base := config.BaseAttributeBuf(lv)
+		// e4 attrib: 13×u16 ORIG vector [b0..b5, b0, b1, b2, b2, b3, b4, b5]
+		// — slot 9 repeats b2 (golden1222 lv1=13×6, lv10=13×10, lv70 school5;
+		// pk-8fcefc1a) — b_i = school base_i + unspent 加点.
+		base := config.AttrBaseForLevelSchool(lv, e.School)
 		attrib := make([]byte, 0, 26)
-		for i := 0; i < 13; i++ {
-			v := base[i%6]
-			if i < 6 {
-				v += e.AttribAdd[i]
-			}
+		for _, v := range config.AttributeSlots13(base, e.AttribAdd) {
 			attrib = append(attrib, u16le(uint16(v))...)
 		}
 		mk(0xe4, attrib)
-		d := config.DerivedStatsForAttr(base)
+		b := base
+		for i := range b {
+			b[i] += e.AttribAdd[i]
+		}
+		// Equipment combat terms ride the ORIG equip→slot mapping (§1.2
+		// orig-equip-derived-evidence.md, pk-0fefd80c): raw integer adds into
+		// cb0..5/cc0..2; cd untouched. e.Equipment is the live entity's held
+		// values; unknown ids contribute 0.
+		equipIDs := make([]int, 0, len(e.Equipment))
+		for _, slot := range e.Equipment {
+			equipIDs = append(equipIDs, slot.ID)
+		}
+		d := config.DerivedStatsForAttrWithEquipCombat(b, equipIDs)
 		pmk := u32le(uint32(len(d.PhyMagic)))
 		for _, v := range d.PhyMagic {
 			pmk = append(pmk, u16le(uint16(v))...)
@@ -3117,21 +3848,23 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 			hac = append(hac, u16le(uint16(v))...)
 		}
 		mk(0xcc, hac)
-		// cd attdef (ORIG orv4 12:07:10.417): [count u32=8][hit,avoid,6×0]
-		ad := append(u32le(8), u16le(uint16(d.HitAvoidCri[0]))...)
-		ad = append(ad, u16le(uint16(d.HitAvoidCri[1]))...)
+		// cd attdef (ORIG orv4 12:07:10.417): [count u32=8][a1,a2,6×0]
+		ad := append(u32le(8), u16le(uint16(d.AttDef[0]))...)
+		ad = append(ad, u16le(uint16(d.AttDef[1]))...)
 		for i := 0; i < 6; i++ {
 			ad = append(ad, 0x00, 0x00)
 		}
 		mk(0xcd, ad)
 		maxLoad := e.LoadMax
 		if maxLoad <= 0 {
-			maxLoad = config.MaxLoadFinal(10, lv)
+			maxLoad = config.MaxLoadFinal(strFinal, lv)
 		}
 		mk(0xda, u32le(uint32(maxLoad)))
 		mk(0xe9, u16le(uint16(e.AttribPoint)))
-		// c7 atk_range: weapon slot empty ⇒ 0.0 (ORIG orv4 12:07:11.440)
-		mk(0xc7, f32le(0))
+		// c7 atk_range: ORIG atkRangeOf → weaponAtkRangeOf — weapon item's
+		// "range" field (1104 弓=30, 1066 劍=3); naked ⇒ 0.0
+		// (ORIG orv4 12:07:11.440; evidence §4)
+		mk(0xc7, f32le(float32(atkRangeOfEquip(e.Equipment))))
 	}
 	switch delay {
 	case 1000 * time.Millisecond:
@@ -3141,7 +3874,7 @@ func (s *Server) sendOrigWorldAttrPush(e *aoiEntry, delay time.Duration) {
 		// ORIG 12:07:14.183 R642 进世界补发 (u16 forms) + speed tier
 		maxLoad2 := e.LoadMax
 		if maxLoad2 <= 0 {
-			maxLoad2 = config.MaxLoadFinal(10, lv)
+			maxLoad2 = config.MaxLoadFinal(strFinal, lv)
 		}
 		mk(0xd9, u16le(uint16(e.LoadCur)))
 		mk(0xda, u16le(uint16(maxLoad2)))
@@ -3357,7 +4090,11 @@ func (s *Server) onC2SSubSlot(sess *session.Session, body []byte) {
 	}
 	// move-stream sub-packet: position update -> broadcast to watchers
 	if ms, err := protocol.ParseMoveStream(body); err == nil && ms.HasPos {
+		before := e.Pos
 		e.Pos = ms.Pos
+		entFact("pos_updated", sess, e.Name, map[string]any{
+			"before": before, "after": ms.Pos, "source": "c2s_subslot", "valid": entPosFinite(ms.Pos),
+		})
 		e.HasLastPos = true
 		e.LastPosSent = ms.Pos
 		s.aoiBroadcastPos(e)
@@ -3412,7 +4149,13 @@ func (s *Server) onAvatarUpdate(sess *session.Session, body []byte) {
 		s.logUnknownIe(0x2A, len(body))
 		return
 	}
+	before := e.Pos
 	e.Pos = pos
+	// OBS-L2 pilot-B: client-reported position accepted with no boundary/
+	// chunk validation — valid flags finite-ness only (R-ENT-01/07 evidence).
+	entFact("pos_updated", sess, e.Name, map[string]any{
+		"before": before, "after": pos, "source": "avatar_update", "valid": entPosFinite(pos),
+	})
 	e.YawB = yawB
 	e.PitchB = pitchB
 	e.HasPoseDir = true
@@ -3804,6 +4547,7 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 		// golden-1222: final byte = client create-tail byte 8 (rest[8]=01
 		// -> 0082 final 01); probe tails carried 0x3f -> final 0x3f.
 		s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(c, byte(c.Birthplace))))
+		sess.C3DetailRowSent = true // selectCharacterImpl (auto-enter) must not re-push this row (obs-9da78db double 0x82)
 		s.sendCharCountRow(sess)
 		s.rawSend(sess, mercLoginStatus(1, 2))
 		// D11: the 0005 RESET moved into autoEnterAfterCreate's paced
@@ -3843,30 +4587,37 @@ func (s *Server) onCreateRoleWrapped(sess *session.Session, body []byte) {
 //	  Part ids index the client equip_data table (keys start at 2048); seeded with
 //	  the same starter gear selectCharacter hands out (2196 head / 2197 body /
 //	  2198 feet / 1089 right-hand weapon), stars 0.
-//	PHYSIQUE_INFO 9B — go.exe byte order (d11x tw2.db 09010000000000803f):
-//	  [school][sex][face][hair][hairColor][scale f32 LE @5:9]. scale stored
-//	  VERBATIM (1.0 = 0000803f) — the old 1.0→0.0 clamp is OVERTURNED by
-//	  go.exe ground truth: the real client plays a full world entry (d11x,
-//	  18:27:50-18:28:00) with scale bytes 00 00 80 3f in the stored physique
-//	  AND the world-entry 0007 体格. The C0000005 @0x849BB3 crash blamed on
-//	  0000803f was from an ORIG-era frame set, not from these bytes.
+//	PHYSIQUE_INFO 9B — golden-1222 world-entry byte order (frames.json
+//	t=361.754 625B 0007 bytes 221..230 = 09 02 01 00 00 80 3f 00 02;
+//	docs/fix-log-20261227-d7.md:10):
+//	  [school][sex][face][scale f32 LE @3:7][hair][hairColor]. scale stored
+//	  VERBATIM (1.0 = 0000803f) — no clamp (the C0000005 @0x849BB3 crash
+//	  blamed on 0000803f was from an ORIG-era frame set). The d11x go.exe
+//	  stored value 09010000000000803f is go.exe's VERBATIM copy of the
+//	  client create tail ([sex][face][hair][hairColor][scale]) — NOT the
+//	  shape the client consumes at world entry: chars stored in that order
+//	  put the scale at 0007-tail bytes 227..230 instead of golden 225..228
+//	  (char13/15 vs golden 625B diff, bytes 226..229) and stalled at 0%.
 func buildCharCreateBlob(sex, face int, scale float32, hair, hairColor int, school int) (string, string) {
 	// T10 dual-run (ORIG v1.0.106 origF 0082 frame 013): a freshly created
 	// char carries an ALL-ZERO 15B APPEARANCE_INFO — no starter-gear part
 	// ids. The 2196/2197/2198/1089 seeding was a go-re invention; the
 	// original only hands out gear through the world-entry path.
 	look := make([]byte, 15)
-	// PHYSIQUE_INFO 9B, go.exe byte order (d11x tw2.db characters.physique
-	// = '09010000000000803f'): [school][sex][face][hair][hairColor][scale
-	// f32 LE @5:9]. go.exe stores the client create tail VERBATIM and the
-	// world-entry 0007 CCP carries it verbatim — byte-parity is the goal.
+	// PHYSIQUE_INFO 9B, golden-1222 world-entry byte order (golden 625B 0007
+	// bytes 221..230 = 09 02 01 00 00 80 3f 00 02): [school][sex][face]
+	// [scale f32 LE @3:7][hair][hairColor]. The d11x go.exe stored value
+	// 09010000000000803f is go.exe's verbatim copy of the client create
+	// tail, not the world-entry shape the client consumes — byte-parity
+	// target is the golden form (char11 ok vs char13/15 0% stall, tail diff
+	// limited to bytes 226..229).
 	phys := make([]byte, 9)
 	phys[0] = byte(school & 0xff)
 	phys[1] = byte(sex & 0xff)
 	phys[2] = byte(face & 0xff)
-	phys[3] = byte(hair & 0xff)
-	phys[4] = byte(hairColor & 0xff)
-	binary.LittleEndian.PutUint32(phys[5:9], math.Float32bits(scale))
+	binary.LittleEndian.PutUint32(phys[3:7], math.Float32bits(scale))
+	phys[7] = byte(hair & 0xff)
+	phys[8] = byte(hairColor & 0xff)
 	return hex.EncodeToString(look), hex.EncodeToString(phys)
 }
 
@@ -4006,6 +4757,14 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// paced bundle-end flag6 = double 0080 flag6 -> client loading FSM reset
 	// mid-entry -> 0x460CB3 crash 0.34s after the 2nd flag6 (session 35459,
 	// 06.648 + 09.394). D12r1 (2026-12-22).
+	// H3 (crash 0x491533, live C3 11.068 -> 0005 11.073 -> 0x82 11.079): the
+	// client consumes its pending bind record at the 0005 RESET on the
+	// select-entry path, so a 0x82 after the RESET leaves [0x21]!=1 and bind
+	// stays 0. Golden order is 0x82 first (frames.json #1218 / #1305-1313):
+	// send the characterDetail row BEFORE the immediate RESET below;
+	// selectCharacterImpl skips its duplicate via C3DetailRowSent.
+	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(found, byte(found.Birthplace))))
+	sess.C3DetailRowSent = true
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
 	// autoEnterAfterCreate skips its create-ack-paced (+1.17s) duplicate.

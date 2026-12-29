@@ -19,12 +19,14 @@ import (
 	"sync/atomic"
 	"time"
 	"tx2/internal/aoi"
+	"tx2/internal/blackbox"
 	"tx2/internal/npcdata"
 
 	"tx2/internal/cellmap"
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obs"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/store"
@@ -119,6 +121,8 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		team:                  teamMirror{idx: map[string]int{}},
 		avatarWireHigh:        0x10000,
 	}
+	// obs-l2: session epochs mint here even with facts off (log-only ids).
+	s.tracker = obs.NewTracker()
 	// frame-fields: TW2_FRAMELOG=1 splits the per-frame trace into a
 	// dedicated frame log (default file framelog.log next to the other
 	// run artifacts); nil keeps the byte-identical legacy main-log form.
@@ -127,8 +131,11 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 		if frameLogFile == "" {
 			frameLogFile = "framelog.log"
 		}
-		s.frameLog = logg.New("framelog", false, frameLogFile)
+		// obs-l1: the frame log is its own logger — echo follows
+		// TW2_FRAMELOG_ECHO only, never TW2_LOG_ECHO.
+		s.frameLog = logg.NewFrame(frameLogFile)
 	}
+	s.bootAgg = map[string]*bootCell{}
 	// portal knobs (decompile-verified portalCheck/portalGo gating).
 	s.portalTrigOn = config.EnvBool("TW2_PORTAL_TRIGGER", false)
 	s.portalGapMS = config.EnvInt("TW2_PORTAL_GAP_MS", 3000)
@@ -150,6 +157,12 @@ func New(st *store.Store, lg *logg.Logger) *Server {
 // Start boots UDP listeners, HTTP/GM consoles and the ticker.
 func (s *Server) Start() {
 	s.bootAt = time.Now()
+	// obs-l1: stamp the wire-gate mode onto frame prefix lines.
+	if protocol.DefaultGate().Enabled() {
+		s.wireMode = "gate"
+	} else {
+		s.wireMode = "off"
+	}
 	slog.Printf("Start: booting (store=%p)", s.Store)
 	if config.EnvBool("TW2_UDP", true) {
 		s.startUDP()
@@ -159,11 +172,21 @@ func (s *Server) Start() {
 	s.loadAoiRadius()
 	LoadRateMul() // G10: data/rate_mul.xml exp/atk/hp/dodge/cha_atk multipliers
 	s.startTicker()
+	if config.EnvBool("TW2_DIAG", false) {
+		s.startDiagTimer() // R351: was dead code (no caller); gated so default runs are untouched
+	}
 	s.StartActCodes()
 	s.ZwordPortWiring() // G6/G7/G8/G9/G12: world clock, actcode gate, world props, zone roster, GM extras
 	s.loadNPCsOnce()
 	s.loadSpawnedOnce()
 	s.loadNavGrid() // G3: terrain navgrid walkability from data/nav/*.navg
+	// obs-l1: the boot window closes here — high-frequency init events
+	// switch from aggregation back to per-line and the counts flush as
+	// one line each.
+	s.muBoot.Lock()
+	s.booted = true
+	s.muBoot.Unlock()
+	s.flushBootAgg()
 	slog.Printf("Start: done, spaces=%v", s.ownSpaces)
 }
 
@@ -349,6 +372,9 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 			LoginSessionKey: 0x51e55101,
 		}
 		s.sessions[key] = sess
+		if s.tracker != nil { // obs-l2: session epoch for fact correlation
+			_, sess.ObsEpoch = s.tracker.BeginSession(key)
+		}
 		// task5c: 原版 gate.log 會話建立日誌（含 requestID 供 gate↔map 關聯）。
 		s.Log.Infof("建立會話 tag=%s peer=%s loginKey=%d", sess.Tag, peer, sess.LoginSessionKey)
 	}
@@ -433,9 +459,72 @@ func isClosedErr(err error) bool {
 // 發幀前驗形閘（P3, wire-shape gate）：TX2_WIRE_GATE=observe（預設）只記錄
 // 違規不擋；enforce 拒發（丟棄該幀並記 Errorf）；off 跳過。形庫＝
 // data/wire/golden_shapes.json＋data/wire/*.json spec（protocol 包）。
+
+// chanWrapB801 — ORIG chanWrap@0x978500（extract/decompiled/
+// server--__*Server.chanWrap.c）：把客戶端方法幀改寫成 9c01 通道幀，
+// sess 無 key（pseudo sess+0x34==0）時原樣返回；seq 讀 sess+0x58 後自增
+// （= B801ChanCtr pre-inc 慣例）、echo 讀 sess+0x60（= B8EchoTail）。
+// b8 形 [b8 01][key 槽][msgID][BE16 len][body][a6] 的頭 6B 換成
+// [9c 01][sess.ChannelKey]、尾端 a6 u32 被捨棄。golden-1222 下行 40,967 幀
+// 全為 9c01 信封、0 個 b8 01（frames.json 逐 byte 對照 f1/bd/b3，
+// idx 4683→4685→4687 證 seq 跨 op 共用同一 counter）；live gate log
+// 19:35:18.116 b8 直送真機不顯示對白。
+func (s *Server) chanWrapB801(sess *session.Session, pkt []byte) []byte {
+	if sess.ChannelKey == 0 || len(pkt) < 13 || pkt[0] != 0xb8 || pkt[1] != 0x01 ||
+		binary.LittleEndian.Uint32(pkt[2:6]) == 0 {
+		// 零槽 b8 不在此封裝：ghost 黑名單（14B op=0x05／18B op=0x0b）與
+		// keystamp 路徑依既有 rawSend 規則處理（fix/keystamp 行為不變）。
+		return pkt
+	}
+	out := make([]byte, 0, len(pkt)+10)
+	out = append(out, 0x9c, 0x01)
+	var k [4]byte
+	binary.LittleEndian.PutUint32(k[:], sess.ChannelKey)
+	out = append(out, k[:]...)
+	out = append(out, pkt[6:len(pkt)-4]...)
+	var sq [4]byte
+	binary.LittleEndian.PutUint32(sq[:], sess.B801ChanCtr)
+	out = append(out, sq[:]...)
+	sess.B801ChanCtr++
+	out = append(out, sess.B8EchoTail[:]...)
+	out = append(out, 0x01)
+	return out
+}
+
 func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 	if sess == nil || len(pkt) == 0 {
 		return
+	}
+	// 封裝在 keystamp／KEY0 GATE 之前：wire-gate 與 gate log 看的是實際
+	// 送出的 bytes；零槽 b8 不封裝，續走既有 keystamp／ghost 規則。
+	pkt = s.chanWrapB801(sess, pkt)
+	// KEY0 GATE 2026-12-26 (live sid=36145 08:03:48.675): a zero-key
+	// envelope from a session that owns a real channel key is never
+	// legitimate downlink — golden-1222 down frames carry key=00000000
+	// in 0 of 40,967 — and the real-machine ghost push (session key
+	// 5bec55ec, frame key 00000000) crashed the client C0000005@0x460CB3
+	// ~2s later. Keyless sessions (pre-b801, direct-dispatch tests)
+	// legitimately emit key0 clientInterface frames — rawSend counts
+	// those (audit_c3r2_signal_test.go) — so the gate only arms once
+	// ChannelKey is set.
+	// 通道蓋章層 (fix/keystamp，Manager 裁定 2026-12-27「只蓋零槽」)：ORIG 在
+	// 通道層蓋 key（server_sync.go:42-57 註記），不靠呼叫端參數。keyed session
+	// 的 b8/9c/bc 信封僅在 key 槽 pkt[2..5] 全零時處理：ghost 黑名單
+	// （14B op=0x05／18B op=0x0b）丟，其餘蓋 sess.ChannelKey（LE）；非零槽
+	// 一律不動（ack 回顯／既有非零 key 行為，三個 golden 依此 PASS）。
+	if sess.ChannelKey != 0 && dropKeyZeroEnvelope(pkt) {
+		if isGhostBlacklistEnvelope(pkt) {
+			s.Log.Infof("key0-drop tag=%s len=%d hex=%x", sessTag(sess), len(pkt), pkt)
+			return
+		}
+		// 只蓋零槽 (Manager 裁定 2026-12-27)：非零 key 槽不動 — ack 回顯
+		// 帶的是入帧自身的 key（bc01/9c01/b8 golden 斷言），蓋掉會破 golden。
+		// 蓋章要改 bytes，先複製避免污染呼叫端共享 slice；蓋章在
+		// CheckOutbound 之前，讓 wire-gate 看的是實際送出的 bytes。
+		stamped := make([]byte, len(pkt))
+		copy(stamped, pkt)
+		binary.LittleEndian.PutUint32(stamped[2:6], sess.ChannelKey)
+		pkt = stamped
 	}
 	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
 		s.Log.Infof("wire-gate %s(擋=%v) len=%d hex=%x %s",
@@ -474,6 +563,35 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 
 func (s *Server) rawSendQuiet(sess *session.Session, pkt []byte) { s.rawSend(sess, pkt) }
 
+// sessKeyOf — b8-frame key-slot value for sess: the session channel key, or
+// 0 when nil/keyless (rawSend keystamp stamps zero slots per viewer; a
+// non-zero wrong slot was the key0-audit §4-G gate blind spot).
+func sessKeyOf(sess *session.Session) uint64 {
+	if sess == nil {
+		return 0
+	}
+	return uint64(sess.ChannelKey)
+}
+
+// dropKeyZeroEnvelope reports whether pkt is a key0 reliable-channel
+// envelope ([b8|9c|bc] 01 with the key slot pkt[2..5] all zero). Kept as
+// the pure predicate (TestDropKeyZeroEnvelope pins it); rawSend stamps
+// those slots instead of dropping (fix/keystamp「只蓋零槽」), except the
+// ghost blacklist below.
+func dropKeyZeroEnvelope(pkt []byte) bool {
+	return len(pkt) >= 6 && pkt[1] == 0x01 &&
+		(pkt[0] == 0xb8 || pkt[0] == 0x9c || pkt[0] == 0xbc) &&
+		pkt[2] == 0 && pkt[3] == 0 && pkt[4] == 0 && pkt[5] == 0
+}
+
+// isGhostBlacklistEnvelope reports the ghost-IE split's synthetic pushes
+// (14B op=0x05 sid=36145 framelog n=1449; 18B op=0x0b sid=57190 n=1449):
+// the client dies parsing them (C0000005@0x460CB3), so these stay dropped
+// even though other zero-key envelopes are channel-stamped (fix/keystamp).
+func isGhostBlacklistEnvelope(pkt []byte) bool {
+	return (len(pkt) == 14 && pkt[6] == 0x05) || (len(pkt) == 18 && pkt[6] == 0x0b)
+}
+
 // sendClientInterface wraps a body in the client-interface envelope
 // (A4 ordered envelope, pk-e60ec2d5).
 func (s *Server) sendClientInterface(sess *session.Session, msgID uint32, body []byte) {
@@ -482,14 +600,6 @@ func (s *Server) sendClientInterface(sess *session.Session, msgID uint32, body [
 
 func (s *Server) sendClientInterfaceFixed(sess *session.Session, msgID uint32, body []byte) {
 	s.rawSend(sess, protocol.BuildClientInterfaceFixed(msgID, body, len(body), len(body), 0, 0))
-}
-
-func (s *Server) entityMethod(sess *session.Session, msgID uint32, eid uint32, body []byte) {
-	s.rawSend(sess, protocol.BuildEntityClientMethod(msgID, eid, body, 0, 0, 0))
-}
-
-func (s *Server) entityMethodSub(sess *session.Session, msgID uint32, eid uint32, sub uint8, body []byte) {
-	s.rawSend(sess, protocol.BuildEntityClientMethodSub(msgID, eid, sub, body, 0, 0, 0))
 }
 
 // ---------------------------------------------------------------- world map
@@ -501,6 +611,15 @@ func (s *Server) worldSet(key string, e *aoiEntry) {
 	if _, ok := s.world[key]; !ok {
 		s.worldOrder = append(s.worldOrder, key)
 		e.Order = len(s.worldOrder)
+	}
+	if old := s.world[key]; old != nil && old.Sess != nil && s.spacePlayers != nil {
+		s.spacePlayers[old.SpaceID]--
+	}
+	if e.Sess != nil {
+		if s.spacePlayers == nil {
+			s.spacePlayers = map[uint32]int{}
+		}
+		s.spacePlayers[e.SpaceID]++
 	}
 	s.world[key] = e
 	s.worldMu.Unlock()
@@ -517,6 +636,9 @@ func (s *Server) worldGet2(eid int, space uint32) *aoiEntry { return s.worldGet(
 
 func (s *Server) worldDelete(key string) {
 	s.worldMu.Lock()
+	if old := s.world[key]; old != nil && old.Sess != nil && s.spacePlayers != nil {
+		s.spacePlayers[old.SpaceID]--
+	}
 	delete(s.world, key)
 	s.worldMu.Unlock()
 }
@@ -582,21 +704,64 @@ func (s *Server) dropSessionLocked(key string) {
 	s.mu.Lock()
 	ss := s.sessions[key]
 	delete(s.sessions, key)
+	keys := []string{key}
+	if ss != nil {
+		// fix2-rework (r8 FAIL): loopback-session-merge leaves >1 key on the
+		// same session object (login peer + LAN alias). Deleting only `key`
+		// stranded the sibling forever — the reaper re-found the object each
+		// sweep, dropped the already-gone Tag key (no-op) and the leaked key
+		// kept synth heartbeats climbing. Drop every alias key of the object.
+		for k, v := range s.sessions {
+			if v == ss {
+				delete(s.sessions, k)
+				keys = append(keys, k)
+			}
+		}
+	}
 	s.mu.Unlock()
-	s.recvClockForget(key)
+	for _, k := range keys {
+		s.recvClockForget(k)
+	}
+	if ss != nil {
+		// L6 (audit-l1-l4-reaudit): free the blackbox ring at session end;
+		// with zero call sites the ring only died via the idleTTL sweep.
+		blackbox.Release(bbID(ss))
+	}
 	// frame-fields: disconnect line, same shape as the 5s summary loop.
 	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
-	slog.Printf("session dropped %s", key)
+	for _, k := range keys {
+		slog.Printf("session dropped %s", k)
+	}
 }
 
 func (s *Server) sweepSessions() {
 	idle := time.Duration(config.EnvInt("TW2_SESSION_IDLE_SEC", 900)) * time.Second
+	s.ReapIdleSessions(idle)
+}
+
+// ReapIdleSessions drops sessions with no rx past maxIdle (onDisconnect +
+// dropSessionLocked: 表刪除＋斷線清理日誌). Gate-side zombie reap (ticket
+// zombie-gate-session-ticket-20261228): a dead client leaves a gate session
+// whose synth-heartbeat tx keeps climbing; the generic sweep default
+// (TW2_SESSION_IDLE_SEC=900) is too slow, so tw2gate calls this with a fixed
+// 300s constant. LastSeen is stamped per rx packet (handleDatagram choke).
+func (s *Server) ReapIdleSessions(maxIdle time.Duration) {
 	now := time.Now()
+	reaped := map[*session.Session]bool{}
 	for _, ss := range s.sessionsSnapshot() {
-		if now.Sub(ss.LastSeen) > idle {
-			s.onDisconnect(ss)
-			s.dropSessionLocked(ss.Tag)
+		if ss.LastSeen.IsZero() || now.Sub(ss.LastSeen) <= maxIdle {
+			continue
 		}
+		// fix2-rework: a merged session appears once per map key in the
+		// snapshot; onDisconnect (persistRoleData + C0LogoutAt stamp) must
+		// fire once per object, not once per key — repeated stamping
+		// restarts the logout grace forever (in-world zombie).
+		if reaped[ss] {
+			continue
+		}
+		reaped[ss] = true
+		s.onDisconnect(ss)
+		s.dropSessionLocked(ss.Tag)
 	}
 }
 
@@ -651,7 +816,12 @@ func (s *Server) entryOfSession(sess *session.Session) *aoiEntry {
 }
 
 func (s *Server) entryByPlayerEID(eid int) *aoiEntry {
-	for _, e := range s.worldValues() {
+	// Unsorted scan under RLock: the old worldValues() copy+sort ran per
+	// monster per tick once players were online (same defect class as
+	// monsterWorldEntry / monsterAggroScan, fix-log 2026-12-28).
+	s.worldMu.RLock()
+	defer s.worldMu.RUnlock()
+	for _, e := range s.world {
 		if e.EID == eid && e.Sess != nil {
 			return e
 		}
@@ -730,6 +900,9 @@ func (s *Server) AdoptMigratedSession(m cluster.SessionMigrate) {
 		ServerSeq: m.ServerSeq, CreatedAt: time.Now(), LastSeen: time.Now(),
 		EnterPos: [3]float64{m.TX, m.TY, m.TZ}, HasEnterPos: true, PreEntryDone: m.PreEnter != 0,
 	}
+	if s.tracker != nil { // obs-l2: session epoch for fact correlation
+		_, sess.ObsEpoch = s.tracker.BeginSession(key)
+	}
 	s.InjectSession(key, sess)
 	if s.onSessionMigrate != nil {
 		if err := s.onSessionMigrate(m); err != nil {
@@ -754,7 +927,9 @@ func (s *Server) kickCharsLocked(pred func(*session.Session) bool, reason string
 		}
 		rows = append(rows, GmKickRow{Name: ss.Selected, CharDB: ss.CharDBID, EID: eid, InWorld: e != nil, TagIP: ss.Tag})
 		if e != nil {
-			s.aoiLeave(e)
+			// D4 FIX 2026-12-28: freeEntry already runs aoiLeave (broadcast
+			// + persist + teardown); the extra aoiLeave double-sent LeaveAoI
+			// and double-persisted the role.
 			s.freeEntry(e)
 		}
 		s.dropSessionLocked(ss.Tag)
@@ -1069,12 +1244,16 @@ func (s *Server) startTicker() {
 				// noteCreated/gridSyncPos/gridRemove -> evtAppend). Was dead code (zero callers);
 				// 1s dedup via grid.direct prevents double-send with aoiEnter's direct scan.
 				if s.grid != nil {
+					ts0 := time.Now()
 					s.grid.dispatch()
+					s.tickStats.record("gridDispatch", time.Since(ts0))
 				}
 				s.monsterAITick()
 				s.petTick()
 				s.trapTick()
+				ts0 := time.Now()
 				s.spawnedTick()
+				s.tickStats.record("spawnedTick", time.Since(ts0))
 				s.botTick()
 				s.tradeTick()
 				s.dakTick()
@@ -1086,8 +1265,16 @@ func (s *Server) startTicker() {
 				s.soulTick()
 				s.stateFxTick()
 				s.roleSaveTick()
+				ts0 = time.Now()
+				s.keepaliveScan()
+				s.tickStats.record("keepaliveScan", time.Since(ts0))
+				ts0 = time.Now()
+				s.sweepSessions()
+				s.tickStats.record("sweepSessions", time.Since(ts0))
 				s.teamPanelTick()
+				ts0 = time.Now()
 				s.friendTPTimeout()
+				s.tickStats.record("friendTPTimeout", time.Since(ts0))
 				s.leaveScanTick()
 				s.fposScanStep()
 				s.aoiFixTick()
@@ -1096,8 +1283,12 @@ func (s *Server) startTicker() {
 				s.c0LogoutTick()
 				s.readProbeTick()
 				s.npcStatTick()
+				ts0 = time.Now()
 				s.spawnedGroundFixTick()
+				s.tickStats.record("spawnedGroundFixTick", time.Since(ts0))
+				ts0 = time.Now()
 				s.muWatchdogTick()
+				s.tickStats.record("muWatchdogTick", time.Since(ts0))
 				s.memWatchTick()
 				s.diagTick()
 				s.tickStats.record("tick", time.Since(now))
@@ -1132,6 +1323,13 @@ func (s *Server) startDiagTimer() {
 				return
 			case <-t.C:
 				s.diagTick()
+				rows := s.tickStats.snapshot()
+				sort.Slice(rows, func(i, j int) bool { return rows[i].Total > rows[j].Total })
+				parts := make([]string, 0, len(rows))
+				for _, r := range rows {
+					parts = append(parts, fmt.Sprintf("%s{n=%d last=%v max=%v total=%v}", r.Label, r.N, r.Last, r.Max, r.Total))
+				}
+				slog.Printf("☁☁☁☁☁R351 tickstats: %s", strings.Join(parts, " "))
 			}
 		}
 	}()
@@ -1511,7 +1709,7 @@ func (s *Server) afterEnterForcedPosition(e *aoiEntry) {
 	}
 	pkt := protocol.BuildForcedPosition(uint32(e.WireEID),
 		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-		0, 0, 0, 0, 0, uint64(method), 0)
+		0, 0, 0, 0, 0, sessKeyOf(e.Sess), 0, uint64(method))
 	s.rawSend(e.Sess, pkt)
 }
 
@@ -1560,9 +1758,34 @@ func (s *Server) nextGeoEntry() uint32 {
 	return v
 }
 
-// keepalive is a no-op: ORIG sends no unsolicited baseApp keepalive.
-// (The client's own 6B 040100000001 keepalive refreshes the NAT mapping.)
-func (s *Server) keepalive(sess *session.Session) {}
+// keepaliveScan - ORIG keepalive.c:315-378: the keepalive ticker walks the
+// world and aoiLeaves entries whose session has been silent past the idle
+// timeout (ORIG default 0x1d4c0 = 120s; no unsolicited baseApp keepalive is
+// sent - the client's own 6B 040100000001 refreshes the NAT mapping).
+// aoiLeave persists the role (persistRoleData @aoiLeave.c:290), so a dead
+// client's last position reaches the store here instead of never
+// (roleSaveTick fingerprint-skips movement; sweepSessions runs from the
+// 200ms ticker — the old "no caller" comment was stale).
+func (s *Server) keepaliveScan() {
+	idle := time.Duration(config.EnvInt("TW2_KEEPALIVE_IDLE_SEC", 120)) * time.Second
+	now := time.Now()
+	for _, e := range s.worldValues() {
+		if e.Sess == nil || e.Sess.LastSeen.IsZero() || now.Sub(e.Sess.LastSeen) <= idle {
+			continue
+		}
+		if now.Sub(e.idleSavedAt) < idle {
+			continue // one leave+save per idle window; teardown stays with c0LogoutTick
+		}
+		e.idleSavedAt = now
+		s.aoiLeave(e)
+		// zombie-reap: aoiLeave persists but leaves the entry in s.world, so
+		// tickers keep writing to a dead client. Set C0LogoutAt so the already
+		// wired c0LogoutTick runs freeEntry (worldDelete) and stops the leak.
+		if e.Sess != nil && e.Sess.C0LogoutAt.IsZero() {
+			e.Sess.C0LogoutAt = now
+		}
+	}
+}
 
 func (s *Server) worldAllocAlias() int {
 	s.fixMu.Lock()
@@ -1758,9 +1981,21 @@ func (s *Server) loadSpawnedOnce() {
 				Star: 0, Expf: 1.0, Dropf: 1.0,
 				Hp: monHpBase(row.Lv), Mhp: monHpBase(row.Lv), HpBase: monHpBase(row.Lv),
 				Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
-				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: 30,
+				// auditgmfollow finding 3: restore what the row saved, so
+				// patrol/rest/route changes survive a restart; Persist=true
+				// because a row in the persist file is by definition persisted.
+				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: row.Patrol,
+				RestWindow: row.RestWindow, RestFrom: row.RestFrom, RestTo: row.RestTo,
+				Route: row.Route, Persist: true,
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
+			// auditgmstub: restore createdAt/creator so boot-loaded rows stay
+			// distinguishable from pristine world monsters; rows written before
+			// the fields existed just leave the zero values (no error).
+			m.Creator = row.Creator
+			if t, err := time.Parse("2006-01-02 15:04:05", row.CreatedAt); err == nil {
+				m.CreatedAt = t
+			}
 			monApplyMonsterData(m)
 			// G10: HpBase scaled by rate_mul hp tier mul (hp/hp_normal/hp_elite/hp_boss),
 			// then Hp/Mhp follow the materialized HpBase (spawnedEnsureCombatRec).
@@ -1784,6 +2019,10 @@ func (s *Server) loadSpawnedOnce() {
 			}
 			total++
 			perSpace[sp]++
+			// D2 2026-12-26: seed the live ledger — the boot path never
+			// reached spawnedEnsureCombatRec, so spawnedTick logged
+			// live=0/pushed=0 forever (reports/inworld-triage-monsters.md §2).
+			s.spawnedEnsureCombatRec(m)
 		}
 	}
 	slog.Printf("loadSpawned: %d monsters spawned per-space=%v (own spaces=%v)", total, perSpace, s.ownSpaces)
@@ -2179,6 +2418,12 @@ func spawnedPersistLoad(space uint32) *spawnedPersistDoc {
 	return &doc
 }
 
+// spawnedPersistMu serializes the load-modify-save sequences on the
+// spawned_<space>.json files (auditgmfollow finding 5: concurrent patrol/rest
+// on one space used to be last-saver-wins). RMW callers hold it; the boot
+// reader does not need it.
+var spawnedPersistMu sync.Mutex
+
 func spawnedPersistSave(doc *spawnedPersistDoc) error {
 	if doc == nil {
 		return fmt.Errorf("nil doc")
@@ -2190,7 +2435,19 @@ func spawnedPersistSave(doc *spawnedPersistDoc) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(spawnedPersistPathOf(doc.Space), data, 0o644)
+	// auditgmfollow finding 5: temp+rename so a mid-write crash cannot leave a
+	// truncated spawned_<space>.json (boot skips docs that fail to parse).
+	path := spawnedPersistPathOf(doc.Space)
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // loadAoiRadius reads data/aoi.xml (original: player=150 monster=60) and sets

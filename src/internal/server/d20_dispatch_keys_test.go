@@ -37,14 +37,13 @@ func d20AvatarBody(x, y float64) []byte {
 	return b
 }
 
-// d20PoseBody builds a 24B poseUpdate body (ParsePoseUpdate >=0x14, pos
-// f32bits at 12/16/20, yaw/pitch ride 0x14/0x15).
+// d20PoseBody builds a 28B poseUpdate body (ParsePoseUpdate 0x803520:
+// >=0x1c, EID u32 @0, pos f32bits @8/12/16, yaw/pitch @0x14/0x15).
 func d20PoseBody(x, y float32) []byte {
-	b := make([]byte, 24)
-	b[0] = 0x01 // kind
-	binary.LittleEndian.PutUint32(b[4:8], 2) // eid
-	binary.LittleEndian.PutUint32(b[12:16], math.Float32bits(x))
-	binary.LittleEndian.PutUint32(b[16:20], math.Float32bits(y))
+	b := make([]byte, 28)
+	binary.LittleEndian.PutUint32(b[0:4], 2) // eid
+	binary.LittleEndian.PutUint32(b[8:12], math.Float32bits(x))
+	binary.LittleEndian.PutUint32(b[12:16], math.Float32bits(y))
 	return b
 }
 
@@ -98,7 +97,7 @@ func TestD20A2PoseKey(t *testing.T) {
 	sess := session.New(&logg.Logger{}, 1)
 	e := d20WorldEntry(s, sess)
 
-	s.dispatchIE(sess, &protocol.IE{ID: 0x03, Body: d20PoseBody(6.5, 8.25), Len: 24})
+	s.dispatchIE(sess, &protocol.IE{ID: 0x03, Body: d20PoseBody(6.5, 8.25), Len: 28})
 	if sess.PoseUpdates != 1 {
 		t.Fatalf("raw 0x03 did not reach onPoseUpdate (PoseUpdates=%d)", sess.PoseUpdates)
 	}
@@ -264,6 +263,15 @@ func TestG50x89SwitchChannelRoute(t *testing.T) {
 	}
 }
 
+// GP-11 (2026-12-26): ORIG cmp r12,0xc5 @0x951349 → je → same onSwitchChannel
+// 0x96f320 call as 0x89; the port captured only 0x89 (dispatch-audit 提案 1).
+func TestGP110xC5SwitchChannelRoute(t *testing.T) {
+	s := New(nil, nil); sess := session.New(&logg.Logger{}, 6); e := d20WorldEntry(s, sess)
+	sig := e.Signal
+	s.dispatchIE(sess, &protocol.IE{ID: 0xc5, Body: make([]byte, 8), Len: 8})
+	if e.Signal != sig+1 || s.unknownIeCount[0xc5] != 0 { t.Fatalf("IE 0xc5 did not take the onSwitchChannel route: Signal %d -> %d (want +1)", sig, e.Signal) }
+}
+
 // d20CaptureLog was dropped: the server package's slog is a fixed stderr
 // logger. Chat routing is asserted via emitted frames instead (rawSend
 // writes to baseSock and bumps sess.AvatarUpdates per frame).
@@ -272,7 +280,8 @@ func TestG50x89SwitchChannelRoute(t *testing.T) {
 // 0x8b/0xc6 onChatChannelIE (baseapp.go:4968), 0x8e onWorldChatIE
 // (baseapp.go:5364). The port only answered the miniclient 0x0C alias —
 // every real-client chat line landed in logUnknownIe. Each handler emits a
-// chat-direct frame + 0x05 ack through baseSock; assert the frames flow and
+// chat-direct frame through baseSock (stub05: the 0x05 ack is gone); assert
+// the frames flow and
 // the keys never reach logUnknownIe.
 func TestD20A6ChatRawKeys(t *testing.T) {
 	s := New(nil, nil)
@@ -307,8 +316,8 @@ func TestD20A6ChatRawKeys(t *testing.T) {
 
 // TestD20A7A11RawKeyFamily: the remaining ORIG raw keys, wired per the
 // 9502c0 else-if chain. Stub handlers (item/consign/friend/team) all do
-// entry.Signal++ + 0x05 ack — assert Signal moves and logUnknownIe stays
-// silent; 0x09 is pinned via sess.ReqEntityUpdates; 0xc0 via onSaveShortcut
+// entry.Signal++ (stub05: no 0x05 ack) — assert Signal moves and
+// logUnknownIe stays silent; 0x09 is pinned via sess.ReqEntityUpdates; 0xc0 via onSaveShortcut
 // (Signal) + login continuation without panic.
 func TestD20A7A11RawKeyFamily(t *testing.T) {
 	st, err := store.New(nil, filepath.Join(t.TempDir(), "d20a.db"), "")
@@ -336,7 +345,16 @@ func TestD20A7A11RawKeyFamily(t *testing.T) {
 	}
 	for _, id := range keys {
 		sig := e.Signal
-		s.dispatchIE(sess, &protocol.IE{ID: id, Body: u32le(1), Len: 4})
+		// 0x99 is decompile-derived with a parse gate (parseExchangeInvEqu
+		// rejects len 4..6; ORIG 无法解析不动手, evidence golden-1222). Feed its
+		// accepted 3B form so this family keeps pinning dispatch reachability
+		// (Signal++); parse shapes are pinned by equip_exchange_body_test.go.
+		// fix-log 20261229 §2.
+		body := u32le(1)
+		if id == 0x99 {
+			body = []byte{0, 0, 0}
+		}
+		s.dispatchIE(sess, &protocol.IE{ID: id, Body: body, Len: len(body)})
 		if e.Signal != sig+1 {
 			t.Fatalf("IE 0x%02x did not reach its handler (Signal %d->%d)",
 				id, sig, e.Signal)

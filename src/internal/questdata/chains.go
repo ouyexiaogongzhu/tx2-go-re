@@ -65,29 +65,42 @@ func loadChainsLocked() {
 	if !found {
 		return
 	}
-	for _, n := range doc.Nodes {
-		id := n.LocalID
-		if id == 0 {
-			// quest_id "prefix:N" -> N
-			if i := strings.LastIndexByte(n.QuestID, ':'); i >= 0 {
-				id, _ = strconv.Atoi(n.QuestID[i+1:])
+	// quest:* rows own the shared local_id namespace: ring:/school: rows
+	// with the same local_id (school:1301 req_lv=10 shadowed quest:1301
+	// req_lv=1) used to overwrite them, gating lv-1 quest accepts. Load
+	// quest rows first; other prefixes only fill ids no quest row claims.
+	claimed := map[int]bool{}
+	for pass := 0; pass < 2; pass++ {
+		for _, n := range doc.Nodes {
+			if (n.Prefix == "quest") != (pass == 0) {
+				continue
 			}
+			id := n.LocalID
+			if id == 0 {
+				// quest_id "prefix:N" -> N
+				if i := strings.LastIndexByte(n.QuestID, ':'); i >= 0 {
+					id, _ = strconv.Atoi(n.QuestID[i+1:])
+				}
+			}
+			if id == 0 || (pass == 1 && claimed[id]) {
+				continue
+			}
+			if pass == 0 {
+				claimed[id] = true
+			}
+			chainNames[id] = n.Name
+			chainReqLv[id] = n.ReqLv
+			chainPrefix[id] = n.Prefix
+			if n.NextLocal != nil {
+				chainNext[id] = *n.NextLocal
+			}
+			chainPrem[id] = append([]int(nil), n.PremisesLocal...)
+			mu.Lock()
+			if _, ok := names[id]; !ok && n.Name != "" {
+				names[id] = n.Name
+			}
+			mu.Unlock()
 		}
-		if id == 0 {
-			continue
-		}
-		chainNames[id] = n.Name
-		chainReqLv[id] = n.ReqLv
-		chainPrefix[id] = n.Prefix
-		if n.NextLocal != nil {
-			chainNext[id] = *n.NextLocal
-		}
-		chainPrem[id] = append([]int(nil), n.PremisesLocal...)
-		mu.Lock()
-		if _, ok := names[id]; !ok && n.Name != "" {
-			names[id] = n.Name
-		}
-		mu.Unlock()
 	}
 }
 

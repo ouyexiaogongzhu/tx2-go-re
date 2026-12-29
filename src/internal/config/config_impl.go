@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"tx2/internal/itemdata"
 )
 
 // ---------------------------------------------------------------------------
@@ -96,12 +98,14 @@ func EnvBool(key string, def bool) bool {
 	}
 }
 
-// EnvNotOff reports whether key is not explicitly off. Recovered semantics:
-// false-set is exactly {0, on, off, false}; empty -> true; "no" -> true.
+// EnvNotOff reports whether key is not explicitly off. false-set is exactly
+// {0, off, false}; "on" is NOT off (fix-log 20261228 觀察1: TW2_ACTCODE=on
+// used to fall in the off-set and silently left the gate closed);
+// empty -> true; "no" -> true.
 func EnvNotOff(key string) bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
 	switch v {
-	case "0", "on", "off", "false":
+	case "0", "off", "false":
 		return false
 	default:
 		return true
@@ -879,6 +883,10 @@ func DakDialogOptionCount(n int) int {
 
 func actCodeForceOff() bool { return !EnvNotOff("TW2_ACTCODE") }
 
+// ORIG 0x5292e0 (orig-kobold-evidence.md §1.5): 土地公公開關與冷卻秒數。
+func KoboldEnabled() bool { return EnvNotOff("TW2_KOBOLD") }
+func KoboldCoolSec() int  { return EnvIntMin("TW2_KOBOLD_COOL", 2, 0) }
+
 // ---------------------------------------------------------------------------
 // wire / entity method ids
 // ---------------------------------------------------------------------------
@@ -1261,10 +1269,10 @@ var defaultAttrBase = [6]int{10, 10, 10, 10, 10, 10}
 //	    base = schoolAttrBase[school] (default [10 x6] when absent)
 //	    per attribute i, b = base[i]:
 //	      b <= 10            -> 10
-//	      b > 10 and L < 50  -> 10 + ((L-10)(b-10) * 9) / 160
-//	                          (ORIG integer form: x=(L-10)(b-10),
-//	                           v27=(x*0xcccccccccccccccd)>>64 == x*4/5,
-//	                           result = (v27 + x) >> 5 + 10)
+//	      b > 10 and L < 50  -> 10 + (L-10)(b-10)/40
+//	                          (ORIG integer form: x=(L-10)(b-10), signed-magic
+//	                           read v27=(int64)0xccc..cd*x>>64,
+//	                           result=(int64)(v27+x)>>5-(x>>63)+10 == 10+x/40)
 //	      b > 10 and L >= 50 -> b
 func AttrBaseForLevelSchool(level, school int) [6]int {
 	if level < 1 {
@@ -1296,9 +1304,10 @@ func AttrBaseForLevelSchool(level, school int) [6]int {
 			continue
 		}
 		if level < 50 {
-			x := (level - 10) * (b - 10)
-			v27 := (x * 4) / 5 // (x * 0xcccccccccccccccd) >> 64
-			out[i] = (v27+x)>>5 + 10
+			// ORIG signed-magic idiom == 10 + x/40; the unsigned reading
+			// (4x/5 then >>5) inflated lv11–49 by ≈2.25× and broke
+			// monotonicity vs the lv50 base (audit C-1).
+			out[i] = 10 + ((level-10)*(b-10))/40
 		} else {
 			out[i] = b
 		}
@@ -1309,6 +1318,26 @@ func AttrBaseForLevelSchool(level, school int) [6]int {
 // BaseAttributeBuf returns the base attribute buffer for a level (school 0
 // default path). Use AttrBaseForLevelSchool for school-aware attrs.
 func BaseAttributeBuf(level int) [6]int { return AttrBaseForLevelSchool(level, 0) }
+
+// AttributeSlots13 builds the ORIG e4 13×u16 attribute vector
+// [b0..b5, b0, b1, b2, b2, b3, b4, b5] — slot 9 repeats b2 — from the
+// levelled base attrs plus 加点 (golden1222 lv1=13×6, lv10=13×10,
+// lv70 slots 6-12 = b0 b1 b2 b2 b3 b4 b5; pk-8fcefc1a).
+func AttributeSlots13(base, alloc [6]int) [13]int {
+	var b [6]int
+	for i := range base {
+		b[i] = base[i] + alloc[i]
+	}
+	pat := [7]int{0, 1, 2, 2, 3, 4, 5}
+	var out [13]int
+	for i := 0; i < 6; i++ {
+		out[i] = b[i]
+	}
+	for i, p := range pat {
+		out[6+i] = b[p]
+	}
+	return out
+}
 
 // AttributeBufForLevel returns the full attribute buffer (base+grow) for a
 // level. The grow term is a Go-reconstruction artifact; ORIG AttrBaseFinal
@@ -1395,48 +1424,50 @@ func AttrAddCost(attr, cur int) int {
 // derived stats
 // ---------------------------------------------------------------------------
 
+// Derived stats — ORIG formulas, verified against golden1222 entry frames
+// #596-#598 (lv1/lv10/lv70; pk-8fcefc1a,
+// reports/obs-v3.2/orig-attr-derived-evidence.md). Input is the six base-attr
+// slots clamped at 100; with f0(x)=115x/200, f2(x)=3x/4, f45(x)=x+5*(x/10),
+// f10(x)=x+x/10 (integer floor):
+//   cb (0xcb PhyMagic)   = [f0(a0) f0(a0) a1 f2(a2) f2(a2) a3]
+//   cc (0xcc HitAvoidCri) = [f45(a4) f10(a5) 2*(a4/10)]
+//   cd (0xcd AttDef)      = [a1 a2 0…]
+// The previous pow/iq-weighted formulas were a reconstruction guess
+// contradicted by golden lv1 cb=[3,3,6,4,4,6].
+
+func derivedAttrClamp(attr [6]int) [6]int {
+	var a [6]int
+	for i, v := range attr {
+		if v > 100 {
+			v = 100
+		}
+		a[i] = v
+	}
+	return a
+}
+
 func DerivedOfAttr(attr [6]int, idx int) int {
-	if idx < 0 || idx >= 8 {
+	a := derivedAttrClamp(attr)
+	cb := [6]int{115 * a[0] / 200, 115 * a[0] / 200, a[1], 3 * a[2] / 4, 3 * a[2] / 4, a[3]}
+	if idx < 0 || idx >= len(cb) {
 		return 0
 	}
-	str, con, dex, iq, vit, pow := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
-	switch idx {
-	case 0:
-		return BWRoundF(float64(pow)*1.5 + float64(iq)*0.5) // phy attack
-	case 1:
-		return BWRoundF(float64(iq)*1.5 + float64(pow)*0.5) // mag attack
-	case 2:
-		return str + con/2 // hit
-	case 3:
-		return dex * 2 // dodge
-	case 4:
-		return con * 2 // crit defense
-	case 5:
-		return str // heavy
-	case 6:
-		return con // resolve
-	default:
-		return vit
-	}
+	return cb[idx]
 }
 
 func DerivedStatsForAttr(attr [6]int) DerivedStats {
 	var d DerivedStats
+	a := derivedAttrClamp(attr)
 	for i := range d.PhyMagic {
 		d.PhyMagic[i] = DerivedOfAttr(attr, i)
 	}
-	str, con, dex, iq, vit, _ := attr[0], attr[1], attr[2], attr[3], attr[4], attr[5]
-	d.HitAvoidCri[0] = BWRoundF(float64(dex)*2 + float64(str))
-	d.HitAvoidCri[1] = BWRoundF(float64(dex)*3 + float64(iq))
-	d.HitAvoidCri[2] = BWRoundF(float64(con) + float64(vit)*2)
-	for i := range d.AttDef {
-		d.AttDef[i] = DerivedOfAttr(attr, i)
-	}
+	d.HitAvoidCri = [3]int{a[4] + 5*(a[4]/10), a[5] + a[5]/10, 2 * (a[4] / 10)}
+	d.AttDef = [8]int{a[1], a[2]}
 	for i := range d.Heavy {
-		d.Heavy[i] = BWRoundF(float64(str) * (1 + float64(i)*0.1))
+		d.Heavy[i] = BWRoundF(float64(a[0]) * (1 + float64(i)*0.1))
 	}
 	for i := range d.Resolve {
-		d.Resolve[i] = BWRoundF(float64(con)*1.2 + float64(iq)*0.3)
+		d.Resolve[i] = BWRoundF(float64(a[1])*1.2 + float64(a[3])*0.3)
 	}
 	return d
 }
@@ -1447,6 +1478,33 @@ func DerivedStatsForAttrWithEquip(attr [6]int, equip [6]int) DerivedStats {
 		summed[i] = attr[i] + equip[i]
 	}
 	return DerivedStatsForAttr(summed)
+}
+
+// DerivedStatsForAttrWithEquipCombat adds the equipped items' combat fields
+// straight into the derived slots (ORIG server.equipCombatOf →
+// DerivedStatsForAttrWithEquip, reports/obs-v3.2/orig-equip-derived-evidence.md
+// §1.2, pk-0fefd80c, golden 5-equipment-state 12-delta check §2): pmin/pmax/
+// pdef/mmin/mmax/mdef → cb0..5, hit/avoid/cri → cc0..2, each a raw integer
+// add, multi-piece summed; cd never sees equipment (§2.2); unknown item ids
+// contribute 0. The unresolved cc1 Δ+7 (§3.2) is NOT compensated here.
+func DerivedStatsForAttrWithEquipCombat(attr [6]int, equipIDs []int) DerivedStats {
+	d := DerivedStatsForAttr(attr)
+	for _, id := range equipIDs {
+		c, ok := itemdata.CombatOf(id)
+		if !ok {
+			continue
+		}
+		d.PhyMagic[0] += c.PhyAtkMin
+		d.PhyMagic[1] += c.PhyAtkMax
+		d.PhyMagic[2] += c.PhyDef
+		d.PhyMagic[3] += c.MagAtkMin
+		d.PhyMagic[4] += c.MagAtkMax
+		d.PhyMagic[5] += c.MagDef
+		d.HitAvoidCri[0] += c.Hit
+		d.HitAvoidCri[1] += c.Avoid
+		d.HitAvoidCri[2] += c.Cri
+	}
+	return d
 }
 
 func DerivedStatsForLevel(level int) DerivedStats {
@@ -1500,17 +1558,19 @@ func DerivedStatsWithEquip(attr [6]int, equip [6]int, level int) DerivedStats {
 // HP / SP / speed
 // ---------------------------------------------------------------------------
 
+// hpSchools — ORIG g_197e280, 8 entries read from tw2server.exe
+// (be8c7450…8c45) .rdata f64 constants (orig-attr-curve-evidence.md §1.2,
+// pk-c58081b5). Schools 0/9 ABSENT — ORIG map miss falls to the §1.4
+// simple form; no made-up defaults.
 var hpSchools = map[int]hpSchoolParams{
-	0: {BaseHP60: 1.0, CBlood: 1.0},
-	1: {BaseHP60: 1.1, CBlood: 1.2},
-	2: {BaseHP60: 0.95, CBlood: 0.9},
-	3: {BaseHP60: 1.05, CBlood: 1.1},
-	4: {BaseHP60: 0.9, CBlood: 1.3},
-	5: {BaseHP60: 1.15, CBlood: 0.95},
-	// T10 dual-run (ORIG origF): school 9 (ROOKIE/流氓) verified from ORIG
-	// live lv1 char: MaxHP(9,1)=92=1.0*(83+9), MaxSP(9,1)=240=(212+28)*1.0.
-	// Without this entry the default (0.9, 1.3) gave hp=83 mp=0 vs ORIG 92/240.
-	9: {BaseHP60: 1.0, CBlood: 1.0},
+	1: {BaseHP60: 2767.30, CBlood: 5.0},
+	2: {BaseHP60: 2531.53, CBlood: 4.5},
+	3: {BaseHP60: 2700.92, CBlood: 4.3},
+	4: {BaseHP60: 2917.48, CBlood: 4.3},
+	5: {BaseHP60: 2463.78, CBlood: 3.7},
+	6: {BaseHP60: 2253.69, CBlood: 3.5},
+	7: {BaseHP60: 2343.92, CBlood: 3.7},
+	8: {BaseHP60: 2962.24, CBlood: 4.0},
 }
 
 func HPBaseHP60Min() float64 { return 0.9 }
@@ -1526,39 +1586,75 @@ func hpMinMax(school int) (float64, float64) {
 	return p.BaseHP60, p.CBlood
 }
 
-// HPSchoolLevelBase — R51 verdict (round-6A): lvl1 caps 92 HP / 240 SP,
-// lvl2 101 / 268 for school 0. Fit: HP = base*(83 + 9*lv), SP = cblood*(212 + 28*lv)
-// (sig-inferred from the R51 caps; the old 100+12*lv / 50+6*lv forms gave
-// 112/56 and 124/62 and are falsified by the caps).
-func HPSchoolLevelBase(school, level int) int {
-	base, _ := hpMinMax(school)
-	if level < 1 {
-		level = 1
+// HPSchoolLevelBase — ORIG config.HPSchoolLevelBase @0x527500
+// (orig-attr-curve-evidence.md §1.3): interp = 173 − f8·10; lv ≤ 10 →
+// interp; lv > 10 → interp + (f0 − interp)·(lv−10)/50 (lv60 → f0 exactly).
+// School miss → 9·max(lv,1)+83.
+func HPSchoolLevelBase(school, level int) float64 {
+	p, ok := hpSchools[school]
+	if !ok {
+		if level < 1 {
+			level = 1
+		}
+		return float64(9*level + 83)
 	}
-	return BWRoundF(base * (83 + 9*float64(level)))
+	interp := 173.0 - p.CBlood*10.0
+	if level <= 10 {
+		return interp
+	}
+	return interp + (p.BaseHP60-interp)*float64(level-10)/50.0
 }
 
-func MaxHPFor(school, level int) int { return HPSchoolLevelBase(school, level) }
+// MaxHPFor — ORIG config.MaxHPFor @0x527640 (orig-attr-curve-evidence.md
+// §1.4). lv ≤ 10 or school not in hpSchools → integer simple form
+// ((5·(attr/10)+100)·(9·lv+83)/100, attr/10 integer division); else float
+// path with (attr/10)·0.05 + 1 factor, truncating, floor 1.
+func MaxHPFor(level, school, attr int) int {
+	p, ok := hpSchools[school]
+	if level <= 10 || !ok {
+		return ((5*(attr/10) + 100) * (9*level + 83)) / 100
+	}
+	v := (float64(attr/10)*0.05 + 1.0) * (float64(attr)*p.CBlood + HPSchoolLevelBase(school, level))
+	if v <= 1.0 {
+		return 1
+	}
+	return int(v)
+}
 
-func MaxHPForSchool(school, level int) int { return HPSchoolLevelBase(school, level) }
+// MaxHPForSchool — ORIG config.MaxHPForSchool @0x520b20
+// (orig-attr-curve-evidence.md §1.5): attr[1] of AttrBaseForLevel
+// (struct offset +2 u16) → MaxHPFor.
+func MaxHPForSchool(school, level int) int {
+	return MaxHPFor(level, school, AttrBaseForLevelSchool(level, school)[1])
+}
 
 func MaxHPForSchoolAdd(school, level, add int) int {
-	hp := HPSchoolLevelBase(school, level)
+	// Not evidence-locked by the attr-curve report (and currently
+	// caller-free); kept in shape, only adapted to the float ORIG base.
+	hp := int(HPSchoolLevelBase(school, level))
 	_, cblood := hpMinMax(school)
 	return hp + BWRoundF(float64(add)*20*cblood)
 }
 
-func MaxHPForAttrib(school, level, con int) int {
-	hp := HPSchoolLevelBase(school, level)
-	return hp + con*4
+// MaxHPForAttrib — ORIG @0x520ac0 (orig-attr-curve-evidence.md §5):
+// attr doubles as the level argument; integer simple form.
+func MaxHPForAttrib(attr int) int {
+	lv := attr
+	if lv < 1 {
+		lv = 1
+	}
+	return ((5*(attr/10) + 100) * (9*lv + 83)) / 100
 }
 
+// MaxSPForSchool — ORIG config.MaxSPForSchool @0x520ba0
+// (orig-attr-curve-evidence.md §2): attr[3] of AttrBaseForLevel (struct
+// offset +6 u16); integer form, no school table, no float.
 func MaxSPForSchool(school, level int) int {
-	_, cblood := hpMinMax(school)
+	attr := AttrBaseForLevelSchool(level, school)[3]
 	if level < 1 {
 		level = 1
 	}
-	return BWRoundF((212 + 28*float64(level)) * cblood)
+	return ((5*(attr/10) + 100) * (28*level + 212)) / 100
 }
 
 func MaxSPForSchoolAdd(school, level, add int) int {
@@ -1566,11 +1662,14 @@ func MaxSPForSchoolAdd(school, level, add int) int {
 	return sp + add*2
 }
 
+// MaxLoadFinal — ORIG config.DerivedOfAttr @0x51f980 −0x58 slot
+// (orig-attr-curve-evidence.md §3): pure str·20; str arrives clamped
+// 0..100 from AttrBaseFinal. No independent level/school term.
 func MaxLoadFinal(str int, level int) int {
 	if str < 0 {
 		str = 0
 	}
-	return 50 + str*2 + level
+	return str * 20
 }
 
 func SkillQiXingReviveHPPct(level int) int {

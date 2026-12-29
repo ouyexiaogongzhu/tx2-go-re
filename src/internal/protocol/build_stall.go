@@ -107,16 +107,6 @@ func MarshalPyV2Int(v int) []byte {
 	return append(out, s[:]...)
 }
 
-// MarshalPyV2Str encodes a Python marshal protocol-2 short unicode string
-// ('u' + u32le len + UTF-8 bytes).
-func MarshalPyV2Str(s string) []byte {
-	out := []byte{0x75}
-	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(s)))
-	out = append(out, l[:]...)
-	return append(out, s...)
-}
-
 // MarshalPyV2SemiRows encodes [(pos,item_id,cwrap),...] as a marshal v2
 // list of 3-int tuples (stall_send_semi PYTHON payload).
 func MarshalPyV2SemiRows(rows []StallSemiRow) []byte {
@@ -133,27 +123,6 @@ func MarshalPyV2SemiRows(rows []StallSemiRow) []byte {
 		out = append(out, MarshalPyV2Int(r.Pos)...)
 		out = append(out, MarshalPyV2Int(r.ItemID)...)
 		out = append(out, MarshalPyV2Int(r.Cwrap)...)
-	}
-	return out
-}
-
-// MarshalPyV2NpcOptions encodes [(id,text,flag,confirm),...] as a marshal
-// v2 list of 4-element tuples (npc_dialog PYTHON payload; strings UTF-8).
-func MarshalPyV2NpcOptions(opts []NpcOption) []byte {
-	out := []byte{'[', 0, 0, 0, 0}
-	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(opts)))
-	out[1] = l[0]
-	out[2] = l[1]
-	out[3] = l[2]
-	for _, o := range opts {
-		out = append(out, '(')
-		binary.LittleEndian.PutUint32(l[:], 4)
-		out = append(out, l[0], l[1], l[2], l[3])
-		out = append(out, MarshalPyV2Int(o.Value)...)
-		out = append(out, MarshalPyV2Str(o.Text)...)
-		out = append(out, MarshalPyV2Int(o.Flag)...)
-		out = append(out, MarshalPyV2Str(o.Confirm)...)
 	}
 	return out
 }
@@ -229,6 +198,26 @@ func BuildCashProp24(eid uint32, cash uint32) []byte {
 	return stallVarlen(0x58, body)
 }
 
+// BuildCashSyncD8 encodes the stall cash sync varlen 0xd8; body is the same
+// 8B [eid u32 LE][cash u32 LE] as BuildCashProp24 — golden 26 幀 mid=0xd8
+// (shop-replay-verify.md §1.4). BuildCashProp24 (0x58) stays for other paths.
+func BuildCashSyncD8(eid uint32, cash uint32) []byte {
+	body := make([]byte, 8)
+	binary.LittleEndian.PutUint32(body[0:4], eid)
+	binary.LittleEndian.PutUint32(body[4:8], cash)
+	return stallVarlen(0xd8, body)
+}
+
+// BuildStallLedger encodes the chat_to_combat 0x9a purchase ledger:
+// [playerEID u32 LE][u8 len][GBK text] — no name/channel tail
+// (golden 25 幀 len 恰等 4+1+文本, shop-replay-verify.md §1.3).
+func BuildStallLedger(playerEID uint32, text []byte) []byte {
+	body := make([]byte, 0, 5+len(text))
+	body = append(body, byte(playerEID), byte(playerEID>>8), byte(playerEID>>16),
+		byte(playerEID>>24), byte(len(text)))
+	return stallVarlen(0x9a, append(body, text...))
+}
+
 // BuildResInsertAE encodes Role res_insert 0xAE:
 // [eid u32][kind u8][ITEM_INFO][page u8][pos u8].
 func BuildResInsertAE(eid uint32, kind uint8, itemInfo []byte, page, pos uint8) []byte {
@@ -240,6 +229,47 @@ func BuildResInsertAE(eid uint32, kind uint8, itemInfo []byte, page, pos uint8) 
 	return stallVarlen(0xAE, body)
 }
 
+// bbPackedStr mirrors EncodeItemInfoPayload's name tail: [len u8 clamped
+// 0xff][bytes] — no stallPackedInt 0xFF escape form
+// (orig-resinsert-bb-evidence.md §1.2 #4/#15).
+func bbPackedStr(b []byte) []byte {
+	if len(b) > 0xff {
+		b = b[:0xff]
+	}
+	return append([]byte{byte(len(b))}, b...)
+}
+
+// BuildResInsertBB encodes Role res_insert 0xBB, kind=0 背包格插入
+func BuildResInsertBB(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, page, pos uint8) []byte {
+	return stallVarlen(0xBB, BuildResInsertBBBody(eid, itemID, nameB, it, 0, page, pos))
+}
+
+// BuildResInsertBBBody — 0xBB body（eid+ITEM_INFO+page/pos+pad30）不含
+// [mid][lenBE16] wrapper，供 channel-frame 發送端（換裝 burst 0xBB 行）重用。
+// kind: 0=背包格 / 2=裝備位（equip-state-0x99-evidence §1.5；
+// equip-resinsert-bb-verify §1.2：kind=2 與 kind=0 同形、page=0、pos=裝備槽）。
+func BuildResInsertBBBody(eid uint32, itemID uint16, nameB []byte, it StallItemInfo, kind, page, pos uint8) []byte {
+	body := make([]byte, 0, 63+len(nameB))
+	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
+	body = append(body, kind, 1) // kind 參數（0 背包格 / 2 裝備位）、presence 常量 1
+	body = append(body, bbPackedStr(nameB)...)
+	body = append(body, byte(itemID), byte(itemID>>8))
+	body = append(body, it.Type, it.Stype)
+	body = append(body, byte(it.Pr), byte(it.Pr>>8), byte(it.Pr>>16), byte(it.Pr>>24))
+	body = append(body, byte(it.Rpr), byte(it.Rpr>>8), byte(it.Rpr>>16), byte(it.Rpr>>24))
+	body = append(body, byte(it.Wt), byte(it.Wt>>8))
+	body = append(body, it.Lv)
+	body = append(body, byte(it.Mwrap), byte(it.Mwrap>>8))
+	body = append(body, byte(it.Cwrap), byte(it.Cwrap>>8))
+	body = append(body, 0, 0, 0, 0) // other u32：golden 全 0
+	body = append(body, 0)          // str2 packed_str：空串單 len 字節
+	body = append(body, page, pos)
+	for i := 0; i < 30; i++ { // BuildResInsert pad 迴圈（g_1725b70=30）
+		body = append(body, 0)
+	}
+	return body
+}
+
 // BuildResRemoveAF encodes Role res_remove 0xAF:
 // [eid u32][kind u8][page u8][pos u8].
 func BuildResRemoveAF(eid uint32, kind uint8, page, pos uint8) []byte {
@@ -249,18 +279,15 @@ func BuildResRemoveAF(eid uint32, kind uint8, page, pos uint8) []byte {
 	return stallVarlen(0xAF, body)
 }
 
-// BuildNpcDialogText encodes the Avatar npc_dialog 0xA6 text channel
-// (BW-CKS dialog-data-pipeline verified; tx2_shop_wire.build_npc_dialog):
-// [player_eid u32][OBJECT_ID npc_eid u32][string packed GBK][QLAYER u8]
-// [PYTHON marshal v2 options list].
-func BuildNpcDialogText(playerEID, npcEID uint32, questionGBK []byte, layer uint8, opts []NpcOption) []byte {
-	body := make([]byte, 0, 64)
-	body = append(body, byte(playerEID), byte(playerEID>>8), byte(playerEID>>16), byte(playerEID>>24))
-	body = append(body, byte(npcEID), byte(npcEID>>8), byte(npcEID>>16), byte(npcEID>>24))
-	body = append(body, stallPackedStr(questionGBK)...)
-	body = append(body, layer)
-	body = append(body, MarshalPyV2NpcOptions(opts)...)
-	return stallVarlen(0xA6, body)
+// BuildResRemoveBC encodes Role res_remove 0xBC — ORIG BuildResRemove__810200.c
+// → func_803a60(0xffffffbc, eid, body3B)：body 7B [eid u32][kind][page][pos]
+// 與 golden 0xBC×23 帶體逐字節同構（shop-sell-evidence.md §1.3/§1.4）。
+// 賣出路徑（stallBuyFromPlayer）用 0xBC；0xAF 為舊 dial 形（生產碼 0 callers，僅 stall_golden_test.go python-parity 保留）。
+func BuildResRemoveBC(eid uint32, kind uint8, page, pos uint8) []byte {
+	body := make([]byte, 0, 12)
+	body = append(body, byte(eid), byte(eid>>8), byte(eid>>16), byte(eid>>24))
+	body = append(body, kind, page, pos)
+	return stallVarlen(0xBC, body)
 }
 
 // ParseStallC2S decodes a client stall cell-method frame. Accepts the

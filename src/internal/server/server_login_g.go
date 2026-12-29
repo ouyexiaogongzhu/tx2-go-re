@@ -2,6 +2,8 @@ package server
 
 import (
 	"encoding/binary"
+	"tx2/internal/config"
+	"tx2/internal/npcdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
 	"tx2/internal/textenc"
@@ -218,7 +220,6 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	if len(body) < 8 {
 		slog.Printf("onAttackIE: short body len=%d tag=%q", len(body), sessTag(sess))
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	cellEID := binary.LittleEndian.Uint32(body[0:4])
@@ -227,11 +228,9 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	if targetID == 0 {
 		// combat off
 		s.pushCombatOff(e)
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	if e == nil {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	s.hellOrderBlocked(e)
@@ -240,12 +239,10 @@ func (s *Server) onAttackIE(sess *session.Session, body []byte) {
 	monstersMu.RUnlock()
 	if m == nil || m.Dead {
 		slog.Printf("onAttackIE: monster %d not found or dead (eid=%d)", targetID, e.EID)
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	dmg := s.playerAttackDamageOf(e, m)
 	s.landHitMonster(e, m, dmg)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // landHitMonster applies player damage to a monsterRec, mirrors landHit
@@ -284,7 +281,6 @@ func (s *Server) onBackStone(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onChatChannelIE
 func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
@@ -297,7 +293,6 @@ func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onChatIE
 func (s *Server) onChatIE(sess *session.Session, body []byte) {
@@ -320,7 +315,6 @@ func (s *Server) onChatIE(sess *session.Session, body []byte) {
 		}
 		s.botHearChat(e, textenc.DecodeGBK(chatBody))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onCloseConsign
 func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
@@ -330,7 +324,6 @@ func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified structure: tx2/internal/server.(*Server).onConfirmRelive —
 // revive confirm: playerRevivePct(e, pct from body or default 20); no cash fee
@@ -348,7 +341,6 @@ func (s *Server) onConfirmRelive(sess *session.Session, body []byte) {
 		}
 		s.playerRevivePct(e, pct)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onConsignItem
 func (s *Server) onConsignItem(sess *session.Session, body []byte) {
@@ -358,7 +350,6 @@ func (s *Server) onConsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onDeadMoveBlocked
 func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
@@ -367,7 +358,6 @@ func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onDiscardItem
 func (s *Server) onDiscardItem(sess *session.Session, body []byte) {
@@ -376,7 +366,6 @@ func (s *Server) onDiscardItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendAccept
 func (s *Server) onFriendAccept(sess *session.Session, body []byte) {
@@ -385,7 +374,6 @@ func (s *Server) onFriendAccept(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendDel
 func (s *Server) onFriendDel(sess *session.Session, body []byte) {
@@ -394,7 +382,6 @@ func (s *Server) onFriendDel(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendLeadBy
 func (s *Server) onFriendLeadBy(sess *session.Session, body []byte) {
@@ -403,7 +390,6 @@ func (s *Server) onFriendLeadBy(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onFriendReject
 func (s *Server) onFriendReject(sess *session.Session, body []byte) {
@@ -412,7 +398,6 @@ func (s *Server) onFriendReject(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGoToHell
 func (s *Server) onGoToHell(sess *session.Session, body []byte) {
@@ -421,7 +406,6 @@ func (s *Server) onGoToHell(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideBuy
 func (s *Server) onGuideBuy(sess *session.Session, body []byte) {
@@ -430,7 +414,6 @@ func (s *Server) onGuideBuy(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideDetail
 func (s *Server) onGuideDetail(sess *session.Session, body []byte) {
@@ -439,7 +422,6 @@ func (s *Server) onGuideDetail(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideRepair
 func (s *Server) onGuideRepair(sess *session.Session, body []byte) {
@@ -448,7 +430,6 @@ func (s *Server) onGuideRepair(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideSell
 func (s *Server) onGuideSell(sess *session.Session, body []byte) {
@@ -457,7 +438,6 @@ func (s *Server) onGuideSell(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideTurnPage
 func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
@@ -466,16 +446,46 @@ func (s *Server) onGuideTurnPage(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onGuideUse
 func (s *Server) onGuideUse(sess *session.Session, body []byte) {
+	// Same lazy wiring contract as onNpcDialogC2S: a guide NPC click is a
+	// first NPC interaction and boots the world services.
+	s.ZwordPortWiring()
 	e := s.entryOfSession(sess)
 	slog.Printf("onGuideUse: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	// GUIDE-DIALOG FIX 2026-12-26 (live 21:55:44.830 eid 0x210087): the
+	// client's click on a guide-range NPC (0x210000-0x210FFF shop/stall
+	// traders + skill masters) rides 0x80 use and NO IE 0x23 follows —
+	// open the same dialog as onNpcDialogC2S. The eid low bits are the
+	// npcdata placeId (135 = 王得力), not the clientIndex key BySpawnID
+	// uses (王得力's is 122), so the row is looked up by placeId in the
+	// player's space; no row → keep the legacy stub ack.
+	if isGuideEIDBodyLen(body) && e != nil {
+		placeID := int(eidOfBody(body)) & 0xFFF
+		if row, ok := guideSpawnByPlace(e, placeID); ok {
+			if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
+				s.faceEntryAt(npcE, e)
+			}
+			s.sendNpcDialogOpen(sess, e, placeID, row)
+			return
+		}
+	}
+}
+
+// guideSpawnByPlace finds the npcdata spawn row whose placeId == placeID
+// in the player's space (guide eids encode the placeId, not the BySpawnID
+// clientIndex key).
+func guideSpawnByPlace(e *aoiEntry, placeID int) (npcdata.Spawn, bool) {
+	for _, id := range npcdata.Spaces()[e.SpaceID] {
+		if row, ok := npcdata.BySpawnID(id); ok && row.PlaceID == placeID {
+			return row, true
+		}
+	}
+	return npcdata.Spawn{}, false
 }
 // sig-inferred: tx2/internal/server.(*Server).onInquireStone
 func (s *Server) onInquireStone(sess *session.Session, body []byte) {
@@ -484,7 +494,6 @@ func (s *Server) onInquireStone(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onMentorAnswer
 func (s *Server) onMentorAnswer(sess *session.Session, body []byte) {
@@ -493,7 +502,6 @@ func (s *Server) onMentorAnswer(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onMentorUse
 func (s *Server) onMentorUse(sess *session.Session, body []byte) {
@@ -502,7 +510,6 @@ func (s *Server) onMentorUse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onModifyConsign
 func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
@@ -512,20 +519,19 @@ func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // (removed: sig-inferred zero-arg stub; the real onQiXingHuanHun ORIG call
 // shape (e, level, targetEID) now lives in server_gameplay.go per the
 // 0xb16fa0 chain — the old (sess, body) guess had no dispatch route, c1b
 // ledger dead-code list)
 // sig-inferred: tx2/internal/server.(*Server).onQuestCompleteIE
+// D1 FIX 2026-12-28 (run/cluster-manual-obs-07fb8da-r2.log:41651/42189):
+// the legacy stub only logged and appended uint32(len(body)) into
+// QuestFlags — DB id=13 questFlags=[0,0] is exactly that pollution (two
+// len=0 turn-ins). Delegate to the real handler, same house pattern as
+// onAcceptQuestIE/onAbandonQuestIE above.
 func (s *Server) onQuestCompleteIE(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onQuestCompleteIE: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.QuestFlags = append(e.QuestFlags, uint32(len(body)))
-	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	s.onQuestCompleteReal(sess, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).onReconsignItem
 func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
@@ -535,7 +541,6 @@ func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBOrderAttack
 func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
@@ -544,7 +549,6 @@ func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBOrderComeBack
 func (s *Server) onSBOrderComeBack(sess *session.Session, body []byte) {
@@ -553,7 +557,6 @@ func (s *Server) onSBOrderComeBack(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBSetMode
 func (s *Server) onSBSetMode(sess *session.Session, body []byte) {
@@ -562,7 +565,6 @@ func (s *Server) onSBSetMode(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBUnsummon
 func (s *Server) onSBUnsummon(sess *session.Session, body []byte) {
@@ -571,7 +573,6 @@ func (s *Server) onSBUnsummon(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSetSignal
 func (s *Server) onSetSignal(sess *session.Session, body []byte) {
@@ -581,7 +582,6 @@ func (s *Server) onSetSignal(sess *session.Session, body []byte) {
 		e.Signal = u32at(body, 0)
 		s.syncSignal(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onShowConsign
 func (s *Server) onShowConsign(sess *session.Session, body []byte) {
@@ -591,7 +591,6 @@ func (s *Server) onShowConsign(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSitDown
 func (s *Server) onSitDown(sess *session.Session, body []byte) {
@@ -601,7 +600,6 @@ func (s *Server) onSitDown(sess *session.Session, body []byte) {
 		e.Sitz = !e.Sitz
 		s.pushSitz(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSitRotateBlocked
 func (s *Server) onSitRotateBlocked(sess *session.Session, body []byte) {
@@ -611,7 +609,6 @@ func (s *Server) onSitRotateBlocked(sess *session.Session, body []byte) {
 		e.Sitz = !e.Sitz
 		s.pushSitz(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStandUp
 func (s *Server) onStandUp(sess *session.Session, body []byte) {
@@ -620,7 +617,6 @@ func (s *Server) onStandUp(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStoneBind
 func (s *Server) onStoneBind(sess *session.Session, body []byte) {
@@ -629,7 +625,6 @@ func (s *Server) onStoneBind(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onStoneUse
 func (s *Server) onStoneUse(sess *session.Session, body []byte) {
@@ -638,16 +633,43 @@ func (s *Server) onStoneUse(sess *session.Session, body []byte) {
 	if e != nil {
 		s.stonePush(e)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
-// sig-inferred: tx2/internal/server.(*Server).onSummonKobold
+// decompile-verified: onSummonKobold @ 0xa2ab60 (orig-kobold-evidence.md
+// §1.2, 逐分支): 0xBD/sub122（0x7a）C→S，Exposed183 无参。
+//   a 帶體只進 log、不消費、繼續往下；b world 表無本會話條目 ⇒ 忽略；
+//   c TW2_KOBOLD=0 ⇒ 不回包；d SpaceID==tpHellSpace（黃泉幽境 0x0e）拒＋combat notice
+//   「此界尚無土地神」（擋手打 0xBD/sub122）；e 無 conn ⇒ 不回包；
+//   f 回包 0xBD/sub20 kobold_summon 零參 eid=playerEid（客戶端
+//   residentCmd.showKoboldEnd() 本地造物，服務端不下發實體），只發本人，
+//   隨後 koboldCoolPush。線形走 sendInvMoveAckKind 同款
+//   BuildEntityClientMethodSub(msgID, eid, subIdx, …)（ORIG g_19d6b47/
+//   g_19d7050 = 0xbd/0x14；builders_b 的 0x57 形建構器線形不符，留置不動）。
 func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onSummonKobold: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if len(body) != 0 {
+		slog.Printf("★[土地公公] summonKobold 带 %dB 额外参数（def 声明无参，忽略）: % X", len(body), body)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
+	e := s.entryOfSession(sess)
+	if e == nil {
+		slog.Printf("★[土地公公] summonKobold world 表里没有本会话条目 ⇒ 忽略 tag=%q", sessTag(sess))
+		return
+	}
+	if !config.KoboldEnabled() {
+		slog.Printf("★[土地公公] summonKobold TW2_KOBOLD=0 ⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	if e.SpaceID == tpHellSpace {
+		slog.Printf("★[土地公公] %s 在黃泉幽境（SpaceID=%d）发了 summonKobold ⇒ 拒绝（此界无土地神；挡手打 0xBD/sub122）", e.Name, e.SpaceID)
+		s.pushCombatNotice(e, "此界尚無土地神")
+		return
+	}
+	if e.Sess == nil {
+		slog.Printf("★[土地公公] summonKobold 会话没有 BasePeer（未登录完/已断）⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarKoboldSummonMsgID), uint32(e.WireEID), uint8(config.AvatarKoboldSummonSubIdx), nil, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★★[土地公公] kobold_summon(msgID=0x%02X sub=%d) playerEid=%d 零参 ⇒ 客户端 residentCmd.showKoboldEnd() 本地造出土地神（服务端不下发任何实体/属性）", config.AvatarKoboldSummonMsgID, config.AvatarKoboldSummonSubIdx, e.WireEID)
+	s.koboldCoolPush(e)
 }
 // sig-inferred: tx2/internal/server.(*Server).onSummonMammon
 func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
@@ -656,7 +678,6 @@ func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onSwitchChannel
 func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
@@ -665,7 +686,6 @@ func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onTeamSub
 func (s *Server) onTeamSub(sess *session.Session, body []byte) {
@@ -674,7 +694,6 @@ func (s *Server) onTeamSub(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified: tx2/internal/server.(*Server).onTradeSub @ 0xb54650.
 // Binary: resolve sender entry (worldValues scan, entry+0x10 == sender char),
@@ -696,7 +715,6 @@ func (s *Server) onTradeSub(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onTradeSub: tag=%q len=%d", sessTag(sess), len(body))
 	if e == nil || len(body) == 0 {
-		s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 		return
 	}
 	e.Signal++
@@ -761,7 +779,6 @@ func (s *Server) onTradeSub(sess *session.Session, body []byte) {
 	case 0x75:
 		s.tradeCancel(ts)
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onUnconsignItem
 func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
@@ -771,7 +788,6 @@ func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	s.consignPersist(nil)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // sig-inferred: tx2/internal/server.(*Server).onUseCommonItem
 func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
@@ -780,7 +796,6 @@ func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 // decompile-verified structure: tx2/internal/server.(*Server).tradeDropSession —
 // remove the session from the trades map (keyed by target BEID per binary

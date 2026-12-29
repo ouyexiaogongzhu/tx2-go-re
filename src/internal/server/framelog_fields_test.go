@@ -37,40 +37,41 @@ func TestFramePrefixGoldenTokenAndAck(t *testing.T) {
 		t.Fatalf("ack hex: %v", err)
 	}
 	cases := []struct {
-		name   string
-		sess   *session.Session
-		dirTx  bool
-		pkt    []byte
-		src    string
-		want   []string
-		absent []string
+		name    string
+		sess    *session.Session
+		dir     string
+		pkt     []byte
+		origin  string
+		want    []string
+		absent  []string
 	}{
 		{
 			name:  "golden-token-rx",
 			sess:  func() *session.Session { s := newFrameTestSession("192.168.100.183:47940"); s.RxN = 1; return s }(),
-			dirTx: false,
+			dir:   "rx",
 			pkt:   token,
-			src:   "replay",
-			want:  []string{"sid=47940", "n=1", "op=0xc0(token)", "seq=2", "key=8a3d85ba", "src=replay"},
+			origin: "unknown",
+			want:  []string{"sid=47940", "n=1", "op=0xc0(token)", "seq=2", "key=8a3d85ba", "dir=rx origin=unknown mode=-"},
 			absent: []string{
 				"ctr=", "echo=", "eid=", "dup=", // ack/eid/resend fields have no source here
+				"src=", // obs-l1: legacy src= label replaced by dir/origin/mode
 			},
 		},
 		{
 			name:  "golden-ack-tx",
 			sess:  func() *session.Session { s := newFrameTestSession("192.168.100.183:47940"); s.TxN = 7; return s }(),
-			dirTx: true,
+			dir:   "tx",
 			pkt:   ack,
-			src:   "synth",
-			want:  []string{"sid=47940", "n=7", "op=0x9c01(ack)", "ctr=2", "echo=2", "key=8a3d85ba", "src=synth"},
+			origin: "synth",
+			want:  []string{"sid=47940", "n=7", "op=0x9c01(ack)", "ctr=2", "echo=2", "key=8a3d85ba", "dir=tx origin=synth mode=-"},
 			absent: []string{
-				"seq=", "eid=", "dup=",
+				"seq=", "eid=", "dup=", "src=",
 			},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := framePrefix(tc.sess, tc.dirTx, tc.pkt, tc.src, 0)
+			got := framePrefix(tc.sess, tc.dir, tc.origin, "", tc.pkt, 0)
 			t.Logf("prefix: %s", got)
 			for _, w := range tc.want {
 				if !strings.Contains(got, w) {
@@ -105,7 +106,7 @@ func TestFrameDupResendIncrements(t *testing.T) {
 	if sess.LastClientSeq != 2 {
 		t.Fatalf("LastClientSeq=%d; want 2 (golden token tail seq)", sess.LastClientSeq)
 	}
-	got := framePrefix(sess, false, token, "replay", d3)
+	got := framePrefix(sess, "rx", "unknown", "", token, d3)
 	t.Logf("prefix: %s", got)
 	if !strings.Contains(got, "dup=2") || !strings.Contains(got, "n=3") {
 		t.Fatalf("prefix missing dup=2/n=3; got %s", got)
@@ -146,9 +147,9 @@ func TestFramePrefixMercuryEID(t *testing.T) {
 	pkt, _ := hex.DecodeString("000a00040d000000") // createEntity eid=13
 	sess := newFrameTestSession("10.0.0.9:5555")
 	sess.TxN = 11
-	got := framePrefix(sess, true, pkt, "synth", 0)
+	got := framePrefix(sess, "tx", "synth", "", pkt, 0)
 	t.Logf("prefix: %s", got)
-	for _, w := range []string{"sid=5555", "n=11", "op=0x0a(createEntity)", "eid=13", "src=synth"} {
+	for _, w := range []string{"sid=5555", "n=11", "op=0x0a(createEntity)", "eid=13", "dir=tx origin=synth mode=-"} {
 		if !strings.Contains(got, w) {
 			t.Fatalf("prefix missing %q; got %s", w, got)
 		}

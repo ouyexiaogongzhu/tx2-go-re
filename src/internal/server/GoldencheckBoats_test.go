@@ -341,7 +341,11 @@ func TestCheckBoatsLoopBodyGolden(t *testing.T) {
 			t.Errorf("%s: err triple = (%#x,%#x,%d), want (%#x,%#x,%d)",
 				tc.name, addr, flen, args, tc.wantAddr, tc.wantLen, tc.wantArgs)
 		}
-		wantSort := tc.npcCount > 0 && checkBoatsSortBranch(tc.npcCount)
+		// ORIG mirror gates the sort branch solely on (v11 <= 8) and reaches it
+		// whenever the npcs-error passthrough did not fire first — including the
+		// empty list (0 <= 8). The former `npcCount > 0` harness gate contradicted
+		// golden row empty_npcs (wantSort=true); fix-log 20261229 §1.
+		wantSort := !tc.npcsErr && checkBoatsSortBranch(tc.npcCount)
 		if wantSort != tc.wantSort {
 			t.Errorf("%s: insertion-sort branch = %v, want %v", tc.name, wantSort, tc.wantSort)
 		}

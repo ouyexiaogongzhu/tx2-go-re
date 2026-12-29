@@ -88,36 +88,39 @@ func bytesToHex(b []byte) string {
 	return string(out)
 }
 
-// ParsePoseUpdate parses a pose update IE. Recovered at 0x7e21e0:
-// requires len >= 0x14; Kind from data[0]; EID i32 at data[4]; Lead i32
-// at data[8]; pos f32x3 at data[0xc]; tail f32x2 at data[0x18]; YawB/PitchB
-// i8 at data[0x14]/data[0x15] with range validation against the global
-// bounds (g_da1888/g_da1a50/g_da17b0).
+// ParsePoseUpdate parses a pose update IE. Recovered at 0x803520
+// (extract/decompiled/protocol--ParsePoseUpdate.c): requires len >= 0x1c;
+// EID u32 at data[0], Lead u32 at data[4]; pos f32x3 (widened to f64) at
+// data[8]/[12]/[16]; YawB/PitchB i8 at data[0x14]/[0x15]; tail f32x2 raw
+// u32 at data[0x14]/[0x18]. ORIG validates every pos float (finite,
+// inside upper/lower bounds, |v| < magnitude bound) and returns nil on
+// violation; those bound constants are not recoverable from the
+// decompile, so NaN/Inf are rejected and ±20000 stands in (golden-1222
+// census: every coordinate |v| < 10000, GP-06 report; 2x headroom).
+// The earlier port (recovery note 0x7e21e0: len>=0x14, pos @12/16/20)
+// was 4 bytes off — live 39B frames decoded as (8.47,-249.56,~0) instead
+// of (1328.78,8.47,-249.56). Kind stays zero: ORIG writes a constant
+// 10-char string (g_cd6cb6, content not in the decompile) no consumer reads.
 func ParsePoseUpdate(data []byte) (*PoseUpdate, error) {
-	if len(data) < 0x14 {
+	if len(data) < 0x1c {
 		return nil, errors.New("pose: too short")
 	}
 	p := &PoseUpdate{}
-	p.Kind = string([]byte{data[0]})
-	p.EID = int32(binary.LittleEndian.Uint32(data[4:8]))
-	p.Lead = int32(binary.LittleEndian.Uint32(data[8:12]))
+	p.EID = int32(binary.LittleEndian.Uint32(data[0:4]))
+	p.Lead = int32(binary.LittleEndian.Uint32(data[4:8]))
 	for i := 0; i < 3; i++ {
-		p.Pos[i] = f64FromF32bits(binary.LittleEndian.Uint32(data[12+i*4 :]))
+		f := f64FromF32bits(binary.LittleEndian.Uint32(data[8+i*4:]))
+		if math.IsNaN(f) || math.IsInf(f, 0) || f > 20000 || f < -20000 {
+			return nil, errors.New("pose: coord out of range")
+		}
+		p.Pos[i] = f
 	}
-	if len(data) >= 0x18 {
-		p.TailRaw[0] = binary.LittleEndian.Uint32(data[0x14:0x18])
-		p.Tail[0] = f64FromF32bits(binary.LittleEndian.Uint32(data[0x14:]))
-	}
-	// task9 fix: Tail[1]/TailRaw[1] read data[0x18:0x1c] — guard on 0x1c so a
-	// 24B pose body no longer panics (Uint32 on an empty slice).
-	if len(data) >= 0x1c {
-		p.Tail[1] = f64FromF32bits(binary.LittleEndian.Uint32(data[0x18:]))
-		p.TailRaw[1] = binary.LittleEndian.Uint32(data[0x18:0x1c])
-	}
-	if len(data) >= 0x16 {
-		p.YawB = int8(data[0x14])
-		p.PitchB = int8(data[0x15])
-	}
+	p.YawB = int8(data[0x14])
+	p.PitchB = int8(data[0x15])
+	p.TailRaw[0] = binary.LittleEndian.Uint32(data[0x14:0x18])
+	p.Tail[0] = f64FromF32bits(p.TailRaw[0])
+	p.TailRaw[1] = binary.LittleEndian.Uint32(data[0x18:0x1c])
+	p.Tail[1] = f64FromF32bits(p.TailRaw[1])
 	return p, nil
 }
 

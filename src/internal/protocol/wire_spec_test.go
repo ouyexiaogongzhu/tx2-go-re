@@ -843,9 +843,9 @@ var buildSpecCases = []buildSpecCase{
 		return BuildCellPlayerHeaderV(0x11223344, 0x55667788, [6]float32{1, 2, 3, 4, 5, 6}, []byte{0xDE, 0xAD}, 0, 0)
 	}},
 	{"build_update_entity.json", 0, "body", "client_interface", func() []byte { return BuildUpdateEntity(7, []byte{0x01, 0x02}, 0, 0x12, 0, 0) }},
-	{"build_forced_position.json", 0, "body", "fixed", func() []byte { return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0) }},
+	{"build_forced_position.json", 0, "body", "fixed", func() []byte { return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0, 0, 0) }},
 	{"build_forced_position.json", 1, "body", "client_interface_nolen", func() []byte {
-		return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0)
+		return BuildForcedPosition(7, 100, 200, 0.5, 1, 2, 3, 4, 5, 0xffffffffffffffff, 0, 0)
 	}},
 	{"build_detailed_position.json", 0, "body", "fixed", func() []byte {
 		return BuildDetailedPosition(7, [3]float32{1, 2, 3}, [3]float32{0, 0, -1}, [3]float32{9, 9, 9}, 0, 0)

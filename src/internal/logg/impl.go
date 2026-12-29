@@ -18,13 +18,29 @@ import (
 // the whole tree reads the same env semantics (原版: TW2_LOG_HEX=***
 // TW2_LOG_ECHO=*** LOG_MAX_MB=24, LOG_KEEP=4).
 func New(prefix string, echo bool, file string) *Logger {
+	// TW2_LOG_ECHO wins over the caller default when set (task5c).
+	if os.Getenv("TW2_LOG_ECHO") != "" {
+		echo = config.LogEcho()
+	}
+	return newLogger(prefix, echo, file)
+}
+
+// NewFrame builds the dedicated frame logger (obs-l1). Its echo follows
+// TW2_FRAMELOG_ECHO only — TW2_LOG_ECHO must not drag the per-frame stream
+// back into the main log (run 5089628: the main log was 98.96% echo noise).
+func NewFrame(file string) *Logger {
+	echo := false
+	if os.Getenv("TW2_FRAMELOG_ECHO") != "" {
+		echo = config.EnvBool("TW2_FRAMELOG_ECHO", false)
+	}
+	return newLogger("framelog", echo, file)
+}
+
+func newLogger(prefix string, echo bool, file string) *Logger {
 	l := &Logger{
 		echo:   echo,
 		prefix: prefix,
 		maxB:   int64(config.LogMaxMB()) * 1024 * 1024,
-	}
-	if os.Getenv("TW2_LOG_ECHO") != "" {
-		l.echo = config.LogEcho() // env wins over caller default when set
 	}
 	if l.maxB <= 0 {
 		l.maxB = 24 * 1024 * 1024
@@ -46,6 +62,9 @@ func New(prefix string, echo bool, file string) *Logger {
 	}
 	return l
 }
+
+// Prefix returns the logger's service tag (obs-l1 boot aggregation lines).
+func (s *Logger) Prefix() string { return s.prefix }
 
 // Info satisfies the cluster.Logger / store.Logger interface shape.
 func (s *Logger) Info(msg string) { s.write("INFO", msg) }
@@ -95,11 +114,29 @@ func (s *Logger) Close() {
 }
 
 func (s *Logger) write(level, msg string) {
+	s.emitBlock(fmt.Sprintf("%s %s %s %s\n", time.Now().Format("2006-01-02T15:04:05.000"), level, s.prefix, msg))
+}
+
+// WriteBlock emits a multi-line record as ONE file Write under the mutex,
+// every line keeping the usual timestamp/level/prefix header. Per-line Infof
+// let concurrent frame records interleave mid-record, which family_parity
+// then parsed into forged frames (fake 9c01|05|63, framelog-30b456d.log:41604).
+func (s *Logger) WriteBlock(msgs []string) {
+	now := time.Now().Format("2006-01-02T15:04:05.000")
+	var b strings.Builder
+	for _, m := range msgs {
+		b.WriteString(now + " INFO " + s.prefix + " " + m + "\n")
+	}
+	s.emitBlock(b.String())
+}
+
+// emitBlock writes one pre-rendered block (echo + rotate + append) under the
+// logger mutex.
+func (s *Logger) emitBlock(block string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	line := fmt.Sprintf("%s %s %s %s\n", time.Now().Format("2006-01-02T15:04:05.000"), level, s.prefix, msg)
 	if s.echo {
-		fmt.Fprint(os.Stdout, line)
+		fmt.Fprint(os.Stdout, block)
 	}
 	if !s.fileOK || s.f == nil {
 		return
@@ -107,7 +144,7 @@ func (s *Logger) write(level, msg string) {
 	if s.size+s.maxB > 0 && s.size > s.maxB {
 		s.rollLocked()
 	}
-	n, err := s.f.WriteString(line)
+	n, err := s.f.WriteString(block)
 	if err != nil {
 		s.fileErr = err
 		s.fileOK = false

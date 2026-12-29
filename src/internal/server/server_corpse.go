@@ -61,7 +61,7 @@ func (s *Server) pushCorpsePickable(killer *aoiEntry, m *monsterRec) {
 	if killer == nil || m == nil {
 		return
 	}
-	s.rawSend(killer.Sess, protocol.BuildEntityProperty(uint32(m.EID), 0x1a, []byte{0}, 1, 0, 0))
+	s.rawSend(killer.Sess, protocol.BuildEntityProperty(uint32(m.EID), 0x1a, []byte{0}, sessKeyOf(killer.Sess), 0, 0))
 	if m.ProtectID != 0 {
 		s.rawSend(killer.Sess, protocol.BuildMonsterProtectID(uint32(m.EID), uint32(m.ProtectID), 0, 0))
 	}
@@ -153,7 +153,7 @@ func (s *Server) onCorpseGetItem(sess *session.Session, body []byte) {
 	s.rawSend(sess, protocol.BuildMonsterRemoveItem(uint32(m.EID), int64(index), 0, 0))
 	if len(m.Loot) == 0 {
 		// pushCorpseIsEmpty(eid, 1): corpse now empty.
-		s.rawSend(sess, protocol.BuildEntityProperty(uint32(m.EID), 0x1a, []byte{1}, 1, 0, 0))
+		s.rawSend(sess, protocol.BuildEntityProperty(uint32(m.EID), 0x1a, []byte{1}, sessKeyOf(sess), 0, 0))
 	}
 	s.persistRoleData(e)
 	if s.Store != nil {

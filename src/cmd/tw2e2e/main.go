@@ -183,6 +183,7 @@ func runInProcess(host string, loginPort, basePort int, account, password, charN
 	os.Setenv("TW2_ACTCODE", "0")
 
 	srv := server.New(st, lg)
+	srv.EnableFacts("e2e") // obs-l2: run/facts-e2e.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 	defer srv.Stop()
 	time.Sleep(150 * time.Millisecond) // let readLoops settle
@@ -790,18 +791,16 @@ func avatarUpdateBody(n int, x, y float64) []byte {
 	return b
 }
 
-// poseUpdateBody matches protocol.ParsePoseUpdate (>=20B):
-// [kind][?][?][?][eid u32][lead u32][pos 3xf32bits][?][yawB][pitchB][tail...]
+// poseUpdateBody matches protocol.ParsePoseUpdate (0x803520: >=0x1c):
+// [eid u32][lead u32][pos 3xf32bits @8/12/16][yawB @0x14][pitchB @0x15][tail...]
 func poseUpdateBody(eid uint32, x, y, z float64) []byte {
-	b := make([]byte, 24)
-	b[0] = 0x0B
-	binary.LittleEndian.PutUint32(b[4:], eid)
-	binary.LittleEndian.PutUint32(b[8:], 0)
-	binary.LittleEndian.PutUint32(b[12:], math.Float32bits(float32(x)))
-	binary.LittleEndian.PutUint32(b[16:], math.Float32bits(float32(y)))
-	binary.LittleEndian.PutUint32(b[20:], math.Float32bits(float32(z)))
-	b[22 - 2] = 3 // yawB @0x14
-	b[23] = 0     // pitchB @0x15
+	b := make([]byte, 28)
+	binary.LittleEndian.PutUint32(b[0:], eid)
+	binary.LittleEndian.PutUint32(b[8:], math.Float32bits(float32(x)))
+	binary.LittleEndian.PutUint32(b[12:], math.Float32bits(float32(y)))
+	binary.LittleEndian.PutUint32(b[16:], math.Float32bits(float32(z)))
+	b[0x14] = 3 // yawB
+	b[0x15] = 0 // pitchB
 	return b
 }
 

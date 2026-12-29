@@ -45,21 +45,22 @@ func main() {
 	applyMapPorts(lg, mapPort)
 
 	var st *store.Store
+	storeBackend, schemaContent := "sqlite", ""
 	if addr := config.DBAddr(); addr != "" {
 		if rdb := waitRemotedb(lg, addr, 12); rdb != nil {
 			st = store.NewRemote(lg, rdb)
+			storeBackend = "remotedb"
 			lg.Infof("store: remotedb %s", addr)
 		}
 	}
 	if st == nil {
-		schema := ""
 		if p := svclib.SchemaFile(); p != "" {
 			if b, err := os.ReadFile(p); err == nil {
-				schema = string(b)
+				schemaContent = string(b)
 			}
 		}
 		var err error
-		st, err = store.New(lg, svclib.DBFile(), schema)
+		st, err = store.New(lg, svclib.DBFile(), schemaContent)
 		if err != nil {
 			lg.Errorf("store open: %v", err)
 			fmt.Fprintf(os.Stderr, "tw2map: store: %v\n", err)
@@ -67,8 +68,10 @@ func main() {
 		}
 		lg.Infof("store: local sqlite %s", svclib.DBFile())
 	}
+	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
+	srv.EnableFacts(*name) // obs-l2: run/facts-map-<space>.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 
 	// task5c: verify the bind actually happened. The old code printed

@@ -1804,8 +1804,30 @@ func rowToCharacter(row *sql.Row, cols []string) (*Character, error) {
 // ---------------------------------------------------------------------------
 
 func updateCharCol(id int64, col string, val interface{}) error {
-	_, err := globalDB.Exec(fmt.Sprintf(`UPDATE characters SET %s = ? WHERE id = ?`, col), val, id)
-	return err
+	res, err := globalDB.Exec(fmt.Sprintf(`UPDATE characters SET %s = ? WHERE id = ?`, col), val, id)
+	if err != nil {
+		return err
+	}
+	// D2 (fix-w1): a zero-row UPDATE used to pass as success; surface it so
+	// callers can tell "nothing written" from "written". Unknown (driver
+	// reports no count) keeps the old pass-through.
+	if n, rerr := res.RowsAffected(); rerr == nil && n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+// N1 (audit-fix-w1): same zero-row rule as updateCharCol, for the saves that
+// build their own multi-column UPDATE instead of going through updateCharCol.
+func execCharUpdate(query string, args ...interface{}) error {
+	res, err := globalDB.Exec(query, args...)
+	if err != nil {
+		return err
+	}
+	if n, rerr := res.RowsAffected(); rerr == nil && n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 // globalDB is a package-level escape hatch used by the upsert helper when no
@@ -1821,9 +1843,8 @@ func (s *Db) saveCharSimple(_table, col string, id int64, val interface{}) error
 
 func (s *Db) SaveCharacterAttrib(c *Character) error {
 	s.bindGlobal()
-	_, err := globalDB.Exec(`UPDATE characters SET attribAdd = ?, attribSpent = ?, attribPoint = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET attribAdd = ?, attribSpent = ?, attribPoint = ? WHERE id = ?`,
 		AttribAddJSON(c.AttribAdd), c.AttribSpent, c.AttribPoint, c.ID)
-	return err
 }
 
 func (s *Db) SaveCharacterCash(c *Character) error {
@@ -1836,22 +1857,19 @@ func (s *Db) SaveCharacterExp(c *Character) error {
 
 func (s *Db) SaveCharacterDeath(c *Character) error {
 	s.bindGlobal()
-	_, err := globalDB.Exec(`UPDATE characters SET dead = ?, hp = ?, sp = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET dead = ?, hp = ?, sp = ? WHERE id = ?`,
 		b2i(c.Dead), c.HP, c.SP, c.ID)
-	return err
 }
 
 func (s *Db) SaveCharacterVitals(c *Character) error {
 	s.bindGlobal()
-	_, err := globalDB.Exec(`UPDATE characters SET hp = ?, sp = ? WHERE id = ?`, c.HP, c.SP, c.ID)
-	return err
+	return execCharUpdate(`UPDATE characters SET hp = ?, sp = ? WHERE id = ?`, c.HP, c.SP, c.ID)
 }
 
 func (s *Db) SaveCharacterPosition(c *Character) error {
 	s.bindGlobal()
-	_, err := globalDB.Exec(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, yawB = ?, spaceID = ?, savedAt = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, yawB = ?, spaceID = ?, savedAt = ? WHERE id = ?`,
 		c.PosX, c.PosY, c.PosZ, c.YawB, c.SpaceID, nowISO(), c.ID)
-	return err
 }
 
 func (s *Db) SaveCharacterSchool(c *Character) error {
@@ -1928,16 +1946,14 @@ func (s *Db) SaveCharacterQuests(c *Character) error {
 		return err
 	}
 	s.bindGlobal()
-	_, err = globalDB.Exec(`UPDATE characters SET quests = ?, questFlags = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET quests = ?, questFlags = ? WHERE id = ?`,
 		string(qb), string(fb), c.ID)
-	return err
 }
 
 func (s *Db) SaveCharacterRevive(c *Character) error {
 	s.bindGlobal()
-	_, err := globalDB.Exec(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, spaceID = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET posX = ?, posY = ?, posZ = ?, spaceID = ? WHERE id = ?`,
 		c.PosX, c.PosY, c.PosZ, c.SpaceID, c.ID)
-	return err
 }
 
 func (s *Db) SaveCharacterShortcut(c *Character) error {
@@ -1971,9 +1987,8 @@ func (s *Db) SaveCharacterStoneBackAt(c *Character) error {
 func (s *Db) UpdateCharacterBirthplacePos(id int64, birthplace int, x, y, z float64, spaceID int) error {
 	s.bindGlobal()
 	// ORIG 0x778580: SET birthplace=?, posX=?, posY=?, posZ=?, spaceID=?, savedAt=? WHERE id=?
-	_, err := globalDB.Exec(`UPDATE characters SET birthplace = ?, posX = ?, posY = ?, posZ = ?, spaceID = ?, savedAt = ? WHERE id = ?`,
+	return execCharUpdate(`UPDATE characters SET birthplace = ?, posX = ?, posY = ?, posZ = ?, spaceID = ?, savedAt = ? WHERE id = ?`,
 		birthplace, x, y, z, spaceID, nowISO(), id)
-	return err
 }
 
 // SaveShortcutMirror mirrors a character shortcut blob into tbl_Shortcut

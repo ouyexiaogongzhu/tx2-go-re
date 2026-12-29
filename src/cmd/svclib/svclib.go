@@ -21,6 +21,8 @@ import (
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obs"
+	"tx2/internal/obstrace"
 )
 
 // Version is stamped into every binary.
@@ -400,6 +402,38 @@ func ReadPid(name string) (int, error) {
 // RemovePid deletes run/<name>.pid.
 func RemovePid(name string) { _ = os.Remove(PidPath(name)) }
 
+// PidsByName returns every pid whose process name (comm) matches name
+// exactly (pgrep -x). Used by tw2cluster halt to reap orphan children whose
+// run/<name>.pid went stale or missing (fix-log 2026-12-28 觀察3: r5-era
+// tw2chat/tw2team outlived `tw2cluster stop` because halt only trusted pid
+// files).
+func PidsByName(name string) []int {
+	out, err := exec.Command("pgrep", "-x", name).Output()
+	if err != nil {
+		return nil // pgrep exit 1 = no match
+	}
+	var pids []int
+	for _, f := range strings.Fields(string(out)) {
+		if pid, err := strconv.Atoi(f); err == nil && pid > 0 {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+// SignalPid sends sig to an explicit pid, refusing to signal ourselves or
+// non-positive pids (pgrep output may include garbage on a busy host).
+func SignalPid(pid int, sig syscall.Signal) error {
+	if pid <= 0 || pid == os.Getpid() {
+		return fmt.Errorf("refusing to signal pid %d", pid)
+	}
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return err
+	}
+	return p.Signal(sig)
+}
+
 // Signal sends sig to the pid in run/<name>.pid.
 func Signal(name string, sig syscall.Signal) error {
 	pid, err := ReadPid(name)
@@ -422,6 +456,20 @@ func NewLogger(svc string, file string) *logg.Logger {
 		file = filepath.Join(EnsureDir("log"), svc+".log")
 	}
 	return logg.New(svc, true, file)
+}
+
+// EmitManifest prints the obs-l1 startup manifest line for a service.
+// storeBackend: "remotedb" | "sqlite" | "none"; schemaContent is digested,
+// never printed verbatim.
+func EmitManifest(lg *logg.Logger, svc, storeBackend, schemaContent string) {
+	obs.Emit(lg, obs.Input{
+		Service:       svc,
+		StoreBackend:  storeBackend,
+		SchemaContent: schemaContent,
+		ConfFiles:     []string{ConfPath(""), PortsXML("")},
+		DBFile:        DBFile(),
+		WireDir:       filepath.Join(Root(), "data", "wire"),
+	})
 }
 
 // ---------------------------------------------------------------- cluster enroll
@@ -458,6 +506,9 @@ func WaitSignal(fn func()) {
 	if fn != nil {
 		fn()
 	}
+	// OBS-L5: bounded trace flush on exit; no-op unless tracing is enabled
+	// and must never stall the shutdown path.
+	obstrace.Shutdown()
 }
 
 // SleepMS pauses for ms milliseconds.

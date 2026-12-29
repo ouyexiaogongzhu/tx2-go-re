@@ -1,17 +1,19 @@
 package server
 
-// D15 (2026-12-20): go.exe physique byte-parity pins.
+// PHYSIQUE_INFO 9B layout pin — golden-1222 world-entry byte order
+// (capture/golden-session-1222/analysis/frames.json t=361.754 625B 0007
+// bytes 221..230 = 09 02 01 00 00 80 3f 00 02; docs/fix-log-20261227-d7.md:10):
 //
-// Ground truth (183 /tmp/goexe-map1.log, go.exe live session d11x
-// 18:27:50-18:28:00, client PLAYS a full world entry on these bytes):
-//   - real client 0xC2 tail after name: 01 00 00 00 00 00 80 3f 00 ...
-//   - go.exe tw2.db characters.physique(d11x) = '09010000000000803f'
-//     = [school=09] + client tail[0:8] VERBATIM (scale 1.0 NOT clamped)
-//   - go.exe world-entry 0007 体格 = 09010000000000803f verbatim
+//	[school][sex][face][scale f32 LE @3:7][hair][hairColor]
 //
-// The old 1.0→0.0 clamp (physique 090100000000000080) produced the only
-// 2-byte delta in the clean 0007 diff vs go.exe (tail[24]/[25]: 80 3f vs
-// 00 80). This test pins the corrected layout so it cannot regress.
+// The earlier D15 pin (2026-12-20) asserted the d11x go.exe STORED value
+// 09010000000000803f ([school][sex][face][hair][hairColor][scale @5:9]).
+// That value is go.exe's verbatim copy of the client create tail, NOT the
+// shape the client consumes at world entry: with chars stored in d11x order
+// the 0007 tail put the 1.0 scale bytes at 227..230 instead of golden
+// 225..228 (char13/15 vs golden 625B diff — bytes 226..229 only) and world
+// entry stalled at 0%. Supersedes the D15 order; scale stays VERBATIM
+// (1.0 = 0000803f, no clamp).
 import (
 	"encoding/hex"
 	"testing"
@@ -19,20 +21,38 @@ import (
 	"tx2/internal/store"
 )
 
-func TestD15BuildCharCreateBlobGoexeParity(t *testing.T) {
-	// synthesized path (ParseCreateCharacter): school 9, sex 1, face 0,
-	// hair 0, hairColor 0, scale 1.0 -> exactly the d11x stored bytes.
+func TestPhysiqueBlobGoldenOrder(t *testing.T) {
+	// synthesized path (ParseCreateCharacter): sex 1, face 0, scale 1.0,
+	// hair 0, hairColor 0, school 9 -> exactly the golden world-entry shape
+	// (same bytes as the working old char id=11 / post-fix db id=13/15).
 	_, physHex := buildCharCreateBlob(1, 0, 1.0, 0, 0, 9)
-	if physHex != "09010000000000803f" {
-		t.Fatalf("buildCharCreateBlob physique = %s, want go.exe d11x 09010000000000803f", physHex)
+	if physHex != "0901000000803f0000" {
+		t.Fatalf("buildCharCreateBlob physique = %s, want golden 0901000000803f0000", physHex)
 	}
 	b, err := hex.DecodeString(physHex)
 	if err != nil || len(b) != 9 {
 		t.Fatalf("decode physique: %v len=%d", err, len(b))
 	}
-	// scale f32 1.0 verbatim at [5:9]
-	if b[5] != 0x00 || b[6] != 0x00 || b[7] != 0x80 || b[8] != 0x3f {
-		t.Fatalf("scale bytes @5:9 = % x, want 00 00 80 3f", b[5:9])
+	// scale f32 1.0 verbatim at [3:7]
+	if b[3] != 0x00 || b[4] != 0x00 || b[5] != 0x80 || b[6] != 0x3f {
+		t.Fatalf("scale bytes @3:7 = % x, want 00 00 80 3f", b[3:7])
+	}
+	if b[7] != 0x00 || b[8] != 0x00 {
+		t.Fatalf("hair/hairColor @7:9 = % x, want 00 00", b[7:9])
+	}
+}
+
+func TestPhysique0007TailGoldenShape(t *testing.T) {
+	// The world-entry 0007 createCellPlayer tail carries the STORED physique
+	// verbatim; its shared source is livePhysique9 (server_login.go). A
+	// buildCharCreateBlob physique fed through it must come out golden-shaped
+	// (09 01 00 00 00 80 3f 00 00 for sex=1 face=0 scale=1.0).
+	_, physHex := buildCharCreateBlob(1, 0, 1.0, 0, 0, 9)
+	e := &aoiEntry{PhysiqueHex: physHex, School: 9}
+	got := livePhysique9(e)
+	want := [9]byte{9, 1, 0, 0, 0x00, 0x80, 0x3f, 0, 0}
+	if got != want {
+		t.Fatalf("0007 tail physique9 = % x, want golden % x", got[:], want[:])
 	}
 }
 

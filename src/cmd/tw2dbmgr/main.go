@@ -42,6 +42,7 @@ func main() {
 		os.Exit(1)
 	}
 	lg.Infof("store open %s", svclib.DBFile())
+	svclib.EmitManifest(lg, *name, "sqlite", schema)
 
 	// remotedb wire endpoint (:32220 in the shipped ports.xml).
 	dbAddr := config.DBAddr()

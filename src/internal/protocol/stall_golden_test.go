@@ -95,34 +95,6 @@ func TestCashProp24Golden(t *testing.T) {
 	}
 }
 
-func TestNpcDialogTextGolden(t *testing.T) {
-	// python build_npc_dialog(0x1005, "客官，看看有什么合用的？", 2):
-	// a6 0027 | 02000000 05100000 18 <24B GBK> 00 5b00000000
-	// GBK(客官，看看有什么合用的？) = bfcdb9d9a3acbfb4bfb4d3d0cab2c3b4bacfd3c3b5c4a3bf
-	qGBK := []byte{0xbf, 0xcd, 0xb9, 0xd9, 0xa3, 0xac, 0xbf, 0xb4, 0xbf, 0xb4, 0xd3, 0xd0, 0xca, 0xb2, 0xc3, 0xb4, 0xba, 0xcf, 0xd3, 0xc3, 0xb5, 0xc4, 0xa3, 0xbf}
-	got := BuildNpcDialog2Text(2, 0x1005, qGBK, 0, nil)
-	want := mustHex(t, "a60027020000000510000018bfcdb9d9a3acbfb4bfb4d3d0cab2c3b4bacfd3c3b5c4a3bf005b00000000")
-	if hex.EncodeToString(got) != hex.EncodeToString(want) {
-		t.Fatalf("npc_dialog golden mismatch:\n got %s\nwant %s", hex.EncodeToString(got), hex.EncodeToString(want))
-	}
-}
-
-func TestNpcDialogTextOptionsGolden(t *testing.T) {
-	// python build_npc_dialog(0x1005, "hello", 2,
-	//   options=[(11,"接受任務:爱护花林",0,""),(12,"完成任務:X",1,"")]):
-	// a6 006d | 02000000 05100000 05 68656c6c6f 00
-	// 5b02000000 2804000000 690b000000 7519000000 <25B utf8> 6900000000 7500000000
-	//            2804000000 690c000000 750e000000 <14B utf8> 6901000000 7500000000
-	got := BuildNpcDialog2Text(2, 0x1005, []byte("hello"), 0, []NpcOption{
-		{Value: 11, Text: "接受任務:爱护花林", Flag: 0},
-		{Value: 12, Text: "完成任務:X", Flag: 1},
-	})
-	want := mustHex(t, "a6006d02000000051000000568656c6c6f005b020000002804000000690b0000007519000000e68ea5e58f97e4bbbbe58b993ae788b1e68aa4e88ab1e69e97690000000075000000002804000000690c000000750e000000e5ae8ce68890e4bbbbe58b993a5869010000007500000000")
-	if hex.EncodeToString(got) != hex.EncodeToString(want) {
-		t.Fatalf("npc_dialog options mismatch:\n got %s\nwant %s", hex.EncodeToString(got), hex.EncodeToString(want))
-	}
-}
-
 func TestResInsertRemoveGolden(t *testing.T) {
 	// python tx2_item_wire.build_res_insert(4001,1,0,0,2,info):
 	// ae 0027 | 02000000 00 | 01 06 baecbba8c9a2 a10f 04 01 78000000 1e000000

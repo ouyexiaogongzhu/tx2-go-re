@@ -13,7 +13,6 @@ package server
 
 import (
 	"tx2/internal/config"
-	"tx2/internal/protocol"
 	"tx2/internal/session"
 )
 
@@ -57,5 +56,4 @@ func (s *Server) onDisconnectIE(sess *session.Session, body []byte) {
 func (s *Server) onFriendTeleport(sess *session.Session, body []byte, mode uint8) {
 	slog.Printf("onFriendTeleport: tag=%q mode=%d len=%d", sessTag(sess), mode, len(body))
 	s.friendTeleportAct(sess, body, mode)
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }

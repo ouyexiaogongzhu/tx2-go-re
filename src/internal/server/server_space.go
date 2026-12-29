@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/hex"
+	"math"
 	"math/rand"
 	"time"
 	"tx2/internal/config"
@@ -40,6 +41,26 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 		// order (dispatch also runs from the ticker for later events).
 		s.grid.dispatch()
 		slog.Printf("aoiEnter grid: eid=%d space=%d gridN=%d", e.EID, e.SpaceID, s.grid.spLen())
+		// OBS-L2 pilot-B: record the post-reconcile visibility snapshot
+		// (R-ENT-03/R-ENT-06 evidence). Records-only; geometry untouched.
+		// sp is nil in minimal test servers (no aoi.Space built).
+		if s.grid.sp != nil {
+			if vis := s.grid.sp.VisibleOf(uint32(e.EID)); vis != nil {
+				radius := math.Sqrt(s.aoiR2)
+				ents := make([]map[string]any, 0, len(vis))
+				for _, o := range vis {
+					dx, dz := o.Pos.X-e.Pos[0], o.Pos.Z-e.Pos[2]
+					ents = append(ents, map[string]any{
+						"eid": o.ID, "space": o.SpaceID,
+						"dist2":  dx*dx + dz*dz,
+						"forced": s.grid.sp.IsForced(o.ID),
+					})
+				}
+				entFact("aoi_visible_snapshot", e.Sess, e.Name, map[string]any{
+					"eid": e.EID, "space_id": e.SpaceID, "radius": radius, "entities": ents,
+				})
+			}
+		}
 	}
 	e.EnteredAt = time.Now()
 	// D3 (d2d3-persist-20261221): ORIG aoiEnter seeds the runtime quest-kill
@@ -53,6 +74,17 @@ func (s *Server) aoiEnter(e *aoiEntry) {
 	e.QuestProgress = map[int]map[int]int{}
 	questKillsMu.Unlock()
 	questKillsSeed(e, stored)
+	// D2 FIX 2026-12-28: ORIG aoiEnter.func14 (extract/pseudo-text/server/
+	// __*Server.aoiEnter.func14.c) repushes per-quest kill progress at
+	// world entry — the only ORIG enterWorld quest-frame anchor. Faithful
+	// port: sends 0x59 (state=0) only for quests whose payload is
+	// non-empty, so a fresh quest (no positive counters) sends nothing,
+	// exactly as ORIG (questProgressPayload @0x9a2500 returns 0 -> no
+	// frame). aoiEnter itself stays otherwise silent — the G2 pre-entry
+	// guard contract (d1_inworld_test) forbids journal-list bursts here
+	// (ORIG pushQuestList has no enterWorld caller; its callers are
+	// accept/complete/abandon/portalTeleport.func3).
+	s.repushQuestProgress(e)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).aoiLeave
@@ -82,6 +114,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 	// vitals/exp/position reach the store at leave time, not only on the 5s
 	// roleSaveTick.
 	s.persistRoleData(e)
+	entFact("world_leave", e.Sess, e.Name, map[string]any{"eid": e.EID, "watchers": n})
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
 
@@ -213,7 +246,7 @@ func (s *Server) sendForcedPositionSelfID(sess *session.Session, wireEID uint32,
 	_ = id
 	s.rawSend(sess, protocol.BuildForcedPosition(wireEID,
 		uint32(sess.EnterPos[0]*100), uint32(sess.EnterPos[2]*100), float32(sess.EnterPos[1]),
-		0, 0, 0, 0, 0, uint64(method), 0))
+		0, 0, 0, 0, 0, sessKeyOf(sess), 0, uint64(method)))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).findEntryByName
@@ -482,7 +515,6 @@ func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).onWorldChatIE
@@ -496,7 +528,6 @@ func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	if e != nil && e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
 	}
-	s.rawSendQuiet(sess, protocol.BuildClientInterface(0x05, []byte{0}, 1, 0, 0, 0))
 }
 
 // sig-inferred: tx2/internal/server.(*Server).playerAttackDamageOf
@@ -759,7 +790,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		// func2 world-entry burst (decompile-verified order).
 		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
 			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+			0, 0, 0, 0, 0, sessKeyOf(sess), 0, s.portalForcedPosMethod()))
 		s.rawSend(sess, protocol.BuildLeaveAoIBatch([]uint32{uint32(e.WireEID)}, -1, 0, 0))
 		if s.grid != nil {
 			s.grid.clientReset()
@@ -774,7 +805,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		s.rawSend(sess, cell)
 		s.rawSend(sess, protocol.BuildForcedPosition(uint32(e.WireEID),
 			uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-			0, 0, 0, 0, 0, s.portalForcedPosMethod(), 0))
+			0, 0, 0, 0, 0, sessKeyOf(sess), 0, s.portalForcedPosMethod()))
 		s.rawSend(sess, protocol.BuildLoginStatus(1, 6, "127.0.0.1", 0, 0))
 		s.portalGhostRetryPush(e)
 		s.aoiForgetWatchersOf(e)

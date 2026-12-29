@@ -20,6 +20,11 @@ import (
 	"tx2/internal/store"
 )
 
+// gateIdleReapSec — fixed idle-reap threshold for gate sessions (rx silence
+// tears the session down). Deliberately a constant, not a config knob
+// (ticket 2026-12-28 方向A).
+const gateIdleReapSec = 300
+
 func main() {
 	console.Enable("gate")
 	console.StartDisclaimer("gate")
@@ -36,21 +41,22 @@ func main() {
 
 	// Prefer the remotedb owner (tw2dbmgr); fall back to a local SQLite file.
 	var st *store.Store
+	storeBackend, schemaContent := "sqlite", ""
 	if addr := config.DBAddr(); addr != "" {
 		if rdb := waitRemotedb(lg, addr, 12); rdb != nil {
 			st = store.NewRemote(lg, rdb)
+			storeBackend = "remotedb"
 			lg.Infof("store: remotedb %s", addr)
 		}
 	}
 	if st == nil {
-		schema := ""
 		if p := svclib.SchemaFile(); p != "" {
 			if b, err := os.ReadFile(p); err == nil {
-				schema = string(b)
+				schemaContent = string(b)
 			}
 		}
 		var err error
-		st, err = store.New(lg, svclib.DBFile(), schema)
+		st, err = store.New(lg, svclib.DBFile(), schemaContent)
 		if err != nil {
 			lg.Errorf("store open: %v", err)
 			fmt.Fprintf(os.Stderr, "tw2gate: store: %v\n", err)
@@ -58,12 +64,26 @@ func main() {
 		}
 		lg.Infof("store: local sqlite %s", svclib.DBFile())
 	}
+	svclib.EmitManifest(lg, *name, storeBackend, schemaContent)
 
 	srv := server.New(st, lg)
+	srv.EnableFacts(*name) // obs-l2: run/facts-gate.jsonl (TW2_FACTS_FILE wins)
 	srv.Start()
 	// frame-fields: per-session 5s summary on the main log (disconnect lines
 	// are emitted from dropSessionLocked independently).
 	go srv.FrameSummaryLoop(5 * time.Second)
+
+	// zombie reap (ticket zombie-gate-session-ticket-20261228): the generic
+	// sweep (TW2_SESSION_IDLE_SEC=900) let a dead client's session keep
+	// synth-heartbeat tx climbing for 15+ min; reap after 300s of rx silence
+	// (fixed constant — no new config knob).
+	go func() {
+		t := time.NewTicker(30 * time.Second)
+		defer t.Stop()
+		for range t.C {
+			srv.ReapIdleSessions(gateIdleReapSec * time.Second)
+		}
+	}()
 
 	stop := svclib.Enroll(lg, cluster.KindGate, *name, []uint32{uint32(*space)}, 2000)
 

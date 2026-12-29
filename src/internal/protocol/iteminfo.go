@@ -67,18 +67,18 @@ func InjectItemInfoExtras(payload []byte, extras []byte, name string) []byte {
 	return out
 }
 
-// BuildQuestsPropUpdate: [u8 count][u32 pad][u64 LE quest IDs...] via
-// BuildClientInterface(0xfffffff1). Recovered at 0x7ef432: makeslice
-// (count<<2)+4, u8 count + 3 zero pad, then per-quest u64 records.
+// BuildQuestsPropUpdate: [eid u32][u8 count][3x00 pad][count x u32 LE id]
+// via BuildClientInterface(0xfffffff1). Field order corrected against
+// golden-1222 wire frames idx 4685 (1 quest, 30B) / 4976 (0, 26B) / 46995
+// (2, 34B): bodyLen = 8+4*count in all three and the eid prefixes the
+// count - the decompile read (u8 count + per-quest u64, no eid) produced
+// 12B bodies that matched length by luck only.
 func BuildQuestsPropUpdate(entityID uint32, questIDs []uint64, a5, a6 uint64) []byte {
-	_ = entityID
-	body := make([]byte, 0, len(questIDs)*8+4)
-	body = append(body, byte(len(questIDs)))
-	body = append(body, 0, 0, 0)
+	body := make([]byte, 4, 8+len(questIDs)*4)
+	binary.LittleEndian.PutUint32(body, entityID)
+	body = append(body, byte(len(questIDs)), 0, 0, 0)
 	for _, q := range questIDs {
-		var b [8]byte
-		binary.LittleEndian.PutUint64(b[:], q)
-		body = append(body, b[:]...)
+		body = append(body, le32(uint32(q))...)
 	}
 	return BuildClientInterface(0xfffffff1, body, len(body), len(body), a5, a6)
 }

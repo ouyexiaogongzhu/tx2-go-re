@@ -765,7 +765,7 @@ func (s *Server) gmPushForcedPosition(e *aoiEntry) {
 	}
 	s.rawSend(e.Sess, protocol.BuildForcedPosition(uint32(e.WireEID),
 		uint32(e.Pos[0]*100), uint32(e.Pos[2]*100), float32(e.Pos[1]),
-		0, 0, 0, 0, 0, uint64(method), 0))
+		0, 0, 0, 0, 0, sessKeyOf(e.Sess), 0, uint64(method)))
 }
 
 // gmFindMonster resolves a live monster by EID (guid), name, or MonsterNo

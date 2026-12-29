@@ -355,11 +355,14 @@ func PyPickleLootItemList(items []LootItemRef) []byte {
 	return out
 }
 
-// PyPickleNpcOptions encodes []NpcOption as \x80\x02]q( tuple(value,
+// PyPickleNpcOptions encodes []NpcOption as \x80\x02]( tuple(value,
 // text, flag, confirm)... e. Recovered at 0x7f3xxx: per row a 4-tuple
 // (K value, U text, K flag, U confirm), terminated 'e' '.'.
+// No BINPUT: golden-1222 dialog blobs (frames idx 37801/44574/44692) all
+// start \x80\x02]( — the old 0x71 was an invented byte (same fix as
+// PyPickleLootItemList).
 func PyPickleNpcOptions(opts []NpcOption) []byte {
-	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	out := []byte{0x80, 0x02, 0x5d}
 	if len(opts) == 0 {
 		return append(out, 0x2e)
 	}
@@ -370,7 +373,7 @@ func PyPickleNpcOptions(opts []NpcOption) []byte {
 		row = append(row, pickleStr(o.Text)...)
 		row = append(row, pickleIntBytes(uint32(o.Flag))...)
 		row = append(row, pickleStr(o.Confirm)...)
-		row = append(row, 0x74, 0x2e)
+		row = append(row, 0x74) // TUPLE：列間只有 't'，'e' 只在結尾一次（golden idx37801/44574/44692）
 		out = append(out, row...)
 	}
 	out = append(out, 0x65, 0x2e)
