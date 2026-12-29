@@ -133,16 +133,28 @@ func (g *playerGrid) dispatch() {
 			}
 			// G2: NPC/monster target (Sess==nil) -> deliver createEntity to the observing
 			// player only (zword reconcileLocked/observers event-driven, Space.ObserversOf@0x7d9fe0).
+			// c1 entprop lv（ORIG BuildLvPropUpdate@0x8115a0 body=[u8 lv] →
+			// onPropPacket@0x87ca60 case 1 key "lv"；props-deep-20261230 §2：
+			// entprop c1 100% 跟在 createEntity 後，Go 此前只有 self 點
+			// server_login attrBlock）。Level==0（未設）不發。
 			if obs.Sess != nil {
 				s.rawSend(obs.Sess, protocol.BuildCreateEntity(uint32(tgt.WireEID), uint16(tgt.Type),
 					[3]float32{float32(tgt.Pos[0]), float32(tgt.Pos[1]), float32(tgt.Pos[2])},
 					[3]float64{tgt.Yaw, tgt.Pitch, 0}, taggedBodyOf(tgt), 0x06, 0, 0))
+				if tgt.Level > 0 {
+					s.chanSeqSend(obs.Sess, s.chanMethodFrame(obs.Sess, 0xc1,
+						append(u32le(uint32(tgt.WireEID)), byte(tgt.Level))))
+				}
 				sent++
 			}
 			if tgt.Sess != nil {
 				s.rawSend(tgt.Sess, protocol.BuildCreateEntity(uint32(obs.WireEID), uint16(obs.Type),
 					[3]float32{float32(obs.Pos[0]), float32(obs.Pos[1]), float32(obs.Pos[2])},
 					[3]float64{obs.Yaw, obs.Pitch, 0}, taggedBodyOf(obs), 0x06, 0, 0))
+				if obs.Level > 0 {
+					s.chanSeqSend(tgt.Sess, s.chanMethodFrame(tgt.Sess, 0xc1,
+						append(u32le(uint32(obs.WireEID)), byte(obs.Level))))
+				}
 				sent++
 			}
 		} else {
