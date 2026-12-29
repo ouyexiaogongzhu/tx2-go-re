@@ -1,0 +1,74 @@
+id,msg_id,name,direction,server_impl_now,level,strength,handler_candidate,gap
+1,0x00,authenticate,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:19,缺ORIG file:line；語義未重放→不准升verified
+2,0x01,bandwidthNotification,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:20,缺ORIG file:line；語義未重放→不准升verified
+3,0x02,updateFrequencyNotification,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:21,缺ORIG file:line；語義未重放→不准升verified
+4,0x03,tickSync,s2c,1,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:22,缺ORIG file:line；語義未重放→不准升verified
+5,0x04,setGameTime,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildServerTime.c,語義未重放→不准升verified
+6,0x05,resetEntities,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:24,缺ORIG file:line；語義未重放→不准升verified
+7,0x06,createBasePlayer,s2c,1,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateBasePlayer.c,語義未重放→不准升verified
+8,0x07,createCellPlayer,s2c,1,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCellPlayerAttrStream.c,語義未重放→不准升verified
+9,0x08,spaceData,s2c,1,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildSpaceData.c,語義未重放→不准升verified
+10,0x09,spaceViewportInfo,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--EncodeItemInfoPayload.c,語義未重放→不准升verified
+11,0x0a,createEntity,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c,語義未重放→不准升verified
+12,0x0b,updateEntity,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildUpdateEntity.c,語義未重放→不准升verified
+13,0x0c,enterAoI,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c,語義未重放→不准升verified
+14,0x0d,enterAoIThruViewport,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoI.c,語義未重放→不准升verified
+15,0x0e,enterAoIOnVehicle,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c,語義未重放→不准升verified
+16,0x0f,leaveAoI,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLeaveAoI.c,語義未重放→不准升verified
+17,0x10,relativePositionReference,s2c,1,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:35,缺ORIG file:line；語義未重放→不准升verified
+18,0x11,setSpaceViewport,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:36,缺ORIG file:line；語義未重放→不准升verified
+19,0x12,setVehicle,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildEnterAoIOnVehicle.c,語義未重放→不准升verified
+20,0x13,avatarUpdateNoAliasFullPosYawPitchRoll,s2c,1,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+21,0x14,avatarUpdateNoAliasFullPosYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+22,0x15,avatarUpdateNoAliasFullPosYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+23,0x16,avatarUpdateNoAliasFullPosNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+24,0x17,avatarUpdateNoAliasOnChunkYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+25,0x18,avatarUpdateNoAliasOnChunkYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+26,0x19,avatarUpdateNoAliasOnChunkYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+27,0x1a,avatarUpdateNoAliasOnChunkNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+28,0x1b,avatarUpdateNoAliasOnGroundYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+29,0x1c,avatarUpdateNoAliasOnGroundYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+30,0x1d,avatarUpdateNoAliasOnGroundYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+31,0x1e,avatarUpdateNoAliasOnGroundNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+32,0x1f,avatarUpdateNoAliasNoPosYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+33,0x20,avatarUpdateNoAliasNoPosYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+34,0x21,avatarUpdateNoAliasNoPosYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+35,0x22,avatarUpdateNoAliasNoPosNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+36,0x23,avatarUpdateAliasFullPosYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+37,0x24,avatarUpdateAliasFullPosYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+38,0x25,avatarUpdateAliasFullPosYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+39,0x26,avatarUpdateAliasFullPosNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+40,0x27,avatarUpdateAliasOnChunkYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+41,0x28,avatarUpdateAliasOnChunkYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+42,0x29,avatarUpdateAliasOnChunkYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+43,0x2a,avatarUpdateAliasOnChunkNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+44,0x2b,avatarUpdateAliasOnGroundYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+45,0x2c,avatarUpdateAliasOnGroundYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+46,0x2d,avatarUpdateAliasOnGroundYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+47,0x2e,avatarUpdateAliasOnGroundNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+48,0x2f,avatarUpdateAliasNoPosYawPitchRoll,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+49,0x30,avatarUpdateAliasNoPosYawPitch,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+50,0x31,avatarUpdateAliasNoPosYaw,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+51,0x32,avatarUpdateAliasNoPosNoDir,s2c,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+52,0x33,detailedPosition,s2c,0,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildDetailedPosition.c,語義未重放→不准升verified
+53,0x34,forcedPosition,s2c,1,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildForcedPosition.c,語義未重放→不准升verified
+54,0x35,controlEntity,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCreateEntity.c,語義未重放→不准升verified
+55,0x36,voiceData,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildQuestDataUpdate.c,語義未重放→不准升verified
+56,0x37,restoreClient,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildClientInterface.c,語義未重放→不准升verified
+57,0x38,restoreBaseApp,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c,語義未重放→不准升verified
+58,0x39,versionPointIdentity,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:76,缺ORIG file:line；語義未重放→不准升verified
+59,0x3a,versionPointSummary,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:77,缺ORIG file:line；語義未重放→不准升verified
+60,0x3b,resourceFragment,s2c,0,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:78,缺ORIG file:line；語義未重放→不准升verified
+61,0x3c,resourceVersionStatus,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginStatus.c,語義未重放→不准升verified
+62,0x3d,resourceVersionTag,s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BoatTaggedTags.c,語義未重放→不准升verified
+63,0x40|propertyDataID,propertyChannel(lv/aspect/physique),s2c,1,inferred,無,無,缺ORIG file:line；語義未重放→不准升verified
+64,0x81,characterCount,s2c,1,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterCount.c,語義未重放→不准升verified
+65,0x82,characterDetail,s2c,1,inferred,exact,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildCharacterDetail.c,語義未重放→不准升verified
+66,0xB8,baseAppLogin(tx2),c2s,1,verified,exact,tools/recon/p0_state/joiner_check.json;b801/token,無
+67,0xBC,baseAppLogin+ack,c2s,1,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--ParseBaseAppPacket.c,語義未重放→不准升verified
+68,0xC1,enableEntities,c2s,1,inferred,exact,re/CLIENT-WIRE-CHEATSHEET.md:108,缺ORIG file:line；語義未重放→不准升verified
+69,0xC2,createCharacter,c2s,1,verified,exact,extract/decompiled/supplement/server--__*Server.onCreateCharacter.c,無
+70,0xFF,replyEnvelope,s2c,0,inferred,無,無,缺ORIG file:line；語義未重放→不准升verified
+71,0xFF#install,channelInstall(onBaseAppReply),s2c,0,inferred,heuristic,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildLoginReply.c,語義未重放→不准升verified
+72,b8:0x02,avatarUpdateImplicit(b8-wrapped),c2s,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
+73,b8:0x03,avatarUpdateExplicit(b8-wrapped),c2s,0,inferred,prefix,~/rea-work/tx2-go-re/extract/decompiled/protocol--BuildAvatarUpdateRel.c,語義未重放→不准升verified
