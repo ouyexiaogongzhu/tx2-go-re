@@ -1,0 +1,29 @@
+{
+  "case_id": "w5e32_ch9c01_props_c1",
+  "cand_id": null,
+  "fid": "msg_ch9c01_props_c1",
+  "seq": 32,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8ac10005020000000a230700003004000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope 9c01-props op 0xc1 prop flag: [eid u32][u8] (golden Go frame val=0xa2 lv-sync; ORIG flag set {2,3,6,7,8,10,0x46} per pk-9eca2ba0)",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:9c01|c1|23 (census sample)",
+    "sample_len": 23,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_props_c1",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e32_ch9c01_props_c1",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "case_id": "w5p46_bc01_uplink",
+  "cand_id": null,
+  "fid": "msg_bc01_uplink",
+  "seq": 46,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "bc01f0d462d55900000000000000000000000000000003",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope bc01 (5-base): [bc 01][key u32 LE][seq mid-frame][zero-fill][flag]; real live 23B seq=89 from Go golden test vectors (framelog sid=45535)",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "src/internal/server/bc01_seq_ack_golden_test.go bc01Seq89Hex (live sid=45535)",
+    "sample_len": 23,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_bc01_uplink",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p46_bc01_uplink",
+    "attempt_id": 1
+  }
+}

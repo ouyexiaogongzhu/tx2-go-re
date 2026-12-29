@@ -1,0 +1,28 @@
+{
+  "case_id": "w5e42_bd_5a_5",
+  "cand_id": null,
+  "fid": "msg_ch9c01_props_bd",
+  "seq": 42,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8abd0005020000005a240700003004000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "⑭ bd_5a_5 structural roundtrip (semantics UNKNOWN, no field names): lead 0x5a. SYNTHETIC: real content columns from props-deep bd_samples.csv + envelope tail borrowed from protocol.json:9c01|bd|23",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "synthetic",
+    "ref": "props-deep reports/props-deep-20261230/bd_samples.csv bd_5a_5 + tail from protocol.json:9c01|bd|23",
+    "sample_len": 23
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_props_bd",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e42_bd_5a_5",
+    "attempt_id": 1
+  }
+}

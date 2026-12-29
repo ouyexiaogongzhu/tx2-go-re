@@ -1,0 +1,28 @@
+{
+  "case_id": "w5p50_b801_bd_petcmd",
+  "cand_id": null,
+  "fid": "msg_b801_bd_petcmd",
+  "seq": 50,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8abd000000008aec0c500053000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope b801-bd-petcmd: [u32 0][8a][eid u32 LE] = attack target (eid 0x00500cec). SYNTHETIC frame: real payload + golden key + placeholder seq",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "synthetic",
+    "ref": "movecap.pcap attack x5 (wt-movecap reports/movecap-digest-20261230/report.md:58) + envelope seq placeholder",
+    "sample_len": 20
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_bd_petcmd",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p50_b801_bd_petcmd",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "case_id": "w5e30_ch9c01_props_bb",
+  "cand_id": null,
+  "fid": "msg_ch9c01_props_bb",
+  "seq": 30,
+  "dir": "s2c",
+  "port": null,
+  "template_hex": "9c01ba853d8abb004302000000000104c4beb9ad5004010afa0000003e00000032000501000100000000000000000000000000000000000000000000000000000000000000000000000000003a0900002e06000001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope 9c01-props op 0xbb resInsert 85B variant: [eid][kind][pres][nameLen][GBK name][itemID u16][type][stype][pr][rpr][wt][lv][mwrap][cwrap][other=0][str2len=0][page][pos][pad 30B]",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "protocol.json:9c01|bb|85 (census sample)",
+    "sample_len": 85,
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad"
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_ch9c01_props_bb",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5e30_ch9c01_props_bb",
+    "attempt_id": 1
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "w5p49_b801_83_summoncast",
+  "cand_id": null,
+  "fid": "msg_b801_83_summoncast",
+  "seq": 49,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8a8300000000b900000400000052000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "ledger-sync envelope b801-83-summoncast: inner op 0x83 payload 11B = 00000000 b9000004 000000, fields UNKNOWN. SYNTHETIC frame: real payload + golden key + placeholder seq",
+  "falsify": "falsifier: recapture a frame of this op/len in a future window and byte-compare; if body length/field order deviates from template_hex, the inferred layout is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "synthetic",
+    "ref": "movecap.pcap t=496.1s payload (wt-movecap reports/movecap-digest-20261230/report.md:57) + envelope seq placeholder",
+    "sample_len": 22
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_83_summoncast",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p49_b801_83_summoncast",
+    "attempt_id": 1
+  }
+}
