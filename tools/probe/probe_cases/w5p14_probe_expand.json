@@ -1,0 +1,30 @@
+{
+  "case_id": "w5p14_probe_expand",
+  "cand_id": null,
+  "fid": "msg_a100_163",
+  "seq": 14,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "a10000939452000000002276000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000374145453634433731384544384200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010483e441b288b5cc2f6ec2ab083066b52010001000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry a100|163 class=dispatch:onLoginPacket count_recorded=1 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: LIVE-window replay this exact frame once against ORIG 32201; if the reply set differs from the census class prediction (e.g. opaque-ack echo expected but a dispatch output appears), the class/layout guess is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame410",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 163,
+    "frame_t": 341.614
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_a100_163",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p14_probe_expand",
+    "attempt_id": 1
+  }
+}

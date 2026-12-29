@@ -1,0 +1,30 @@
+{
+  "case_id": "w5p45_probe_expand",
+  "cand_id": null,
+  "fid": "msg_f754_8",
+  "seq": 45,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "f754573252445001",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry f754|8 class=unknown count_recorded=2151 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: LIVE-window replay this exact frame once against ORIG 32201; if the reply set differs from the census class prediction (e.g. opaque-ack echo expected but a dispatch output appears), the class/layout guess is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame0",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 8,
+    "frame_t": 2.078
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_f754_8",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p45_probe_expand",
+    "attempt_id": 1
+  }
+}

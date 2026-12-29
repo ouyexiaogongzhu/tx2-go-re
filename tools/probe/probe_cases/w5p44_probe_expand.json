@@ -1,0 +1,30 @@
+{
+  "case_id": "w5p44_probe_expand",
+  "cand_id": null,
+  "fid": "msg_b801_94",
+  "seq": 44,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8a0700040100210007000445012100070004550121000700045c0121000700045201210007000459012100070004880121000700045f012100070004890121000200c0c5440000803f000097c30000002e01d21000dc000000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry b801|94 class=dispatch:manifestBurstWalk count_recorded=2 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: LIVE-window replay this exact frame once against ORIG 32201; if the reply set differs from the census class prediction (e.g. opaque-ack echo expected but a dispatch output appears), the class/layout guess is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame2538",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 94,
+    "frame_t": 363.511
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_94",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p44_probe_expand",
+    "attempt_id": 1
+  }
+}

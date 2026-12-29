@@ -1,0 +1,30 @@
+{
+  "case_id": "w5p23_probe_expand",
+  "cand_id": null,
+  "fid": "msg_b801_44",
+  "seq": 23,
+  "dir": "c2s",
+  "port": null,
+  "template_hex": "b801ba853d8ac1000202020301000000000000004a04b7442904453ff1a189c3c6030001b800ec4d19080000",
+  "mutate": {},
+  "status": "inferred",
+  "probe_status": "NOT_RUN",
+  "note": "registry b801|44 class=other:onB8Channel count_recorded=2 len_variants=None; template=census sample_hex verbatim; layout refine pending Task 6; plan-only (fid not yet in orig_prober FAMILIES)",
+  "falsify": "falsifier: LIVE-window replay this exact frame once against ORIG 32201; if the reply set differs from the census class prediction (e.g. opaque-ack echo expected but a dispatch output appears), the class/layout guess is falsified. NOT_RUN (window closed).",
+  "evidence": {
+    "kind": "golden",
+    "ref": "capture/golden-session-1222/analysis/frames.json:frame10663",
+    "sha256": "d8c16d73686a41b97b656434cdbac51528784f4ca982284ea2ca7d145aaa47ad",
+    "sample_len": 44,
+    "frame_t": 495.63
+  },
+  "hold": true,
+  "window": "manager-post-w2-capture",
+  "channel_tag": "probe_msg_b801_44",
+  "keys": {
+    "player": "v",
+    "session_epoch": "20261230",
+    "action_id": "w5p23_probe_expand",
+    "attempt_id": 1
+  }
+}
