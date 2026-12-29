@@ -180,11 +180,9 @@ func instanceID() string {
 // host:port and would silently mis-parse a scheme.
 func stripScheme(ep string) string {
 	ep = strings.TrimSpace(ep)
-	for _, p := range []string{"http://", "https://"} {
-		if strings.HasPrefix(ep, p) {
-			ep = ep[len(p):]
-		}
-	}
+	// https:// first: longer prefix, and TrimPrefix strips only one exact one.
+	ep = strings.TrimPrefix(ep, "https://")
+	ep = strings.TrimPrefix(ep, "http://")
 	return strings.TrimSuffix(ep, "/")
 }
 
