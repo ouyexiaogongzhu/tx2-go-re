@@ -1,0 +1,569 @@
+{
+ "exe": "tw2actcodeq.exe",
+ "path": "/home/vincent/code/tx2djserver/tw2106serverc-v1.1/bin/tw2actcodeq.exe",
+ "nfuncs": 6481,
+ "bems_addr": null,
+ "bems_calls": [],
+ "n_bems_calls": 0,
+ "global_writes": {},
+ "slot_refs": [],
+ "imm_hits": {
+  "0x2b": [
+   {
+    "site": "0x415b6f",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x415bb6",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x418e9c",
+    "func": "runtime.SetFinalizer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x418f2a",
+    "func": "runtime.SetFinalizer.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41b899",
+    "func": "runtime.gcBgMarkWorker.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41d1a3",
+    "func": "runtime.markrootSpans",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41d32f",
+    "func": "runtime.gcAssistAlloc",
+    "insn": "mov    $0x2b,%eax"
+   },
+   {
+    "site": "0x42715e",
+    "func": "runtime.(*mheap).allocSpan",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x428b56",
+    "func": "runtime.(*pageAlloc).init",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x434e81",
+    "func": "runtime.deferreturn",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x437ba4",
+    "func": "runtime.printfloat",
+    "insn": "movb   $0x2b,0x1a(%rsp)"
+   },
+   {
+    "site": "0x439183",
+    "func": "runtime.releaseSudog",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43992c",
+    "func": "runtime.schedinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43a117",
+    "func": "runtime.casfrom_Gscanstatus",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43ce04",
+    "func": "runtime.stoplockedm",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x44ce06",
+    "func": "runtime.stkobjinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x46e3bb",
+    "func": "io.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x46f885",
+    "func": "strconv.special",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46faa8",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46fc00",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x46fd4d",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x470002",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r12b"
+   },
+   {
+    "site": "0x47228e",
+    "func": "strconv.ParseInt",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4726c5",
+    "func": "strconv.Atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x472905",
+    "func": "strconv.underscoreOK",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x474c15",
+    "func": "strconv.fmtE",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x47534b",
+    "func": "strconv.fmtB",
+    "insn": "movb   $0x2b,(%rax,%rsi,1)"
+   },
+   {
+    "site": "0x475702",
+    "func": "strconv.fmtX",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4a0e25",
+    "func": "time.atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a11af",
+    "func": "time.Time.String",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4a248c",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a296e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a5355",
+    "func": "time.parse",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a77ae",
+    "func": "time.parseTimeZone",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a7911",
+    "func": "time.parseSignedOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4ab776",
+    "func": "time.tzsetOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b6e79",
+    "func": "fmt.(*fmt).fmtUnicode",
+    "insn": "movb   $0x2b,-0x1(%r8,%rdx,1)"
+   },
+   {
+    "site": "0x4b728a",
+    "func": "fmt.(*fmt).fmtInteger",
+    "insn": "movb   $0x2b,-0x1(%rsi,%r10,1)"
+   },
+   {
+    "site": "0x4b8158",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b8168",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "movb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b8189",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b82c9",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b8d6b",
+    "func": "fmt.(*pp).Flag",
+    "insn": "cmp    $0x2b,%rbx"
+   },
+   {
+    "site": "0x4bf624",
+    "func": "fmt.(*pp).doPrintf",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x4c8779",
+    "func": "encoding/json.(*decodeState).rescanLiteral",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x4d106d",
+    "func": "encoding/json.isValidNumber",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4d8b54",
+    "func": "encoding/json.stateE",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4ef648",
+    "func": "net.parsePort",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x501204",
+    "func": "math/big.(*Int).Format",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x501b0c",
+    "func": "math/big.scanSign",
+    "insn": "cmp    $0x2b,%al"
+   },
+   {
+    "site": "0x536a0a",
+    "func": "crypto/elliptic.(*p256Point).p256BaseMult",
+    "insn": "cmp    $0x2b,%rsi"
+   },
+   {
+    "site": "0x54a7d5",
+    "func": "encoding/asn1.appendTimeCommon",
+    "insn": "movb   $0x2b,(%rax,%r8,1)"
+   },
+   {
+    "site": "0x54bedf",
+    "func": "encoding/asn1.makeField",
+    "insn": "movq   $0x2b,0xd8(%rsp)"
+   },
+   {
+    "site": "0x54bef3",
+    "func": "encoding/asn1.makeField",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x553e55",
+    "func": "crypto/ed25519/internal/edwards25519.(*Point).SetBytes",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x574d35",
+    "func": "net/url.unescape",
+    "insn": "cmp    $0x2b,%r8b"
+   },
+   {
+    "site": "0x575100",
+    "func": "net/url.unescape",
+    "insn": "cmp    $0x2b,%r9b"
+   },
+   {
+    "site": "0x575256",
+    "func": "net/url.unescape",
+    "insn": "movb   $0x2b,(%r10,%r9,1)"
+   },
+   {
+    "site": "0x575655",
+    "func": "net/url.escape",
+    "insn": "movb   $0x2b,(%rdx,%r8,1)"
+   },
+   {
+    "site": "0x5757be",
+    "func": "net/url.escape",
+    "insn": "movb   $0x2b,(%rdx,%rcx,1)"
+   },
+   {
+    "site": "0x575950",
+    "func": "net/url.getScheme",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x57ed90",
+    "func": "crypto/x509.parseNameConstraintsExtension.func1",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5841c6",
+    "func": "crypto/x509.parseRFC2821Mailbox",
+    "insn": "cmp    $0x2b,%r9b"
+   },
+   {
+    "site": "0x59f075",
+    "func": "crypto/tls.(*Conn).verifyServerCertificate",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5a031c",
+    "func": "crypto/tls.(*clientHandshakeStateTLS13).processHelloRetryRequest",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x5a5135",
+    "func": "crypto/tls.(*clientHelloMsg).marshal.func1.4",
+    "insn": "movb   $0x2b,0x39(%rsp)"
+   },
+   {
+    "site": "0x5a9ce0",
+    "func": "crypto/tls.(*clientHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x5ac20f",
+    "func": "crypto/tls.(*serverHelloMsg).marshal.func1.2",
+    "insn": "movb   $0x2b,0x39(%rsp)"
+   },
+   {
+    "site": "0x5aec80",
+    "func": "crypto/tls.(*serverHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x5aed2f",
+    "func": "crypto/tls.(*serverHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x5cc685",
+    "func": "vendor/golang.org/x/text/transform.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x5f1706",
+    "func": "net/http.(*http2Transport).dialTLS.func1",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5f9ef0",
+    "func": "net/http.(*http2clientConnReadLoop).run",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5fa93b",
+    "func": "net/http.(*http2clientConnReadLoop).handleResponse",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x60aaa2",
+    "func": "net/http.(*Transport).onceSetNextProtoDefaults",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x620fa5",
+    "func": "golang.org/x/text/transform.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x458e14",
+    "func": "runtime.showfuncinfo",
+    "insn": "cmp    $0x5a,%cl"
+   },
+   {
+    "site": "0x49feef",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x49ff40",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x4a232e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x5a,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a4ec6",
+    "func": "time.parse",
+    "insn": "cmpb   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x4c4078",
+    "func": "strings.ToLower",
+    "insn": "cmp    $0x5a,%r8b"
+   },
+   {
+    "site": "0x54a751",
+    "func": "encoding/asn1.appendTimeCommon",
+    "insn": "movb   $0x5a,(%rax,%rcx,1)"
+   },
+   {
+    "site": "0x5f8ed7",
+    "func": "net/http.http2GoAwayError.Error",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x61f77d",
+    "func": "net/http.(*http2GoAwayError).Error",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x6268c1",
+    "func": "main.buildControls",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x62702f",
+    "func": "main.layout",
+    "insn": "movq   $0x5a,0x8(%rax)"
+   },
+   {
+    "site": "0x6299f4",
+    "func": "main.buildManageControls",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x629afd",
+    "func": "main.buildManageControls",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x62a98f",
+    "func": "main.layoutManage",
+    "insn": "movq   $0x5a,0x8(%rax)"
+   },
+   {
+    "site": "0x62aa9b",
+    "func": "main.layoutManage",
+    "insn": "movq   $0x5a,0x8(%rax)"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x482738",
+    "func": "reflect.(*rtype).Name",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4ba606",
+    "func": "fmt.(*pp).fmtBytes",
+    "insn": "movb   $0x5b,(%r11,%rdx,1)"
+   },
+   {
+    "site": "0x4bcd31",
+    "func": "fmt.(*pp).printValue",
+    "insn": "movb   $0x5b,(%r11,%r9,1)"
+   },
+   {
+    "site": "0x4be52f",
+    "func": "fmt.(*pp).argNumber",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x4d2e30",
+    "func": "encoding/json.arrayEncoder.encode",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x4d7000",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4d70c1",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4e8d37",
+    "func": "net.SplitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x4e8ed4",
+    "func": "net.SplitHostPort",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x57496e",
+    "func": "net/url.shouldEscape",
+    "insn": "cmp    $0x5b,%al"
+   },
+   {
+    "site": "0x5765f4",
+    "func": "net/url.parseHost",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x576e46",
+    "func": "net/url.validEncoded",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x578ae6",
+    "func": "net/url.splitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x584ba6",
+    "func": "crypto/x509.matchURIConstraint",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x5886c6",
+    "func": "crypto/x509.(*Certificate).VerifyHostname",
+    "insn": "cmpb   $0x5b,(%rbx)"
+   },
+   {
+    "site": "0x59f867",
+    "func": "crypto/tls.hostnameInSNI",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x5def99",
+    "func": "vendor/golang.org/x/net/http/httpproxy.(*config).init",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x5f07aa",
+    "func": "net/http.http2authorityAddr",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x60124a",
+    "func": "net/http.removeZone",
+    "insn": "cmpb   $0x5b,(%rax)"
+   }
+  ]
+ },
+ "imm_capped": {}
+}

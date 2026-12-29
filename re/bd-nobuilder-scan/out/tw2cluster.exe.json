@@ -1,0 +1,369 @@
+{
+ "exe": "tw2cluster.exe",
+ "path": "/home/vincent/code/tx2djserver/tw2106serverc-v1.1/bin/tw2cluster.exe",
+ "nfuncs": 3994,
+ "bems_addr": null,
+ "bems_calls": [],
+ "n_bems_calls": 0,
+ "global_writes": {},
+ "slot_refs": [],
+ "imm_hits": {
+  "0x2b": [
+   {
+    "site": "0x4155cf",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x415616",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4188fc",
+    "func": "runtime.SetFinalizer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41898a",
+    "func": "runtime.SetFinalizer.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41b2f9",
+    "func": "runtime.gcBgMarkWorker.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41cc03",
+    "func": "runtime.markrootSpans",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41cd8f",
+    "func": "runtime.gcAssistAlloc",
+    "insn": "mov    $0x2b,%eax"
+   },
+   {
+    "site": "0x426bbe",
+    "func": "runtime.(*mheap).allocSpan",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4285b6",
+    "func": "runtime.(*pageAlloc).init",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4345e1",
+    "func": "runtime.deferreturn",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x437304",
+    "func": "runtime.printfloat",
+    "insn": "movb   $0x2b,0x1a(%rsp)"
+   },
+   {
+    "site": "0x4388e3",
+    "func": "runtime.releaseSudog",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43908c",
+    "func": "runtime.schedinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x439877",
+    "func": "runtime.casfrom_Gscanstatus",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43c564",
+    "func": "runtime.stoplockedm",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x44c4a6",
+    "func": "runtime.stkobjinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x46c8db",
+    "func": "io.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x46d685",
+    "func": "strconv.special",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46d8a8",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46da00",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x46db4d",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x46de02",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r12b"
+   },
+   {
+    "site": "0x47006e",
+    "func": "strconv.ParseInt",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4704a5",
+    "func": "strconv.Atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4706e5",
+    "func": "strconv.underscoreOK",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4729f5",
+    "func": "strconv.fmtE",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x47312b",
+    "func": "strconv.fmtB",
+    "insn": "movb   $0x2b,(%rax,%rsi,1)"
+   },
+   {
+    "site": "0x4734e2",
+    "func": "strconv.fmtX",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4a02c5",
+    "func": "time.atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a064f",
+    "func": "time.Time.String",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4a192c",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a1e0e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a47f5",
+    "func": "time.parse",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a6c4e",
+    "func": "time.parseTimeZone",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a6db1",
+    "func": "time.parseSignedOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4aa056",
+    "func": "time.tzsetOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4bb6d9",
+    "func": "fmt.(*fmt).fmtUnicode",
+    "insn": "movb   $0x2b,-0x1(%r8,%rdx,1)"
+   },
+   {
+    "site": "0x4bbaea",
+    "func": "fmt.(*fmt).fmtInteger",
+    "insn": "movb   $0x2b,-0x1(%rsi,%r10,1)"
+   },
+   {
+    "site": "0x4bc9b8",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4bc9c8",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "movb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4bc9e9",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4bcb29",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4c3e24",
+    "func": "fmt.(*pp).doPrintf",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x4d1b19",
+    "func": "encoding/json.(*decodeState).rescanLiteral",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x4da0ad",
+    "func": "encoding/json.isValidNumber",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4e1a34",
+    "func": "encoding/json.stateE",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4fd5e8",
+    "func": "net.parsePort",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x50e280",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   },
+   {
+    "site": "0x50e8d6",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   },
+   {
+    "site": "0x520a13",
+    "func": "main.(*Sup).decideUp",
+    "insn": "mov    $0x2b,%ebx"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x4584b4",
+    "func": "runtime.showfuncinfo",
+    "insn": "cmp    $0x5a,%cl"
+   },
+   {
+    "site": "0x49f38f",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x49f3e0",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x4a17ce",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x5a,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a4366",
+    "func": "time.parse",
+    "insn": "cmpb   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x4ce5f8",
+    "func": "strings.ToLower",
+    "insn": "cmp    $0x5a,%r8b"
+   },
+   {
+    "site": "0x520ce9",
+    "func": "main.(*Sup).decideUp",
+    "insn": "mov    $0x5a,%ebx"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x47e918",
+    "func": "reflect.(*rtype).Name",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4bee06",
+    "func": "fmt.(*pp).fmtBytes",
+    "insn": "movb   $0x5b,(%r11,%rdx,1)"
+   },
+   {
+    "site": "0x4c1531",
+    "func": "fmt.(*pp).printValue",
+    "insn": "movb   $0x5b,(%r11,%r9,1)"
+   },
+   {
+    "site": "0x4c2d2f",
+    "func": "fmt.(*pp).argNumber",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x4dbe70",
+    "func": "encoding/json.arrayEncoder.encode",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x4dfee0",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4dffa1",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4f7077",
+    "func": "net.SplitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x4f7214",
+    "func": "net.SplitHostPort",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x50e36a",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x5b,%r11b"
+   },
+   {
+    "site": "0x510ace",
+    "func": "regexp/syntax.(*parser).parseNamedClass",
+    "insn": "cmpb   $0x5b,(%rbx)"
+   },
+   {
+    "site": "0x51180c",
+    "func": "regexp/syntax.(*parser).parseClass",
+    "insn": "cmpb   $0x5b,(%rdx)"
+   },
+   {
+    "site": "0x51aac7",
+    "func": "tx2/internal/logg.New",
+    "insn": "mov    $0x5b,%edi"
+   }
+  ]
+ },
+ "imm_capped": {}
+}

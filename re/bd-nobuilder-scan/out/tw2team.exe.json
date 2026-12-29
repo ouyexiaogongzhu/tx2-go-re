@@ -1,0 +1,374 @@
+{
+ "exe": "tw2team.exe",
+ "path": "/home/vincent/code/tx2djserver/tw2106serverc-v1.1/bin/tw2team.exe",
+ "nfuncs": 4123,
+ "bems_addr": null,
+ "bems_calls": [],
+ "n_bems_calls": 0,
+ "global_writes": {
+  "0x2b": [
+   {
+    "site": "0x4f5e66",
+    "target": "0x6883e8",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x192577(%rip)"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x4f5e9c",
+    "target": "0x688458",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x1925b1(%rip)"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x4f5eae",
+    "target": "0x688450",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x192597(%rip)"
+   }
+  ]
+ },
+ "slot_refs": [],
+ "imm_hits": {
+  "0x2b": [
+   {
+    "site": "0x41536f",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4153b6",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41869c",
+    "func": "runtime.SetFinalizer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41872a",
+    "func": "runtime.SetFinalizer.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41b099",
+    "func": "runtime.gcBgMarkWorker.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41c9a3",
+    "func": "runtime.markrootSpans",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41cb2f",
+    "func": "runtime.gcAssistAlloc",
+    "insn": "mov    $0x2b,%eax"
+   },
+   {
+    "site": "0x42695e",
+    "func": "runtime.(*mheap).allocSpan",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x428356",
+    "func": "runtime.(*pageAlloc).init",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x434381",
+    "func": "runtime.deferreturn",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4370a4",
+    "func": "runtime.printfloat",
+    "insn": "movb   $0x2b,0x1a(%rsp)"
+   },
+   {
+    "site": "0x438683",
+    "func": "runtime.releaseSudog",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x438e2c",
+    "func": "runtime.schedinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x439617",
+    "func": "runtime.casfrom_Gscanstatus",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43c304",
+    "func": "runtime.stoplockedm",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x44c246",
+    "func": "runtime.stkobjinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x469825",
+    "func": "strconv.special",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x469a48",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x469ba0",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x469ced",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x469fa2",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r12b"
+   },
+   {
+    "site": "0x46c20e",
+    "func": "strconv.ParseInt",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46c645",
+    "func": "strconv.Atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46c885",
+    "func": "strconv.underscoreOK",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46eab5",
+    "func": "strconv.fmtE",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x46f1eb",
+    "func": "strconv.fmtB",
+    "insn": "movb   $0x2b,(%rax,%rsi,1)"
+   },
+   {
+    "site": "0x46f5a2",
+    "func": "strconv.fmtX",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x489c3b",
+    "func": "io.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x4977e5",
+    "func": "time.atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x497b6f",
+    "func": "time.Time.String",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x498e4c",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x49932e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x49bd15",
+    "func": "time.parse",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x49e16e",
+    "func": "time.parseTimeZone",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x49e2d1",
+    "func": "time.parseSignedOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a1256",
+    "func": "time.tzsetOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b0899",
+    "func": "fmt.(*fmt).fmtUnicode",
+    "insn": "movb   $0x2b,-0x1(%r8,%rdx,1)"
+   },
+   {
+    "site": "0x4b0caa",
+    "func": "fmt.(*fmt).fmtInteger",
+    "insn": "movb   $0x2b,-0x1(%rsi,%r10,1)"
+   },
+   {
+    "site": "0x4b1b78",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b1b88",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "movb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b1ba9",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b1ce9",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b8fe4",
+    "func": "fmt.(*pp).doPrintf",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x4d3b48",
+    "func": "net.parsePort",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4e72fc",
+    "func": "encoding/xml.structFieldInfo",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4f5e66",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x192577(%rip)"
+   },
+   {
+    "site": "0x50aa05",
+    "func": "main.main.func2",
+    "insn": "mov    $0x2b,%ebx"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x458254",
+    "func": "runtime.showfuncinfo",
+    "insn": "cmp    $0x5a,%cl"
+   },
+   {
+    "site": "0x4968af",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x496900",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x498cee",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x5a,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x49b886",
+    "func": "time.parse",
+    "insn": "cmpb   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x4c0238",
+    "func": "strings.ToLower",
+    "insn": "cmp    $0x5a,%r8b"
+   },
+   {
+    "site": "0x4f1274",
+    "func": "tx2/internal/config.parseDakWindows",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x4f5e9c",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x1925b1(%rip)"
+   },
+   {
+    "site": "0x4f939d",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x509c4b",
+    "func": "main.main.func4",
+    "insn": "mov    $0x5a,%ebx"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x47cdf8",
+    "func": "reflect.(*rtype).Name",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4b3fc6",
+    "func": "fmt.(*pp).fmtBytes",
+    "insn": "movb   $0x5b,(%r11,%rdx,1)"
+   },
+   {
+    "site": "0x4b66f1",
+    "func": "fmt.(*pp).printValue",
+    "insn": "movb   $0x5b,(%r11,%r9,1)"
+   },
+   {
+    "site": "0x4b7eef",
+    "func": "fmt.(*pp).argNumber",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x4cd697",
+    "func": "net.SplitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x4cd834",
+    "func": "net.SplitHostPort",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x4ea64c",
+    "func": "encoding/xml.(*Decoder).rawToken",
+    "insn": "cmp    $0x5b,%al"
+   },
+   {
+    "site": "0x4f5eae",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x192597(%rip)"
+   },
+   {
+    "site": "0x4fcc07",
+    "func": "tx2/internal/logg.New",
+    "insn": "mov    $0x5b,%edi"
+   }
+  ]
+ },
+ "imm_capped": {}
+}
