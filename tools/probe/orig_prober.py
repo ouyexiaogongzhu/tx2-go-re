@@ -166,6 +166,12 @@ CASES = [
          note="down-only (9c01 dispatch); insert CBP/CCP order per cheatsheet §5.2"),
 ]
 
+# why: the 59 probe-expand cases (pk-357df1c6) live as evidence-locked JSON in
+# probe_cases/ (sha256 golden refs); register by reference instead of duplicating
+# content so the registry and `list` count the full 73-case library.
+CASES.extend(json.loads(p.read_text(encoding="utf-8"))
+             for p in sorted(CASE_DIR.glob("*_probe_expand.json")))
+
 HOLD_NOTE = "HOLD: live probing disabled — W2 capture owns the cluster; probe loop waits for Manager window"
 
 
