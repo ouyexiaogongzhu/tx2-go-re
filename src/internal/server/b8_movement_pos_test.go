@@ -16,6 +16,7 @@ package server
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"math"
 	"testing"
 	"time"
 )
@@ -40,6 +41,14 @@ var b8MovementPosFrames = []struct {
 		[3]float64{706.5499877929688, 135.5, 2229.760009765625}, 0},
 	{"live39-0502-sid51897", "b801fee650e705020000000100000000000000469ebc44339577bfb7398dc3c4f3000094050000",
 		[3]float64{1508.946044921875, -0.967120349407196, -282.4508972167969}, 0},
+	// movecap digest 20261230 (lane ⑨, session ae63d760, mouse period
+	// 157.3-221.4s): the ORIG 0x02 uplink body is 20B with NO eid prefix —
+	// pos f32x3 + 8B tail — verbatim sample hex from report.md §3. b8
+	// envelope key/seq synthetic (same shape-synthetic precedent as the
+	// dropKeyZero cases); inner layout [02][12B pos][8B tail] = 21B,
+	// parsed @region[1:13] — the no-eid format moveop-impl pins.
+	{"movecap02-20b", "b801ba853d8a020d52c744aaa8bcbeeb3988c30000003affef000005060000",
+		[3]float64{1594.5640869140625, -0.3684743046760559, -272.4524841308594}, 0},
 }
 
 // TestB8MovementFrameUpdatesPos — feeding a real movement frame must move
@@ -76,7 +85,10 @@ func TestB8MovementFrameUpdatesPos(t *testing.T) {
 			t.Errorf("%s: YawB=%d, want %d", tc.name, e.YawB, tc.yawB)
 		}
 
-		// Ack unchanged: exactly one 15B 9c01, key/ctr/echo/trailer identical.
+		// Wire unchanged except the ORIG movement broadcast (moveop-impl):
+		// exactly [15B 9c01 ack][44B 9c01/0x33 detailedPosition] — the ack
+		// byte-identical, then the dn 0x33 the move now draws (digest
+		// 20261230: 4,786 dn_33, all 44B; self included per own-33 x20).
 		var got []string
 		buf := make([]byte, 65535)
 		rx.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
@@ -88,8 +100,8 @@ func TestB8MovementFrameUpdatesPos(t *testing.T) {
 			got = append(got, hex.EncodeToString(buf[:n]))
 			rx.SetReadDeadline(time.Now().Add(60 * time.Millisecond))
 		}
-		if len(got) != 1 {
-			t.Fatalf("%s: want exactly 1 wire frame (the ack), got %d: %v", tc.name, len(got), got)
+		if len(got) != 2 {
+			t.Fatalf("%s: want exactly 2 wire frames (ack + 0x33 broadcast), got %d: %v", tc.name, len(got), got)
 		}
 		b, _ := hex.DecodeString(got[0])
 		if len(b) != 15 || b[0] != 0x9c || b[1] != 0x01 {
@@ -106,6 +118,32 @@ func TestB8MovementFrameUpdatesPos(t *testing.T) {
 		}
 		if b[14] != 0x01 {
 			t.Errorf("%s: ack trailer %02x, want 01", tc.name, b[14])
+		}
+		// chanBroadcastPos: 44B 9c01/0x33 to the mover's own session —
+		// key, eid=WireEID, pos = the parsed f32x3, seq = next ctr slot
+		// (seededCtr+1, ack took seededCtr), echo = B8EchoTail, trailer 01.
+		p, _ := hex.DecodeString(got[1])
+		if len(p) != 44 || p[0] != 0x9c || p[1] != 0x01 || p[6] != 0x33 {
+			t.Fatalf("%s: broadcast must be the 44B 9c01/0x33 form, got %dB %x", tc.name, len(p), p)
+		}
+		if binary.LittleEndian.Uint32(p[2:6]) != key {
+			t.Errorf("%s: broadcast key %08x, want %08x", tc.name, binary.LittleEndian.Uint32(p[2:6]), key)
+		}
+		if eid := binary.LittleEndian.Uint32(p[7:11]); eid != 2 {
+			t.Errorf("%s: broadcast eid %d, want 2 (WireEID)", tc.name, eid)
+		}
+		for i := 0; i < 3; i++ {
+			want := float32(tc.pos[i])
+			gotf := math.Float32frombits(binary.LittleEndian.Uint32(p[11+4*i:]))
+			if d := float64(gotf) - tc.pos[i]; d < -1e-3 || d > 1e-3 {
+				t.Errorf("%s: broadcast pos[%d]=%f, want %f", tc.name, i, gotf, want)
+			}
+		}
+		if c := binary.LittleEndian.Uint32(p[35:39]); c != seededCtr+1 {
+			t.Errorf("%s: broadcast seq %d, want ctr slot %d", tc.name, c, seededCtr+1)
+		}
+		if p[43] != 0x01 {
+			t.Errorf("%s: broadcast trailer %02x, want 01", tc.name, p[43])
 		}
 		if sess.SentCharList {
 			t.Fatalf("%s: ghost dispatch leaked into the charlist path", tc.name)

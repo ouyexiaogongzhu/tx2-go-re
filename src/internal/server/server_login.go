@@ -595,12 +595,23 @@ func bc01TailZeros(b []byte) bool {
 // the key=0 ghost push and drops the session (live sid=45890
 // 02:10:41-43, sid=36145 08:03:48.674). Family cases pinned by
 // b8_opaque_movement_test.go.
+//
+// 0x83 top-level head (moveop-impl 20261230, lanes ⑯+⑨): the ORIG
+// mouse-mode capture carries a standalone up 0x83 len11 summon-cast
+// (body `00000000b9000004000000`, fields UNKNOWN — NOT the stall/guide
+// dak-bid IE, which only ever arrives as a compound record). Split
+// leniently it yields IE{0x83,len=0} (every dispatchIE 0x83 guard fails
+// -> logUnknownIe) plus ghost IEs from the tail bytes (0xb9 ->
+// onFriendLeadBy mis-route) — the same ⑨-class defect as the float
+// ghosts. No summon handler is implemented (semantics UNKNOWN, out of
+// lane scope); the frame rides the opaque ack-only ledger so it can
+// never mis-route.
 func isOpaqueMovementBundle(ieRegion []byte) bool {
 	if len(ieRegion) < 2 {
 		return false
 	}
 	switch ieRegion[0] {
-	case 0x02, 0x03, 0x05:
+	case 0x02, 0x03, 0x05, 0x83:
 		return true
 	}
 	return len(ieRegion) >= 3 &&
@@ -617,7 +628,8 @@ func isOpaqueMovementBundle(ieRegion []byte) bool {
 // live captures (b8_movement_pos_test.go): 31B [02] coords @inner[1:13],
 // 39B [03] @inner[9:21], [05] @inner[13:25]. Ack shape, seq counting and
 // the opaque (no-IE-dispatch) routing are untouched — ORIG echoes the
-// family too; only the avatar state now moves.
+// family too; the avatar state moves and the move draws the ORIG dn 0x33
+// broadcast (chanBroadcastPos below).
 func (s *Server) movementFramePos(sess *session.Session, region []byte) {
 	var off int
 	switch region[0] {
@@ -664,6 +676,44 @@ func (s *Server) movementFramePos(sess *session.Session, region []byte) {
 	// roleSaveTick→persistRoleData→SaveCharacterPosition chain.
 	if s.grid != nil {
 		s.grid.gridSyncPos(e)
+	}
+	// ORIG movement broadcast (moveop-impl, lane ⑯): every uplink move
+	// draws the dn 0x33 detailedPosition to the AoI watchers.
+	s.chanBroadcastPos(e)
+}
+
+// chanBroadcastPos — the ORIG dn 0x33 movement broadcast. Ground truth:
+// movecap digest 20261230 (lanes ⑨, pk-5d4b1fda lineage): 4,786 dn 0x33,
+// ALL 44B = [9c 01][key][33][eid u32][pos f32×3][dir u32×3][seq u32]
+// [echo u32][01] — exactly the BuildChanDetailedPosition shape the
+// world-entry anchor + mover sweep already send live (Task E origF).
+// Recipients: same-space sessions (self included — golden frames.json
+// carries own-avatar 33 x20; monsters/NPCs have no session). Heading
+// triple: the uplink tail's yaw semantics are UNKNOWN (digest §3,
+// 推斷未定案) — pass the zeros anchor like world-entry fr022, no
+// invented conversion. aoiBroadcastPos stays a no-op for its other
+// callers (crash-460cb3 scope unchanged): only the movement path
+// broadcasts.
+func (s *Server) chanBroadcastPos(mover *aoiEntry) {
+	if mover == nil || mover.Sess == nil {
+		return
+	}
+	pos := [3]float32{float32(mover.Pos[0]), float32(mover.Pos[1]), float32(mover.Pos[2])}
+	for _, o := range s.worldValues() {
+		if o.Sess == nil || o.SpaceID != mover.SpaceID {
+			continue
+		}
+		rs := o.Sess
+		key := rs.ChannelKey
+		if key == 0 {
+			key = rs.BaseSessionKey
+		}
+		if key == 0 {
+			continue
+		}
+		s.chanSeqSend(rs, protocol.BuildChanDetailedPosition(key,
+			uint32(mover.WireEID), rs.B801ChanCtr, pos, [3]float32{0, 0, 0},
+			rs.B8EchoTail))
 	}
 }
 
