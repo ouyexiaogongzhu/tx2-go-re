@@ -1,0 +1,7 @@
+{
+  "name": "extract",
+  "path": "tests/fixtures/tx2ops_orig/extract.sh",
+  "loc": 56,
+  "sha256": "2271f399f82c6c35361b0834e953c1a6666b2b8d6ab85fdd8419bee9b5336973",
+  "probes": "tests/test_tx2ops_equivalence.py"
+}

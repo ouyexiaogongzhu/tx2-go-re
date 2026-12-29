@@ -1,0 +1,7 @@
+{
+  "name": "obs-run",
+  "path": "tests/fixtures/tx2ops_orig/obs-run.sh",
+  "loc": 49,
+  "sha256": "5443d64a9c7f90cc92bef3b16e2221d1c85333511a352f8ccffc041b28048b9a",
+  "probes": "tests/test_tx2ops_equivalence.py"
+}

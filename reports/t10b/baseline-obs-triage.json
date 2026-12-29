@@ -1,0 +1,7 @@
+{
+  "name": "obs-triage",
+  "path": "tests/fixtures/tx2ops_orig/obs-triage.sh",
+  "loc": 64,
+  "sha256": "b0e00df7444cc3e320921aaeded6adcc15baa4c7c3d914957553d72b22869d45",
+  "probes": "tests/test_tx2ops_equivalence.py"
+}
