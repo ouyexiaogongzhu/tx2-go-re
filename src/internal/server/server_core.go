@@ -527,6 +527,7 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 		pkt = stamped
 	}
 	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
+		s.wgCountFamily(viols) // lane obs2 P2 家族計數
 		s.Log.Infof("wire-gate %s(擋=%v) len=%d hex=%x %s",
 			mode, mode == protocol.GateEnforce, len(pkt), pkt,
 			protocol.FormatViolations(viols))
@@ -741,6 +742,10 @@ func (s *Server) dropSessionLocked(key, reason string) {
 	s.Log.Infof("session-drop conn=%s char=%s reason=%s idle_s=%d", key, char, reason, idleSec)
 	// frame-fields: disconnect line, same shape as the 5s summary loop.
 	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
+	// lane obs2 P1: dump the last-200-frame ring to logs/blackbox/ —
+	// crash forensics without hand-grepping the death window; dump
+	// failure is log-only, disconnect handling is unaffected.
+	s.bbDump(ss, key, char, reason, idleSec)
 	for _, k := range keys {
 		slog.Printf("session dropped %s", k)
 	}

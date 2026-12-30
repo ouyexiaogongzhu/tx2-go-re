@@ -558,6 +558,7 @@ func framePrefix(sess *session.Session, dir, origin, mode string, pkt []byte, du
 // origin=synth is site-structural: every TX frame here is constructed by
 // server logic (obs-l1: a replay-TX path would pass "replay" explicitly).
 func (s *Server) emitTxFrame(sess *session.Session, dst string, pkt []byte, dup int) {
+	s.bbRecord(sess, "tx", "synth", dst, pkt, dup) // lane obs2 P1 黑匣
 	if s.frameLog != nil {
 		logTxFramePfx(s.frameLog, framePrefix(sess, "tx", "synth", s.wireMode, pkt, dup), dst, pkt)
 		return
@@ -569,6 +570,7 @@ func (s *Server) emitTxFrame(sess *session.Session, dst string, pkt []byte, dup 
 // UDP peer may be a live client or a replay driver — direction alone must
 // not label the source.
 func (s *Server) emitRxFrame(sess *session.Session, whichCN, peer string, pkt []byte, dup int) {
+	s.bbRecord(sess, "rx", "unknown", peer, pkt, dup) // lane obs2 P1 黑匣
 	if s.frameLog != nil {
 		logRxFramePfx(s.frameLog, framePrefix(sess, "rx", "unknown", s.wireMode, pkt, dup), whichCN, peer, pkt)
 		return

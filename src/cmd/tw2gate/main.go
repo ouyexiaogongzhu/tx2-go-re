@@ -72,6 +72,8 @@ func main() {
 	// frame-fields: per-session 5s summary on the main log (disconnect lines
 	// are emitted from dropSessionLocked independently).
 	go srv.FrameSummaryLoop(5 * time.Second)
+	// lane obs2: wire-gate flagged-frame family counters, 60s aggregate line.
+	go srv.WireGateStatsLoop(60 * time.Second)
 
 	// zombie reap (ticket zombie-gate-session-ticket-20261228): the generic
 	// sweep (TW2_SESSION_IDLE_SEC=900) let a dead client's session keep

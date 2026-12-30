@@ -181,6 +181,12 @@ type Server struct {
 	muBoot   sync.Mutex
 	booted   bool
 	wireMode string
+	// lane obs2 (20261230): P1 per-peer frame ring + P2 wire-gate family
+	// counters (flag path only — no hot-path lock).
+	bbMu    sync.Mutex
+	bbRings map[*session.Session]*peerFrames
+	wgMu    sync.Mutex
+	wgFam   map[string]int64
 	// obs-l2: fact emission handles; nil in unit tests (EnableFacts opts in).
 	tracker          *obs.Tracker
 	facts            *obs.Facts

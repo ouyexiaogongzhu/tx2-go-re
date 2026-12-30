@@ -88,6 +88,11 @@ func (s *Logger) Errorf(format string, args ...interface{}) {
 	s.write("ERROR", fmt.Sprintf(format, args...))
 }
 
+// Warnf logs a WARN-level formatted line (lane obs2: wire-gate new-family).
+func (s *Logger) Warnf(format string, args ...interface{}) {
+	s.write("WARN", fmt.Sprintf(format, args...))
+}
+
 // Hex toggles hex-dump mode for write payloads.
 func (s *Logger) Hex(on bool) {
 	s.mu.Lock()
