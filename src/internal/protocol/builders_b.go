@@ -318,6 +318,13 @@ func BuildQuestFlagPropUpdate(entityID uint32, flags []uint32, a5, a6 uint64) []
 
 // BuildQuestsOwnValue: [u8 count][u64 LE quest IDs...] via
 // BuildClientInterface(0xfffffff1). Recovered at 0x7ef432.
+//
+// Deprecated: unwired (no callers outside the reverse_gate_test registry) and
+// the u64 8B-per-id body contradicts ORIG 0x7ef432 pseudo (makeslice
+// (len<<2)+4, 4-byte LE per id) and the 91b 0x00f1 ruling
+// [eid][count][3x00][u32 qids] (golden-1222 idx 4685). Kept only for the
+// builder registry; do not wire without re-deriving the shape from ORIG
+// bitform (pseudo is partial; 0xfffffff1↔0x00f1 op mapping unverified).
 func BuildQuestsOwnValue(questIDs []uint64, a5, a6 uint64) []byte {
 	body := make([]byte, 0, len(questIDs)*8+5)
 	body = append(body, byte(len(questIDs)))
