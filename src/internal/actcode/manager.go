@@ -174,11 +174,15 @@ func (s *Manager) CountFree() int {
 	return total - used
 }
 
-// Normalize upper-cases and strips separators from a user-entered code.
+// decompile-verified: actcode--Normalize.c:72-92 — 保留全部 [A-Za-z0-9]
+// (a-z 轉大寫，其餘原樣），非 ASCII rune 丟棄; 非 32 字元 alphabet 過濾。
 func Normalize(s string) string {
 	var sb strings.Builder
-	for _, r := range strings.ToUpper(strings.TrimSpace(s)) {
-		if strings.ContainsRune(alphabet, r) {
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z':
+			sb.WriteRune(r - 0x20)
+		case (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9'):
 			sb.WriteRune(r)
 		}
 	}

@@ -107,8 +107,9 @@ func TestNormalizeLooksLikeMask(t *testing.T) {
 	if got := Mask("23456789ABCDEFGH"); got != "2345…EFGH" {
 		t.Fatalf("Mask = %q", got)
 	}
-	// I/O/0/1 are not in the alphabet, so Normalize strips them.
-	if got := Normalize("ABCDEFGHIJKLMNOP"); got != "ABCDEFGHJKLMNP" {
-		t.Fatalf("Normalize stripped I/O = %q", got)
+	// A108 修正：ORIG actcode--Normalize.c:72-92 keeps all alnum (incl I/O/0/1);
+	// old expectation (strip I/O) contradicts ORIG; updated per pseudocode.
+	if got := Normalize("ABCDEFGHIJKLMNOP"); got != "ABCDEFGHIJKLMNOP" {
+		t.Fatalf("Normalize kept-alnum = %q", got)
 	}
 }
