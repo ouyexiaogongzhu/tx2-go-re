@@ -12,16 +12,18 @@ import (
 )
 
 var (
-	mu       sync.RWMutex
-	names    = map[int]string{}
-	spawns   = map[int][]FixedSpawn{}
-	henshin  = map[int]QuestHenshin{}
-	bonusExp = map[int]int64{}
-	bonusMon = map[int]int64{}
-	bonusItm = map[int][]ItemPair{}
-	needItm  = map[int][]ItemPair{}
-	gainItm  = map[int][]ItemPair{}
-	loaded   bool
+	mu        sync.RWMutex
+	names     = map[int]string{}
+	spawns    = map[int][]FixedSpawn{}
+	henshin   = map[int]QuestHenshin{}
+	bonusExp  = map[int]int64{}
+	bonusMon  = map[int]int64{}
+	bonusItm  = map[int][]ItemPair{}
+	needItm   = map[int][]ItemPair{}
+	gainItm   = map[int][]ItemPair{}
+	needMon   = map[int][]ItemPair{}   // ORIG items slot 3 "monsters": kill targets [monster, count]
+	spawnMobs = map[int][]FixedSpawn{} // ORIG spawn blob (SpawnMonsters), disjoint from fixed spawns
+	loaded    bool
 )
 
 func dataRoot() string {
@@ -65,6 +67,17 @@ func load() {
 		return
 	}
 	loaded = true
+	// ORIG load rebuilds each table into a fresh map; without the reset a
+	// Reload() would append duplicate rows onto the previous tables.
+	spawns = map[int][]FixedSpawn{}
+	henshin = map[int]QuestHenshin{}
+	bonusExp = map[int]int64{}
+	bonusMon = map[int]int64{}
+	bonusItm = map[int][]ItemPair{}
+	needItm = map[int][]ItemPair{}
+	gainItm = map[int][]ItemPair{}
+	needMon = map[int][]ItemPair{}
+	spawnMobs = map[int][]FixedSpawn{}
 	root := dataRoot()
 	ex := filepath.Join(root, "exports")
 	loadSpawn(root, ex)
@@ -77,27 +90,27 @@ func load() {
 
 func loadSpawn(root, ex string) {
 	_ = root
-	// exports/content/spawns.json: quest spawn rows
-	var rows []struct {
-		NpcID   int     `json:"npc_id"`
-		SpaceNo int     `json:"space_no"`
-		X       float64 `json:"x"`
-		Y       float64 `json:"y"`
-		Z       float64 `json:"z"`
-		Kind    string  `json:"spawn_kind"`
-	}
-	if readFirst([]string{filepath.Join(ex, "content", "spawns.json"), filepath.Join(root, "spawns.json")}, &rows) {
-		for _, r := range rows {
-			if r.Kind != "quest" {
+	_ = ex
+	// ORIG spawn blob (tw2server.exe VA 0x1966930): {"qid": [[monster, count], ...]}
+	// — a different table from the fixed-spawn doc, which carries x/y/z/space.
+	var doc map[string][][]int
+	if readFirst([]string{
+		filepath.Join(dataRoot(), "quest_spawn.json"),
+		filepath.Join(dataRoot(), "data", "quest_spawn.json"),
+	}, &doc) {
+		for k, rows := range doc {
+			id, err := strconv.Atoi(strings.TrimLeft(k, "qQ"))
+			if err != nil {
 				continue
 			}
-			spawns[r.NpcID] = append(spawns[r.NpcID], FixedSpawn{
-				Monster: r.NpcID, Count: 1, Space: uint32(r.SpaceNo),
-				X: r.X, Y: r.Y, Z: r.Z, Where: "exports",
-			})
+			for _, r := range rows {
+				if len(r) != 2 {
+					continue
+				}
+				spawnMobs[id] = append(spawnMobs[id], FixedSpawn{Monster: r[0], Count: r[1]})
+			}
 		}
 	}
-	loadFixedInto(spawns)
 }
 
 func loadFixed(root, ex string) {
@@ -181,8 +194,10 @@ func loadBonusExp(root, ex string) {
 
 func loadItems(root, ex string) {
 	var doc map[string]struct {
-		Need []ItemPair `json:"need"`
-		Gain []ItemPair `json:"gain"`
+		Need     []ItemPair `json:"need"`
+		Gain     []ItemPair `json:"gain"`
+		Bonus    []ItemPair `json:"bonus"`
+		Monsters [][]int    `json:"monsters"`
 	}
 	if readFirst([]string{
 		filepath.Join(root, "quest_items.json"),
@@ -197,6 +212,12 @@ func loadItems(root, ex string) {
 			}
 			needItm[id] = append(needItm[id], v.Need...)
 			gainItm[id] = append(gainItm[id], v.Gain...)
+			bonusItm[id] = append(bonusItm[id], v.Bonus...)
+			for _, m := range v.Monsters {
+				if len(m) == 2 {
+					needMon[id] = append(needMon[id], ItemPair{ID: m[0], Count: m[1]})
+				}
+			}
 		}
 	}
 	questItems() // warm derived index
@@ -210,20 +231,19 @@ func questItems() map[int][]ItemPair {
 	return out
 }
 
-// AllIDs returns every quest id with any loaded definition.
+// AllIDs returns every quest id with any loaded definition
+// (ORIG AllIDs.c: union of the item-table keys and the name-table keys).
 func AllIDs() []int {
+	loadChainsLocked() // fills names (same pattern as Name); must run before mu.RLock
 	mu.RLock()
 	defer mu.RUnlock()
 	seen := map[int]bool{}
-	for _, m := range []map[int][]FixedSpawn{spawns} {
+	for _, m := range []map[int][]ItemPair{needItm, gainItm, bonusItm, needMon} {
 		for id := range m {
 			seen[id] = true
 		}
 	}
-	for id := range henshin {
-		seen[id] = true
-	}
-	for id := range bonusExp {
+	for id := range names {
 		seen[id] = true
 	}
 	out := make([]int, 0, len(seen))
@@ -331,14 +351,13 @@ func NeedItems(id int) []ItemPair {
 	return append([]ItemPair(nil), needItm[id]...)
 }
 
-// RewardPairs returns (item, count) reward pairs for a quest.
+// RewardPairs returns (item, count) reward pairs for a quest
+// (ORIG RewardPairs.c: questItems(id,0) gains + questItems(id,1) bonus).
 func RewardPairs(id int) []ItemPair {
 	mu.RLock()
 	defer mu.RUnlock()
 	out := append([]ItemPair(nil), gainItm[id]...)
-	for _, n := range needItm[id] {
-		out = append(out, ItemPair{ID: n.ID, Count: -n.Count})
-	}
+	out = append(out, bonusItm[id]...)
 	return out
 }
 
@@ -349,26 +368,25 @@ func FixedSpawns(id int) []FixedSpawn {
 	return append([]FixedSpawn(nil), spawns[id]...)
 }
 
-// SpawnMonsters returns monster ids a quest spawns.
+// SpawnMonsters returns monster ids a quest spawns (ORIG spawn blob table).
 func SpawnMonsters(id int) []int {
 	mu.RLock()
 	defer mu.RUnlock()
 	var out []int
-	for _, s := range spawns[id] {
+	for _, s := range spawnMobs[id] {
 		out = append(out, s.Monster)
 	}
 	return out
 }
 
-// NeedMonsters returns monster kill targets for a quest.
+// NeedMonsters returns monster kill targets for a quest
+// (ORIG questItems slot 3 "monsters" rows).
 func NeedMonsters(id int) []int {
 	mu.RLock()
 	defer mu.RUnlock()
 	var out []int
-	for _, p := range needItm[id] {
-		if p.ID >= 3000 && p.ID < 6000 { // behavior-inferred: monster id band
-			out = append(out, p.ID)
-		}
+	for _, p := range needMon[id] {
+		out = append(out, p.ID)
 	}
 	return out
 }
