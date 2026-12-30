@@ -32,7 +32,9 @@ func NewRegistry(max int, dist float64, nameLen int) *Registry {
 		byKey:   map[string]uint32{},
 		prof:    map[string]Profile{},
 		byName:  map[string]string{},
-		apply:   map[string]map[string]int64{},
+		// apply 的 value 為 ORIG apply map 的字串形（PickApply.c:125-135 對 value 做
+		// cmpstring 取最小；int64 teamID 形無偽碼依據）。
+		apply: map[string]map[string]string{},
 	}
 }
 
@@ -55,6 +57,8 @@ func (r *Registry) newTeamLocked(leader Profile) *Team {
 	t := &Team{ID: r.next, Leader: leader.Name, LeaderDBID: leader.CharDBID, Members: []Profile{leader}}
 	r.teams[t.ID] = t
 	r.putProfLocked(leader)
+	// ORIG Accept.c:256 隊長鍵在成隊時即寫入 byKey；缺此行 Accept 對新建隊回 errNoTeam。
+	r.byKey[r.keyOfLocked(leader.Name)] = t.ID
 	return t
 }
 
@@ -105,16 +109,38 @@ func (r *Registry) Invite(from, to string) error {
 		return errFull
 	}
 	tk := r.keyOfLocked(to)
-	r.apply[tk] = map[string]int64{fk: int64(tid)}
+	// ORIG Invite.c:215-227/280-292 兩分支皆寫 apply[隊長][申請者] 字串 pair。
+	r.apply[tk] = map[string]string{fk: fk}
 	r.seq++
 	return nil
 }
 
-// CancelApply withdraws a pending join application.
-func (r *Registry) CancelApply(from string) {
+// CancelApply withdraws the pending pair between two characters.
+// ORIG CancelApply.c:66-108 刪 apply[from][to]；111-157 對稱刪 apply[to][from]；
+// 158-163 兩方向皆無 → errNoApply。
+func (r *Registry) CancelApply(from, to string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	delete(r.apply, r.keyOfLocked(from))
+	fk := r.keyOfLocked(from)
+	tk := r.keyOfLocked(to)
+	found := false
+	for _, pair := range [][2]string{{fk, tk}, {tk, fk}} {
+		inner, ok := r.apply[pair[0]]
+		if !ok {
+			continue
+		}
+		if _, ok := inner[pair[1]]; ok {
+			delete(inner, pair[1])
+			if len(inner) == 0 {
+				delete(r.apply, pair[0])
+			}
+			found = true
+		}
+	}
+	if !found {
+		return errNoApply
+	}
+	return nil
 }
 
 // Apply requests to join a team (target = team leader name).
@@ -136,28 +162,96 @@ func (r *Registry) Apply(from, target string) error {
 		r.putProfLocked(p)
 	}
 	if r.apply[tk] == nil {
-		r.apply[tk] = map[string]int64{}
+		r.apply[tk] = map[string]string{}
 	}
-	r.apply[tk][r.keyOfLocked(from)] = int64(tid)
+	r.apply[tk][r.keyOfLocked(from)] = r.keyOfLocked(from)
 	r.seq++
 	return nil
 }
 
-// PickApply accepts one pending application into the team.
-func (r *Registry) PickApply(teamID uint32, applicant string) error {
+// PickApply resolves which pending applicant a leader lands on: ORIG
+// PickApply.c:62-72 pending 空 → errNoApply；:102 候選須 prof 存在；:125-135
+// cmpstring 取最小；:171 無候選 → errNoApply。唯讀，不入隊（入隊在 Accept）。
+func (r *Registry) PickApply(applicant string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	pending, ok := r.apply[r.keyOfLocked(applicant)]
+	if !ok || len(pending) == 0 {
+		return "", errNoApply
+	}
+	best := ""
+	found := false
+	for k := range pending {
+		if _, ok := r.prof[k]; !ok {
+			continue
+		}
+		if !found || strings.Compare(pending[k], pending[best]) < 0 {
+			best = k
+			found = true
+		}
+	}
+	if !found {
+		return "", errNoApply
+	}
+	return r.prof[best].Name, nil
+}
+
+// ApplyCount returns pending applications targeting a team's leader.
+// ORIG ApplyCount.c 只迭代 apply map 頂層（0x48），逐窗語義證據不足（報告
+// UNKNOWN 欄）；此處取 AppliesOf 同型的 leader 鍵控讀法（AppliesOf.c:64）。
+func (r *Registry) ApplyCount(teamID uint32) int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	t, ok := r.teams[teamID]
 	if !ok {
+		return 0
+	}
+	return len(r.apply[r.keyOfLocked(t.Leader)])
+}
+
+// AppliesOf returns applicant keys pending on a leader.
+// ORIG AppliesOf.c:63-64 mapaccess1(apply, keyOfLocked(leader)) 後迭代 inner keys。
+func (r *Registry) AppliesOf(leader string) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	pending, ok := r.apply[r.keyOfLocked(leader)]
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(pending))
+	for k := range pending {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Accept joins the applicant into the leader's team (invite flow).
+// ORIG Accept.c:99-120 命中 apply[leader][applicant] 後只刪該 pair。
+func (r *Registry) Accept(applicant, leader string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	lk := r.keyOfLocked(leader)
+	tid, ok := r.byKey[lk]
+	if !ok {
 		return errNoTeam
 	}
 	ak := r.keyOfLocked(applicant)
-	pending, ok := r.apply[ak]
+	inner, ok := r.apply[lk]
 	if !ok {
 		return errNoApply
 	}
-	_ = pending
-	delete(r.apply, ak)
+	if _, ok := inner[ak]; !ok {
+		return errNoApply
+	}
+	delete(inner, ak)
+	if len(inner) == 0 {
+		delete(r.apply, lk)
+	}
+	t, ok := r.teams[tid]
+	if !ok {
+		return errNoTeam
+	}
 	if len(t.Members) >= r.max {
 		return errFull
 	}
@@ -166,60 +260,30 @@ func (r *Registry) PickApply(teamID uint32, applicant string) error {
 		p = Profile{Name: applicant}
 	}
 	t.Members = append(t.Members, p)
-	r.byKey[ak] = teamID
+	r.byKey[ak] = tid
 	r.rseq++
 	return nil
 }
 
-// ApplyCount returns pending applications targeting a team leader.
-func (r *Registry) ApplyCount(teamID uint32) int {
+// RejectAsk denies the pending pair applicant→target.
+// ORIG RejectAsk.c:77-88 pair 不存在 → errNoApply；:90-96 只刪該 pair。
+func (r *Registry) RejectAsk(applicant, target string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	n := 0
-	for _, pending := range r.apply {
-		for _, tid := range pending {
-			if uint32(tid) == teamID {
-				n++
-			}
-		}
-	}
-	return n
-}
-
-// AppliesOf returns applicants targeting a team leader name.
-func (r *Registry) AppliesOf(leader string) []string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	lk := r.keyOfLocked(leader)
-	var out []string
-	for applicant, pending := range r.apply {
-		for _, tid64 := range pending {
-			t, ok := r.teams[uint32(tid64)]
-			if ok && r.keyOfLocked(t.Leader) == lk {
-				out = append(out, applicant)
-			}
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
-// Accept joins the applicant into the leader's team (invite flow).
-func (r *Registry) Accept(applicant, leader string) error {
-	r.mu.Lock()
-	tid32, ok := r.byKey[r.keyOfLocked(leader)]
-	r.mu.Unlock()
+	ak := r.keyOfLocked(applicant)
+	tk := r.keyOfLocked(target)
+	inner, ok := r.apply[ak]
 	if !ok {
-		return errNoTeam
+		return errNoApply
 	}
-	return r.PickApply(tid32, applicant)
-}
-
-// RejectAsk denies a pending application.
-func (r *Registry) RejectAsk(applicant string) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	delete(r.apply, r.keyOfLocked(applicant))
+	if _, ok := inner[tk]; !ok {
+		return errNoApply
+	}
+	delete(inner, tk)
+	if len(inner) == 0 {
+		delete(r.apply, ak)
+	}
+	return nil
 }
 
 // Exit removes the caller from their team.
@@ -423,7 +487,7 @@ func (r *Registry) moveApplyLocked(from, to string) {
 	}
 	tk := r.keyOfLocked(to)
 	if r.apply[tk] == nil {
-		r.apply[tk] = map[string]int64{}
+		r.apply[tk] = map[string]string{}
 	}
 	for k, v := range pending {
 		r.apply[tk][k] = v
