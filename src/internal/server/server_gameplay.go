@@ -317,8 +317,12 @@ func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 		lv++
 		e.AttribPoint += 5
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
+			// ORIG upgrade order (applyExpGain @0xa26660, pk-81135520 §1.3):
+			// level prop 0xC1 (u8) first, then the 0xBD/sub 0x2D notify.
+			// The walk loop only fires when the level actually rises
+			// (ORIG newLv>oldLv guard, pushLevelCurve :51).
 			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
 		}
 		slog.Printf("levelup eid=%d lv=%d totalExp=%d", e.EID, lv, e.Exp)
 	}
