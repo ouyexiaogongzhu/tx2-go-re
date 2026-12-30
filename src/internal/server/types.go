@@ -445,7 +445,11 @@ type aoiEntry struct {
 	factActs []string
 	// D5 (fix-w1/stall-dedup): last accepted 0x84 buy attempt id — an
 	// identical re-send is refused regardless of timing.
-	lastBuyAtt    string
+	lastBuyAtt string
+	// A112 (fix/a112-emote): ORIG entry+0x448/+0x450 last emote (id,param);
+	// dedup gate read when TW2_EMOTE_ALWAYS=='0' (onDoEmote 0xa7bec0).
+	lastEmoteID   int64
+	lastEmoteParam int64
 	Cash          int
 	PP            int
 	HP            int
