@@ -535,6 +535,11 @@ func (s *Server) exec(id uint64, q string, args []interface{}) []byte {
 	upperQ := strings.ToUpper(strings.TrimSpace(q))
 	isWrite := strings.HasPrefix(upperQ, "INSERT") || strings.HasPrefix(upperQ, "UPDATE") ||
 		strings.HasPrefix(upperQ, "DELETE") || strings.HasPrefix(upperQ, "REPLACE")
+	// silent-log lane #17: 關鍵路徑事件行 — first-seen per verb only
+	// (bounded lines); cumulative mix rides the 60s heartbeat Stats().
+	if verb, total, first := s.verbCount(upperQ); first && s.log != nil {
+		s.log.Info(fmt.Sprintf("db-op verb=%s total=%d", verb, total))
+	}
 	// OBS-L5 span: the dbmgr query/exec entry every remotedb stmt frame
 	// reaches via handleFrame. Attrs stay non-sensitive (op shape + table
 	// token); SQL text and bind args never leave this process. Root span —

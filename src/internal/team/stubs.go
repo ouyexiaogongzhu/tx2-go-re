@@ -36,6 +36,19 @@ func NewRegistry(max int, dist float64, nameLen int) *Registry {
 	}
 }
 
+// Counts returns the live team and total-member counts (silent-log lane #17
+// heartbeat field; the registry currently has no wire input, so idle≠dead
+// must be proven by the heartbeat, not assumed).
+func (r *Registry) Counts() (teams, members int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	teams = len(r.teams)
+	for _, t := range r.teams {
+		members += len(t.Members)
+	}
+	return
+}
+
 func (r *Registry) keyOfLocked(name string) string { return strings.ToLower(name) }
 
 func (r *Registry) putProfLocked(p Profile) {

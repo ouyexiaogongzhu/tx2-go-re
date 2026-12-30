@@ -86,6 +86,15 @@ func main() {
 		lg.Infof("map-%d bound login=%s base=%s", *space, loginAddr, baseAddr)
 	}
 
+	// silent-log lane #17: 60s heartbeat（logg `INFO map-N` 前綴，topology
+	// 頁可見）。關鍵路徑行證偽：spawn push（spawnedTick 1s）、npc spawn、
+	// grid dispatch、建立會話/session-drop 已有 log；chat relay 與 team
+	// ops 在 map 內係無 caller 的 stub，唔硬造事件行 — sessions/world/bots
+	// 計數即玩家活動可觀測點。
+	svclib.Heartbeat(lg, *name, func() string {
+		return srv.StatsLine()
+	})
+
 	stop := svclib.Enroll(lg, cluster.KindMap, *name, []uint32{uint32(*space)}, 2000)
 
 	fmt.Fprintf(os.Stdout, "[map-%d] ready port=%d bound=%s http=%s gm=%s\n", *space, mapPort, baseAddr,

@@ -31,6 +31,9 @@ type Server struct {
     statQuery  int64
     statErr    int64
     statWait   int64
+    // silent-log lane #17: per-verb statement counters (Stats/heartbeat).
+    verbMu     sync.Mutex
+    verbs      map[string]int64
 }
 
 type frameRW interface {Read([]uint8) (int, error)

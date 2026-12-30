@@ -1133,6 +1133,11 @@ func (s *Server) diagCounts() string {
 	return fmt.Sprintf("sessions=%d world=%d bots=%d", len(s.sessionsSnapshot()), s.worldLen(), len(s.bots))
 }
 
+// StatsLine exposes diagCounts for the silent-log lane #17 map heartbeat:
+// spawnedTick is slog-side; the topology page counts logg `INFO map-N`
+// lines, which stop after startup — this line keeps the process visible.
+func (s *Server) StatsLine() string { return s.diagCounts() }
+
 func (s *Server) diagSessionsCount() int { return len(s.sessionsSnapshot()) }
 func (s *Server) diagBotsLen() int       { return len(s.bots) }
 func (s *Server) diagRoutineLen() int    { return len(s.routineCount) }

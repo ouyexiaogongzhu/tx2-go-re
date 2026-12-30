@@ -34,6 +34,13 @@ func main() {
 	stop := svclib.Enroll(lg, cluster.KindChat, *name, nil, 2000)
 	addr := svclib.ServeTCP(lg, *name, svclib.EnvStr("TW2_CHAT_ADDR", "127.0.0.1:32231"))
 
+	// silent-log lane #17: 60s heartbeat（閒置都照報）。chat 的 ChatFwd/
+	// ChatBcast relay 在 game/map 的 sig-inferred stub 內、無 live caller
+	//（證偽 20261230），故無 msgs 計數可報 — 只報進程活性＋conn 數。
+	svclib.Heartbeat(lg, *name, func() string {
+		return fmt.Sprintf("conns=%d", svclib.TCPConns())
+	})
+
 	fmt.Fprintf(os.Stdout, "[chat] ready relay=%s console=%s\n", *name, addr)
 	svclib.WaitSignal(func() {
 		lg.Infof("shutting down")

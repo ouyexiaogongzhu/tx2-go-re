@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -590,6 +591,32 @@ func SchemaFile() string {
 // ServeTCP binds addr and accepts connections in the background, logging each
 // peer. Used by the thin services (chat/team/actcode/game/gm) so every process
 // has an observable listening port. Returns the bound address.
+// tcpConns counts ServeTCP accepts process-wide (silent-log lane #17
+// heartbeat field; these thin services run one listener per process).
+var tcpConns int64
+
+// TCPConns returns the ServeTCP accept count since boot.
+func TCPConns() int64 { return atomic.LoadInt64(&tcpConns) }
+
+// Heartbeat starts a 60s low-frequency liveness ticker (silent-log lane
+// #17): 靜默＝盲區，心跳先證活 — reports even when idle. fields() renders
+// the current activity counters; the ticker lives for the process lifetime
+// (daemons exit via WaitSignal, so no stop handle is needed).
+func Heartbeat(lg *logg.Logger, name string, fields func() string) {
+	sec := config.EnvInt("TW2_HEARTBEAT_SEC", 60)
+	if sec <= 0 {
+		sec = 60
+	}
+	start := time.Now()
+	go func() {
+		t := time.NewTicker(time.Duration(sec) * time.Second)
+		defer t.Stop()
+		for range t.C {
+			lg.Infof("heartbeat up_s=%d %s", int(time.Since(start).Seconds()), fields())
+		}
+	}()
+}
+
 func ServeTCP(lg *logg.Logger, name, addr string) string {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -602,6 +629,7 @@ func ServeTCP(lg *logg.Logger, name, addr string) string {
 			if err != nil {
 				return
 			}
+			atomic.AddInt64(&tcpConns, 1)
 			lg.Infof("%s console conn from %s", name, nc.RemoteAddr())
 			_ = nc.Close()
 		}

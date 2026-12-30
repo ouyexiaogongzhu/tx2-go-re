@@ -1371,6 +1371,15 @@ func (s *Node) handleDown() {
 // ------------------------------------------------------------ registry
 
 // NewRegistry builds a registry listening on addr.
+// Counts returns registered services and live subscriber conns (silent-log
+// lane #17: dbmgr heartbeat field — the registry side was log-silent too).
+func (r *Registry) Counts() (svcs, subs int) {
+	r.mu.Lock()
+	svcs, subs = len(r.svcs), len(r.subs)
+	r.mu.Unlock()
+	return
+}
+
 func NewRegistry(log Logger, addr string, timeoutMS, failN int) (*Registry, error) {
 	if log == nil {
 		log = nopLogger{}

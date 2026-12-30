@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"time"
 
 	"tx2/cmd/svclib"
 	"tx2/internal/cluster"
@@ -63,6 +64,22 @@ func main() {
 		os.Exit(1)
 	}
 	lg.Infof("registry listening on %s", regAddr)
+
+	// silent-log lane #17: 60s heartbeat — dbmgr 的 log 2874 行全 conn 類
+	//（v8 實測），qps＋讀寫 verb 分布＋registry 現況在此常駐可見。
+	prev := rdb.Stats()
+	last := time.Now()
+	svclib.Heartbeat(lg, *name, func() string {
+		now := time.Now()
+		dt := now.Sub(last).Seconds()
+		last = now
+		st := rdb.Stats()
+		svcs, subs := reg.Counts()
+		qps := float64(st.Exec+st.Query-prev.Exec-prev.Query) / dt
+		prev = st
+		return fmt.Sprintf("conns=%d qps=%.2f exec=%d query=%d err=%d verbs=%s regs=%d subs=%d",
+			st.Conns, qps, st.Exec, st.Query, st.Err, st.Verbs, svcs, subs)
+	})
 
 	stop := svclib.Enroll(lg, cluster.KindDBMgr, *name, nil, 2000)
 	defer stop()
