@@ -9,6 +9,7 @@ import (
 	"crypto/hmac"
 	"crypto/md5"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
@@ -994,19 +995,27 @@ func (s *Db) Close() error {
 
 // Migrate applies the recovered schema: meta table, foreign_keys OFF/ON
 // toggle, tbl_* discovery, core tables, and the backfills.
+// ORIG parity (consign-db-persist #94, Db.Migrate @0x771f60): probe meta
+// schema_hash (sha1 hex40 of the schema source) first — a matching hash
+// skips the schema exec + backfills (防重複遷移); a fresh hash runs them
+// and INSERT OR REPLACEes schema_hash + schema_version=1 (ORIG L356-381).
 func (s *Db) Migrate() error {
 	if s.db == nil {
 		return fmt.Errorf("store: nil db")
 	}
-	if strings.TrimSpace(s.schemaSQL) != "" {
+	if _, err := s.db.Exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
+		return fmt.Errorf("store: create meta: %w", err)
+	}
+	hash := s.schemaSourceHash()
+	var stored string
+	err := s.db.QueryRow(`SELECT value FROM meta WHERE key = 'schema_hash'`).Scan(&stored)
+	fresh := err != nil || stored != hash
+	if fresh && strings.TrimSpace(s.schemaSQL) != "" {
 		if _, err := s.db.Exec(s.schemaSQL); err != nil {
 			return fmt.Errorf("store: migrate schema: %w", err)
 		}
 	}
 	// recovered migrate order: CREATE meta, foreign_keys OFF/ON, tbl_% scan
-	if _, err := s.db.Exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
-		return fmt.Errorf("store: create meta: %w", err)
-	}
 	if _, err := s.db.Exec(`PRAGMA foreign_keys=OFF`); err != nil {
 		return err
 	}
@@ -1030,11 +1039,26 @@ func (s *Db) Migrate() error {
 	if err := s.loadTableMeta(); err != nil {
 		return err
 	}
+	if !fresh {
+		return nil
+	}
 	_ = s.backfillCharacterSchool()
 	_ = s.backfillConsignDBID()
 	_ = s.backfillDakDBID()
 	_ = s.backfillShortcutMirror()
+	if _, err := s.db.Exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_hash', ?), ('schema_version', '1')`, hash); err != nil {
+		return fmt.Errorf("store: meta flags: %w", err)
+	}
 	return nil
+}
+
+// schemaSourceHash (consign-db-persist #94): sha1 hex40 over the schema
+// SOURCE, mirroring ORIG Db.schemaHash @0x771f00 (ORIG reads the schema
+// file; Go carries schemaSQL). Distinct from the pre-existing Db.schemaHash
+// (live sqlite_master sha256 audit hash).
+func (s *Db) schemaSourceHash() string {
+	sum := sha1.Sum([]byte(s.schemaSQL))
+	return hex.EncodeToString(sum[:])
 }
 
 // scanTblTables records the dynamically created tbl_* entity tables
@@ -2652,6 +2676,34 @@ func (s *Store) DeleteDakBid(num, slot int, outset int64) error {
 }
 func (s *Store) DeleteDakEscrow(roleName string, num, slot int, outset int64) error {
 	return s.db.DeleteDakEscrow(roleName, num, slot, outset)
+}
+
+// consign-db-persist (#94): exported consign wrappers (house pattern, cf.
+// the dak wrappers). ORIG store API: onConsignItem/onUnconsignItem/
+// onModifyConsign/onReconsignItem/consignSettleDue/consignPushAllMine.
+func (s *Store) InsertConsignItem(r ConsignRec) (int64, error) { return s.db.InsertConsignItem(r) }
+func (s *Store) DeleteConsignItem(dbID string) error          { return s.db.DeleteConsignItem(dbID) }
+func (s *Store) UpdateConsignState(dbID string, state int, buyerName string, buyerDBID int64) error {
+	return s.db.UpdateConsignState(dbID, state, buyerName, buyerDBID)
+}
+func (s *Store) UpdateConsignPriceVendee(dbID string, price int, vendee string) error {
+	return s.db.UpdateConsignPriceVendee(dbID, price, vendee)
+}
+func (s *Store) UpdateConsignRelaunch(dbID string, price int, vendee string, interval int, startT, endT int64, state int) error {
+	return s.db.UpdateConsignRelaunch(dbID, price, vendee, interval, startT, endT, state)
+}
+func (s *Store) LoadConsignsByOwner(ownerDBID int64, ownerName string) ([]ConsignRec, error) {
+	return s.db.LoadConsignsByOwner(ownerDBID, ownerName)
+}
+func (s *Store) LoadExpiredConsignsByOwner(ownerDBID int64, ownerName string, now int64, limit int) ([]ConsignRec, error) {
+	return s.db.LoadExpiredConsignsByOwner(ownerDBID, ownerName, now, limit)
+}
+func (s *Store) LoadBuybackConsignsByOwner(ownerDBID int64, ownerName string, now int64, limit int) ([]ConsignRec, error) {
+	return s.db.LoadBuybackConsignsByOwner(ownerDBID, ownerName, now, limit)
+}
+func (s *Store) ConsignByDbID(dbID string) (ConsignRec, error) { return s.db.ConsignByDbID(dbID) }
+func (s *Store) CountConsignsByOwner(ownerDBID int64, ownerName string, endTFrom int64) (int, error) {
+	return s.db.CountConsignsByOwner(ownerDBID, ownerName, endTFrom)
 }
 
 func (s *Store) SaveEntity(eid int64, kind string, blob []byte) error {
