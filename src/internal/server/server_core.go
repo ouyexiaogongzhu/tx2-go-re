@@ -2079,7 +2079,7 @@ func (s *Server) loadSpawnedOnce() {
 				Name: row.Name, SpaceID: sp,
 				Pos:  [3]float64{row.X, row.Y, row.Z},
 				Home: [3]float64{row.X, row.Y, row.Z},
-				Type: uint16(row.MonsterNo), Level: max1(row.Lv, 1),
+				Type: protocol.MonsterClientType(), Level: max1(row.Lv, 1),
 			}
 			s.worldSet(e.Key, e)
 			// G2: register the monster into the aoi.Space interest grid at boot so player

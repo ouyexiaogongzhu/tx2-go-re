@@ -335,10 +335,17 @@ func BoatTaggedTags(tags []uint16) []byte {
 	return body
 }
 
-// MonsterClientType: monster client type byte table lookup. Inferred
-// (no decompile; small enum mapper).
-func MonsterClientType(monsterType uint16) uint8 {
-	return uint8(monsterType & 0xff)
+// MonsterClientType @ORIG protocol.MonsterClientType — client entity-type
+// index of the "Monster" row, fed into BuildCreateEntity by ORIG
+// monsterPush/spawnedPushTo (data-layer monsterNo must never reach the
+// wire: client EntityType::find aborts on unknown index — crash 0x43e12f,
+// "No such type index 10021", 10021=蜜蜂 monsters.json). Value from
+// tx2/exports/entity_types.json (entities.xml order); wire accuracy of
+// that table confirmed by golden createEntity Custos=59 == npcdata
+// clientIndex 59 and ORIG selfcheck--checkDefsTables.c asserting the same
+// table ("Avatar"==4).
+func MonsterClientType() uint16 {
+	return 87
 }
 
 // CICarrierHint: carrier hint for client-interface method resolution.

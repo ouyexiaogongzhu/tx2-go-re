@@ -64,7 +64,7 @@ func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, has
 	we := &aoiEntry{
 		Key: worldKey(int(m.EID), space), EID: int(m.EID), WireEID: int(m.EID),
 		Name: m.Name, SpaceID: space, Pos: m.Pos, Home: m.Pos,
-		Type: uint16(m.MonsterNo), Level: max1(m.Lv, 1),
+		Type: protocol.MonsterClientType(), Level: max1(m.Lv, 1),
 	}
 	s.worldSet(we.Key, we)
 	if s.grid != nil {
