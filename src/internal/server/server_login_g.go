@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/binary"
 	"tx2/internal/config"
+	"tx2/internal/guidenpc"
 	"tx2/internal/npcdata"
 	"tx2/internal/protocol"
 	"tx2/internal/session"
@@ -489,17 +490,35 @@ func (s *Server) onGuideUse(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 	// GUIDE-DIALOG FIX 2026-12-26 (live 21:55:44.830 eid 0x210087): the
-	// client's click on a guide-range NPC (0x210000-0x210FFF shop/stall
-	// traders + skill masters) rides 0x80 use and NO IE 0x23 follows —
-	// open the same dialog as onNpcDialogC2S. The eid low bits are the
-	// npcdata placeId (135 = 王得力), not the clientIndex key BySpawnID
-	// uses (王得力's is 122), so the row is looked up by placeId in the
-	// player's space; no row → keep the legacy stub ack.
+	// client's click on a guide-range NPC (0x210000-0x210FFF) rides 0x80
+	// use and NO IE 0x23 follows. Shop traders go straight to the stall
+	// window (ORIG onGuideUse→shopOpen, lane #26 above); every other
+	// family opens the same dialog as onNpcDialogC2S. The eid low bits
+	// are the npcdata placeId (135 = 王得力), not the clientIndex key
+	// BySpawnID uses (王得力's is 122), so the row is looked up by
+	// placeId in the player's space; no row → keep the legacy stub ack.
 	if isGuideEIDBodyLen(body) && e != nil {
 		placeID := int(eidOfBody(body)) & 0xFFF
 		if row, ok := guideSpawnByPlace(e, placeID); ok {
 			if npcE := s.npcWorldEntry(e.SpaceID, row); npcE != nil {
 				s.faceEntryAt(npcE, e)
+			}
+			// NPC-MERCHANT-FEEDBACK 2026-12-30 (lane #26): ORIG onGuideUse
+			// (0xafa1e0, onGuideUse.c:95-154) sends a shop trader straight
+			// to shopOpen — guideShopOf→SystemTrader→shopOpen (entity-method
+			// 0x80 shop window + cash), NO dialog on the use path. The old
+			// dialog-only fallback left the trader click with no feedback
+			// (tw2cluster-20261230.log 13:31:10 / 13:42:07: b3 dialog, no
+			// answer ever followed). stall_open echoes the clicked guide eid
+			// so the follow-up 0x81/0x82/0x83-0x85 frames re-resolve
+			// stallShopByEid.
+			if guidenpc.FunctionFamily(row.Function, row.EntityType) == "shop" {
+				eid := uint32(eidOfBody(body))
+				s.registerStallShop(eid, placeID, row.RoleName, guidenpc.ShopItemsOf(placeID))
+				if sh := stallShopByEid(eid); sh != nil {
+					s.stallOpen(sess, e, sh, uint32(e.WireEID))
+				}
+				return
 			}
 			s.sendNpcDialogOpen(sess, e, placeID, row)
 			return

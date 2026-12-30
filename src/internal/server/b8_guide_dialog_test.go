@@ -70,14 +70,17 @@ func guideUseLen4Frame(eid uint32) []byte {
 	return f
 }
 
-// TestB8GuideUseTraderOpensDialog — the live repro packet: no phantom
+// TestB8GuideUseTraderOpensShop — the live repro packet: no phantom
 // split logs, the rescued len=4 IE reaches onGuideUse, and the trader
-// dialog opens (b3 對白 + shop-family options + place/role log).
-func TestB8GuideUseTraderOpensDialog(t *testing.T) {
+// click opens the shop window (lane #26: ORIG onGuideUse.c:95-154 sends a
+// shop trader straight to shopOpen — stall_open 0x80 + cash 0xd8, no b3
+// dialog on the use path; the 2026-12-26 dialog-only behavior left the
+// click with no feedback, tw2cluster-20261230.log 13:31:10/13:42:07).
+func TestB8GuideUseTraderOpensShop(t *testing.T) {
 	guideTestRoot(t)
 	logs := captureServerLogs(t)
 	s, sess, rx := c2c3AckHarness(t, "v", nil, 0x32850cc3, 7)
-	e := d20WorldEntry(s, sess)
+	d20WorldEntry(s, sess)
 
 	s.onB8Channel(sess, guideUseLen4Frame(0x00210087))
 	frames := key0Capture(t, rx)
@@ -89,32 +92,43 @@ func TestB8GuideUseTraderOpensDialog(t *testing.T) {
 	if !strings.Contains(ls, "onGuideUse") || !strings.Contains(ls, "len=4") {
 		t.Fatalf("rescued len=4 IE never reached onGuideUse: %q", ls)
 	}
-	if !strings.Contains(ls, `npc dialog: place=135 role="王得力"`) {
-		t.Fatalf("no trader dialog opened: %q", ls)
+	if !strings.Contains(ls, `stall open: eid=2162823 place=135 name="王得力"`) {
+		t.Fatalf("no trader shop window opened: %q", ls)
 	}
-	row := guideSpawnByPlaceForTest(t, e.SpaceID, 135)
-	opts := s.npcDialogOptions(e, 135, row)
-	shopOpt := false
-	for _, o := range opts {
-		if strings.Contains(o.Text, "打開商店") || strings.Contains(o.Text, "購買 #") {
-			shopOpt = true
-		}
-	}
-	if !shopOpt {
-		t.Fatalf("no shop-family option for 王得力: %+v", opts)
-	}
-	// 0xA6 文字頻道已刪（ORIG 無該路徑）：對白幀 = b3 NpcDialog push，
-	// 下行經 chanWrap 封裝成 9c01 通道幀（fix/chanwrap；golden idx 44574）。
+	// shop window = stall_open 0x80 varlen（G14 golden 形），loopback rx
+	// 收到 rawSend 的 builder payload：[80][len BE16=0x000c][eid u32]
+	// [npcNo u16][page u8][ratio f32=1.0][ITEM_INFO 0]（keyed 9c01 封裝在
+	// rawSend 之下，rx 看不到）。
 	found := false
 	for _, f := range frames {
-		if len(f) > 9 && f[0] == 0x9c && f[1] == 0x01 && f[6] == 0xb3 {
+		if len(f) == 3+12 && f[0] == 0x80 && f[1] == 0x00 && f[2] == 0x0c &&
+			f[3] == 0x87 && f[4] == 0x00 && f[5] == 0x21 && f[6] == 0x00 &&
+			f[7] == 0x87 && f[8] == 0x00 && f[9] == 1 &&
+			f[10] == 0 && f[11] == 0 && f[12] == 0x80 && f[13] == 0x3f {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatalf("no b3 npc dialog frame on loopback (captured %d):%s",
+		t.Fatalf("no stall_open 0x80 frame for eid 0x210087 (captured %d):%s",
 			len(frames), key0Hexes(frames))
+	}
+	// ORIG use path never sends the b3 dialog for a shop trader.
+	for _, f := range frames {
+		if len(f) > 2 && f[0] == 0xb3 {
+			t.Fatalf("trader use must not open a b3 dialog (ORIG onGuideUse)")
+		}
+	}
+	// cash push rides the window (golden §1.4 varlen mid=0xd8).
+	cash := false
+	for _, f := range frames {
+		if len(f) > 2 && f[0] == 0xd8 {
+			cash = true
+			break
+		}
+	}
+	if !cash {
+		t.Fatalf("no cash 0xd8 push with the shop window:%s", key0Hexes(frames))
 	}
 }
 
