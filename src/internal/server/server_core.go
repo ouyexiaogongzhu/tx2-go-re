@@ -382,6 +382,10 @@ func (s *Server) handleDatagram(which string, peer *net.UDPAddr, pkt []byte) {
 	s.mu.Unlock()
 	sess.LastSeen = time.Now()
 	s.noteRecv(key)
+	// lane #92 rx-hex-log: op 級收包觀測（B88 真機取證前置基建）。
+	// handleDatagram 是 readLoop/readLoopShared 的唯一匯聚點 → 不漏包
+	// 不重計；純日誌，去重見 rx_oplog.go。
+	s.logRxOp(peer, pkt)
 	dup := s.rxFrameAccount(sess, pkt)
 	if s.Log.HexEnabled() || s.frameLog != nil {
 		// D15: go.exe-style semantic receive log (title + 收包原文 hex block).

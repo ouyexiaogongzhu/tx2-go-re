@@ -175,6 +175,13 @@ type Server struct {
 	// frame-fields (log/frame-fields 2026-12-25): TW2_FRAMELOG=1 splits the
 	// per-frame trace into this dedicated logg (nil = legacy main-log form).
 	frameLog *logg.Logger
+	// lane #92 rx-hex-log (20261230): op 級收包觀測日誌的連續重複去重
+	// 記帳（見 rx_oplog.go；純觀測，無 dispatch 行為影響）。
+	rxLogMu    sync.Mutex
+	rxLogKey   string
+	rxLogOp    byte
+	rxLogLn    int
+	rxLogCount int
 	// obs-l1 (2026-12-26): boot-window event aggregation and the wire-gate
 	// mode stamped onto frame prefix lines.
 	bootAgg  map[string]*bootCell
