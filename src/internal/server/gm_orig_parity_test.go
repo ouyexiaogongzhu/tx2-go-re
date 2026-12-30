@@ -15,12 +15,15 @@ import (
 	"testing"
 
 	"tx2/internal/itemdata"
+	"tx2/internal/logg"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
 )
 
 func gmParityServer() *Server {
-	s := &Server{world: map[string]*aoiEntry{}}
+	// Log: give-success path rawSends an inv ack (wiregate stats WARN on nil
+	// logger); no-op logger matches the house test pattern New(nil, &logg.Logger{}).
+	s := &Server{world: map[string]*aoiEntry{}, Log: &logg.Logger{}}
 	s.worldSet("7/1", &aoiEntry{Key: "7/1", Name: "hero", EID: 1, SpaceID: 7,
 		Sess: &session.Session{}, Skills: []int{101}})
 	// "ghost" is in the world map but carries a dead (nil) session —
@@ -93,11 +96,16 @@ func TestGMKickOrigParity(t *testing.T) {
 
 func TestGMGiveOrigParity(t *testing.T) {
 	s := gmParityServer()
+	// itemdata only loads when TW2_ROOT is set at init; reload here so this
+	// test doesn't depend on whatever root another test left in the global
+	// catalog (full-suite run previously hit the literal item=1 cases).
+	t.Setenv("TW2_ROOT", "../../..")
+	itemdata.Reload()
 	all := itemdata.All()
 	if len(all) == 0 {
 		t.Skip("itemdata catalog empty in test env")
 	}
-	good := all[0].ID
+	good := strconv.Itoa(all[0].ID)
 	h := s.gmGiveHandler
 
 	// Unknown item id → ORIG message, ok=false, online list attached.
@@ -110,13 +118,13 @@ func TestGMGiveOrigParity(t *testing.T) {
 	}
 
 	// Known item, offline char → no online char.
-	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=nobody&item=1", nil))
+	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=nobody&item="+good, nil))
 	if r["ok"] != false {
 		t.Fatalf("give offline: %+v", r)
 	}
 
 	// Known item, dead-session char → 会话已失效.
-	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=ghost&item=1", nil))
+	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=ghost&item="+good, nil))
 	if msg, _ := r["msg"].(string); msg != "角色 ghost 的会话已失效（可能刚下线）" {
 		t.Fatalf("give dead session: %+v", r["msg"])
 	}
@@ -124,7 +132,7 @@ func TestGMGiveOrigParity(t *testing.T) {
 	// Known item, live char, count 0 → floors to 1, ORIG success message.
 	e := s.findEntryByName("hero")
 	base := len(e.Inventory)
-	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=hero&item="+strconv.Itoa(good), nil))
+	r = gmParityJSON(t, http.StatusOK, h, httptest.NewRequest("GET", "/gm/api/give?name=hero&item="+good, nil))
 	if r["ok"] != true || r["count"] != float64(1) {
 		t.Fatalf("give floor: %+v", r)
 	}
@@ -212,4 +220,3 @@ func TestGMSetSkillStateOrigParity(t *testing.T) {
 		t.Fatalf("skill state write: %+v %+v", ok, st)
 	}
 }
-
