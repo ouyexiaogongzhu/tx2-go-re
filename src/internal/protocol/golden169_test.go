@@ -73,9 +73,12 @@ func TestGolden169EnterAoIOnVehicle(t *testing.T) {
 }
 
 func TestGolden169LeaveAoI(t *testing.T) {
-	// R87 verdict: wire msgID 0x0F (glob.leaveAoIDef g_1726128), body [eid u32].
-	got := BuildLeaveAoI(7, 0, 0)
-	goldenHex(t, got, "000f07000000", "LeaveAoI")
+	// R87 verdict: wire msgID 0x0F (glob.leaveAoIDef g_1726128). crash-491533
+	// fix: ORIG 0x0F varlen stub reads BE16 bodyLen first — golden_shapes.json
+	// 0x0f00 class 8..8, sample 000f000402000000 = [00][0f][len=4][eid u32le].
+	// The 6B no-len form parse-dislocates the real client (C0000005@0x491533).
+	got := BuildLeaveAoI(2, 0, 0)
+	goldenHex(t, got, "000f000402000000", "LeaveAoI")
 }
 
 func TestGolden169LeaveAoIBatch(t *testing.T) {
@@ -652,6 +655,7 @@ func TestGolden169TaggedPropsFamily(t *testing.T) {
 	got = BuildMonsterTaggedPropsFull(7, []uint32{1, 2}, 3, 0, 0)
 	goldenHex(t, got, "b80100000000f80013070000001d010000001d020000001e0300000000000000", "MonsterTaggedPropsFull")
 }
+
 // golden1222Wire compares a builder frame against the captured 9c01 wire
 // frame: chanWrapB801 maps builder[6:len-4] to wire[6:len-9] (msgID byte,
 // u16 BE bodyLen, body - head key/trailer are transport).

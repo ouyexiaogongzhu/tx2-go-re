@@ -1,32 +1,41 @@
 {
  "spec_version": 1,
  "frame": "build_leave_aoi",
- "desc": "leaveAoi fixed frame msgID 0x0F (glob.leaveAoIDef g_1726128): body [eid u32le].",
+ "desc": "leaveAoi fixed frame msgID 0x0F (glob.leaveAoIDef g_1726128): [00][msgID][BE16 bodyLen=4][eid u32le] — crash-491533: ORIG 0x0F varlen stub reads BE16 bodyLen first; the 6B no-len form parse-dislocates the client (C0000005@0x491533).",
  "canonical": true,
  "status": "canonical",
- "canonical_reason": "golden169 byte-exact: TestGolden169LeaveAoI locks builder output; R87 verdict msgID 0x0F.",
- "provenance_policy": "v2.4 quarantine: bytes from golden169 live-builder captures field-verified against zword decompiles (tagged tx2-decompile); ORIG runtime parity for these shapes carried by golden169 tests + WireGate golden_shapes.json.",
- "body_layout": "fixed envelope [00][msgID][body]",
+ "canonical_reason": "golden_shapes.json 0x0f00 class 8..8 sample 000f000402000000 (ORIG golden-session-1222); crash-491533 fix 20261230 — the 6B reconstruction was falsified (Lane 84/86).",
+ "provenance_policy": "v2.4 quarantine: bytes from ORIG golden-session-1222 capture (golden_shapes.json 0x0f00); ORIG runtime parity carried by golden169 tests + WireGate golden_shapes.json.",
+ "body_layout": "fixed envelope [00][msgID][BE16 bodyLen][body]",
  "fields": [
+  {
+   "name": "len",
+   "type": "u16be",
+   "offset": 0,
+   "provenance": "tx2-decompile",
+   "source": "data/wire/golden_shapes.json 0x0f00 samples 000f000402000000 (capture/golden-session-1222/analysis/frames.json); real-machine 0x0F varlen stub reads BE16 len (crash-491533-analysis-20261230 report, Lane 84)",
+   "note": "BE16 bodyLen, constant 4 (single eid)"
+  },
   {
    "name": "eid",
    "type": "u32le",
-   "offset": 0,
+   "offset": 2,
    "provenance": "tx2-decompile",
-   "source": "src/internal/protocol/golden169_test.go TestGolden169LeaveAoI golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers",
+   "source": "data/wire/golden_shapes.json 0x0f00 samples 000f000402000000 (capture/golden-session-1222/analysis/frames.json)",
    "note": "entity id leaving AoI"
   }
  ],
  "orig_samples": [
   {
-   "hex": "000f07000000",
-   "desc": "eid7",
+   "hex": "000f000402000000",
+   "desc": "eid2 — ORIG golden 0x0f00",
    "decoded": {
-    "eid": 7
+    "len": 4,
+    "eid": 2
    },
    "provenance": "tx2-decompile",
    "sources": [
-    "src/internal/protocol/golden169_test.go TestGolden169LeaveAoI golden hex — golden hex captured from live Go builders 2026-12-17 (wd worktree), field-verified against zword decompiles per golden169 test headers"
+    "data/wire/golden_shapes.json 0x0f00 samples (capture/golden-session-1222/analysis/frames.json, 72054-frame scan)"
    ]
   }
  ],
@@ -38,7 +47,7 @@
    "tail_offset": 0,
    "body_offset_formula": "full body (spec fields are body-relative)",
    "provenance": "tx2-decompile",
-   "note": "golden169-locked builder; zword 0x0F (g_1726128); bound in wire_spec_test.go buildSpecCases"
+   "note": "golden169-locked builder; zword 0x0F (g_1726128) + ORIG golden 8B (crash-491533 fix); bound in wire_spec_test.go buildSpecCases"
   }
  ]
 }

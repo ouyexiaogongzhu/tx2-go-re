@@ -519,12 +519,18 @@ func BuildEnterAoIOnVehicle(entityID, vehicleID uint32, seat uint8, a5, a6 uint6
 
 // BuildLeaveAoI: single-entity AoI leave. R87 verdict (round-6A): wire
 // msgID = 0x0F (the 0x13 guess is falsified); glob default leaveAoIDef=0xf
-// (g_1726128) agrees. Body = [u32 LE entityID].
+// (g_1726128) agrees. Body = [BE16 bodyLen=4][u32 LE entityID] — crash-491533
+// fix: the ORIG 0x0F varlen stub reads BE16 bodyLen first; the 6B no-len
+// form made the client read the eid low 16 bits as len (parse dislocation,
+// C0000005@0x491533). golden_shapes.json 0x0f00 class 8..8,
+// sample 000f000402000000.
 func BuildLeaveAoI(entityID uint32, a5, a6 uint64) []byte {
 	if aoiDisabled != 0 {
 		return nil
 	}
-	body := le32(entityID)
+	body := make([]byte, 0, 6)
+	body = append(body, 0x00, 0x04) // BE16 bodyLen=4 (ORIG 0x0F varlen stub)
+	body = append(body, le32(entityID)...)
 	methodID := uint8(a5)
 	if int64(a5) <= 0 {
 		methodID = uint8(glob.leaveAoIDef)

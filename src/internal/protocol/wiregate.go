@@ -425,6 +425,27 @@ func min(a, b int) int {
 
 // ---------------------------------------------------------------- 模式與接線
 
+// enforceAlwaysKeys：無視全域 observe 模式必擋嘅形族（shapeKey
+// "outer|inner"）。crash-491533（2026-12-30）：BuildLeaveAoI 6B 短形
+// [00][0f][eid] 直送真機 → 0x0F varlen stub 把 eid 低 16-bit 當 len →
+// parse dislocation → C0000005；session 實錄 503 幀全 flag 但 observe
+// 照放。golden 0x0f00 只有 8B [00][0f][BE16 len][eid]。只收緊呢一族，
+// 其他族維持 observe（避免誤擋）。
+var enforceAlwaysKeys = map[string]bool{"0x0f00|": true}
+
+// escalateFamily：幀屬恆擋族且驗形違規 → mode 升 enforce；
+// off 維持 off（操作員明確關閘），無違規不動。
+func escalateFamily(frame []byte, viols []Violation, mode string) string {
+	if mode == GateOff || len(viols) == 0 || len(frame) < 2 {
+		return mode
+	}
+	outer, inner, _ := outerInnerOp(frame)
+	if enforceAlwaysKeys[shapeKey(fmt.Sprintf("0x%04x", outer), inner)] {
+		return GateEnforce
+	}
+	return mode
+}
+
 // GateMode：TX2_WIRE_GATE — off / observe（預設・未設・未知值） / enforce。
 func GateMode() string {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("TX2_WIRE_GATE"))) {
@@ -443,7 +464,8 @@ func (g *WireGate) CheckOutbound(frame []byte) ([]Violation, string) {
 	if mode == GateOff {
 		return nil, mode
 	}
-	return g.ValidateFrameShape(frame), mode
+	viols := g.ValidateFrameShape(frame)
+	return viols, escalateFamily(frame, viols, mode)
 }
 
 // GateOutbound：發幀前閘。observe/off → nil（只記錄由呼叫端處理）；
@@ -505,6 +527,7 @@ func CheckOutbound(frame []byte) ([]Violation, string) {
 	viols := DefaultGate().ValidateFrameShape(frame)
 	if len(viols) > 0 {
 		bbWireViolation(frame, viols, mode)
+		mode = escalateFamily(frame, viols, mode) // 0x0f00 族恆 enforce（crash-491533）
 	}
 	return viols, mode
 }

@@ -831,7 +831,7 @@ var buildSpecCases = []buildSpecCase{
 	{"build_create_base_player.json", 0, "body", "client_interface", func() []byte { return BuildCreateBasePlayer(1, 2, 0, 0) }},
 	{"build_enter_aoi.json", 0, "body", "fixed", func() []byte { return BuildEnterAoI(7, 0xff, 0, 0) }},
 	{"build_enter_aoi_on_vehicle.json", 0, "body", "fixed", func() []byte { return BuildEnterAoIOnVehicle(7, 9, 0xff, 0, 0) }},
-	{"build_leave_aoi.json", 0, "body", "fixed", func() []byte { return BuildLeaveAoI(7, 0, 0) }},
+	{"build_leave_aoi.json", 0, "body", "fixed", func() []byte { return BuildLeaveAoI(2, 0, 0) }},
 	{"build_leave_aoi_batch.json", 0, "body", "client_interface", func() []byte { return BuildLeaveAoIBatch([]uint32{3, 4, 5}, -1, 0, 0) }},
 	{"build_space_data.json", 0, "body", "client_interface", func() []byte {
 		return BuildSpaceData(9, 0, 64, 64, 12, [16]uint32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, "江南", 0, 0)
