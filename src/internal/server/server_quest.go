@@ -393,7 +393,11 @@ func (s *Server) pushQuestListReal(e *aoiEntry) {
 // nothing). Go's selectCharacterImpl ran aoiEnter only, so a relogin with a
 // zero-progress quest emitted no quest frame at all
 // (tw2cluster-20261230.log "repushQuestProgress quests=1 sent=0") and the
-// client journal rendered empty — read as a quest reset. Flags keep the
+// client journal rendered empty — read as a quest reset.
+// Call point (relogin-state-restore 2026-12-30): a paced post-entry step in
+// autoEnterAfterCreate (+2.2s), NOT end-of-select — pre-RESET the journal
+// was wiped and completed-chain quests re-offered (probe1 f1/f2 @#9/#10
+// before the 0005 RESET @#11). Flags keep the
 // no-bits -> no-send rule (portalTeleport G6 / ⑰ c1: ORIG only carries f2
 // once a bit is stamped).
 func (s *Server) pushQuestBookEntry(e *aoiEntry) {

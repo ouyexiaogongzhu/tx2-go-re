@@ -415,7 +415,11 @@ func (s *Session) onBaseApp(pkt []byte) {
 		if ieID == 0x01 || len(pkt) < 4 {
 			return
 		}
-		bodyLen := int(binary.BigEndian.Uint16([]byte{pkt[3], pkt[2]})) // rotl16(pkt[2:4],8)
+		// mercury [00][id] frame: payLen is a BE u16 at pkt[2:4]
+		// (server mercFrame: [00][id][len>>8][len&0xff]; ORIG golden
+		// 0082002501000000 → 37B row). The old rotl16 swap read it
+		// little-endian and silently dropped every IE-mode frame.
+		bodyLen := int(binary.BigEndian.Uint16(pkt[2:4]))
 		if len(pkt) < bodyLen+4 {
 			return
 		}
@@ -429,7 +433,8 @@ func (s *Session) onBaseApp(pkt []byte) {
 		if ieID == 0x01 || len(pkt) < 4 {
 			return
 		}
-		bodyLen := int(binary.BigEndian.Uint16([]byte{pkt[3], pkt[2]}))
+		// BE u16 payLen at pkt[2:4] — same mercFrame wire as IE-mode above.
+		bodyLen := int(binary.BigEndian.Uint16(pkt[2:4]))
 		if len(pkt) < bodyLen+4 {
 			return
 		}

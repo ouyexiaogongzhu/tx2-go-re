@@ -1033,6 +1033,31 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if isOpaqueMovementBundle(ieRegion) {
 		sess.LastAckedClientSeq = int64(seq)
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		if ieRegion[0] == 0x03 {
+			// LANE #49 pose-update-uplink: ORIG onBaseAppPacketLocked 0x9502c0
+			// routes IE id 3 -> Server.onPoseUpdate 0x9578e0 over protocol.
+			// ParsePoseUpdate 0x803520 on the IE body (id byte stripped):
+			// [eid u32][lead u32][pos f32x3 @8:20][yawB pitchB @0x14/0x15]
+			// [tail f32x2], nil on NaN/bound breach -> nothing applies (the
+			// ack already went out; ORIG acks before dispatch). IE id 2 is
+			// onAvatarUpdate 0x958580 (no-eid pos @0:12, yaw @12) — the 02/05
+			// branch below is that port; ParsePoseUpdate would reject every
+			// real 02 frame (<0x1c), so it stays off the 02 path.
+			if pu, err := protocol.ParsePoseUpdate(ieRegion[1:]); err == nil && pu != nil {
+				if e := s.entryOfSession(sess); e != nil {
+					sess.PoseUpdates++
+					if pu.YawB != 0 || pu.PitchB != 0 {
+						e.YawB, e.PitchB, e.HasPoseDir = pu.YawB, pu.PitchB, true
+					}
+				}
+				s.movementFramePos(sess, ieRegion)
+				if _, seen := s.bc01LogSeen.LoadOrStore("pose:"+sessTag(sess), struct{}{}); !seen {
+					slog.Printf("b801-pose-update: tag=%q len=%d pos=%v yawB=%d pitchB=%d",
+						sessTag(sess), len(body), pu.Pos, pu.YawB, pu.PitchB)
+				}
+			}
+			return
+		}
 		s.movementFramePos(sess, ieRegion)
 		if _, seen := s.bc01LogSeen.LoadOrStore("mv:"+sessTag(sess), struct{}{}); !seen {
 			slog.Printf("opaque-b801-movement: tag=%q len=%d (ack-only, no IE split)",
@@ -2715,11 +2740,15 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
-	// quest-book entry push (ORIG AdoptMigratedSession :415 ->
-	// portalTeleport.func3.c:56-77): the journal list + flag bitmap ride the
-	// entry burst; without it a relogin renders an empty quest book
-	// (tw2cluster-20261230.log repushQuestProgress quests=1 sent=0).
-	s.pushQuestBookEntry(e)
+	// quest-book entry push moved INTO autoEnterAfterCreate's paced schedule
+	// (relogin-state-restore 2026-12-30): at end-of-select the f1/f2 landed
+	// BEFORE the 0005 RESET + entry head (isolated probe1: f1 @#9, f2 @#10,
+	// RESET @#11) and the client's journal state was wiped — completed-chain
+	// quests re-offered (tw2cluster-20261230.log: T002 re-did 1301 at
+	// 13:39:54 after its 13:39:24 relogin). ORIG pushes after portalTeleport
+	// (AdoptMigratedSession :415 -> portalTeleport.func3.c:56-77), i.e.
+	// post-entry; the empty-journal fix (400b1ac2) is preserved, only its
+	// timing moved behind the RESET.
 }
 
 // autoEnterAfterCreate synthesizes the four world-entry frame classes the
@@ -2792,12 +2821,23 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	// fix/replay-0007: rebuild the whole orig155 body from the live char via
 	// the synth path's builder (protocol.buildCCPOrig155) — the golden-value
 	// build reproduces the doc byte-for-byte (entry_ccp_blob_test.go parity
-	// test), so header space/pos ride the doc (position-consistent with the
-	// replayed 9c33/ed storm) while blob lv/vitals/str/skills and tail
-	// load/str-run/cur-hp/sp/physique9 follow the live char.
+	// test), so the header space rides the doc while blob lv/vitals/str/
+	// skills and tail load/str-run/cur-hp/sp/physique9 follow the live char.
+	// relogin-state-restore (2026-12-30): the header POS rode the doc too
+	// (capture birthplace 1576.75,1,-302), so a relogged char's 0007
+	// createCellPlayer anchored it at spawn even though the D3 rewrite
+	// re-points the own 0x33s to e.Pos — the client honors the 0007 header
+	// (isolated probe1 frame #17 pos=doc while frame #19 0x33 pos=live;
+	// tw2cluster-20261230.log chars back at 出生點 with walked DB pos).
+	// ORIG createCellPlayer carries the cell's real pos and the synth path
+	// already does ([6]float32{e.Pos...}, server_login.go ccpCh): x/y/z go
+	// live; pitch/yaw/roll stay capture (cosmetic orientation).
 	var pos [6]float32
 	for i := range pos {
 		pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(doc[12+4*i:]))
+	}
+	for i := 0; i < 3; i++ {
+		pos[i] = float32(e.Pos[i])
 	}
 	attrs := config.AttrBaseForLevelSchool(e.Level, e.School)
 	ch := protocol.CCPChar{
@@ -2813,6 +2853,7 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 			uint32(e.LoadCur), uint32(e.LoadMax)},
 		Name:      string(nb),
 		Physique9: livePhysique9(e),
+		TailProg:  tailProgWithExp(e.Exp),
 	}
 	body := protocol.BuildCellPlayerFrame(protocol.CCPOrig155, ch)
 	out := make([]byte, 4+len(body))
@@ -2833,6 +2874,23 @@ func livePhysique9(e *aoiEntry) [9]byte {
 	}
 	phys[0] = byte(e.School)
 	return phys
+}
+
+// tailProgWithExp builds the 0007 tail @107..137 31B progress blob with the
+// cumulative exp patched in (lane #37 tailprog-exp-fix, pk-90e244f5 #35):
+// @109..112 = LE32 cumulative exp (ORIG 3/3 capture exact-hit formula — raw
+// cumulative value, no ToLocal transform; u32 covers lv100 threshold
+// 4,220,611,491 < 2^32). @107..108/@113..120 stay 0 (semantics UNKNOWN per
+// #35 — extract has no full tail builder, status=partial). @121..124 and
+// @134..137 = u32 2, the builder's zero-TailProg fallback constants
+// (lv1/lv70 MATCH). exp=0 reproduces the fallback shape byte-for-byte, so
+// exp-less fixtures keep golden parity.
+func tailProgWithExp(exp int) [31]byte {
+	var tp [31]byte
+	binary.LittleEndian.PutUint32(tp[2:6], uint32(exp)) // @109..112
+	binary.LittleEndian.PutUint32(tp[14:18], 2)         // @121..124
+	binary.LittleEndian.PutUint32(tp[27:31], 2)         // @134..137
+	return tp
 }
 
 // spaceMapPaths — 0008 spaceData map path per live spaceID. Only space 1 is
@@ -3167,6 +3225,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			uint32(e.LoadCur), uint32(e.LoadMax)},
 		Physique9: phys9,
 		Name:      e.Name,
+		TailProg:  tailProgWithExp(e.Exp),
 	}
 	ccpMode := protocol.CCPModeFromEnv(os.Getenv)
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
@@ -3233,38 +3292,62 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		bundleFrames = append(bundleFrames, "9c33", "9ed")
 	}
 
-	// Visible NPCs: same space, within AoI radius, no session.
-	type stormNPC struct {
-		o   *aoiEntry
-		fam uint32 // wire eid family byte<<16
-		u6  uint16
-	}
+	// Visible NPCs + spawned monsters: same space, within AoI radius, no
+	// session. entity-visibility-aoi (2026-12-30): replayOnly entries storm
+	// monsters only — the golden doc replays the captured NPC set and the
+	// ledger allocates different weids than the capture, so storming the
+	// StormIn NPC rows again would double every town NPC on screen. Legacy
+	// (no doc) keeps the full NPC storm.
+	replayOnly := entryReplayFrames() != nil
 	var npcs []stormNPC
 	for _, o := range s.worldValues() {
 		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
 			continue
 		}
-		// D10: ORIG world-entry storm streams the space's live population
-		// only (shop capture: 223 = 65 NPC + 22 驛站/神石/boatyard + 136
-		// monster-table town entities, applied by applySpaceStatics). Combat
-		// GM mobs (data/spawned GM state, all ≥800m out) were never in
-		// ORIG's storm — they reach the client via the move/enter AoI path
-		// after the world is up; storming them re-created the m0v24-26
-		// loader freeze (372+65 rows ≈ 488, near-full stall).
-		if s.monsterGet(int32(o.EID)) != nil {
+		mon := s.monsterGet(int32(o.EID))
+		if mon == nil {
+			if replayOnly {
+				continue // doc replays the captured NPC population
+			}
+			if !o.StormIn {
+				continue // D10: duplicate/derived ledger rows (dialog/boat clones) never in ORIG storm
+			}
+		} else if dist2(e.Pos, o.Pos) > s.aoiR2 {
+			// D10 kept for far mobs: combat GM mobs (all ≥800m out) reach
+			// the client via the move/enter AoI path; storming them
+			// re-created the m0v24-26 loader freeze (372+65 rows ≈ 488,
+			// near-full stall). entity-visibility-aoi: in-AoI spawned
+			// monsters DO ride the storm now — the blanket monster skip
+			// left them with only bare 0x06 createEntity frames
+			// (dispatch/d1ReentryReconcile), which the client never renders
+			// (ORIG first-entry visibility is ONLY the 9c01 0x0c/0x0a
+			// pairs, pk-cca99fa1; spawnedTick push is dead — no production
+			// seen-book binder).
 			continue
 		}
-		if !o.StormIn {
-			continue // D10: duplicate/derived ledger rows (dialog/boat clones) never in ORIG storm
-		}
 		// D10: fam/u6 come from the ORIG capture when the row carries one;
-		// unenriched NPC rows keep the legacy fam 0x21 / u6 0x7a form.
+		// unenriched NPC rows keep the legacy fam 0x21 / u6 0x7a form;
+		// monsters are ORIG fam 0x11 u6=0x61 run A16.
 		fam, u6 := uint32(0x21), uint16(0x7a)
-		if o.StormFam != 0 {
+		if mon != nil {
+			fam, u6 = uint32(0x11), uint16(0x61)
+		} else if o.StormFam != 0 {
 			fam, u6 = o.StormFam, o.StormU6
 		}
-		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6})
+		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6, d2: dist2(e.Pos, o.Pos)})
 	}
+	// entity-visibility-aoi: the doc already carries the captured storm —
+	// skip those weids so replayOnly never double-sends a pair.
+	if docEids := docStormEids(entryReplayFrames()); len(docEids) > 0 {
+		kept := npcs[:0]
+		for _, np := range npcs {
+			if !docEids[uint32(np.o.WireEID)|np.fam<<16] {
+				kept = append(kept, np)
+			}
+		}
+		npcs = kept
+	}
+	npcs = capStormMonsters(npcs)
 	// Deterministic order: family (monsters 0x21/0x20/0x11 priority like
 	// ORIG's batch mix), then wire eid.
 	sort.Slice(npcs, func(i, j int) bool {
@@ -3355,9 +3438,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			emitFn(rf.At, func() { s.rawSend(sess, data) })
 		}
 	}
-	if entryReplayFrames() == nil {
-		// (legacy synthesized storm — kept for environments without the
-		// golden replay doc; not exercised in golden-1222 parity runs)
+	// entity-visibility-aoi (2026-12-30): the synthesized storm now runs in
+	// BOTH modes. replayOnly: the doc replays the captured 223-entity set
+	// (deduped above) while live in-AoI monsters stream at +3.80s — after
+	// the doc's last storm pair (≤+3.791s) so doc bytes stay ahead on the
+	// wire. Legacy (no doc): unchanged +0.645s..+2.156s audit schedule.
+	stormAt, moverAt := 645, 1448
+	if entryReplayFrames() != nil {
+		stormAt, moverAt = 3800, 4300
+	}
+	{
 		var attrFrames, avFrames [][]byte
 		specialCtr := 0
 		for b := 0; b < len(npcs); b += 4 {
@@ -3437,7 +3527,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// pairs ~2.5s late (measured Go storm 3.129..4.597, gate.log :60120) —
 		// deviation #3 timing half.
 		for i := range attrFrames {
-			atMs := 645
+			atMs := stormAt
 			if i > 0 {
 				atMs += i * 1511 / len(attrFrames)
 			}
@@ -3463,7 +3553,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// golden-1222 audit (2026-12-22): ORIG mover sweep rides +0.645s..+1.70s
 		// (frames.json 3302 movers interleaved with the storm), not +3.3..+6.5s.
 		for i := range moverFrames {
-			atMs := 1448
+			atMs := moverAt
 			if i > 0 {
 				atMs += i * 1000 / len(moverFrames)
 			}
@@ -3471,7 +3561,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		}
 	}
 
-	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
+	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d replay=%v",
+		e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr, replayOnly)
 
 	// golden-1222 audit (2026-12-22): maintenance re-anchor + ctr order.
 	// ORIG real client (frames.json phase1, rel C3=361.34): 9801 keepalive
@@ -3488,7 +3579,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	// golden entry-replay active: the doc covers the whole maintenance
 	// timeline verbatim — explicit emits below are legacy-only.
-	replayOnly := entryReplayFrames() != nil
+	// (replayOnly is declared at the storm-candidate block above.)
 	if replayOnly {
 		s.replayQuiet.Store(int32(e.EID), time.Now().Add(26*time.Second))
 	}
@@ -3552,6 +3643,33 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			sess.B801ChanCtr++
 		}
 	}
+
+	// relogin-state-restore (2026-12-30): ORIG AdoptMigratedSession runs
+	// aoiEnter (:314) then portalTeleport (:415) and portalTeleport.func3
+	// pushes the quest journal AFTER the entry head — Go ran it pre-RESET
+	// (probe1 f1/f2 @#9/#10, 0005 RESET @#11) and the client journal reset.
+	// 2200ms = the func3 window on the golden anchors (storm 645..2156,
+	// own 33s 1161/1772/2369). The paced goroutine's world-membership and
+	// dead-client guards apply to these steps like every other one.
+	emitFn(2200, func() { s.pushQuestBookEntry(e) })
+	// exp/cash: the D6 attr block that carried them was D12-subtracted
+	// (ORIG live probe: zero attr blocks post-entry — its char had exp=0,
+	// consistent with the push-when->0 rule), so a relogin left the client
+	// exp bar at 0 while the DB held exp=80/140 (user report 2026-12-29,
+	// tw2cluster-20261230.log). Same cumulative-exp/cash builders
+	// questComplete uses mid-game (client-proven display; a5 key slot —
+	// key0 would be gate-dropped).
+	emitFn(2300, func() {
+		if e.Sess == nil {
+			return
+		}
+		if e.Exp > 0 {
+			s.rawSend(sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(sess.ChannelKey), 0))
+		}
+		if e.Cash > 0 {
+			s.rawSend(sess, protocol.BuildCashPropUpdate(uint32(e.Cash), 0, uint64(sess.ChannelKey), 0))
+		}
+	})
 
 	sess.PreEntryDone = true
 	entFact("pre_entry_done", sess, e.Name, map[string]any{"value": true})

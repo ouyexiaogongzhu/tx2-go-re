@@ -206,7 +206,7 @@ func (s *Server) npcAliasDropById(eid int) {
 var (
 	spawnedSeenMu sync.Mutex
 	// viewer key -> alias eid -> bound eid
-	spawnedSeen = map[string]map[int32]int32{}
+	spawnedSeen   = map[string]map[int32]int32{}
 	spawnedLiveMu sync.Mutex
 	// alias eid -> live record (ORIG g_c57fe0)
 	spawnedLive = map[int32]*monsterRec{}
@@ -395,13 +395,13 @@ func (s *Server) spawnedBroadcastRaw(pkt []byte) {
 // monster builders). DetailedPosition dropped (fix/crash-460cb3-detailedpos,
 // pk-df05c962): ORIG golden capture has the class 0 times and the
 // [0x00][0x00]+40B shape crashed tw2.exe at 0x460CB3.
-func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
+func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) int {
 	if m == nil {
-		return
+		return 0
 	}
 	we := s.monsterWorldEntry(m)
 	if we == nil {
-		return
+		return 0
 	}
 	alias := s.npcAliasHoldAt(we)
 	s.spawnedEnsureCombatRec(m)
@@ -410,6 +410,7 @@ func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
 	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
 		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
 		[3]float64{0, 0, 0}, props, -1, 0, 0)
+	delivered := 0
 	for _, v := range viewers {
 		if v == nil || v.Sess == nil || v.Dead || v.SpaceID != we.SpaceID {
 			continue
@@ -419,8 +420,28 @@ func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) {
 		}
 		s.rawSend(v.Sess, enter)
 		s.rawSend(v.Sess, create)
+		delivered++
 	}
-	slog.Printf("spawnedPushTo eid=%d alias=%d viewers=%d", m.EID, alias, len(viewers))
+	slog.Printf("spawnedPushTo eid=%d alias=%d viewers=%d delivered=%d", m.EID, alias, len(viewers), delivered)
+	return delivered
+}
+
+// spawnedViewerInAoi — same viewer filter as spawnedPushTo's send loop,
+// without sending; used to release stale seen bindings (ORIG forget analog).
+func (s *Server) spawnedViewerInAoi(m *monsterRec, viewers []*aoiEntry) bool {
+	we := s.monsterWorldEntry(m)
+	if we == nil {
+		return false
+	}
+	for _, v := range viewers {
+		if v == nil || v.Sess == nil || v.Dead || v.SpaceID != we.SpaceID {
+			continue
+		}
+		if dist2(v.Pos, m.Pos) <= s.aoiR2 {
+			return true
+		}
+	}
+	return false
 }
 
 // spawnedPreemptFarthest @0xb2a300 — when a spawn slot overflows, take and
@@ -545,17 +566,41 @@ func (s *Server) spawnedTick() {
 			continue
 		}
 		key := fmt.Sprintf("%d:%d", m.SpaceOf(), m.EID)
-		snap := spawnedSeenBookSnapshotOf(key)
-		if len(viewerKeys) == 0 || len(snap) == 0 {
+		if len(viewerKeys) == 0 {
 			if s.spawnedTakeAndLeave(m) {
 				taken++
 			}
 			continue
 		}
-		s.spawnedPushTo(m, world)
+		// ORIG spawnedTick push-time binder (0xb28920 :313): a fresh seen
+		// binding gates the push; a push that reaches nobody rolls the
+		// binding back (TakeKey, ORIG :324), and a stale binding with no
+		// viewer left in AoI is released so the next approach re-binds.
+		_, fresh := spawnedSeenBookBindIfAbsent(key, m.EID)
+		if !fresh {
+			if !s.spawnedViewerInAoi(m, world) {
+				spawnedSeenBookTakeKey(key, m.EID)
+			}
+			continue
+		}
+		if s.spawnedPushTo(m, world) == 0 {
+			spawnedSeenBookTakeKey(key, m.EID)
+			continue
+		}
 		pushed++
 	}
-	swept := spawnedSeenBookSweep(viewerKeys)
+	// book keys are "space:eid" monster keys in this port — sweep keeps the
+	// live set (viewerKeys alone would thrash every binding each tick).
+	keep := make(map[string]bool, len(viewerKeys)+len(live))
+	for k := range viewerKeys {
+		keep[k] = true
+	}
+	for _, lm := range live {
+		if lm != nil && !lm.Dead {
+			keep[fmt.Sprintf("%d:%d", lm.SpaceOf(), lm.EID)] = true
+		}
+	}
+	swept := spawnedSeenBookSweep(keep)
 	// OBS-L5 (span-local-sink): one span per frameTickLogEvery() cadence —
 	// the tick itself fires every TW2_TICK_MS (200ms default) and a span per
 	// tick would flood the local file sink. Same 60s sampling shape as the

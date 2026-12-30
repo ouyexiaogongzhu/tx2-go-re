@@ -45,7 +45,9 @@ package server
 import (
 	"encoding/binary"
 	"fmt"
+	"math"
 	"net/http"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -1387,9 +1389,54 @@ func (s *Server) dakPlayerRolesOf(e *aoiEntry) []string { return nil }
 
 // dakSeenBegin/dakSeenCommit/dakSeenClearLocked — seen-station dedup (zword
 // dakSeen* map fast32 keyed by station eid+0x300000).
+//
+// dakSeenCommit — decompile-verified (tw2server 0xaeda80, byte-twin of
+// stoneSeenCommit 0xaed460 over s.dakSeen at s+0x370): apply the caller's
+// seen-delta under the traced mutex — remove-set deleted first, then add-map
+// assigned — and report whether anything was applied. Empty delta or
+// unknown/absent key → false. (dakSeenBegin keeps its sig-inferred empty
+// body; ORIG 0xaedb60 was not re-judged in this lane.)
+//
+// dakSeenClearLocked — decompile-verified (ORIG pseudo server--dakSeenClearLocked):
+// unknown key is a no-op, otherwise the outer entry is deleted and every
+// mapped alias id dropped (ORIG npcAliasDrop per key). ORIG callers invoke it
+// under the traced mutex (Locked suffix); Go self-locks like
+// stoneSeenClearLocked so portalTeleport needs no lock discipline.
 func (s *Server) dakSeenBegin(e *aoiEntry) map[int]bool { return map[int]bool{} }
-func (s *Server) dakSeenCommit(e *aoiEntry, seen map[int]bool) {}
-func (s *Server) dakSeenClearLocked(e *aoiEntry) {}
+func (s *Server) dakSeenCommit(key string, add map[int32]int32, remove map[int32]struct{}) bool {
+	if len(add) == 0 && len(remove) == 0 {
+		return false
+	}
+	if len(key) == 0 {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.dakSeen[key]
+	if !ok || inner == nil {
+		return false
+	}
+	for k := range remove {
+		delete(inner, k)
+	}
+	for k, v := range add {
+		inner[k] = v
+	}
+	return true
+}
+
+func (s *Server) dakSeenClearLocked(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inner, ok := s.dakSeen[key]
+	if !ok {
+		return
+	}
+	delete(s.dakSeen, key)
+	for alias := range inner {
+		s.npcAliasDropID(alias)
+	}
+}
 
 // dakSendDialog — 0xA6 dialog push for a station (text from dialogdb; no
 // dak rows → generic).
@@ -1457,11 +1504,86 @@ func (s *Server) dakTravelApply(e *aoiEntry, num int) {
 }
 func (s *Server) dakTravelCheck(e *aoiEntry, num int) bool { return false }
 
-// dakStoryRevert — story revert (no dak story rows).
-func (s *Server) dakStoryRevert(e *aoiEntry) {}
+// dakStoryRevert — decompile-verified (tw2server 0x9bbe80): the story dialog
+// window expired — clear the entry's story state (shown flag + until stamp;
+// ORIG also zeroes entry+0x680, a pointer-ish slot with no Go aoiEntry
+// counterpart — UNKNOWN, omitted), re-resolve the site row by DakStorySite
+// (kept only if its tattle id is positive), log the ORIG R258g line and push
+// a npc_dialog2 refresh via dakSendDialog. Reports whether the dialog went
+// out. Guards: nil args / generation mismatch / window not shown → false.
+// Divergence: ORIG dakSendDialog takes the *dakdata.Site row as 4th arg; the
+// Go port is the num-int sig-inferred form, so the tattle id is passed.
+func (s *Server) dakStoryRevert(e *aoiEntry, sess *session.Session, site *dakdata.Site, gen uint64) bool {
+	if e == nil || sess == nil || site == nil {
+		return false
+	}
+	if e.DakStoryGen != gen {
+		return false
+	}
+	if !e.DakStoryShown {
+		return false
+	}
+	e.DakStoryShown = false
+	e.DakStoryUntil = time.Time{}
+	row := site
+	if e.DakStorySite > 0 {
+		if r, ok := dakdata.ByNum(e.DakStorySite); ok {
+			t := r.OwnTattle
+			if t <= 0 {
+				t = r.Tattle
+			}
+			if t > 0 {
+				row = &r
+			}
+		}
+	}
+	tattle := row.OwnTattle
+	if tattle <= 0 {
+		tattle = row.Tattle
+	}
+	slog.Printf("★★★R258g [驿站故事窗回落] %s 的《日落三千》窗口已到期（代次 %d）⇒ 主动补发一条 npc_dialog2 把对话面板刷回「%s」自己的台词（tattle=%d）",
+		e.Name, gen, row.Name, tattle)
+	if s.dakSendDialog(sess, e, tattle) {
+		return true
+	}
+	slog.Printf("★R258g [驿站故事窗回落] %s 的回落**没发出去**（dakSendDialog 返回 false：tattle=%d 无效 / 包构造失败 / 会话已断）⇒ 面板会停在故事上",
+		e.Name, tattle)
+	return false
+}
 
 // Free-function leftovers (zword sig-inferred).
-func dakArrivePoint() {}
+// dakArrivePoint — decompile-verified (0x9bbb0c): arrival point of a dak
+// site — station pos offset by arriveDist along the horizontal dir normalized
+// by hypot(dir[0], dir[2]); pos unchanged when TW2_DAK_ARRIVE_EXACT is on
+// (ORIG g_1980f39 — exact arrival skips the offset), arriveDist <= 0
+// (ORIG g_1980f70), or the dir is zero. dir[1] is never read in ORIG.
+var (
+	// ORIG config init: TW2_DAK_ARRIVE_EXACT=="1"; TW2_DAK_ARRIVE_DIST_M is
+	// an EnvFloat whose negative value warns and clamps to 0 (glob__func18).
+	dakArriveExact = os.Getenv("TW2_DAK_ARRIVE_EXACT") == "1"
+	dakArriveDist  = func() float64 {
+		v := config.EnvFloat("TW2_DAK_ARRIVE_DIST_M", 0)
+		if v < 0 {
+			return 0
+		}
+		return v
+	}()
+)
+
+func dakArrivePoint(site *dakdata.Site) [3]float64 {
+	if site == nil {
+		return [3]float64{}
+	}
+	if dakArriveExact || dakArriveDist <= 0 {
+		return site.Pos
+	}
+	h := math.Hypot(site.Dir[0], site.Dir[2])
+	if h == 0 {
+		return site.Pos
+	}
+	k := dakArriveDist / h
+	return [3]float64{site.Dir[0]*k + site.Pos[0], site.Pos[1], site.Dir[2]*k + site.Pos[2]}
+}
 func dakBidErr_String() string { return "" }
 func dakBootGeoPath() {}
 func dakGameHourMin() int { return 6 }

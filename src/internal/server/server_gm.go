@@ -17,6 +17,8 @@ import (
 
 	"tx2/internal/config"
 	"tx2/internal/guidenpc"
+	"tx2/internal/itemdata"
+	"tx2/internal/looks"
 	"tx2/internal/monsterdata"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
@@ -24,16 +26,72 @@ import (
 )
 
 // sig-inferred: tx2/internal/server.(*Server).gmKickHandler
+// ORIG parity (tw2server.exe gmKickHandler.c): POST JSON body
+// {name, charId, all}; the three-params-empty case is a 400; non-POST
+// without query params is a 405; response carries notice+msg. GET ?name=
+// stays for the console (documented deviation — console api() is GET).
 func (s *Server) gmKickHandler(w http.ResponseWriter, r *http.Request) {
-	// GM console: ?name=<char> kicks just that char; no name = kick all
-	// selected (binary parity).
-	name := strings.TrimSpace(r.URL.Query().Get("name"))
+	var name string
+	var charID int64
+	var all bool
+	if r.Method == http.MethodPost {
+		var body struct {
+			Name   string `json:"name"`
+			CharID int64  `json:"charId"`
+			All    bool   `json:"all"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			gmWriteJSON(w, map[string]any{"ok": false, "msg": "请求体解析失败：" + err.Error()})
+			return
+		}
+		name = strings.TrimSpace(body.Name)
+		charID = body.CharID
+		all = body.All
+	} else {
+		if r.Method != http.MethodGet && r.URL.Query().Get("name") == "" {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			gmWriteJSON(w, map[string]any{"ok": false, "msg": "强制下线只接受 POST（它是个动作，没有可读的状态）"})
+			return
+		}
+		// Console fallback (GET ?name=[&charId=][&all=1]).
+		name = strings.TrimSpace(r.URL.Query().Get("name"))
+		if v := r.URL.Query().Get("charId"); v != "" {
+			charID, _ = strconv.ParseInt(v, 10, 64)
+		}
+		all = r.URL.Query().Get("all") == "1"
+	}
+	if name == "" && charID <= 0 && !all {
+		w.WriteHeader(http.StatusBadRequest)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "要么填角色名、要么填 charId，要么勾「全员下线」—— 三个都空就不知道踢谁"})
+		return
+	}
 	pred := func(ss *session.Session) bool { return ss.Selected != "" }
-	if name != "" {
+	switch {
+	case name != "" && charID > 0:
+		pred = func(ss *session.Session) bool { return ss.Selected == name && ss.CharDBID == charID }
+	case name != "":
 		pred = func(ss *session.Session) bool { return ss.Selected == name }
+	case charID > 0:
+		pred = func(ss *session.Session) bool { return ss.CharDBID == charID }
+	}
+	var notice string
+	switch {
+	case all:
+		notice = fmt.Sprintf("全员强制下线（本图 %d 个在线角色）", len(s.sessionsSnapshot()))
+	case name != "" && charID > 0:
+		notice = fmt.Sprintf("强制下线（角色 %q char=%d）", name, charID)
+	case name != "":
+		notice = fmt.Sprintf("强制下线（角色 %q）", name)
+	default:
+		notice = fmt.Sprintf("强制下线（char=%d）", charID)
 	}
 	rows, n := s.kickCharsLocked(pred, "gm-kick "+name)
-	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows})
+	msg := "本图没有匹配的在线角色（他在别的图 / 已经下线 / 名字打错了）"
+	if n > 0 {
+		msg = fmt.Sprintf("本图已踢下线 %d 人", n)
+	}
+	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows, "notice": notice, "msg": msg})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmOnlineCharsHandler
 func (s *Server) gmOnlineCharsHandler(w http.ResponseWriter, r *http.Request) {
@@ -121,24 +179,35 @@ func (s *Server) gmBotHandler(w http.ResponseWriter, r *http.Request) {
 	gmWriteJSON(w, map[string]any{"ok": true, "bots": s.gmBotRows(), "count": len(s.bots)})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmGive
+// ORIG parity (tw2server.exe gmGive.c): the item must exist in the client
+// item catalog (itemdata.Get), count floors at 1, a dead session is
+// refused, success carries the ORIG Chinese message.
 func (s *Server) gmGive(name string, item string, count int) gmGiveResult {
 	if name == "" {
 		return gmGiveResult{OK: false, Msg: "missing name"}
+	}
+	itemID, _ := strconv.Atoi(item)
+	it, known := itemdata.Get(itemID)
+	if !known {
+		return gmGiveResult{OK: false,
+			Msg:    fmt.Sprintf("未知物品编号 %d（不在客户端 9724 条配置表里）", itemID),
+			Target: name, Item: item, ItemID: itemID, Online: s.gmOnlineNames()}
+	}
+	if count <= 0 {
+		count = 1
 	}
 	e := s.findEntryByName(name)
 	if e == nil {
 		return gmGiveResult{OK: false, Msg: "no online char " + name, Target: name}
 	}
-	itemID, _ := strconv.Atoi(item)
-	if itemID == 0 {
-		itemID = 1
+	if e.Sess == nil {
+		return gmGiveResult{OK: false, Msg: fmt.Sprintf("角色 %s 的会话已失效（可能刚下线）", name), Target: name}
 	}
 	slot := store.InvSlot{Page: 0, Pos: len(e.Inventory), ID: itemID, Count: count}
 	e.Inventory = append(e.Inventory, slot)
-	if e.Sess != nil {
-		s.sendInvMoveAck(e.Sess, slot)
-	}
-	return gmGiveResult{OK: true, Msg: fmt.Sprintf("gave %dx item %d to %s", count, itemID, name),
+	s.sendInvMoveAck(e.Sess, slot)
+	slog.Printf("★[GM] 发放成功：%s ← gm(#%d)×%d（%d 格；eid=%d）", it.Name, itemID, count, len(e.Inventory), e.EID)
+	return gmGiveResult{OK: true, Msg: fmt.Sprintf("已把 %s×%d 发给 %s（占 %d 格）", it.Name, count, name, len(e.Inventory)),
 		Item: item, ItemID: itemID, Target: name, Count: count, Slots: len(e.Inventory)}
 }
 // gmNpcRows — real implementation (zword server--__*Server.gmNpcRows.c +
@@ -1140,12 +1209,124 @@ func (s *Server) gmSetCharacterQuery(r *http.Request) gmBatchOpResult {
 	return gmBatchOpResult{OK: true, Msg: "character set", Action: "character", Total: 1, Done: 1}
 }
 
+// gmSetSkillStateQuery — ORIG parity (tw2server.exe gmSetSkillState.c):
+// validates skill in the school skill table, realm/xiuwei/lingguang
+// bounds, requires the char online with a live session and the skill
+// already learned (no silent learn); writes the triple into
+// SkillData.States[id].Power ([realm, xiuwei, lingguang] — Go store has
+// no dedicated realm fields), persists and pushes the skill frame.
 func (s *Server) gmSetSkillStateQuery(r *http.Request) gmBatchOpResult {
 	name := r.URL.Query().Get("name")
 	if name == "" {
 		return gmBatchOpResult{OK: false, Msg: "missing name", Action: "skill"}
 	}
-	return gmBatchOpResult{OK: true, Msg: "skill state set", Action: "skill", Total: 1, Done: 1}
+	sid, _ := strconv.Atoi(r.URL.Query().Get("id"))
+	sk, known := skilldata.Get(sid)
+	if !known {
+		return gmBatchOpResult{OK: false,
+			Msg:    fmt.Sprintf("技能 %d 不在门派技能表里（共 %d 条；面板下拉可查）", sid, len(skilldata.All())),
+			Action: "skill"}
+	}
+	qPtr := func(key string) *int {
+		if v := r.URL.Query().Get(key); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				return &n
+			}
+		}
+		return nil
+	}
+	realm := qPtr("realm")
+	xiuwei := qPtr("xiuwei")
+	lingguang := qPtr("lingguang")
+	if realm != nil && *realm > 2 {
+		return gmBatchOpResult{OK: false,
+			Msg:    fmt.Sprintf("已悟境界 %d 越界（0=壹 1=贰 2=叁；肆只能由叁灵光一闪打出、不可悟）", *realm),
+			Action: "skill"}
+	}
+	if xiuwei != nil && *xiuwei > gmXiuweiMax {
+		return gmBatchOpResult{OK: false,
+			Msg:    fmt.Sprintf("修为 %d 越界（0 ~ %d；0=新学乍练 ⇒ 灵光一闪几率 0）", *xiuwei, gmXiuweiMax),
+			Action: "skill"}
+	}
+	if lingguang != nil && *lingguang < 0 {
+		return gmBatchOpResult{OK: false,
+			Msg:    fmt.Sprintf("灵光次数不能为负（收到 %d）", *lingguang),
+			Action: "skill"}
+	}
+	if realm == nil && xiuwei == nil && lingguang == nil {
+		return gmBatchOpResult{OK: false,
+			Msg:    "没有填写要修改的境界／修为／灵光次数（面板至少填一项）",
+			Action: "skill"}
+	}
+	e := s.findEntryByName(name)
+	if e == nil {
+		return gmBatchOpResult{OK: false, Msg: "no online char " + name, Action: "skill"}
+	}
+	if e.Sess == nil {
+		return gmBatchOpResult{OK: false, Msg: fmt.Sprintf("角色 %s 的会话已失效（可能刚下线）", name), Action: "skill"}
+	}
+	learned := false
+	for _, id := range e.Skills {
+		if id == sid {
+			learned = true
+			break
+		}
+	}
+	if !learned {
+		return gmBatchOpResult{OK: false,
+			Msg:    fmt.Sprintf("角色 %s **没学过** %s（%d）—— 不静默补学；先用技能书学会再来改境界", name, sk.Name, sid),
+			Action: "skill"}
+	}
+	if e.SkillData.States == nil {
+		e.SkillData.States = map[int]store.SkillState{}
+	}
+	st := e.SkillData.States[sid]
+	old := st.Power
+	if len(old) != 3 {
+		old = []int{0, 0, 0}
+	}
+	val := func(p *int, oldv int) int {
+		if p != nil {
+			return *p
+		}
+		return oldv
+	}
+	newVals := []int{val(realm, old[0]), val(xiuwei, old[1]), val(lingguang, old[2])}
+	st.Power = newVals
+	e.SkillData.States[sid] = st
+	s.saveSkillData(e)
+	s.pushSkill(e)
+	var changes []string
+	if realm != nil {
+		changes = append(changes, fmt.Sprintf("已悟境界 %s→%s", gmRealmLabel(old[0]), gmRealmLabel(newVals[0])))
+	}
+	if xiuwei != nil {
+		changes = append(changes, fmt.Sprintf("修为 %v→%v", old[1], newVals[1]))
+	}
+	if lingguang != nil {
+		changes = append(changes, fmt.Sprintf("灵光次数 %v→%v", old[2], newVals[2]))
+	}
+	joined := strings.Join(changes, "；")
+	slog.Printf("★[GM] 技能境界：%s 的 %s(%d) %s", name, sk.Name, sid, joined)
+	return gmBatchOpResult{OK: true,
+		Msg:    fmt.Sprintf("%s：%s(%d) %s（已落库；面板数值重登可见）", name, sk.Name, sid, joined),
+		Action: "skill", Total: 1, Done: 1}
+}
+
+// gmXiuweiMax — ORIG 修为 ceiling (gmSetSkillState.c bound check, static 10).
+const gmXiuweiMax = 10
+
+// gmRealmLabel — ORIG realm wording from the bound-check message:
+// 0=壹 1=贰 2=叁 (肆 unreachable via GM).
+func gmRealmLabel(realm int) string {
+	switch {
+	case realm <= 0:
+		return "壹"
+	case realm == 1:
+		return "贰"
+	default:
+		return "叁"
+	}
 }
 
 // gmWriteResult — gm-mon server slice: failed ops are no longer silent 200
@@ -1187,10 +1368,14 @@ func monsterByEID(eid int32) *monsterRec {
 	return monsters[eid]
 }
 
-// gmSpaceName — zone roster name for a space, else the plain space id.
+// gmSpaceName — zone roster name, else the client spaceDict Chinese name
+// (looks.SpaceNameByNo, tx2/exports/space_names.json), else the plain space id.
 func gmSpaceName(sp uint32) string {
 	if z := ZoneForSpace(sp); z.Space == sp && z.Name != "" {
 		return z.Name
+	}
+	if n, ok := looks.SpaceNameByNo(int(sp)); ok {
+		return n
 	}
 	return fmt.Sprintf("space%d", sp)
 }

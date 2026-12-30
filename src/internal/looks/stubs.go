@@ -25,16 +25,18 @@ func loadBirthplaces() {
 		return
 	}
 	loaded = true
-	// behavior-inferred: default table mirrors the 9 client spaces of ports.xml;
 	// TW2_BIRTHPLACES may override with JSON-ish "key,name,x,y,z,spaceNo,clientSpaceNo" lines.
-	// round-6A verdict: binary map codes are jn/zy/bs/jl/z/zb/yl/tl/hq
-	// (tw2server.exe string "alt=jn fallback=zy"); birth coords per R59/R49.
+	// Keys follow the client spaceDict (tx2/exports/space_names.json, pk-3ed5c7c6:
+	// 燕丘=zb(3) 雷泽=zz(5)) — supersedes the round-6A z/zb guess. Coords for
+	// jn/zy/bs are the entryDict(44470ff7.py:174) spawn rows (tx2/exports/spawn_points.json,
+	// merchant-centroid cross-check; jn y lifted 3.4→4.4 per pk-0b00c79d);
+	// spaces without an export row keep behavior-inferred placeholders.
 	defaults := []Birthplace{
-		{Key: "jn", Name: "江南", Pos: [3]float64{1582, 1, -302}, SpaceNo: 1, ClientSpaceNo: 1},
-		{Key: "zy", Name: "中原", Pos: [3]float64{891, -17, 409}, SpaceNo: 2, ClientSpaceNo: 2},
-		{Key: "z", Name: "燕丘", Pos: [3]float64{300, 10, 300}, SpaceNo: 3, ClientSpaceNo: 3},
-		{Key: "bs", Name: "巴蜀", Pos: [3]float64{184, 79, -1710}, SpaceNo: 4, ClientSpaceNo: 4},
-		{Key: "zb", Name: "雷泽", Pos: [3]float64{300, 10, 300}, SpaceNo: 5, ClientSpaceNo: 5},
+		{Key: "jn", Name: "江南", Pos: [3]float64{1409, 4.4, -257}, SpaceNo: 1, ClientSpaceNo: 1},
+		{Key: "zy", Name: "中原", Pos: [3]float64{849, -8, 266}, SpaceNo: 2, ClientSpaceNo: 2},
+		{Key: "zb", Name: "燕丘", Pos: [3]float64{300, 10, 300}, SpaceNo: 3, ClientSpaceNo: 3},
+		{Key: "bs", Name: "巴蜀", Pos: [3]float64{273, 100, -1535}, SpaceNo: 4, ClientSpaceNo: 4},
+		{Key: "zz", Name: "雷泽", Pos: [3]float64{300, 10, 300}, SpaceNo: 5, ClientSpaceNo: 5},
 		{Key: "jl", Name: "九黎", Pos: [3]float64{300, 10, 300}, SpaceNo: 6, ClientSpaceNo: 6},
 		{Key: "hq", Name: "黄泉幽境", Pos: [3]float64{300, 10, 300}, SpaceNo: 14, ClientSpaceNo: 14},
 		{Key: "yl", Name: "云麓仙居", Pos: [3]float64{300, 10, 300}, SpaceNo: 16, ClientSpaceNo: 16},

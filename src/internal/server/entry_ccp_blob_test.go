@@ -62,10 +62,19 @@ func TestReplay0007BuilderParityForGoldenChar(t *testing.T) {
 func TestReplay0007AttrBlobLiveValues(t *testing.T) {
 	doc := entryDoc0007Frame(t)
 	e := &aoiEntry{Name: entryLiveName, NameHex: entryLiveNameGBK,
-		WireEID: 5, Level: 20, School: 9, HP: 500, SP: 800}
+		WireEID: 5, Level: 20, School: 9, HP: 500, SP: 800,
+		Pos: [3]float64{1577.45166015625, -0.368474304676056, -288.998107910156}}
 	out := replaySelfIdentityRewrite(doc, e)
 	if out == nil {
 		t.Fatal("replaySelfIdentityRewrite returned nil for the asset 0007 — golden blob would replay verbatim")
+	}
+	// relogin-state-restore (2026-12-30): header pos x/y/z must follow the
+	// live e.Pos (probe1: doc birthplace pos anchored a relogged char at
+	// spawn); pitch/yaw/roll stay capture.
+	for i := 0; i < 3; i++ {
+		if got := math.Float32frombits(binary.LittleEndian.Uint32(out[12+4*i : 16+4*i])); got != float32(e.Pos[i]) {
+			t.Fatalf("0007 header pos[%d] = %f want %f (live e.Pos)", i, got, float32(e.Pos[i]))
+		}
 	}
 	// 155B attr blob @out[36:191]
 	if out[36] != 0x00 || out[37] != 20 {

@@ -502,19 +502,37 @@ func (s *Sup) halt() {
 	s.lg.Info("☑R386 halt done")
 }
 
-// stopPids lists every live pid halt must reap for st: the pid-file pid
-// (when alive and still ours) plus any live process named after the exe
-// (pgrep -x). The name sweep is the orphan backstop — pid files only cover
-// children this supervisor spawned with a live file.
+// absExe resolves the roster entry's binary the same way svclib.Spawn does
+// (relative exe → Root()-joined), so stop's boundary checks compare against
+// the path the child actually exec'd.
+func (st *svcState) absExe() string {
+	exe := st.Exe
+	if !filepath.IsAbs(exe) {
+		exe = filepath.Join(svclib.Root(), exe)
+	}
+	return filepath.Clean(exe)
+}
+
+// stopPids lists every live pid halt must reap for st: the pid-file pid plus
+// any orphan named after the exe. Both lists are bounded to THIS conf by
+// /proc/<pid>/exe == the entry's own binary: a pid-file pid whose slot was
+// reused by an unrelated process (or a zombie) is skipped, and the name
+// sweep only takes pids running this root's exe — another conf's same-named
+// service is not ours to kill (#28: machine-wide pgrep -x killed production12
+// + relogin12 from one stop).
 func (s *Sup) stopPids(st *svcState) []int {
 	var out []int
+	exe := st.absExe()
 	if st.running() {
-		if pid, err := svclib.ReadPid(st.Name); err == nil && pid > 0 {
+		if pid, err := svclib.ReadPid(st.Name); err == nil && pid > 0 && svclib.IsExe(pid, exe) {
 			out = append(out, pid)
 		}
 	}
 	for _, pid := range svclib.PidsByName(filepath.Base(st.Exe)) {
-		dup := pid == os.Getpid()
+		if pid == os.Getpid() || !svclib.IsExe(pid, exe) {
+			continue
+		}
+		dup := false
 		for _, p := range out {
 			if p == pid {
 				dup = true

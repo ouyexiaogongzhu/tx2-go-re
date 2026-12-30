@@ -802,7 +802,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 	// portalTeleport calls it under the traced mutex, the Go helper
 	// self-locks).
 	s.stoneSeenClearLocked(e.Name)
-	s.dakSeenClearLocked(e)
+	s.dakSeenClearLocked(e.Name)
 	s.boatSeenClearLocked(e)
 	s.npcAliasDrop(e)
 	s.aoiLeave(e)

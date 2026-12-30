@@ -19,11 +19,82 @@
 package server
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 )
+
+// stormNPC — entry-storm candidate (hoisted from autoEnterAfterCreate so
+// docStormSkip/capStormMonsters can take it; entity-visibility-aoi
+// 2026-12-30). fam = wire eid family byte<<16.
+type stormNPC struct {
+	o   *aoiEntry
+	fam uint32
+	u6  uint16
+	d2  float64 // dist2(player, entry) — nearest-N cap for monsters
+}
+
+// stormMonsterCap caps fam-0x11 monsters in one entry storm at the nearest
+// 128 rows (ORIG storm census 223 total / 136 monster-table town entities;
+// m0v24-26 loader-freeze guard under the dense spawn ledger —
+// tw2cluster-20261230 live=3253).
+const stormMonsterCap = 128
+
+// docStormEids — weids already carried by the entryReplay doc's storm pairs
+// (0x0c attr rows / 0x0a avatarUpdates / 0x33 movers). D frame layout (ch=1,
+// tail seq/echo/01 stripped by the capture): [ieId][payload…]. 0x0a: [00][b1]
+// then eid u32 LE at bytes 3-6; 0x0c/0x33: eid u32 LE at bytes 1-4. The live
+// storm skips these so a replayOnly entry never double-sends an entity pair.
+func docStormEids(frames []entryReplayFrame) map[uint32]bool {
+	out := map[uint32]bool{}
+	for _, rf := range frames {
+		if rf.Ch != 1 || len(rf.D) < 10 {
+			continue
+		}
+		switch rf.D[:2] {
+		case "0a":
+			if len(rf.D) >= 14 {
+				if b, err := hexBytes(rf.D[6:14]); err == nil && len(b) == 4 {
+					out[binary.LittleEndian.Uint32(b)] = true
+				}
+			}
+		case "0c", "33":
+			if b, err := hexBytes(rf.D[2:10]); err == nil && len(b) == 4 {
+				out[binary.LittleEndian.Uint32(b)] = true
+			}
+		}
+	}
+	return out
+}
+
+// capStormMonsters trims fam-0x11 monsters to the nearest stormMonsterCap
+// rows (by d2), leaving non-monster candidates untouched.
+func capStormMonsters(npcs []stormNPC) []stormNPC {
+	idx := make([]int, 0, 8)
+	for i, np := range npcs {
+		if np.fam == 0x11 {
+			idx = append(idx, i)
+		}
+	}
+	if len(idx) <= stormMonsterCap {
+		return npcs
+	}
+	sort.Slice(idx, func(a, b int) bool { return npcs[idx[a]].d2 < npcs[idx[b]].d2 })
+	drop := map[int]bool{}
+	for _, i := range idx[stormMonsterCap:] {
+		drop[i] = true
+	}
+	kept := make([]stormNPC, 0, len(npcs)-len(drop))
+	for i, np := range npcs {
+		if !drop[i] {
+			kept = append(kept, np)
+		}
+	}
+	return kept
+}
 
 type staticsDoc struct {
 	Space    uint32         `json:"space"`

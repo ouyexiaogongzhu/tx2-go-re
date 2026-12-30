@@ -1034,6 +1034,12 @@ func navFindStandable() {
 func spawnedSetHeight() {
 	slog.Printf("spawnedSetHeight: called")
 }
-// decompile-verified: terrainInit @ 0xb4f760 — sync.Once no-op gate in the
-// binary (the real init lives in terrainResDir's once); keep as no-op.
+// terrainInit @ 0xb4f760 (lane #74 t4-stub-fill verdict, kept no-op): ORIG
+// once-builds a per-space terrain registry (RWMutex g_19d7fb0, fast32 map
+// g_197e540 over npcdata.Spaces + stonedata.Spaces, func1 = 671 lines) — a
+// SEPARATE once from terrainResDir's (g_19d7b38 vs g_19d7b48, so the old
+// "no-op gate" comment was wrong). Its only ORIG reader is terrainNearest
+// @0xb4f780, whose semantics Go already re-derived lazily (terrainNearestAt /
+// terrainNearestPoints over terrainWDFBySp, round-4B); an eager port here
+// would build a registry nothing reads — dead code, so it stays unported.
 func terrainInit() {}
