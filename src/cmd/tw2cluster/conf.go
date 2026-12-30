@@ -29,6 +29,8 @@ import (
 //	TW2_CLUSTER_PROBE_TIMEOUT_MS default 1500   clamp >= 200
 //	TW2_CLUSTER_PROBE_FAIL_N     default 2      clamp >= 0
 //	TW2_CLUSTER_BEAT_STALE_MS    default 6000   clamp >= 0
+//	TW2_CLUSTER_CRASH_TAIL_LINES default 200   clamp >= 1 (crash capture tail)
+//	TW2_CLUSTER_CRASH_DIR        default ~/rea-work/tx2/crash
 type cfg struct {
 	tickMS         int
 	graceMS        int
@@ -44,6 +46,8 @@ type cfg struct {
 	probeTimeoutMS int
 	probeFailN     int
 	beatStaleMS    int
+	crashTailLines int
+	crashDir       string
 }
 
 func envIntClamp(key string, def, min int) int {
@@ -86,6 +90,9 @@ func loadCfg() *cfg {
 		probeTimeoutMS: envIntClamp("TW2_CLUSTER_PROBE_TIMEOUT_MS", 1500, 200),
 		probeFailN:     envIntClamp("TW2_CLUSTER_PROBE_FAIL_N", 2, 0),
 		beatStaleMS:    envIntClamp("TW2_CLUSTER_BEAT_STALE_MS", 6000, 0),
+
+		crashTailLines: envIntClamp("TW2_CLUSTER_CRASH_TAIL_LINES", 200, 1),
+		crashDir:       strings.TrimSpace(os.Getenv("TW2_CLUSTER_CRASH_DIR")),
 	}
 	if c.backoffMaxMS < c.backoffMS {
 		c.backoffMaxMS = c.backoffMS

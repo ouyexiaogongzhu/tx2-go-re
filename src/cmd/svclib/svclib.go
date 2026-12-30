@@ -316,6 +316,46 @@ func LoadMaps(portsXML string) []MapEntry {
 
 // ---------------------------------------------------------------- spawn/pids
 
+// ------------------------------------------------------------ stdout ring
+
+// Per-service stdout ring fed by Spawn's pump goroutine, so crash capture can
+// snapshot a dead child's last output (lane crash-capture-stat 20261230).
+// shortcut: cap is a fixed 512 lines, raise outCap if tails need to be longer.
+var (
+	outMu   sync.Mutex
+	outRing = map[string][]string{}
+	outCap  = 512
+)
+
+// NoteStdout records one stdout line for name (Spawn's pump; also the test
+// seam).
+func NoteStdout(name, line string) {
+	outMu.Lock()
+	defer outMu.Unlock()
+	r := append(outRing[name], line)
+	if len(r) > outCap {
+		r = r[len(r)-outCap:]
+	}
+	outRing[name] = r
+}
+
+// StdoutTail returns the last n recorded stdout lines for name (oldest
+// first); n <= 0 returns nil.
+func StdoutTail(name string, n int) []string {
+	if n <= 0 {
+		return nil
+	}
+	outMu.Lock()
+	defer outMu.Unlock()
+	r := outRing[name]
+	if len(r) > n {
+		r = r[len(r)-n:]
+	}
+	out := make([]string, len(r))
+	copy(out, r)
+	return out
+}
+
 // PidPath returns run/<name>.pid.
 func PidPath(name string) string { return filepath.Join(EnsureDir("run"), name+".pid") }
 
@@ -352,6 +392,7 @@ func Spawn(name, exe string, args, env []string, prefix io.Writer) (*os.Process,
 			line, err := br.ReadString('\n')
 			if line != "" {
 				_, _ = fmt.Fprint(prefix, tag+line)
+				NoteStdout(name, line)
 			}
 			if err != nil {
 				_ = r.Close()
