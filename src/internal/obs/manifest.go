@@ -24,6 +24,16 @@ import (
 // empty falls back to a deterministic digest of the VCS identity.
 var buildID string
 
+// BuildCommit/BuildDirty are stamped at link time (-ldflags
+// "-X tx2/internal/obs.BuildCommit=<sha12> -X tx2/internal/obs.BuildDirty=true|false").
+// buildvcs can't stamp here: git worktrees have a .git file, not a .git dir,
+// so the build script supplies the VCS identity instead. Empty values fall
+// back to debug.ReadBuildInfo() vcs settings.
+var (
+	BuildCommit string
+	BuildDirty  string
+)
+
 // Input carries everything the builder needs; paths are resolved by the
 // caller (svclib) so the builder stays testable and cwd-independent.
 type Input struct {
@@ -126,6 +136,13 @@ func vcsDirty() string {
 
 func vcsInfo() (rev, dirty string) {
 	rev, dirty = "unknown", "unknown"
+	if BuildCommit != "" {
+		rev = BuildCommit
+		if BuildDirty != "" {
+			dirty = BuildDirty
+		}
+		return rev, dirty
+	}
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		for _, kv := range bi.Settings {
 			switch kv.Key {
