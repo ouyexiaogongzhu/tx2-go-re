@@ -1101,12 +1101,20 @@ func (s *Server) consignGiveBack(e *aoiEntry) {
 }
 
 // sig-inferred: tx2/internal/server.(*Server).consignPersist
+// consign-db-persist (#94): ORIG consignPersist @0x9b0520 —
+// SaveCharacterInventory + SaveCharacterCash for the listing player; nil
+// entry = no-op (the login_g stub callers pass nil).
 func (s *Server) consignPersist(e *aoiEntry) {
-	if e == nil {
+	if e == nil || s.Store == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("consignPersist: eid=%d space=%d", e.EID, e.SpaceID)
+	c := roleToCharacter(e)
+	if err := s.Store.SaveCharacterInventory(c); err != nil {
+		slog.Printf("consignPersist: inventory eid=%d: %v", e.EID, err)
+	}
+	if err := s.Store.SaveCharacterCash(c); err != nil {
+		slog.Printf("consignPersist: cash eid=%d: %v", e.EID, err)
+	}
 }
 
 // sig-inferred: tx2/internal/server.(*Server).consignReject
@@ -1116,15 +1124,6 @@ func (s *Server) consignReject(e *aoiEntry) {
 	}
 	e.Signal++
 	slog.Printf("consignReject: eid=%d space=%d", e.EID, e.SpaceID)
-}
-
-// sig-inferred: tx2/internal/server.(*Server).consignSettleDue
-func (s *Server) consignSettleDue(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("consignSettleDue: eid=%d space=%d", e.EID, e.SpaceID)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).consumeItems

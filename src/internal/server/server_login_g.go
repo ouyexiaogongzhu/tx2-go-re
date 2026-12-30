@@ -381,7 +381,8 @@ func (s *Server) onConsignItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.consignPersist(nil)
+	s.consignInsert(sess, e, body)
+	s.consignPersist(e)
 }
 // sig-inferred: tx2/internal/server.(*Server).onDeadMoveBlocked
 func (s *Server) onDeadMoveBlocked(sess *session.Session, body []byte) {
@@ -574,7 +575,7 @@ func (s *Server) onModifyConsign(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.consignPersist(nil)
+	s.consignModify(sess, e, body)
 }
 // (removed: sig-inferred zero-arg stub; the real onQiXingHuanHun ORIG call
 // shape (e, level, targetEID) now lives in server_gameplay.go per the
@@ -596,7 +597,7 @@ func (s *Server) onReconsignItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.consignPersist(nil)
+	s.consignReconsign(sess, e, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).onSBOrderAttack
 func (s *Server) onSBOrderAttack(sess *session.Session, body []byte) {
@@ -646,7 +647,7 @@ func (s *Server) onShowConsign(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.consignPersist(nil)
+	s.consignRefresh(sess, e)
 }
 // sig-inferred: tx2/internal/server.(*Server).onSitDown
 func (s *Server) onSitDown(sess *session.Session, body []byte) {
@@ -885,7 +886,7 @@ func (s *Server) onUnconsignItem(sess *session.Session, body []byte) {
 	if e != nil {
 		e.Signal++
 	}
-	s.consignPersist(nil)
+	s.consignUnconsign(sess, e, body)
 }
 // sig-inferred: tx2/internal/server.(*Server).onUseCommonItem
 func (s *Server) onUseCommonItem(sess *session.Session, body []byte) {
