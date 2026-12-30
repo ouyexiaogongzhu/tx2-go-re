@@ -96,7 +96,7 @@ func TestD1PersistRoleDataFullChain(t *testing.T) {
 	e.AttribAdd = [6]int{5, 0, 0, 0, 0, 0}
 	e.AttribPoint = 5
 
-	if errs := s.persistRoleData(e); errs != 0 {
+	if errs := s.persistRoleData(e, "test"); errs != 0 {
 		t.Fatalf("persistRoleData returned %d errors, want 0", errs)
 	}
 	// 改屬性 persistence rides the attr-op path (ORIG saves attrib in the

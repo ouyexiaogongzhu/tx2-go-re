@@ -815,7 +815,7 @@ func (s *Server) onDisconnect(sess *session.Session) {
 		// teamForget + aoiLeave). Role data is persisted immediately here
 		// (the durable-save point); only the world teardown moves to the
 		// sweep via Sess.C0LogoutAt.
-		s.persistRoleData(e)
+		s.persistRoleData(e, "logout")
 		sess.C0LogoutAt = time.Now()
 	}
 }

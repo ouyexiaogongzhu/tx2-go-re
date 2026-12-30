@@ -29,7 +29,7 @@ func TestDbmgrSaveSpan(t *testing.T) {
 	s := New(st, &logg.Logger{})
 	e, _ := d1SeedEntry(t, st, s, "T10Span", 4)
 
-	if errs := s.persistRoleData(e); errs != 0 {
+	if errs := s.persistRoleData(e, "test"); errs != 0 {
 		t.Fatalf("persistRoleData returned %d errors, want 0", errs)
 	}
 	if err := obstrace.Shutdown(); err != nil {

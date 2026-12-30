@@ -551,7 +551,7 @@ func (s *Server) gmExecuteChat(sess *session.Session, e *aoiEntry, ident gmIdent
 			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), 0, 0))
 			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
 		}
-		s.persistRoleData(e)
+		s.persistRoleData(e, "gm")
 		slog.Printf("GM level %q → %d (was %d)", e.Name, lv, before)
 		return true, fmt.Sprintf("level %d → %d (exp %d)", before, lv, e.Exp)
 
@@ -599,7 +599,7 @@ func (s *Server) gmExecuteChat(sess *session.Session, e *aoiEntry, ident gmIdent
 			s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x25, u32le(uint32(e.HP)), 0, 0, 0))
 			s.rawSend(e.Sess, protocol.BuildEntityProperty(uint32(e.WireEID), 0x26, u32le(uint32(e.SP)), 0, 0, 0))
 		}
-		s.persistRoleData(e)
+		s.persistRoleData(e, "gm")
 		slog.Printf("GM heal %q hp=%d sp=%d", e.Name, e.HP, e.SP)
 		return true, fmt.Sprintf("heal → hp %d sp %d", e.HP, e.SP)
 

@@ -328,7 +328,7 @@ func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 	}
 	e.Level = lv
 	if s.Store != nil {
-		s.persistRoleData(e)
+		s.persistRoleData(e, "exp")
 	}
 }
 
@@ -343,7 +343,7 @@ func (s *Server) applyExpGain(e *aoiEntry, exp int) {
 // to roleSaveTick on success (ORIG +0x138/+0x140), not to this fn. ORIG saves
 // through a shadow snapshot (cross-goroutine guard); the Go tick loop is
 // single-goroutine so roleToCharacter(e) is the stable snapshot.
-func (s *Server) persistRoleData(e *aoiEntry) int {
+func (s *Server) persistRoleData(e *aoiEntry, trigger string) int {
 	if reason := roleSaveSkipReason(e); reason != "" {
 		name := ""
 		if e != nil {
@@ -411,10 +411,10 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 		// transaction (the store API has none).
 		s.factPersistPartial(e, saveID, attempted-errs, errs)
 	}
-	slog.Printf("persistRoleData %q id=%d errs=%d level=%d cash=%d pp=%d hp=%d sp=%d exp=%d inv=%d equip=%d skills=%d shortcut=%d souls=%d friends=%d",
-		e.Name, e.Sess.CharDBID, errs, e.Level, e.Cash, e.PP, e.HP, e.SP, e.Exp,
+	slog.Printf("persistRoleData %q id=%d trigger=%s errs=%d level=%d cash=%d pp=%d hp=%d sp=%d exp=%d inv=%d equip=%d skills=%d shortcut=%d souls=%d friends=%d quests=%d qp=%d",
+		e.Name, e.Sess.CharDBID, trigger, errs, e.Level, e.Cash, e.PP, e.HP, e.SP, e.Exp,
 		len(e.Inventory), len(e.Equipment), len(e.Skills), len(e.Shortcut),
-		len(e.Souls), len(c.Friends.List))
+		len(e.Souls), len(c.Friends.List), len(e.Quests), len(e.QuestProgress))
 	outcome := "saved"
 	if errs > 0 {
 		outcome = "partial"
@@ -2064,7 +2064,7 @@ func (s *Server) roleSaveTick() {
 		pending = append(pending, savePend{e, fp})
 	}
 	for _, p := range pending {
-		if s.persistRoleData(p.e) <= 0 {
+		if s.persistRoleData(p.e, "tick") <= 0 {
 			p.e.roleSavedFP = p.fp
 			p.e.roleSavedN++
 			saved++
@@ -3134,8 +3134,8 @@ func (s *Server) tradeExecuteSwap(ts *tradeSession) {
 	// R-PUR-08 judges the pair.
 	s.factTradeSwap("a", a, b, tradeID, cashA, itemsB)
 	s.factTradeSwap("b", b, a, tradeID, -cashA, itemsA)
-	errsA := s.persistRoleData(a)
-	errsB := s.persistRoleData(b)
+	errsA := s.persistRoleData(a, "trade")
+	errsB := s.persistRoleData(b, "trade")
 	if errsA > 0 || errsB > 0 { // D4 (fix-w1): items/cash already moved — a
 		// failed post-swap save must not stay silent; R-PUR-08 judges the pair.
 		slog.Printf("tradeExecuteSwap: persist FAILED a=%d(errs=%d) b=%d(errs=%d)", ts.AEID, errsA, ts.BEID, errsB)

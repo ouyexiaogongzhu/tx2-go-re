@@ -169,7 +169,7 @@ func TestD2CreditSceneKillPersists(t *testing.T) {
 	if got := e.QuestProgress[qid][id]; got != 1 {
 		t.Fatalf("unneeded monster moved the counter: %d", got)
 	}
-	if errs := s.persistRoleData(e); errs != 0 {
+	if errs := s.persistRoleData(e, "test"); errs != 0 {
 		t.Fatalf("persistRoleData errs=%d", errs)
 	}
 	st.Close()

@@ -1033,7 +1033,7 @@ func (s *Server) gmModify(name string, q mapValues) gmModifyResult {
 			res.Msg = "nothing set (pass hp/sp/pp/money/run/swim/faction/str/con/dex/iq/vit/pow)"
 			return res
 		}
-		s.persistRoleData(e)
+		s.persistRoleData(e, "gm")
 		res.Msg = "modify " + name + ": " + strings.Join(done, " ")
 		slog.Printf("GM modify %q online: %s", name, res.Msg)
 		return res

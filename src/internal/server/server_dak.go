@@ -535,7 +535,7 @@ func (s *Server) dakSettleSlot(sl *dakSlot, now time.Time, why string) {
 			s.rawSend(winner.Sess, protocol.BuildResInsertAE(uint32(winner.WireEID), 0, ii, 0, uint8(slot.Pos)))
 			s.rawSend(winner.Sess, protocol.BuildCashProp24(uint32(winner.WireEID), uint32(max32(winner.Cash, 0))))
 		}
-		s.persistRoleData(winner)
+		s.persistRoleData(winner, "dak")
 		s.persistInv(winner)
 		slog.Printf("dakItemTransfer winner=%q item=%d -> inventory pos=%d cash=%d", w.BidderName, item, slot.Pos, winner.Cash)
 	} else {
@@ -608,7 +608,7 @@ func (s *Server) dakClaimEscrow(e *aoiEntry, er store.DakEscrowRec) bool {
 		ii := stallItemInfo(item, 1, 0)
 		s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
 	}
-	s.persistRoleData(e)
+	s.persistRoleData(e, "dak")
 	s.persistInv(e)
 	dakBook.dropEscrow(er.RoleName, er.Num, er.Slot, er.Outset)
 	if s.Store != nil {
@@ -634,7 +634,7 @@ func (s *Server) dakCreditCash(e *aoiEntry, amount int, notice string) {
 			s.pushCombatNoticeText(e, notice)
 		}
 	}
-	s.persistRoleData(e)
+	s.persistRoleData(e, "dak")
 	slog.Printf("dakCreditCash: char=%q +%d cash=%d (%s)", e.Name, amount, e.Cash, notice)
 }
 
@@ -747,7 +747,7 @@ func (s *Server) dakBid(e *aoiEntry, num, slot, offer, phase int) {
 	if e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildCashProp24(uint32(e.WireEID), uint32(max32(e.Cash, 0))))
 	}
-	s.persistRoleData(e)
+	s.persistRoleData(e, "dak")
 	outset := dakOutset(now)
 	sl := dakBook.place(num, slot, outset, e.Name, e.Name, int64(e.EID), offer)
 	s.persistSlot(sl)
@@ -1173,7 +1173,7 @@ func (s *Server) gmDakHandler(w http.ResponseWriter, r *http.Request) {
 					ii := stallItemInfo(item, 1, 0)
 					s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
 				}
-				s.persistRoleData(e)
+				s.persistRoleData(e, "dak")
 				s.persistInv(e)
 				// drop the matching escrow row so the ledger sweep below
 				// cannot double-deliver the same settle.
@@ -1319,7 +1319,7 @@ func (s *Server) dakChat(e *aoiEntry, args []string) (bool, string) {
 					ii := stallItemInfo(item, 1, 0)
 					s.rawSend(e.Sess, protocol.BuildResInsertAE(uint32(e.WireEID), 0, ii, 0, uint8(is.Pos)))
 				}
-				s.persistRoleData(e)
+				s.persistRoleData(e, "dak")
 				s.persistInv(e)
 				dakBook.dropEscrow(e.Name, sl.Num, sl.Slot, sl.Outset)
 				if s.Store != nil {

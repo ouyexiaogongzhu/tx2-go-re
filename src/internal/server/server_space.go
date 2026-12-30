@@ -113,7 +113,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 	// exit (persistRoleData @0xae7f40 call @ pseudo aoiLeave.c:290) — combat
 	// vitals/exp/position reach the store at leave time, not only on the 5s
 	// roleSaveTick.
-	s.persistRoleData(e)
+	s.persistRoleData(e, "leave")
 	entFact("world_leave", e.Sess, e.Name, map[string]any{"eid": e.EID, "watchers": n})
 	slog.Printf("aoiLeave eid=%d watchers=%d", e.EID, n)
 }
@@ -739,7 +739,7 @@ func (s *Server) portalHandoff(e *aoiEntry) {
 	}
 	e.Signal++
 	e.PortalAt = time.Now()
-	s.persistRoleData(e)
+	s.persistRoleData(e, "portal")
 	target := s.portalTargetSpace(e)
 	if target != 0 && target != e.SpaceID {
 		e.SpaceID = target
@@ -774,7 +774,7 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 	}
 	e.Signal++
 	sess := e.Sess
-	s.persistRoleData(e)
+	s.persistRoleData(e, "portal")
 	// signature glue for the c1r6 0xb41340 port (key = entry name; ORIG
 	// portalTeleport calls it under the traced mutex, the Go helper
 	// self-locks).

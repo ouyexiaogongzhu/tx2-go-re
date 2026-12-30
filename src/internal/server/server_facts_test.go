@@ -202,7 +202,7 @@ func TestL2PersistFacts(t *testing.T) {
 	s.EnableFacts("game")
 	e, _ := d1SeedEntry(t, st, s, "L2Persist", 1)
 	e.factNoteAction("act-x")
-	errs := s.persistRoleData(e)
+	errs := s.persistRoleData(e, "test")
 	if errs != 0 {
 		t.Fatalf("clean save errs=%d", errs)
 	}
@@ -248,7 +248,7 @@ func TestL2NilStoreFacts(t *testing.T) {
 	// D1 (fix-w1): nil store must fail loudly — the old fake-success return 0
 	// let roleSaveTick commit the roleSaved fingerprint for a save that never
 	// happened.
-	if errs := s.persistRoleData(e); errs == 0 {
+	if errs := s.persistRoleData(e, "test"); errs == 0 {
 		t.Fatalf("nil store must report failure, got errs=0 (fake success)")
 	}
 	fs := readFacts(t, p)
@@ -296,7 +296,7 @@ func TestPartialSaveMarkedNotFakeSuccess(t *testing.T) {
 	s.EnableFacts("game")
 	e, _ := d1SeedEntry(t, st, s, "L2Partial", 1)
 	st.Close() // failure injection: the store API has no per-table fault seam
-	if errs := s.persistRoleData(e); errs == 0 {
+	if errs := s.persistRoleData(e, "test"); errs == 0 {
 		t.Fatalf("failed save round must report errors, got 0")
 	}
 	fs := readFacts(t, p)

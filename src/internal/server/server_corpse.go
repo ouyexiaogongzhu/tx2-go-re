@@ -155,7 +155,7 @@ func (s *Server) onCorpseGetItem(sess *session.Session, body []byte) {
 		// pushCorpseIsEmpty(eid, 1): corpse now empty.
 		s.rawSend(sess, protocol.BuildEntityProperty(uint32(m.EID), 0x1a, []byte{1}, sessKeyOf(sess), 0, 0))
 	}
-	s.persistRoleData(e)
+	s.persistRoleData(e, "death")
 	if s.Store != nil {
 		if err := s.Store.SaveCharacterInventory(roleToCharacter(e)); err != nil {
 			slog.Printf("corpse pickup: save inventory %q: %v", e.Name, err)
