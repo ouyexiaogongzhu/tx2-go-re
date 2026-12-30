@@ -11,9 +11,13 @@
 // length class are verified (byte-exact parity tests in
 // builders_corpus_golden_test.go); ops with 3-10 frames are inferred
 // (field semantics thin). Not built here (NOT_ENOUGH_EVIDENCE): 0x0b/0x8c/
-// 0xbd/0xd6 (multiple length classes, no per-class field split), 0x0e/0x8d/
+// 0xbd (multiple length classes, no per-class field split), 0x0e/0x8d/
 // 0xdb/0xdc/0xf0 (<3 frames), 0x36/0x37/0x38/0x3b (objdump only, no data
-// sample). Already built elsewhere (do not rewrite): 0x0a/0x0c/0x0f/0x33/
+// sample) — 0xd6 resolved by lane #59 (8B class built; its 19B class =
+// 7×u16+u8 has no ORIG field split, kept unbuilt). NOTE: the 0x36-0x3b
+// entries here are client stub-table varlen ids 0x00-0x3d, unrelated to the
+// down-0xc0-0xff EntityProperty band.
+// Already built elsewhere (do not rewrite): 0x0a/0x0c/0x0f/0x33/
 // 0xed/0xf1/0xf2, stall family 0x80-0x84 (build_stall.go), 0x9a/0xbb/0xbc/
 // 0xd8 (build_stall.go), 0xb3/0xb4 (tagged.go).
 package protocol
@@ -38,6 +42,23 @@ func chanEidU16s(op byte, entityID uint32, vals []uint16, a5, a6 uint64) []byte 
 	return chanOwnBody(op, entityID, p, a5, a6)
 }
 
+// Lane #59 ORIG naming evidence (2026-12-30): the whole down 0xc0-0xff data
+// op band is ORIG BuildEntityProperty — msgID = (propID & 0x3f) | 0xc0, body
+// [eid u32][prop data] (extract/pseudo-text/protocol/BuildEntityProperty.c:68,
+// recovered at 0x801480; Go twin BuildEntityProperty uses the same formula).
+// Per-op ORIG callers: 0xc0=prop 0x00 combat/death flag (BuildInCombatProp,
+// playerDie.func1, monsterSendCombat.func1, clearCombatForHell.func1);
+// 0xc4=prop 0x04 speed u32 (broadcastMonsterSp.func1, petRegenTick);
+// 0xcb=prop 0x0b / 0xcc=prop 0x0c avatar attribute rows
+// (sendAvatarAttributes); 0xd6=prop 0x16 damage/heal u32 (landHit.func2,
+// petAttack.func1, skillDamageMonster.func1, monsterIdleHealTick.func1);
+// 0xda=prop 0x1a corpse-empty flag (pushCorpseIsEmpty); 0xe4=prop 0x24
+// attribute rows u16x13 (sendAvatarAttributes.func3); 0xe5=prop 0x25 HP u32
+// (sendAvatarAttributes; lane87 session1 e5/e6 HP pair). No ORIG caller in
+// the decompiled subset (corpus-only builders, shape verified):
+// 0xc7=prop 0x07, 0xd4=prop 0x14, 0xd9=prop 0x19 (pushMonsterMaxHp passes a
+// variable prop id), 0xe6=prop 0x26, 0xe7=prop 0x27, 0xe9=prop 0x29.
+//
 // BuildChan99GbkNotice — 0x99 GBK text notice [eid][u8 len][GBK text]
 // (38 frames, lens 43/45/61).
 func BuildChan99GbkNotice(entityID uint32, gbk []byte, a5, a6 uint64) []byte {
@@ -107,6 +128,13 @@ func BuildChanD5EidU8(entityID uint32, v uint8, a5, a6 uint64) []byte {
 	return chanOwnBody(0xd5, entityID, []byte{v}, a5, a6)
 }
 
+// BuildChanD6EidU32 — 0xd6 [eid][u32] (lane #59: 28 frames in the 8B
+// class; ORIG prop 0x16 damage/heal value, callers above). The 10-frame 19B
+// class (payload 7×u16+u8) has no ORIG field split — not built.
+func BuildChanD6EidU32(entityID uint32, v uint32, a5, a6 uint64) []byte {
+	return chanOwnBody(0xd6, entityID, le32(v), a5, a6)
+}
+
 // BuildChanD7EidU32 — 0xd7 [eid][u32] (10 of 12 frames; the other 2 carry
 // a 13B body not field-split — see report).
 func BuildChanD7EidU32(entityID uint32, v uint32, a5, a6 uint64) []byte {
@@ -116,6 +144,12 @@ func BuildChanD7EidU32(entityID uint32, v uint32, a5, a6 uint64) []byte {
 // BuildChanD9EidU16 — 0xd9 [eid][u16] (96 frames).
 func BuildChanD9EidU16(entityID uint32, v uint16, a5, a6 uint64) []byte {
 	return chanOwnBody(0xd9, entityID, le16(v), a5, a6)
+}
+
+// BuildChanDaEidU8 — 0xda [eid][u8] (lane #59: 6 frames; ORIG prop 0x1a
+// pushCorpseIsEmpty — bool flag 0/1).
+func BuildChanDaEidU8(entityID uint32, v uint8, a5, a6 uint64) []byte {
+	return chanOwnBody(0xda, entityID, []byte{v}, a5, a6)
 }
 
 // BuildChanDaEidU16 — 0xda [eid][u16] (96 frames; golden values 600/120/200
