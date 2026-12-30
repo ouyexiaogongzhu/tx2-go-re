@@ -503,6 +503,12 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 		s.rawSend(e.Sess, protocol.BuildOnMonsterKill(uint32(e.WireEID), uint32(m.EID), uint32(m.EID), 0, 0))
 		s.applyExpGain(e, exp)
 	}
+	// builder-wiring #22 0xd5 (ORIG killMonsterBy @pseudo killMonsterBy.c:514-523):
+	// right after the killer-msg rawSend, BuildEntityProperty(m.EID, 0x15, u8 0)
+	// = wire 0xD5 [eid][u8 kill/corpse flag] via chanWrap to in-range viewers.
+	// golden-1222: 0xd5 frames carry monster eid 0x500cb7 and player eid
+	// 0x700001, value 0x00/0x01 (builders_corpus_golden_test.go op0xd5 cases).
+	s.spawnedBroadcastRaw(protocol.BuildChanD5EidU8(uint32(m.EID), 0, 0, 0))
 	s.grantKillDrop(e, m)
 	// G10 corpse loot: announce the lootable corpse (entity property 0x1a
 	// not-empty + protect ID) and push the showItem loot list (dial2 wire:

@@ -368,6 +368,12 @@ func (s *Server) monsterIdleHealTick(m *monsterRec, now time.Time) {
 			heal = 1
 		}
 		m.Hp = min32(m.Hp+uint32(heal), m.Mhp)
+		// builder-wiring #22 0xd7 (ORIG monsterIdleHealTick.func2 @0xa3f840,
+		// callback slot @:235): BuildEntityProperty(m.EID, 0x17, u32 hp) =
+		// wire 0xD7 [eid][u32 HP] to in-range viewers after each idle heal
+		// tick. golden-1222 0xd7 values 100 (lv1 monHpBase) / 450 (player HP)
+		// confirm the value is the healed HP.
+		s.spawnedBroadcastRaw(protocol.BuildChanD7EidU32(uint32(m.EID), m.Hp, 0, 0))
 	}
 }
 
