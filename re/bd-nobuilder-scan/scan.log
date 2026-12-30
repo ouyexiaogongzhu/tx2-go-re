@@ -1,0 +1,16 @@
+done tw2actcode.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 114, '0x5a': 35, '0x5b': 51}
+done tw2actcodeq.exe: bems=None calls=0 gw={} slots=0 imm={'0x2b': 76, '0x5a': 15, '0x5b': 19}
+done tw2chat.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 47, '0x5a': 9, '0x5b': 9}
+done tw2cluster.exe: bems=None calls=0 gw={} slots=0 imm={'0x2b': 50, '0x5a': 7, '0x5b': 13}
+done tw2ctl.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 50, '0x5a': 9, '0x5b': 17}
+done tw2dbmgr.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 88, '0x5a': 32, '0x5b': 40}
+done tw2game.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 49, '0x5a': 9, '0x5b': 14}
+done tw2gate.exe: bems=0x7e2880 calls=34 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 153, '0x5a': 64, '0x5b': 73}
+done tw2gm.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 114, '0x5a': 36, '0x5b': 49}
+done tw2map.exe: bems=0x7eb380 calls=34 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 153, '0x5a': 65, '0x5b': 73}
+done tw2mini.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 108, '0x5a': 33, '0x5b': 46}
+done tw2native.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 88, '0x5a': 38, '0x5b': 39}
+done tw2server.exe: bems=0x803bc0 calls=38 gw={'0x2b': 1, '0x5a': 1, '0x5b': 15} slots=15 imm={'0x2b': 177, '0x5a': 103, '0x5b': 108}
+done tw2team.exe: bems=None calls=0 gw={'0x2b': 1, '0x5a': 1, '0x5b': 1} slots=0 imm={'0x2b': 47, '0x5a': 10, '0x5b': 9}
+done tw2server.exe: bems=0x803840 calls=38 gw={'0x2b': 1, '0x5a': 1, '0x5b': 15} slots=0 imm={'0x2b': 177, '0x5a': 102, '0x5b': 108}
+SUMMARY WRITTEN

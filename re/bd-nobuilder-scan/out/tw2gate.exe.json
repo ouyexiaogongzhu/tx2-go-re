@@ -1,0 +1,1838 @@
+{
+ "exe": "tw2gate.exe",
+ "path": "/home/vincent/code/tx2djserver/tw2106serverc-v1.1/bin/tw2gate.exe",
+ "nfuncs": 15895,
+ "bems_addr": "0x7e2880",
+ "bems_calls": [
+  {
+   "site": "0x7e5194",
+   "func": "tx2/internal/protocol.BuildBoatStationMap",
+   "hit": {},
+   "imm_sample": {
+    "0x90": [
+     "add    $0x90,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7e52cb",
+   "func": "tx2/internal/protocol.BuildOnMonsterKill",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "movl   $0x0,0x3c(%rsp)"
+    ],
+    "0x4": [
+     "mov    $0x4,%esi"
+    ],
+    "0x48": [
+     "sub    $0x48,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7e5440",
+   "func": "tx2/internal/protocol.BuildQuestDataUpdate",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7e946e",
+   "func": "tx2/internal/protocol.BuildDakStationMap",
+   "hit": {},
+   "imm_sample": {
+    "0x98": [
+     "add    $0x98,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7ebba6",
+   "func": "tx2/internal/protocol.entClientMethod",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "add    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7ebcf9",
+   "func": "tx2/internal/protocol.BuildItemDurUpdate",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7ecd8c",
+   "func": "tx2/internal/protocol.BuildAvatarKoboldSummon",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "add    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7edf8c",
+   "func": "tx2/internal/protocol.BuildAvatarMammonSummon",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "add    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7eeee8",
+   "func": "tx2/internal/protocol.BuildAcceptQuest",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7ef028",
+   "func": "tx2/internal/protocol.BuildFinishQuest",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7ef182",
+   "func": "tx2/internal/protocol.BuildAcceptQuestProbe",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7efa73",
+   "func": "tx2/internal/protocol.BuildProgressBegin",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "movl   $0x0,0x3a(%rsp)"
+    ],
+    "0xa": [
+     "mov    $0xa,%r8d"
+    ]
+   }
+  },
+  {
+   "site": "0x7f2c78",
+   "func": "tx2/internal/protocol.BuildSightAlterPos",
+   "hit": {},
+   "imm_sample": {
+    "0x1c": [
+     "mov    $0x1c,%esi"
+    ],
+    "0x28": [
+     "mov    $0x28,%r8d"
+    ]
+   }
+  },
+  {
+   "site": "0x7f2ee7",
+   "func": "tx2/internal/protocol.BuildSkillsUpdate",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x7f3659",
+   "func": "tx2/internal/protocol.BuildReliveQuest",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "movl   $0x0,0x3a(%rsp)",
+     "movw   $0x0,0x3e(%rsp)"
+    ],
+    "0x6": [
+     "mov    $0x6,%r8d"
+    ],
+    "0x8": [
+     "sar    $0x8,%rcx"
+    ]
+   }
+  },
+  {
+   "site": "0x7f4b80",
+   "func": "tx2/internal/protocol.BuildAvatarStateAdd",
+   "hit": {},
+   "imm_sample": {
+    "0x88": [
+     "add    $0x88,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f6cd6",
+   "func": "tx2/internal/protocol.BuildStoneQuery",
+   "hit": {},
+   "imm_sample": {
+    "0xb0": [
+     "add    $0xb0,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f6dcc",
+   "func": "tx2/internal/protocol.BuildStoneBound",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "add    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f6ee0",
+   "func": "tx2/internal/protocol.BuildAvatarStoneBind",
+   "hit": {},
+   "imm_sample": {
+    "0x60": [
+     "add    $0x60,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f7020",
+   "func": "tx2/internal/protocol.BuildAvatarStoneWhere",
+   "hit": {},
+   "imm_sample": {
+    "0x60": [
+     "add    $0x60,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f74e0",
+   "func": "tx2/internal/protocol.BuildAvatarOrderCoolDown",
+   "hit": {},
+   "imm_sample": {
+    "0x88": [
+     "add    $0x88,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f75c0",
+   "func": "tx2/internal/protocol.BuildAvatarOrderWarmUp",
+   "hit": {},
+   "imm_sample": {
+    "0x1": [
+     "mov    $0x1,%esi"
+    ],
+    "0x48": [
+     "add    $0x48,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x7f778a",
+   "func": "tx2/internal/protocol.BuildAvatarItemCoolDown",
+   "hit": {},
+   "imm_sample": {
+    "0xffffffffffffff80": [
+     "sub    $0xffffffffffffff80,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x991360",
+   "func": "tx2/internal/server.(*Server).pushLevelCurve",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x99c491",
+   "func": "tx2/internal/server.(*Server).consignPushMine",
+   "hit": {},
+   "imm_sample": {}
+  },
+  {
+   "site": "0x9d57cf",
+   "func": "tx2/internal/server.flashFXArm.func1",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "sub    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x9d582f",
+   "func": "tx2/internal/server.flashFXArm.func2",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "sub    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x9d588f",
+   "func": "tx2/internal/server.flashFXArm.func3",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "sub    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0x9d58ef",
+   "func": "tx2/internal/server.flashFXArm.func4",
+   "hit": {},
+   "imm_sample": {
+    "0x40": [
+     "sub    $0x40,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0xa5b625",
+   "func": "tx2/internal/server.(*Server).progressEnd",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "movb   $0x0,0x47(%rsp)"
+    ],
+    "0x1": [
+     "mov    $0x1,%esi"
+    ]
+   }
+  },
+  {
+   "site": "0xa5b922",
+   "func": "tx2/internal/server.(*Server).progressEnd.func1",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "movb   $0x0,0x3f(%rsp)"
+    ],
+    "0x1": [
+     "mov    $0x1,%esi"
+    ],
+    "0x48": [
+     "sub    $0x48,%rsp"
+    ]
+   }
+  },
+  {
+   "site": "0xa61d60",
+   "func": "tx2/internal/server.(*Server).sendInvMoveAck",
+   "hit": {},
+   "imm_sample": {
+    "0x7": [
+     "mov    $0x7,%r12d"
+    ]
+   }
+  },
+  {
+   "site": "0xaaad2b",
+   "func": "tx2/internal/server.(*Server).soulPushEndTime",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "mov    $0x0,%r12d",
+     "movl   $0x0,0x44(%rsp)"
+    ],
+    "0x4": [
+     "mov    $0x4,%esi"
+    ]
+   }
+  },
+  {
+   "site": "0xaaafc0",
+   "func": "tx2/internal/server.(*Server).soulPushSorb",
+   "hit": {},
+   "imm_sample": {
+    "0x0": [
+     "cmpq   $0x0,0x28(%rbx)"
+    ]
+   }
+  }
+ ],
+ "n_bems_calls": 34,
+ "global_writes": {
+  "0x2b": [
+   {
+    "site": "0x532e46",
+    "target": "0x1725b50",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x11f2cff(%rip)"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x532e7c",
+    "target": "0x1725bc0",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x11f2d39(%rip)"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x532e8e",
+    "target": "0x1725bb8",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x11f2d1f(%rip)"
+   }
+  ]
+ },
+ "slot_refs": [],
+ "imm_hits": {
+  "0x2b": [
+   {
+    "site": "0x415baf",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x415bf6",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x418edc",
+    "func": "runtime.SetFinalizer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x418f6a",
+    "func": "runtime.SetFinalizer.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41b8d9",
+    "func": "runtime.gcBgMarkWorker.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41d1e3",
+    "func": "runtime.markrootSpans",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41d36f",
+    "func": "runtime.gcAssistAlloc",
+    "insn": "mov    $0x2b,%eax"
+   },
+   {
+    "site": "0x42719e",
+    "func": "runtime.(*mheap).allocSpan",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x428b96",
+    "func": "runtime.(*pageAlloc).init",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x430120",
+    "func": "runtime.updatememstats",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x436741",
+    "func": "runtime.deferreturn",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x439464",
+    "func": "runtime.printfloat",
+    "insn": "movb   $0x2b,0x1a(%rsp)"
+   },
+   {
+    "site": "0x43aa43",
+    "func": "runtime.releaseSudog",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43b1ec",
+    "func": "runtime.schedinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43b9d7",
+    "func": "runtime.casfrom_Gscanstatus",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43e6c4",
+    "func": "runtime.stoplockedm",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x44e7c6",
+    "func": "runtime.stkobjinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x470185",
+    "func": "strconv.special",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4703a8",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x470500",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x47064d",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x470902",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r12b"
+   },
+   {
+    "site": "0x472b8e",
+    "func": "strconv.ParseInt",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x472fc5",
+    "func": "strconv.Atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x473205",
+    "func": "strconv.underscoreOK",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x475515",
+    "func": "strconv.fmtE",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x475c4b",
+    "func": "strconv.fmtB",
+    "insn": "movb   $0x2b,(%rax,%rsi,1)"
+   },
+   {
+    "site": "0x476002",
+    "func": "strconv.fmtX",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4990fb",
+    "func": "io.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x4a97c5",
+    "func": "time.atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a9b4f",
+    "func": "time.Time.String",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x4aae2c",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4ab30e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4adcf5",
+    "func": "time.parse",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b014e",
+    "func": "time.parseTimeZone",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b02b1",
+    "func": "time.parseSignedOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b05e0",
+    "func": "time.ParseDuration",
+    "insn": "cmp    $0x2b,%sil"
+   },
+   {
+    "site": "0x4b4e16",
+    "func": "time.tzsetOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4c9119",
+    "func": "fmt.(*fmt).fmtUnicode",
+    "insn": "movb   $0x2b,-0x1(%r8,%rdx,1)"
+   },
+   {
+    "site": "0x4c952a",
+    "func": "fmt.(*fmt).fmtInteger",
+    "insn": "movb   $0x2b,-0x1(%rsi,%r10,1)"
+   },
+   {
+    "site": "0x4ca3f8",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4ca408",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "movb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4ca429",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4ca569",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4cb00b",
+    "func": "fmt.(*pp).Flag",
+    "insn": "cmp    $0x2b,%rbx"
+   },
+   {
+    "site": "0x4d19c4",
+    "func": "fmt.(*pp).doPrintf",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x4ed628",
+    "func": "net.parsePort",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x51ea1c",
+    "func": "encoding/xml.structFieldInfo",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x529ee0",
+    "func": "tx2/internal/config.AttrAddText",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x532e46",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x11f2cff(%rip)"
+   },
+   {
+    "site": "0x53cac5",
+    "func": "golang.org/x/text/transform.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x559e19",
+    "func": "encoding/json.(*decodeState).rescanLiteral",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x56286d",
+    "func": "encoding/json.isValidNumber",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x56a954",
+    "func": "encoding/json.stateE",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x573f20",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   },
+   {
+    "site": "0x574576",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   },
+   {
+    "site": "0x5865c4",
+    "func": "math/big.(*Int).Format",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x586ecc",
+    "func": "math/big.scanSign",
+    "insn": "cmp    $0x2b,%al"
+   },
+   {
+    "site": "0x596966",
+    "func": "modernc.org/libc.parseZoneOffset",
+    "insn": "cmp    $0x2b,%r9b"
+   },
+   {
+    "site": "0x596a8c",
+    "func": "modernc.org/libc.parseOffset",
+    "insn": "cmp    $0x2b,%cl"
+   },
+   {
+    "site": "0x5a09d5",
+    "func": "net/url.unescape",
+    "insn": "cmp    $0x2b,%r8b"
+   },
+   {
+    "site": "0x5a0da0",
+    "func": "net/url.unescape",
+    "insn": "cmp    $0x2b,%r9b"
+   },
+   {
+    "site": "0x5a0ef6",
+    "func": "net/url.unescape",
+    "insn": "movb   $0x2b,(%r10,%r9,1)"
+   },
+   {
+    "site": "0x5a12f5",
+    "func": "net/url.escape",
+    "insn": "movb   $0x2b,(%rdx,%r8,1)"
+   },
+   {
+    "site": "0x5a145e",
+    "func": "net/url.escape",
+    "insn": "movb   $0x2b,(%rdx,%rcx,1)"
+   },
+   {
+    "site": "0x5a15f0",
+    "func": "net/url.getScheme",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x5a6245",
+    "func": "modernc.org/sqlite/lib.parseTimezone",
+    "insn": "cmp    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5a7565",
+    "func": "modernc.org/sqlite/lib.computeHMS",
+    "insn": "sar    $0x2b,%r9"
+   },
+   {
+    "site": "0x5a7c79",
+    "func": "modernc.org/sqlite/lib.parseModifier",
+    "insn": "cmp    $0x2b,%esi"
+   },
+   {
+    "site": "0x5af806",
+    "func": "modernc.org/sqlite/lib.Xsqlite3_str_vappendf",
+    "insn": "cmp    $0x2b,%r10d"
+   },
+   {
+    "site": "0x5af80c",
+    "func": "modernc.org/sqlite/lib.Xsqlite3_str_vappendf",
+    "insn": "movb   $0x2b,0x28(%rsp)"
+   },
+   {
+    "site": "0x5b07dc",
+    "func": "modernc.org/sqlite/lib.Xsqlite3_str_vappendf",
+    "insn": "movb   $0x2b,(%rdx)"
+   },
+   {
+    "site": "0x5b46f4",
+    "func": "modernc.org/sqlite/lib.Xsqlite3AtoF",
+    "insn": "cmp    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5b4a82",
+    "func": "modernc.org/sqlite/lib.Xsqlite3AtoF",
+    "insn": "cmp    $0x2b,%r13d"
+   },
+   {
+    "site": "0x5b4ef2",
+    "func": "modernc.org/sqlite/lib.Xsqlite3Atoi64",
+    "insn": "cmp    $0x2b,%ebx"
+   },
+   {
+    "site": "0x5b5463",
+    "func": "modernc.org/sqlite/lib.Xsqlite3GetInt32",
+    "insn": "cmp    $0x2b,%ecx"
+   },
+   {
+    "site": "0x639a68",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprSimplifiedAndOr",
+    "insn": "cmp    $0x2b,%edx"
+   },
+   {
+    "site": "0x640d8f",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprCodeTarget",
+    "insn": "cmp    $0x2b,%edx"
+   },
+   {
+    "site": "0x6430d4",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprIfTrue",
+    "insn": "cmp    $0x2b,%r11d"
+   },
+   {
+    "site": "0x6430e6",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprIfTrue",
+    "insn": "cmp    $0x2b,%r11d"
+   },
+   {
+    "site": "0x6439d3",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprIfFalse",
+    "insn": "cmp    $0x2b,%r12d"
+   },
+   {
+    "site": "0x6439e0",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprIfFalse",
+    "insn": "cmp    $0x2b,%r12d"
+   },
+   {
+    "site": "0x645169",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprImpliesExpr",
+    "insn": "cmp    $0x2b,%r10d"
+   },
+   {
+    "site": "0x6452c5",
+    "func": "modernc.org/sqlite/lib.impliesNotNullRow",
+    "insn": "cmp    $0x2b,%esi"
+   },
+   {
+    "site": "0x68a253",
+    "func": "modernc.org/sqlite/lib.Xsqlite3Pragma",
+    "insn": "cmp    $0x2b,%r9d"
+   },
+   {
+    "site": "0x6c49c2",
+    "func": "modernc.org/sqlite/lib.exprAnalyzeOrTerm",
+    "insn": "mov    $0x2b,%edi"
+   },
+   {
+    "site": "0x6c6313",
+    "func": "modernc.org/sqlite/lib.exprAnalyze",
+    "insn": "cmp    $0x2b,%r11d"
+   },
+   {
+    "site": "0x6d238e",
+    "func": "modernc.org/sqlite/lib.whereLoopAddBtree",
+    "insn": "movw   $0x2b,0x16(%rsi)"
+   },
+   {
+    "site": "0x6e5460",
+    "func": "modernc.org/sqlite/lib.yy_reduce",
+    "insn": "cmp    $0x2b,%edi"
+   },
+   {
+    "site": "0x6ec36e",
+    "func": "modernc.org/sqlite/lib.Xsqlite3GetToken",
+    "insn": "cmp    $0x2b,%edx"
+   },
+   {
+    "site": "0x6fa558",
+    "func": "modernc.org/sqlite/lib.jsonParseValue",
+    "insn": "cmp    $0x2b,%r10d"
+   },
+   {
+    "site": "0x70d8ab",
+    "func": "modernc.org/sqlite/lib.rtreeInit",
+    "insn": "cmp    $0x2b,%r8d"
+   },
+   {
+    "site": "0x710d22",
+    "func": "modernc.org/sqlite/lib.geopolyParseNumber",
+    "insn": "cmp    $0x2b,%r15d"
+   },
+   {
+    "site": "0x71eaac",
+    "func": "modernc.org/sqlite/lib.fts5ConfigSkipLiteral",
+    "insn": "cmp    $0x2b,%edx"
+   },
+   {
+    "site": "0x7223c0",
+    "func": "modernc.org/sqlite/lib.fts5ExprGetToken",
+    "insn": "cmp    $0x2b,%r8d"
+   },
+   {
+    "site": "0x778b61",
+    "func": "tx2/internal/store.(*Db).SaveCharacterShortcut",
+    "insn": "mov    $0x2b,%esi"
+   },
+   {
+    "site": "0x779ef7",
+    "func": "tx2/internal/store.(*Db).SaveCharacterVitals",
+    "insn": "mov    $0x2b,%esi"
+   },
+   {
+    "site": "0x77a3b0",
+    "func": "tx2/internal/store.(*Db).SaveCharacterPhysique",
+    "insn": "mov    $0x2b,%esi"
+   },
+   {
+    "site": "0x780c9b",
+    "func": "tx2/internal/store.ShapeOfPwdSlot",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x7f0663",
+    "func": "tx2/internal/protocol.DecodePickleInts",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x8168f4",
+    "func": "tx2/internal/npcdata.loadInto",
+    "insn": "shr    $0x2b,%r8"
+   },
+   {
+    "site": "0x84e5ea",
+    "func": "crypto/elliptic.(*p256Point).p256BaseMult",
+    "insn": "cmp    $0x2b,%rsi"
+   },
+   {
+    "site": "0x8623b5",
+    "func": "encoding/asn1.appendTimeCommon",
+    "insn": "movb   $0x2b,(%rax,%r8,1)"
+   },
+   {
+    "site": "0x863abf",
+    "func": "encoding/asn1.makeField",
+    "insn": "movq   $0x2b,0xd8(%rsp)"
+   },
+   {
+    "site": "0x863ad3",
+    "func": "encoding/asn1.makeField",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x86ba35",
+    "func": "crypto/ed25519/internal/edwards25519.(*Point).SetBytes",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x887090",
+    "func": "crypto/x509.parseNameConstraintsExtension.func1",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x88c4c6",
+    "func": "crypto/x509.parseRFC2821Mailbox",
+    "insn": "cmp    $0x2b,%r9b"
+   },
+   {
+    "site": "0x8a6f35",
+    "func": "crypto/tls.(*Conn).verifyServerCertificate",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x8a81dc",
+    "func": "crypto/tls.(*clientHandshakeStateTLS13).processHelloRetryRequest",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x8acff5",
+    "func": "crypto/tls.(*clientHelloMsg).marshal.func1.4",
+    "insn": "movb   $0x2b,0x39(%rsp)"
+   },
+   {
+    "site": "0x8b1ba0",
+    "func": "crypto/tls.(*clientHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x8b40cf",
+    "func": "crypto/tls.(*serverHelloMsg).marshal.func1.2",
+    "insn": "movb   $0x2b,0x39(%rsp)"
+   },
+   {
+    "site": "0x8b6b40",
+    "func": "crypto/tls.(*serverHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x8b6bef",
+    "func": "crypto/tls.(*serverHelloMsg).unmarshal",
+    "insn": "cmp    $0x2b,%dx"
+   },
+   {
+    "site": "0x8d8425",
+    "func": "vendor/golang.org/x/text/transform.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x8fd7a8",
+    "func": "net/http.(*http2serverConn).serve",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x8ffe88",
+    "func": "net/http.(*http2serverConn).processFrameFromReader",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x937332",
+    "func": "tx2/internal/navgrid.Load",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9387ee",
+    "func": "tx2/internal/server.(*Server).actCodeGate",
+    "insn": "movq   $0x2b,0x8(%rsp)"
+   },
+   {
+    "site": "0x9400d4",
+    "func": "tx2/internal/server.(*Server).aoiProbeOn0x07Locked",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x940315",
+    "func": "tx2/internal/server.(*Server).aoiProbeOn0x07Locked",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x94a8c3",
+    "func": "tx2/internal/server.(*Server).logUnknownIe",
+    "insn": "movq   $0x2b,0x3a0(%rsp)"
+   },
+   {
+    "site": "0x95660f",
+    "func": "tx2/internal/server.(*Server).onAccountLogin",
+    "insn": "mov    $0x2b,%r9d"
+   },
+   {
+    "site": "0x95b467",
+    "func": "tx2/internal/server.(*Server).selectCharacter",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x979d5d",
+    "func": "tx2/internal/server.(*Server).vitalsRegenTick",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9ab089",
+    "func": "tx2/internal/server.(*Server).checkDaks",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9afec3",
+    "func": "tx2/internal/server.(*Server).onDakArrive",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9d86d3",
+    "func": "tx2/internal/server.friendFuncName",
+    "insn": "cmp    $0x2b,%rax"
+   },
+   {
+    "site": "0x9e5dca",
+    "func": "tx2/internal/server.(*Server).flushFriendPend",
+    "insn": "mov    $0x2b,%edi"
+   },
+   {
+    "site": "0x9e6ff0",
+    "func": "tx2/internal/server.(*Server).friendAnnounceOffline",
+    "insn": "mov    $0x2b,%edi"
+   },
+   {
+    "site": "0x9f4acb",
+    "func": "tx2/internal/server.(*Server).gmMux.func21",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9f4cb7",
+    "func": "tx2/internal/server.(*Server).gmMux.func21",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x9fe96c",
+    "func": "tx2/internal/server.(*Server).gmNpcRows",
+    "insn": "shr    $0x2b,%rdx"
+   },
+   {
+    "site": "0xa02adc",
+    "func": "tx2/internal/server.(*Server).guideNpcPushEx",
+    "insn": "shr    $0x2b,%rbx"
+   },
+   {
+    "site": "0xa02fe5",
+    "func": "tx2/internal/server.(*Server).guideNpcPushEx",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa0572b",
+    "func": "tx2/internal/server.(*Server).onGoToHell",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa0e9b1",
+    "func": "tx2/internal/server.checkKeep",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa15b95",
+    "func": "tx2/internal/server.(*Server).pushLoad",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa185a3",
+    "func": "tx2/internal/server.(*Server).mfRemove",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa3e158",
+    "func": "tx2/internal/server.(*Server).onNpcPortAnswer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa433f7",
+    "func": "tx2/internal/server.(*Server).petRemove",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa4f256",
+    "func": "tx2/internal/server.(*Server).portalTeleport",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa51134",
+    "func": "tx2/internal/server.(*Server).portalTeleport.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa606a7",
+    "func": "tx2/internal/server.ExchangeInvP",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa62a8b",
+    "func": "tx2/internal/server.ParseDoEmote",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa7c801",
+    "func": "tx2/internal/server.servedSpacesText",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xa81519",
+    "func": "tx2/internal/server.(*Server).Start",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0xaa9d1b",
+    "func": "tx2/internal/server.(*Server).soulTryLearnNext",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xac99a4",
+    "func": "tx2/internal/server.(*Server).checkStones",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xad9540",
+    "func": "tx2/internal/server.(*Server).tradeSendCancel",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0xaeef6f",
+    "func": "main.main.func4.1",
+    "insn": "movq   $0x2b,0x120(%rsp)"
+   },
+   {
+    "site": "0xaeefaf",
+    "func": "main.main.func4.1",
+    "insn": "mov    $0x2b,%r11d"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x45a894",
+    "func": "runtime.showfuncinfo",
+    "insn": "cmp    $0x5a,%cl"
+   },
+   {
+    "site": "0x4a888f",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x4a88e0",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x4aacce",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x5a,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4ad866",
+    "func": "time.parse",
+    "insn": "cmpb   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x4fbe58",
+    "func": "strings.ToLower",
+    "insn": "cmp    $0x5a,%r8b"
+   },
+   {
+    "site": "0x52ca74",
+    "func": "tx2/internal/config.parseDakWindows",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x532e7c",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x11f2d39(%rip)"
+   },
+   {
+    "site": "0x53637d",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x5a624a",
+    "func": "modernc.org/sqlite/lib.parseTimezone",
+    "insn": "cmp    $0x5a,%ebx"
+   },
+   {
+    "site": "0x5c4deb",
+    "func": "modernc.org/sqlite/lib.Xsqlite3PCacheBufferSetup",
+    "insn": "cmp    $0x5a,%eax"
+   },
+   {
+    "site": "0x617100",
+    "func": "modernc.org/sqlite/lib.Xsqlite3VdbeExec",
+    "insn": "cmp    $0x5a,%r12d"
+   },
+   {
+    "site": "0x69530e",
+    "func": "modernc.org/sqlite/lib.pushOntoSorter",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x69c82c",
+    "func": "modernc.org/sqlite/lib.generateOutputSubroutine",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x69dc65",
+    "func": "modernc.org/sqlite/lib.multiSelectOrderBy",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x6a99c6",
+    "func": "modernc.org/sqlite/lib.Xsqlite3Select",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x6de82b",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeInit",
+    "insn": "cmp    $0x5a,%r11d"
+   },
+   {
+    "site": "0x6def6f",
+    "func": "modernc.org/sqlite/lib.windowAggStep",
+    "insn": "cmp    $0x5a,%r9d"
+   },
+   {
+    "site": "0x6df744",
+    "func": "modernc.org/sqlite/lib.windowAggFinal",
+    "insn": "cmp    $0x5a,%r10d"
+   },
+   {
+    "site": "0x6dfc74",
+    "func": "modernc.org/sqlite/lib.windowFullScan",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x6e0899",
+    "func": "modernc.org/sqlite/lib.windowIfNewPeer",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x6e0f60",
+    "func": "modernc.org/sqlite/lib.windowCodeOp",
+    "insn": "cmp    $0x5a,%r11d"
+   },
+   {
+    "site": "0x6e1f26",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "cmp    $0x5a,%r9d"
+   },
+   {
+    "site": "0x6e22e7",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x6e2775",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "cmp    $0x5a,%edx"
+   },
+   {
+    "site": "0x6e2ad2",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "cmp    $0x5a,%r9d"
+   },
+   {
+    "site": "0x6e2d20",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "cmp    $0x5a,%r9d"
+   },
+   {
+    "site": "0x6e304f",
+    "func": "modernc.org/sqlite/lib.Xsqlite3WindowCodeStep",
+    "insn": "cmp    $0x5a,%edx"
+   },
+   {
+    "site": "0x6e5d45",
+    "func": "modernc.org/sqlite/lib.yy_reduce",
+    "insn": "cmp    $0x5a,%edi"
+   },
+   {
+    "site": "0x6ea701",
+    "func": "modernc.org/sqlite/lib.yy_reduce",
+    "insn": "mov    $0x5a,%edi"
+   },
+   {
+    "site": "0x752548",
+    "func": "modernc.org/sqlite/lib.sqlite3Fts5UnicodeCatParse",
+    "insn": "cmp    $0x5a,%ebx"
+   },
+   {
+    "site": "0x75c1ea",
+    "func": "modernc.org/sqlite/lib.init",
+    "insn": "add    $0x5a,%rdx"
+   },
+   {
+    "site": "0x781b10",
+    "func": "tx2/internal/store.rowToCharacter",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x862331",
+    "func": "encoding/asn1.appendTimeCommon",
+    "insn": "movb   $0x5a,(%rax,%rcx,1)"
+   },
+   {
+    "site": "0x9497e9",
+    "func": "tx2/internal/server.(*Server).onBaseAppPacketLocked",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x95d192",
+    "func": "tx2/internal/server.(*Server).selectCharacter",
+    "insn": "cmp    $0x5a,%rsi"
+   },
+   {
+    "site": "0x95d196",
+    "func": "tx2/internal/server.(*Server).selectCharacter",
+    "insn": "mov    $0x5a,%r8d"
+   },
+   {
+    "site": "0x96a0e4",
+    "func": "tx2/internal/server.(*Server).aoiEnter",
+    "insn": "cmp    $0x5a,%rsi"
+   },
+   {
+    "site": "0x96a0e8",
+    "func": "tx2/internal/server.(*Server).aoiEnter",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x96a0f7",
+    "func": "tx2/internal/server.(*Server).aoiEnter",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x96a27d",
+    "func": "tx2/internal/server.(*Server).aoiEnter",
+    "insn": "mov    $0x5a,%r9d"
+   },
+   {
+    "site": "0x96a4c4",
+    "func": "tx2/internal/server.(*Server).aoiEnter",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x97932e",
+    "func": "tx2/internal/server.(*Server).ppRegenTick",
+    "insn": "cmp    $0x5a,%r12"
+   },
+   {
+    "site": "0x979334",
+    "func": "tx2/internal/server.(*Server).ppRegenTick",
+    "insn": "movq   $0x5a,0x150(%r10)"
+   },
+   {
+    "site": "0x9827a4",
+    "func": "tx2/internal/server.(*Server).boatLandingFor",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0x9a3309",
+    "func": "tx2/internal/server.(*Server).onReconsignItem",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x9a36d3",
+    "func": "tx2/internal/server.(*Server).onReconsignItem",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x9bd086",
+    "func": "tx2/internal/server.(*Server).onDakDrawIncome",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x9be626",
+    "func": "tx2/internal/server.(*Server).onDakDrawCorpus",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x9e20f1",
+    "func": "tx2/internal/server.(*Server).friendTPConsentLocal",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa3cf7c",
+    "func": "tx2/internal/server.(*Server).onNpcPortUse",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa3d954",
+    "func": "tx2/internal/server.(*Server).onNpcPortAnswer",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa462fa",
+    "func": "tx2/internal/server.(*Server).petFollowStep",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa53664",
+    "func": "tx2/internal/server.(*Server).portalAttrStream",
+    "insn": "cmp    $0x5a,%rdx"
+   },
+   {
+    "site": "0xa53668",
+    "func": "tx2/internal/server.(*Server).portalAttrStream",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa55915",
+    "func": "tx2/internal/server.resolvePortalGeometry",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa5a872",
+    "func": "tx2/internal/server.(*Server).usePPRestoreItem",
+    "insn": "cmp    $0x5a,%rdx"
+   },
+   {
+    "site": "0xa5a878",
+    "func": "tx2/internal/server.(*Server).usePPRestoreItem",
+    "insn": "movq   $0x5a,0x150(%rcx)"
+   },
+   {
+    "site": "0xa63924",
+    "func": "tx2/internal/server.(*Server).pushEmote",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa6e9b7",
+    "func": "tx2/internal/server.stacksHandler.func1",
+    "insn": "mov    $0x5a,%ecx"
+   },
+   {
+    "site": "0xa8a5a7",
+    "func": "tx2/internal/server.(*Server).onGuideBuy",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0xa9988b",
+    "func": "tx2/internal/server.(*Server).skillResolveState",
+    "insn": "mov    $0x5a,%edi"
+   },
+   {
+    "site": "0xa9989d",
+    "func": "tx2/internal/server.(*Server).skillResolveState",
+    "insn": "mov    $0x5a,%edx"
+   },
+   {
+    "site": "0xaad5f7",
+    "func": "tx2/internal/server.(*Server).onShapeShift",
+    "insn": "mov    $0x5a,%ebx"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x486938",
+    "func": "reflect.(*rtype).Name",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4cc9a6",
+    "func": "fmt.(*pp).fmtBytes",
+    "insn": "movb   $0x5b,(%r11,%rdx,1)"
+   },
+   {
+    "site": "0x4cf0d1",
+    "func": "fmt.(*pp).printValue",
+    "insn": "movb   $0x5b,(%r11,%r9,1)"
+   },
+   {
+    "site": "0x4d08cf",
+    "func": "fmt.(*pp).argNumber",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x4e5f8f",
+    "func": "net.addrList.forResolve",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4e6857",
+    "func": "net.SplitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x4e69f4",
+    "func": "net.SplitHostPort",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x4fdfae",
+    "func": "path/filepath.Match",
+    "insn": "cmp    $0x5b,%r9b"
+   },
+   {
+    "site": "0x4fdfc5",
+    "func": "path/filepath.Match",
+    "insn": "cmp    $0x5b,%r9b"
+   },
+   {
+    "site": "0x4fe20d",
+    "func": "path/filepath.matchChunk",
+    "insn": "cmp    $0x5b,%r8b"
+   },
+   {
+    "site": "0x514a09",
+    "func": "encoding/xml.(*printer).marshalValue",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x521d6c",
+    "func": "encoding/xml.(*Decoder).rawToken",
+    "insn": "cmp    $0x5b,%al"
+   },
+   {
+    "site": "0x532e8e",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x11f2d1f(%rip)"
+   },
+   {
+    "site": "0x5392e7",
+    "func": "tx2/internal/logg.New",
+    "insn": "mov    $0x5b,%edi"
+   },
+   {
+    "site": "0x564630",
+    "func": "encoding/json.arrayEncoder.encode",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x568310",
+    "func": "encoding/json.Indent",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x568325",
+    "func": "encoding/json.Indent",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x568e00",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x568ec1",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x57400a",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x5b,%r11b"
+   },
+   {
+    "site": "0x57676e",
+    "func": "regexp/syntax.(*parser).parseNamedClass",
+    "insn": "cmpb   $0x5b,(%rbx)"
+   },
+   {
+    "site": "0x5774ac",
+    "func": "regexp/syntax.(*parser).parseClass",
+    "insn": "cmpb   $0x5b,(%rdx)"
+   },
+   {
+    "site": "0x5a060e",
+    "func": "net/url.shouldEscape",
+    "insn": "cmp    $0x5b,%al"
+   },
+   {
+    "site": "0x5a2394",
+    "func": "net/url.parseHost",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x5a2be6",
+    "func": "net/url.validEncoded",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x5a40a6",
+    "func": "net/url.splitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x5b4316",
+    "func": "modernc.org/sqlite/lib.Xsqlite3Dequote",
+    "insn": "cmp    $0x5b,%edx"
+   },
+   {
+    "site": "0x603431",
+    "func": "modernc.org/sqlite/lib.Xsqlite3VdbeDisplayP4",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6170f4",
+    "func": "modernc.org/sqlite/lib.Xsqlite3VdbeExec",
+    "insn": "cmp    $0x5b,%r12d"
+   },
+   {
+    "site": "0x641afb",
+    "func": "modernc.org/sqlite/lib.Xsqlite3ExprCodeTarget",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6727f4",
+    "func": "modernc.org/sqlite/lib.Xsqlite3_strglob",
+    "insn": "mov    $0x5b,%esi"
+   },
+   {
+    "site": "0x6e5d40",
+    "func": "modernc.org/sqlite/lib.yy_reduce",
+    "insn": "cmp    $0x5b,%edi"
+   },
+   {
+    "site": "0x6ed066",
+    "func": "modernc.org/sqlite/lib.Xsqlite3_complete",
+    "insn": "cmp    $0x5b,%r8d"
+   },
+   {
+    "site": "0x6f87f5",
+    "func": "modernc.org/sqlite/lib.jsonAppendSeparator",
+    "insn": "cmp    $0x5b,%esi"
+   },
+   {
+    "site": "0x6f8fd2",
+    "func": "modernc.org/sqlite/lib.jsonRenderNode",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6f9f15",
+    "func": "modernc.org/sqlite/lib.jsonParseValue",
+    "insn": "cmp    $0x5b,%r10d"
+   },
+   {
+    "site": "0x6fb2a3",
+    "func": "modernc.org/sqlite/lib.jsonLookupStep",
+    "insn": "cmp    $0x5b,%r12d"
+   },
+   {
+    "site": "0x6fb66f",
+    "func": "modernc.org/sqlite/lib.jsonLookupStep",
+    "insn": "cmp    $0x5b,%r10d"
+   },
+   {
+    "site": "0x6fc458",
+    "func": "modernc.org/sqlite/lib.jsonArrayFunc",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6fc8d0",
+    "func": "modernc.org/sqlite/lib.jsonExtractFunc",
+    "insn": "cmp    $0x5b,%edx"
+   },
+   {
+    "site": "0x6fc9ef",
+    "func": "modernc.org/sqlite/lib.jsonExtractFunc",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6fe3b9",
+    "func": "modernc.org/sqlite/lib.jsonArrayStep",
+    "insn": "mov    $0x5b,%ecx"
+   },
+   {
+    "site": "0x6fe772",
+    "func": "modernc.org/sqlite/lib.jsonGroupInverse",
+    "insn": "cmp    $0x5b,%edi"
+   },
+   {
+    "site": "0x711035",
+    "func": "modernc.org/sqlite/lib.geopolyParseJson",
+    "insn": "cmp    $0x5b,%edx"
+   },
+   {
+    "site": "0x7110a9",
+    "func": "modernc.org/sqlite/lib.geopolyParseJson",
+    "insn": "cmp    $0x5b,%esi"
+   },
+   {
+    "site": "0x71ec67",
+    "func": "modernc.org/sqlite/lib.fts5Dequote",
+    "insn": "cmp    $0x5b,%ebx"
+   },
+   {
+    "site": "0x71ed40",
+    "func": "modernc.org/sqlite/lib.sqlite3Fts5Dequote",
+    "insn": "cmp    $0x5b,%edx"
+   },
+   {
+    "site": "0x71fd74",
+    "func": "modernc.org/sqlite/lib.fts5ConfigGobbleWord",
+    "insn": "cmp    $0x5b,%edi"
+   },
+   {
+    "site": "0x722ed5",
+    "func": "modernc.org/sqlite/lib.sqlite3Fts5ExprPattern",
+    "insn": "movb   $0x5b,(%rdx)"
+   },
+   {
+    "site": "0x777db7",
+    "func": "tx2/internal/store.(*Db).UpdateCharacterBirthplacePos",
+    "insn": "mov    $0x5b,%esi"
+   },
+   {
+    "site": "0x77b9a0",
+    "func": "tx2/internal/store.denormalizeValue",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x88cea6",
+    "func": "crypto/x509.matchURIConstraint",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x8909c6",
+    "func": "crypto/x509.(*Certificate).VerifyHostname",
+    "insn": "cmpb   $0x5b,(%rbx)"
+   },
+   {
+    "site": "0x8a7727",
+    "func": "crypto/tls.hostnameInSNI",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x8ea859",
+    "func": "vendor/golang.org/x/net/http/httpproxy.(*config).init",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x8ed98a",
+    "func": "net/http.scanETag",
+    "insn": "cmp    $0x5b,%r9b"
+   },
+   {
+    "site": "0x93935d",
+    "func": "tx2/internal/server.(*Server).actCodeRelease",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x956bae",
+    "func": "tx2/internal/server.(*Server).onAccountLogin",
+    "insn": "cmp    $0x5b,%r9b"
+   },
+   {
+    "site": "0x95de9d",
+    "func": "tx2/internal/server.(*Server).selectCharacter",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x962146",
+    "func": "tx2/internal/server.(*Server).onWorldChatIE",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x976028",
+    "func": "tx2/internal/server.(*Server).aoiVisTick",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x99e283",
+    "func": "tx2/internal/server.(*Server).onConsignItem",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x9af3f1",
+    "func": "tx2/internal/server.(*Server).onDakArrive",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x9c0477",
+    "func": "tx2/internal/server.(*Server).playerDie",
+    "insn": "mov    $0x5b,%esi"
+   },
+   {
+    "site": "0x9c217b",
+    "func": "tx2/internal/server.(*Server).diagTick",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x9deeb8",
+    "func": "tx2/internal/server.(*Server).friendTeleportAct",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x9e1314",
+    "func": "tx2/internal/server.(*Server).onFriendLeadBy",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa43646",
+    "func": "tx2/internal/server.(*Server).petRemove",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa5f383",
+    "func": "tx2/internal/server.(*Server).tempBossSpawnOne",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa61f74",
+    "func": "tx2/internal/server.(*Server).sendInvMoveAck",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa660ce",
+    "func": "tx2/internal/server.(*Server).mountUp",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa72854",
+    "func": "tx2/internal/server.repairBlockReason",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0xa7c980",
+    "func": "tx2/internal/server.u32ListText",
+    "insn": "movb   $0x5b,(%rax)"
+   }
+  ]
+ },
+ "imm_capped": {}
+}

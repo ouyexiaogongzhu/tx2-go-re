@@ -1,0 +1,424 @@
+{
+ "exe": "tw2ctl.exe",
+ "path": "/home/vincent/code/tx2djserver/tw2106serverc-v1.1/bin/tw2ctl.exe",
+ "nfuncs": 4433,
+ "bems_addr": null,
+ "bems_calls": [],
+ "n_bems_calls": 0,
+ "global_writes": {
+  "0x2b": [
+   {
+    "site": "0x504826",
+    "target": "0x6bad48",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x1b6517(%rip)"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x50485c",
+    "target": "0x6badb8",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x1b6551(%rip)"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x50486e",
+    "target": "0x6badb0",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x1b6537(%rip)"
+   }
+  ]
+ },
+ "slot_refs": [],
+ "imm_hits": {
+  "0x2b": [
+   {
+    "site": "0x4153af",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4153f6",
+    "func": "runtime.heapBitsSetTypeGCProg",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4186dc",
+    "func": "runtime.SetFinalizer",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41876a",
+    "func": "runtime.SetFinalizer.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41b0d9",
+    "func": "runtime.gcBgMarkWorker.func2",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41c9e3",
+    "func": "runtime.markrootSpans",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x41cb6f",
+    "func": "runtime.gcAssistAlloc",
+    "insn": "mov    $0x2b,%eax"
+   },
+   {
+    "site": "0x42699e",
+    "func": "runtime.(*mheap).allocSpan",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x428396",
+    "func": "runtime.(*pageAlloc).init",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4343c1",
+    "func": "runtime.deferreturn",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x4370e4",
+    "func": "runtime.printfloat",
+    "insn": "movb   $0x2b,0x1a(%rsp)"
+   },
+   {
+    "site": "0x4386c3",
+    "func": "runtime.releaseSudog",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x438e6c",
+    "func": "runtime.schedinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x439657",
+    "func": "runtime.casfrom_Gscanstatus",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x43c344",
+    "func": "runtime.stoplockedm",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x44c286",
+    "func": "runtime.stkobjinit",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x46c37b",
+    "func": "io.init",
+    "insn": "movq   $0x2b,0x8(%rax)"
+   },
+   {
+    "site": "0x46d125",
+    "func": "strconv.special",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46d348",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46d4a0",
+    "func": "strconv.(*decimal).set",
+    "insn": "cmp    $0x2b,%dil"
+   },
+   {
+    "site": "0x46d5ed",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x46d8a2",
+    "func": "strconv.readFloat",
+    "insn": "cmp    $0x2b,%r12b"
+   },
+   {
+    "site": "0x46fb0e",
+    "func": "strconv.ParseInt",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x46ff45",
+    "func": "strconv.Atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x470185",
+    "func": "strconv.underscoreOK",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x472495",
+    "func": "strconv.fmtE",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x472bcb",
+    "func": "strconv.fmtB",
+    "insn": "movb   $0x2b,(%rax,%rsi,1)"
+   },
+   {
+    "site": "0x472f82",
+    "func": "strconv.fmtX",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x49c9e5",
+    "func": "time.atoi",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x49cd6f",
+    "func": "time.Time.String",
+    "insn": "mov    $0x2b,%ecx"
+   },
+   {
+    "site": "0x49e04c",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x49e52e",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x2b,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a0f15",
+    "func": "time.parse",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a336e",
+    "func": "time.parseTimeZone",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a34d1",
+    "func": "time.parseSignedOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4a6696",
+    "func": "time.tzsetOffset",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b64f9",
+    "func": "fmt.(*fmt).fmtUnicode",
+    "insn": "movb   $0x2b,-0x1(%r8,%rdx,1)"
+   },
+   {
+    "site": "0x4b690a",
+    "func": "fmt.(*fmt).fmtInteger",
+    "insn": "movb   $0x2b,-0x1(%rsi,%r10,1)"
+   },
+   {
+    "site": "0x4b77d8",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4b77e8",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "movb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b7809",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4b7949",
+    "func": "fmt.(*fmt).fmtFloat",
+    "insn": "cmpb   $0x2b,(%rax)"
+   },
+   {
+    "site": "0x4beb24",
+    "func": "fmt.(*pp).doPrintf",
+    "insn": "cmp    $0x2b,%r10b"
+   },
+   {
+    "site": "0x4c6aad",
+    "func": "encoding/json.isValidNumber",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4cea34",
+    "func": "encoding/json.stateE",
+    "insn": "cmp    $0x2b,%bl"
+   },
+   {
+    "site": "0x4e5a68",
+    "func": "net.parsePort",
+    "insn": "cmp    $0x2b,%dl"
+   },
+   {
+    "site": "0x4f62dc",
+    "func": "encoding/xml.structFieldInfo",
+    "insn": "mov    $0x2b,%ebx"
+   },
+   {
+    "site": "0x504826",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x2b,0x1b6517(%rip)"
+   },
+   {
+    "site": "0x511bc0",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   },
+   {
+    "site": "0x512216",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x2b,%r11b"
+   }
+  ],
+  "0x5a": [
+   {
+    "site": "0x458294",
+    "func": "runtime.showfuncinfo",
+    "insn": "cmp    $0x5a,%cl"
+   },
+   {
+    "site": "0x49baaf",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x49bb00",
+    "func": "time.nextStdChunk",
+    "insn": "cmp    $0x5a,%r8"
+   },
+   {
+    "site": "0x49deee",
+    "func": "time.Time.AppendFormat",
+    "insn": "movb   $0x5a,(%rbx,%r11,1)"
+   },
+   {
+    "site": "0x4a0a86",
+    "func": "time.parse",
+    "insn": "cmpb   $0x5a,(%rax)"
+   },
+   {
+    "site": "0x4c1598",
+    "func": "strings.ToLower",
+    "insn": "cmp    $0x5a,%r8b"
+   },
+   {
+    "site": "0x500274",
+    "func": "tx2/internal/config.parseDakWindows",
+    "insn": "mov    $0x5a,%ebx"
+   },
+   {
+    "site": "0x50485c",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,0x1b6551(%rip)"
+   },
+   {
+    "site": "0x507d5d",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5a,(%rax)"
+   }
+  ],
+  "0x5b": [
+   {
+    "site": "0x47e478",
+    "func": "reflect.(*rtype).Name",
+    "insn": "cmp    $0x5b,%sil"
+   },
+   {
+    "site": "0x4b9b06",
+    "func": "fmt.(*pp).fmtBytes",
+    "insn": "movb   $0x5b,(%r11,%rdx,1)"
+   },
+   {
+    "site": "0x4bc231",
+    "func": "fmt.(*pp).printValue",
+    "insn": "movb   $0x5b,(%r11,%r9,1)"
+   },
+   {
+    "site": "0x4bda2f",
+    "func": "fmt.(*pp).argNumber",
+    "insn": "cmp    $0x5b,%dl"
+   },
+   {
+    "site": "0x4c8870",
+    "func": "encoding/json.arrayEncoder.encode",
+    "insn": "mov    $0x5b,%ebx"
+   },
+   {
+    "site": "0x4cc550",
+    "func": "encoding/json.Indent",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4cc565",
+    "func": "encoding/json.Indent",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4ccee0",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4ccfa1",
+    "func": "encoding/json.stateBeginValue",
+    "insn": "cmp    $0x5b,%bl"
+   },
+   {
+    "site": "0x4df4f7",
+    "func": "net.SplitHostPort",
+    "insn": "cmpb   $0x5b,(%rax)"
+   },
+   {
+    "site": "0x4df694",
+    "func": "net.SplitHostPort",
+    "insn": "movb   $0x5b,0x10(%rsp)"
+   },
+   {
+    "site": "0x4f962c",
+    "func": "encoding/xml.(*Decoder).rawToken",
+    "insn": "cmp    $0x5b,%al"
+   },
+   {
+    "site": "0x50486e",
+    "func": "tx2/internal/config.init",
+    "insn": "movq   $0x5b,0x1b6537(%rip)"
+   },
+   {
+    "site": "0x511caa",
+    "func": "regexp/syntax.parse",
+    "insn": "cmp    $0x5b,%r11b"
+   },
+   {
+    "site": "0x51440e",
+    "func": "regexp/syntax.(*parser).parseNamedClass",
+    "insn": "cmpb   $0x5b,(%rbx)"
+   },
+   {
+    "site": "0x51514c",
+    "func": "regexp/syntax.(*parser).parseClass",
+    "insn": "cmpb   $0x5b,(%rdx)"
+   },
+   {
+    "site": "0x521f66",
+    "func": "main.parseINI",
+    "insn": "cmpb   $0x5b,(%rax)"
+   }
+  ]
+ },
+ "imm_capped": {}
+}
