@@ -19,6 +19,12 @@ package protocol
 //     時另取內部 op = u16le @6（payload 首 2B）；sess4 @2..6 一律不比。
 //   - 正規化形 = group 內恆定位元組前綴（'??' 遮罩變動位，樣本<5 全遮罩）
 //     ＋ 全長度集合。
+//   - lane gate-fix-wiring #12（2026-12-30）：形庫 schema 2
+//     golden_shapes.v2.json 改真 op byte（byte@6）為內部 key（91a/91b spec：
+//     v1 LE16@6:8 的 byte7 混 movement x-float 低 byte／bodyLen 高 byte）＋
+//     eid 位（信封 bytes 9..12）遮罩＋ 0x8200 公式化長度級（len=0x23+
+//     name_len，Lane 89）。閘對 v1（LE16）key 未命中時退試 byte-op key；
+//     載 v2 用 LoadWireGateFile／TX2_WIRE_GATE_DATA，v1 正本預設不變。
 //
 // 純檢查不依賴 env：ValidateFrameShape 恆回違規清單（空＝PASS）；
 // 模式只在 CheckOutbound / GateOutbound 生效。
@@ -52,20 +58,24 @@ const (
 
 // goldenShape：形庫單條（golden_shapes.json "shapes" 元素）
 type goldenShape struct {
-	OuterOp      string   `json:"outer_op"`
-	InnerOp      *string  `json:"inner_op"`
-	Count        int      `json:"count"`
-	Flows        []string `json:"flows"`
-	Lengths      []int    `json:"lengths"`
-	LengthClass  struct {
+	OuterOp     string   `json:"outer_op"`
+	InnerOp     *string  `json:"inner_op"`
+	Count       int      `json:"count"`
+	Flows       []string `json:"flows"`
+	Lengths     []int    `json:"lengths"`
+	LengthClass struct {
 		Min int `json:"min"`
 		Max int `json:"max"`
 	} `json:"length_class"`
-	PrefixOffset int    `json:"prefix_offset"`
-	Prefix       string `json:"prefix"` // 16 進位，變動位元組為 '??'
-	ConstBytes   int    `json:"const_bytes"`
-	MaskedBytes  int    `json:"masked_bytes"`
-	Samples      []string `json:"samples"`
+	// schema 2（lane gate-fix-wiring #12）：公式化長度級——len = base+var，
+	// var ∈ [min_var, max_var]（0x8200：len=0x23+name_len，Lane 89 實證；
+	// 0x80/0x81 無已證公式，維持離散集）。
+	LengthFormula *lenFormula `json:"length_formula,omitempty"`
+	PrefixOffset  int         `json:"prefix_offset"`
+	Prefix        string      `json:"prefix"` // 16 進位，變動位元組為 '??'
+	ConstBytes    int         `json:"const_bytes"`
+	MaskedBytes   int         `json:"masked_bytes"`
+	Samples       []string    `json:"samples"`
 
 	// 載入時預解析
 	key        string // "outer|inner"（inner 空＝非信封）
@@ -74,28 +84,42 @@ type goldenShape struct {
 	nearestLen func(n int) int
 }
 
+// lenFormula：形庫 schema 2 公式化長度級。Var 為欄位名（人讀）；
+// ok 判定長度是否落 [base+min_var, base+max_var] 連續級內。
+type lenFormula struct {
+	Var    string `json:"var"`
+	Base   int    `json:"base"`
+	MinVar int    `json:"min_var"`
+	MaxVar int    `json:"max_var"`
+}
+
+func (f *lenFormula) ok(n int) bool {
+	v := n - f.Base
+	return v >= f.MinVar && v <= f.MaxVar
+}
+
 type goldenShapesFile struct {
-	Schema                 int           `json:"schema"`
-	Source                 string        `json:"source"`
-	SourceFrameCount       int           `json:"source_frame_count"`
-	ShapeCount             int           `json:"shape_count"`
-	DroppedSingletonGroups int           `json:"dropped_singleton_groups"`
-	MinShapeCount          int           `json:"min_shape_count"`
+	Schema                 int            `json:"schema"`
+	Source                 string         `json:"source"`
+	SourceFrameCount       int            `json:"source_frame_count"`
+	ShapeCount             int            `json:"shape_count"`
+	DroppedSingletonGroups int            `json:"dropped_singleton_groups"`
+	MinShapeCount          int            `json:"min_shape_count"`
 	Shapes                 []*goldenShape `json:"shapes"`
 }
 
 // Violation：驗形違規明細
 type Violation struct {
-	Op          string // outer op hex，如 "0x0198"
-	InnerOp     string // 內部 op hex；非信封幀為 ""
-	Kind        string // unknown-op | unknown-inner | bad-length | prefix-mismatch | too-short
-	HexPrefix   string // 幀前 8 位元組 hex（不足則全幀）
-	Detail      string // 人讀明細（引 spec 檔名／golden 形）
-	NearestOp   string // 最接近 golden 形的 outer op
+	Op           string // outer op hex，如 "0x0198"
+	InnerOp      string // 內部 op hex；非信封幀為 ""
+	Kind         string // unknown-op | unknown-inner | bad-length | prefix-mismatch | too-short
+	HexPrefix    string // 幀前 8 位元組 hex（不足則全幀）
+	Detail       string // 人讀明細（引 spec 檔名／golden 形）
+	NearestOp    string // 最接近 golden 形的 outer op
 	NearestInner string
-	NearestDist int    // 恆定位置不符數（0＝形同、僅長度異）
-	NearestLen  int    // 最接近 golden 形的最近長度級
-	Source      string // tag 命中的 spec："spec:<frame>"；無則 ""
+	NearestDist  int    // 恆定位置不符數（0＝形同、僅長度異）
+	NearestLen   int    // 最接近 golden 形的最近長度級
+	Source       string // tag 命中的 spec："spec:<frame>"；無則 ""
 }
 
 func (v *Violation) String() string {
@@ -131,13 +155,13 @@ type wgSpecSample struct {
 }
 
 type wgSpecDoc struct {
-	Frame       string           `json:"frame"`
+	Frame       string         `json:"frame"`
 	Fields      []wgSpecField  `json:"fields"`
 	OrigSamples []wgSpecSample `json:"orig_samples"`
 
-	name     string          // 檔名（含 spec: 前綴於 Source）
-	tag      uint16          // offset0 u16le_const 值
-	sampleLens map[int]bool  // orig_samples 全長度集合
+	name       string       // 檔名（含 spec: 前綴於 Source）
+	tag        uint16       // offset0 u16le_const 值
+	sampleLens map[int]bool // orig_samples 全長度集合
 }
 
 // ---------------------------------------------------------------- WireGate
@@ -145,17 +169,24 @@ type wgSpecDoc struct {
 // WireGate：驗形閘。enabled=false（形庫載入失敗）時一律放行——
 // 閘自身的失敗不可阻斷發幀路徑。
 type WireGate struct {
-	enabled   bool
-	byKey     map[string]*goldenShape
+	enabled    bool
+	byKey      map[string]*goldenShape
 	specsByTag map[uint16][]*wgSpecDoc
-	shapeList []*goldenShape
-	source    string
+	shapeList  []*goldenShape
+	source     string
 	shapeCount int
 }
 
-// LoadWireGate：root＝repo 根（內含 data/wire/）。
+// LoadWireGate：root＝repo 根（內含 data/wire/）。預設載 v1 正本
+// golden_shapes.json；A/B 測試 v2 形庫用 LoadWireGateFile 指定檔。
 func LoadWireGate(root string) (*WireGate, error) {
-	shapesPath := filepath.Join(root, "data", "wire", "golden_shapes.json")
+	return LoadWireGateFile(filepath.Join(root, "data", "wire", "golden_shapes.json"))
+}
+
+// LoadWireGateFile：載入指定形庫檔（v1 schema 1／v2 schema 2 皆可；
+// spec 側取同目錄 *.json，golden_shapes* 本身跳過）。lane gate-fix-wiring
+// #12：v2 A/B 測試／TX2_WIRE_GATE_DATA 入口。
+func LoadWireGateFile(shapesPath string) (*WireGate, error) {
 	raw, err := os.ReadFile(shapesPath)
 	if err != nil {
 		return nil, fmt.Errorf("wire-gate 形庫: %w", err)
@@ -186,12 +217,13 @@ func LoadWireGate(root string) (*WireGate, error) {
 			g.byKey[s.key] = s
 		}
 	}
-	// spec 側：data/wire/*.json（跳過 golden_shapes.json 本身）
-	specDir := filepath.Join(root, "data", "wire")
+	// spec 側：形庫同目錄 *.json（golden_shapes* 本身跳過——v2 亦然）
+	specDir := filepath.Dir(shapesPath)
 	entries, _ := os.ReadDir(specDir)
 	for _, e := range entries {
 		name := e.Name()
-		if e.IsDir() || !strings.HasSuffix(name, ".json") || name == "golden_shapes.json" {
+		if e.IsDir() || !strings.HasSuffix(name, ".json") ||
+			strings.HasPrefix(name, "golden_shapes") {
 			continue
 		}
 		sraw, err := os.ReadFile(filepath.Join(specDir, name))
@@ -336,9 +368,19 @@ func (g *WireGate) ValidateFrameShape(frame []byte) []Violation {
 	// 2) golden 側：形 key 命中＋長度級＋恆定前綴 → PASS
 	key := shapeKey(opHex, inner)
 	shape := g.byKey[key]
+	if shape == nil && isEnv && len(frame) >= 7 {
+		// schema 2（lane gate-fix-wiring #12a）：真 op byte＝byte@6
+		// （91a/91b spec；v1 LE16@6:8 的 byte7 混 movement x-float 低
+		// byte／bodyLen 高 byte）——v1（LE16）key 未命中時退試 byte-op key。
+		shape = g.byKey[shapeKey(opHex, fmt.Sprintf("0x%02x", frame[6]))]
+	}
 	goldenOK := false
-	if shape != nil && lenIn(shape.Lengths, len(frame)) && shapePrefixOK(shape, frame) {
-		goldenOK = true
+	if shape != nil && shapePrefixOK(shape, frame) {
+		if lenIn(shape.Lengths, len(frame)) {
+			goldenOK = true
+		} else if f := shape.LengthFormula; f != nil && f.ok(len(frame)) {
+			goldenOK = true // 公式化長度級（schema 2）：0x8200 len=0x23+name_len 等
+		}
 	}
 	// 例外（crash-491533 round 2 P1(c)）：e5/e6/0006 長度級恆以 golden
 	// 形為準、不得借 spec 傘形過關——aoi_9c01_storm 傘形的 ORIG 長度集
@@ -376,6 +418,10 @@ func (g *WireGate) ValidateFrameShape(frame []byte) []Violation {
 		v.Kind = "bad-length"
 		v.Detail = fmt.Sprintf("長度 %d 不在 golden 長度級內（%d..%d）",
 			len(frame), shape.LengthClass.Min, shape.LengthClass.Max)
+		if f := shape.LengthFormula; f != nil {
+			v.Detail += fmt.Sprintf("；公式級 %s %d..%d 亦不含",
+				f.Var, f.Base+f.MinVar, f.Base+f.MaxVar)
+		}
 		if specHit != "" {
 			v.Detail += fmt.Sprintf("；%s spec 樣本長度亦不含 %d", specHit, len(frame))
 		}
@@ -458,7 +504,7 @@ var enforceAlwaysKeys = map[string]bool{
 }
 
 // envelopeLenClassOps：P1(c) 三個 inner op 長度級恆以 golden 形為準
-//（不得借 spec 傘形過關，見 ValidateFrameShape）。
+// （不得借 spec 傘形過關，見 ValidateFrameShape）。
 var envelopeLenClassOps = map[string]bool{
 	"0x00e5": true,
 	"0x00e6": true,
@@ -472,7 +518,14 @@ func escalateFamily(frame []byte, viols []Violation, mode string) string {
 		return mode
 	}
 	outer, inner, _ := outerInnerOp(frame)
-	if enforceAlwaysKeys[shapeKey(fmt.Sprintf("0x%04x", outer), inner)] {
+	opHex := fmt.Sprintf("0x%04x", outer)
+	if enforceAlwaysKeys[shapeKey(opHex, inner)] {
+		return GateEnforce
+	}
+	// schema 2（lane gate-fix-wiring #11b）：v2 形庫以真 op byte（byte@6）
+	// 為 key——恆擋清單同時認 byte-op 形（如 "0x019c|0xe5"），待批
+	// enforce 接線批准後可用 v2 語法（P4 §4-C5）。
+	if len(frame) >= 7 && enforceAlwaysKeys[shapeKey(opHex, fmt.Sprintf("0x%02x", frame[6]))] {
 		return GateEnforce
 	}
 	return mode
@@ -517,20 +570,27 @@ var (
 	defaultGate     *WireGate
 )
 
-// DefaultGate：延遲載入的套件級閘。探測順序：TX2_WIRE_GATE_DATA（指向
-// golden_shapes.json）→ cwd/data/wire → ../../../data/wire（src/internal/*）
+// DefaultGate：延遲載入的套件級閘。TX2_WIRE_GATE_DATA 若設定，指向形庫
+// 檔本身（v2 A/B 測試：TX2_WIRE_GATE_DATA=<repo>/data/wire/
+// golden_shapes.v2.json，lane gate-fix-wiring #12）；載入失敗印警告並退回
+// 預設探測。探測順序：cwd/data/wire → ../../../data/wire（src/internal/*）
 // → ../data/wire（bin/ 與 data/ 同層）。全部落空 → enabled=false。
 func DefaultGate() *WireGate {
 	defaultGateOnce.Do(func() {
-		cands := []string{}
 		if p := os.Getenv("TX2_WIRE_GATE_DATA"); p != "" {
-			cands = append(cands, p)
+			g, err := LoadWireGateFile(p)
+			if err == nil {
+				defaultGate = g
+				return
+			}
+			fmt.Fprintf(os.Stderr,
+				"wire-gate: TX2_WIRE_GATE_DATA=%s 載入失敗（退回預設探測）: %v\n", p, err)
 		}
-		cands = append(cands,
+		cands := []string{
 			filepath.Join("data", "wire", "golden_shapes.json"),
 			filepath.Join("..", "..", "..", "data", "wire", "golden_shapes.json"),
 			filepath.Join("..", "data", "wire", "golden_shapes.json"),
-		)
+		}
 		for _, p := range cands {
 			if st, err := os.Stat(p); err == nil && !st.IsDir() {
 				root := filepath.Dir(filepath.Dir( // data/wire/golden_shapes.json → repo 根
@@ -558,8 +618,11 @@ func CheckOutbound(frame []byte) ([]Violation, string) {
 	}
 	viols := DefaultGate().ValidateFrameShape(frame)
 	if len(viols) > 0 {
-		bbWireViolation(frame, viols, mode)
 		mode = escalateFamily(frame, viols, mode) // 0x0f00 族恆 enforce（crash-491533）
+		// lane gate-fix-wiring #11a（P4 §4-C6）：黑盒事件必須印 escalate
+		// 後 mode——修前喺 escalate 之前調用，恆擋族真擋咗都印
+		// observe(擋=false)，enforce 生效與否 log 不可辨。
+		bbWireViolation(frame, viols, mode)
 	}
 	return viols, mode
 }

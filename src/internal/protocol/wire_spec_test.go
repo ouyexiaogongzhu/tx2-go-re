@@ -159,7 +159,9 @@ func wireSpecNames(t *testing.T) []string {
 		// 的形庫（P3，tools/wire_shapes/gen_golden_shapes.py 由 ORIG golden
 		// session 生成），無 fields/orig_samples spec 結構，自驗在
 		// TestWireGateShapesFileLoaded／gen 腳本。不納入 spec 隔離檢查。
-		if e.Name() == "golden_shapes.json" {
+		// v2（lane gate-fix-wiring #12）：golden_shapes.v2.json 同為形庫
+		// 非 spec——golden_shapes* 一律跳過。
+		if strings.HasPrefix(e.Name(), "golden_shapes") {
 			continue
 		}
 		names = append(names, e.Name())
