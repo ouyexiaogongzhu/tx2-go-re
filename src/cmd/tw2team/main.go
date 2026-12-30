@@ -5,12 +5,14 @@ package main
 import "tx2/internal/console"
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
 
 	"tx2/cmd/svclib"
 	"tx2/internal/cluster"
+	"tx2/internal/obstrace"
 	"tx2/internal/team"
 )
 
@@ -22,6 +24,15 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2team starting (%s)", svclib.Version)
+
+	// OBS-L5 (span-local-sink): one boot span per process so the service is
+	// visible in the local file sink (actcodeq precedent). NO_HOOK_POINT
+	// note (2026-12-30): the team Registry ops (Invite/Apply/PickApply/Accept)
+	// are unwired in-process stubs (`_ = reg` — no wire path calls them), so
+	// per-op spans would never fire; the flag lands as svc.boot + the sink
+	// switch until the wire path exists.
+	_, span := obstrace.StartSpan(context.Background(), "svc.boot")
+	span.End()
 
 	reg := team.NewRegistry(6, 30.0, 12)
 	lg.Infof("team registry ready (max=6 dist=30)")

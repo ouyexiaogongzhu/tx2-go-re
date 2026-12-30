@@ -437,7 +437,7 @@ func TestSamplingEnvParsing(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Setenv("TW2_OTEL_SAMPLING", c.env)
-		if got := samplingRatio(); got != c.want {
+		if got := samplingRatio(defaultSamplingRatio); got != c.want {
 			t.Fatalf("TW2_OTEL_SAMPLING=%q: ratio = %v, want %v", c.env, got, c.want)
 		}
 	}

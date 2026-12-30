@@ -223,6 +223,10 @@ def cmd_triage(argv):
     lines.append("## L2 facts 匹配行")
     dump_facts(run_dir / f"facts-{run_id}.jsonl", f"facts-{run_id}.jsonl")
     dump_facts(run_dir / f"facts-ent-{run_id}.jsonl", f"facts-ent-{run_id}.jsonl")
+    # span-local-sink (2026-12-30): local JSONL span files (TW2_TRACE_FILE,
+    # default run/spans-<service>.jsonl) — one span per line, read like facts.
+    for f in sorted(run_dir.glob("spans-*.jsonl")):
+        dump_facts(f, f"spans（{f.name}）")
     lines.append("## L1 framelog 匹配行")
     dump_capped(run_dir / f"framelog-{run_id}.log", f"framelog-{run_id}.log")
     lines.append("## cluster log 匹配行")

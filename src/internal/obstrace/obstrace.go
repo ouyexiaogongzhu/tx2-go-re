@@ -12,13 +12,18 @@
 //     unauthenticated and LAN-exposed (freeze §3 R1), so any such attribute
 //     would be a leak.
 //
-// Env (only env — no config files): TW2_OTEL_ENDPOINT (OTLP/gRPC host:port,
-// e.g. 127.0.0.1:4317), TW2_OTEL_SAMPLING (ratio 0..1, default 0.1),
-// TW2_OTEL_SERVICE (service.name override; default "tx2-"+argv0 basename).
+// Env (only env — no config files): TW2_TRACE_FILE (local JSONL span sink
+// path; "1"/"true" → run/spans-<service>.jsonl — the sink that replaced the
+// stopped Jaeger, lanes #16 2026-12-30; file sink wins over OTLP and samples
+// fully by default), TW2_OTEL_ENDPOINT (OTLP/gRPC host:port,
+// e.g. 127.0.0.1:4317), TW2_OTEL_SAMPLING (ratio 0..1, sink default:
+// 1.0 file / 0.1 OTLP), TW2_OTEL_SERVICE (service.name override; default
+// "tx2-"+argv0 basename). Both sink envs unset → true no-op.
 package obstrace
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -30,6 +35,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/propagation"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -73,13 +79,26 @@ func defaultExporterFactory(_ context.Context, endpoint string) (sdktrace.SpanEx
 }
 
 func initCore() {
-	endpoint := stripScheme(os.Getenv("TW2_OTEL_ENDPOINT"))
-	if endpoint == "" {
-		return // tracing off — zero side effects
+	// Sink selection: TW2_TRACE_FILE (local JSONL) wins over TW2_OTEL_ENDPOINT
+	// (OTLP/gRPC); neither set → tracing off, zero side effects.
+	file, defSamp, sinkDesc := "", defaultSamplingRatio, ""
+	if v := strings.TrimSpace(os.Getenv("TW2_TRACE_FILE")); v != "" {
+		file = v
+		if file == "1" || file == "true" || file == "yes" {
+			file = filepath.Join("run", "spans-"+serviceName()+".jsonl")
+		}
+		defSamp = 1.0 // local debug sink: full sampling unless overridden
+		sinkDesc = "file=" + file
+	} else {
+		endpoint := stripScheme(os.Getenv("TW2_OTEL_ENDPOINT"))
+		if endpoint == "" {
+			return // tracing off — zero side effects
+		}
+		sinkDesc = "endpoint=" + endpoint
 	}
-	exp, err := exporterFactory(context.Background(), endpoint)
+	exp, err := newExporter(context.Background(), file)
 	if err != nil {
-		log.Printf("obstrace: init failed endpoint=%q: %v — tracing disabled (no-op)", endpoint, err)
+		log.Printf("obstrace: init failed sink=%s: %v — tracing disabled (no-op)", sinkDesc, err)
 		return
 	}
 	proc := newQueueProcessor(exp, defaultQueueSize, defaultBatchSize, defaultBatchTTL, defaultExportTTL)
@@ -89,13 +108,24 @@ func initCore() {
 	))
 	tp := sdktrace.NewTracerProvider(
 		sdktrace.WithResource(res),
-		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(samplingRatio()))),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(samplingRatio(defSamp)))),
 		sdktrace.WithSpanProcessor(proc),
 	)
 	mu.Lock()
 	core = &providerCore{tp: tp, proc: proc, tracer: tp.Tracer("tx2/obstrace")}
 	mu.Unlock()
-	log.Printf("obstrace: tracing enabled endpoint=%s sampling=%v service=%s", endpoint, samplingRatio(), serviceName())
+	log.Printf("obstrace: tracing enabled sink=%s sampling=%v service=%s", sinkDesc, samplingRatio(defSamp), serviceName())
+}
+
+// newExporter picks the span sink: the local JSONL file when path is
+// non-empty, else the OTLP exporter factory (test seam). Never dials when a
+// file sink is selected.
+func newExporter(ctx context.Context, file string) (sdktrace.SpanExporter, error) {
+	if file != "" {
+		return newFileExporter(file)
+	}
+	endpoint := stripScheme(os.Getenv("TW2_OTEL_ENDPOINT"))
+	return exporterFactory(ctx, endpoint)
 }
 
 func tracer() trace.Tracer {
@@ -151,15 +181,17 @@ func Dropped() uint64 {
 	return c.proc.droppedCount()
 }
 
-func samplingRatio() float64 {
+// samplingRatio resolves TW2_OTEL_SAMPLING over the sink-specific default
+// (1.0 for the local file sink, 0.1 for OTLP — see initCore).
+func samplingRatio(def float64) float64 {
 	s := strings.TrimSpace(os.Getenv("TW2_OTEL_SAMPLING"))
 	if s == "" {
-		return defaultSamplingRatio
+		return def
 	}
 	r, err := strconv.ParseFloat(s, 64)
 	if err != nil || r < 0 || r > 1 {
-		log.Printf("obstrace: TW2_OTEL_SAMPLING=%q invalid, using %v", s, defaultSamplingRatio)
-		return defaultSamplingRatio
+		log.Printf("obstrace: TW2_OTEL_SAMPLING=%q invalid, using %v", s, def)
+		return def
 	}
 	return r
 }
@@ -370,3 +402,113 @@ func (p *queueProcessor) Shutdown(ctx context.Context) error {
 
 func (p *queueProcessor) droppedCount() uint64  { return p.dropped.Load() }
 func (p *queueProcessor) exportedCount() uint64 { return p.exported.Load() }
+
+// ---------------------------------------------------------------------------
+// local JSONL file sink (lanes #16 2026-12-30): the Jaeger container is
+// stopped and stays stopped, so TW2_TRACE_FILE replaces OTLP as the span
+// sink — one JSON object per line, greppable by scripts/obs-triage.sh.
+// Attributes are already denylist-filtered at StartSpan; the exporter adds
+// none. Batches flush on ExportSpans (bounded queueProcessor cadence), so a
+// crash loses at most one in-flight batch, same loss shape as OTLP.
+// ---------------------------------------------------------------------------
+
+type fileExporter struct {
+	mu sync.Mutex
+	f  *os.File
+}
+
+func newFileExporter(path string) (*fileExporter, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	return &fileExporter{f: f}, nil
+}
+
+func (e *fileExporter) ExportSpans(_ context.Context, spans []sdktrace.ReadOnlySpan) error {
+	if len(spans) == 0 {
+		return nil
+	}
+	lines := make([][]byte, 0, len(spans))
+	for _, s := range spans {
+		b, err := json.Marshal(spanLine(s))
+		if err != nil { // one bad span must not sink the batch
+			continue
+		}
+		lines = append(lines, append(b, '\n'))
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, l := range lines {
+		if _, err := e.f.Write(l); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (e *fileExporter) Shutdown(context.Context) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.f.Close()
+}
+
+// spanLine renders one ReadOnlySpan as a JSONL-friendly map. Keys follow the
+// facts/framelog conventions so triage greps stay uniform.
+func spanLine(s sdktrace.ReadOnlySpan) map[string]any {
+	sc := s.SpanContext()
+	status, statusMsg := "unset", ""
+	if st := s.Status(); st.Code == codes.Error {
+		status, statusMsg = "error", st.Description
+	} else if st.Code == codes.Ok {
+		status = "ok"
+	}
+	attrs := map[string]any{}
+	for _, kv := range s.Attributes() {
+		attrs[string(kv.Key)] = attrValue(kv.Value)
+	}
+	if s.Resource() != nil { // resource attrs flatten into the same map
+		for _, kv := range s.Resource().Attributes() {
+			if _, dup := attrs[string(kv.Key)]; !dup {
+				attrs[string(kv.Key)] = attrValue(kv.Value)
+			}
+		}
+	}
+	line := map[string]any{
+		"ts":       s.StartTime().UTC().Format(time.RFC3339Nano),
+		"end":      s.EndTime().UTC().Format(time.RFC3339Nano),
+		"dur_ms":   float64(s.EndTime().Sub(s.StartTime()).Microseconds()) / 1000.0,
+		"name":     s.Name(),
+		"trace_id": sc.TraceID().String(),
+		"span_id":  sc.SpanID().String(),
+		"status":   status,
+		"attrs":    attrs,
+	}
+	if p := s.Parent().SpanID(); p.IsValid() {
+		line["parent"] = p.String()
+	}
+	if statusMsg != "" {
+		line["status_msg"] = statusMsg
+	}
+	return line
+}
+
+// attrValue lowers an attribute.Value to a JSON-encodable scalar; slice kinds
+// fall back to AsString's canonical text form.
+func attrValue(v attribute.Value) any {
+	switch v.Type() {
+	case attribute.BOOL:
+		return v.AsBool()
+	case attribute.INT64:
+		return v.AsInt64()
+	case attribute.FLOAT64:
+		return v.AsFloat64()
+	case attribute.STRING:
+		return v.AsString()
+	default:
+		return v.AsString()
+	}
+}

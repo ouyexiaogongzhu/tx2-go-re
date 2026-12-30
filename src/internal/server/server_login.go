@@ -1933,6 +1933,12 @@ func (s *Server) leaveStaleAccountEntry(sess *session.Session) {
 // A4 ordered envelope + independent RESET_ENTITIES(0x05, FIXED 1B keepBase=0)
 // after SELECT REPLY.
 func (s *Server) onAccountLogin(sess *session.Session, body []byte) {
+	// OBS-L5 (span-local-sink): account-login entry — completes the
+	// account_login → select → enter_world span chain next to
+	// selectCharacterImpl below. Account/session identity never enters
+	// attrs (freeze R1 denylist).
+	_, span := obstrace.StartSpan(context.Background(), "session.account_login")
+	defer span.End()
 	if s.Store == nil {
 		s.sendLoginFail(sess, "no store")
 		return

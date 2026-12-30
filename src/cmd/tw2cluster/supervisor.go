@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,10 +9,14 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"tx2/cmd/svclib"
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obstrace"
 )
 
 // Sup supervises the boot-set children. Decompile-verified round 6B
@@ -326,11 +331,19 @@ func (s *Sup) spawn(st *svcState, now time.Time) bool {
 				fmt.Sprintf("TW2_GM_ADDR=127.0.0.1:%d", 18600+no))
 		}
 	}
+	// OBS-L5 (span-local-sink): lifecycle span per child (re)spawn — the
+	// supervisor's own visibility; event-frequency, so no sampling concern.
+	_, span := obstrace.StartSpan(context.Background(), "sup.spawn",
+		attribute.String("tx2.svc", st.Name))
 	proc, err := svclib.Spawn(st.Name, st.Exe, st.Args, env, os.Stdout)
 	if err != nil {
+		span.SetStatus(codes.Error, "spawn_fail")
+		span.End()
 		s.lg.Errorf("spawn %s", err)
 		return false
 	}
+	span.SetAttributes(attribute.Int("tx2.pid", proc.Pid))
+	span.End()
 	s.mu.Lock()
 	st.Running = true
 	st.PID = proc.Pid
@@ -429,6 +442,12 @@ func (s *Sup) decide(st *svcState, now time.Time) {
 	}
 	st.Restarts++
 	s.lg.Infof("☑R386 %s: 掉线，%dms 后第 %d/%d 次拉起", st.Name, backoff.Milliseconds(), st.Restarts, s.maxRestarts)
+	// OBS-L5 (span-local-sink): the down-leg of the child lifecycle, paired
+	// with sup.spawn — one span per crash/restart event.
+	_, span := obstrace.StartSpan(context.Background(), "sup.child_down",
+		attribute.String("tx2.svc", st.Name),
+		attribute.Int("tx2.restarts", st.Restarts))
+	span.End()
 	go func(st *svcState, d time.Duration) {
 		time.Sleep(d)
 		s.mu.Lock()

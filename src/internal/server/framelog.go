@@ -294,6 +294,12 @@ func frameTickLogEvery() time.Duration {
 // lastSpawnedLog gates the spawnedTick sample under TW2_FRAMELOG=1.
 var lastSpawnedLog time.Time
 
+// lastSpawnedSpan gates the spawnedTick span cadence (span-local-sink
+// 2026-12-30) — independent of TW2_FRAMELOG so the local file sink still
+// sees the tick with frame logging off. Same single-goroutine tick loop as
+// lastSpawnedLog, so no extra lock.
+var lastSpawnedSpan time.Time
+
 // BuildSha returns the short VCS revision baked in by go build (vcs.revision
 // build setting); "unknown" outside a VCS build. Logged once at startup.
 func BuildSha() string {

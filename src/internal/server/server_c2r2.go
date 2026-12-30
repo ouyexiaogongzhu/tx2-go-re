@@ -7,15 +7,19 @@ package server
 // stay out of dial2 per pk-d042da80 / claim #932).
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"math"
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+
 	"tx2/internal/boatdata"
 	"tx2/internal/config"
 	"tx2/internal/monsterdata"
+	"tx2/internal/obstrace"
 	"tx2/internal/protocol"
 )
 
@@ -552,6 +556,21 @@ func (s *Server) spawnedTick() {
 		pushed++
 	}
 	swept := spawnedSeenBookSweep(viewerKeys)
+	// OBS-L5 (span-local-sink): one span per frameTickLogEvery() cadence —
+	// the tick itself fires every TW2_TICK_MS (200ms default) and a span per
+	// tick would flood the local file sink. Same 60s sampling shape as the
+	// TW2_FRAMELOG line below, but independent of that flag so the sink
+	// still sees the tick with frame logging off.
+	if now := time.Now(); now.Sub(lastSpawnedSpan) >= frameTickLogEvery() {
+		lastSpawnedSpan = now
+		_, span := obstrace.StartSpan(context.Background(), "map.spawned_tick",
+			attribute.Int("tx2.world", len(world)),
+			attribute.Int("tx2.live", len(live)),
+			attribute.Int("tx2.taken", taken),
+			attribute.Int("tx2.pushed", pushed),
+			attribute.Int("tx2.swept", swept))
+		span.End()
+	}
 	// frame-fields: spawnedTick fires every second; under TW2_FRAMELOG=1
 	// sample it to the same 60s cadence as monsterAITick (default form
 	// unchanged — every tick still logs).
