@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 	"tx2/internal/looks"
+	"tx2/internal/namefilter"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -2325,6 +2326,14 @@ func (s *Server) onCreateCharacter(sess *session.Session, body []byte) {
 	}
 	if ie.Error != "" {
 		slog.Printf("onCreateCharacter: client error %q", ie.Error)
+		return
+	}
+	// A110 sweep: ORIG gates create on namefilter.Check
+	// (server--__*Server.onCreateCharacter.c:176; ==0 replies via func1
+	// 0x965200 BuildLoginStatus(1, code, GBK msg) = the mercCreateFail body).
+	if reason := namefilter.Check(ie.Name); reason != "" {
+		slog.Printf("onCreateCharacter: reject %q: %s", ie.Name, reason)
+		s.rawSend(sess, mercCreateFail(ie.Name))
 		return
 	}
 	if s.Store == nil {
