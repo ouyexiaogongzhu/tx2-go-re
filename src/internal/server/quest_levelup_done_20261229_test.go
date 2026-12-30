@@ -88,15 +88,16 @@ func TestQuestCompleteLevelsUpOnExpThreshold(t *testing.T) {
 	key0AssertNoZeroKey(t, frames, "questComplete levelup")
 }
 
-// TestCompletedQuestNotReOffered — issue 2: a completed quest (session mark)
-// must drop out of NPC offer options; contrast proves the filter is what
-// removed it, not the level gate or missing data.
+// TestCompletedQuestNotReOffered — issue 2: a completed quest (persisted
+// done bitmap, lane 76 G2) must drop out of NPC offer options; contrast
+// proves the filter is what removed it, not the level gate or missing data.
 func TestCompletedQuestNotReOffered(t *testing.T) {
 	qid, _ := key0ChainPair(t)
 	s, sess, _ := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	e := d20WorldEntry(s, sess)
 	e.Level = 1
-	e.QuestDone = []int{qid}
+	e.QuestFlags = make([]uint32, qid>>5+1)
+	e.QuestFlags[qid>>5] |= 1 << (uint(qid) & 31)
 	row := npcdata.Spawn{PlaceID: 999999, RoleName: "测试任务NPC", Function: "任务"}
 	opts := s.npcDialogOptions(e, 999999, row)
 	for _, o := range opts {
@@ -105,7 +106,7 @@ func TestCompletedQuestNotReOffered(t *testing.T) {
 		}
 	}
 	if questdata.ReqLv(qid) <= 3 {
-		e.QuestDone = nil
+		e.QuestFlags = nil
 		offered := false
 		for _, o := range s.npcDialogOptions(e, 999999, row) {
 			if o.Flag == 0 && o.Value == qid {
@@ -113,7 +114,7 @@ func TestCompletedQuestNotReOffered(t *testing.T) {
 			}
 		}
 		if !offered {
-			t.Fatalf("sanity: quest %d not offered without QuestDone (req_lv=%d)", qid, questdata.ReqLv(qid))
+			t.Fatalf("sanity: quest %d not offered without done bit (req_lv=%d)", qid, questdata.ReqLv(qid))
 		}
 	}
 }

@@ -76,8 +76,12 @@ func TestD1TurninHeaderless81(t *testing.T) {
 	if len(e.Quests) != 0 {
 		t.Fatalf("e.Quests=%v, want empty after turn-in", e.Quests)
 	}
-	if len(e.QuestFlags) != 0 {
-		t.Fatalf("e.QuestFlags=%v, want empty (stub pollution gone)", e.QuestFlags)
+	// Lane 76 G1: the turn-in now stamps the ORIG done bitmap (slot=qid>>5,
+	// bit=1<<(qid&31)) — exactly slot40 bit21 for 1301, no uint32(len(body))
+	// stub pollution.
+	if len(e.QuestFlags) != 41 || e.QuestFlags[40] != 1<<21 {
+		t.Fatalf("e.QuestFlags len=%d slot40=%#x, want 41/0x200000 (ORIG bitmap, stub pollution gone)",
+			len(e.QuestFlags), e.QuestFlags[40])
 	}
 	if ls := logs.String(); strings.Contains(ls, "short body len=0") || !strings.Contains(ls, "quest complete: char=") {
 		t.Fatalf("logs want 'quest complete: char=', no 'short body len=0': %q", ls)

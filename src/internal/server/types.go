@@ -429,11 +429,6 @@ type aoiEntry struct {
 	Quests        []int
 	QuestFlags    []uint32
 	QuestProgress map[int]map[int]int
-	// QuestDone — session-scoped completed quest ids; NPC offer loop skips
-	// them (user report 2026-12-29: completed quest re-offered forever).
-	// Cross-relogin persistence is ticketed — questFlags column semantics
-	// vs ORIG are unproven, do not overload it yet.
-	QuestDone     []int
 	StoneRebind   *store.StoneRebind
 	BirthplaceIdx int
 	BirthBP       int
