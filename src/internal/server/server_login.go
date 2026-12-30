@@ -3267,38 +3267,62 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		bundleFrames = append(bundleFrames, "9c33", "9ed")
 	}
 
-	// Visible NPCs: same space, within AoI radius, no session.
-	type stormNPC struct {
-		o   *aoiEntry
-		fam uint32 // wire eid family byte<<16
-		u6  uint16
-	}
+	// Visible NPCs + spawned monsters: same space, within AoI radius, no
+	// session. entity-visibility-aoi (2026-12-30): replayOnly entries storm
+	// monsters only — the golden doc replays the captured NPC set and the
+	// ledger allocates different weids than the capture, so storming the
+	// StormIn NPC rows again would double every town NPC on screen. Legacy
+	// (no doc) keeps the full NPC storm.
+	replayOnly := entryReplayFrames() != nil
 	var npcs []stormNPC
 	for _, o := range s.worldValues() {
 		if o == e || o.Sess != nil || o.SpaceID != e.SpaceID {
 			continue
 		}
-		// D10: ORIG world-entry storm streams the space's live population
-		// only (shop capture: 223 = 65 NPC + 22 驛站/神石/boatyard + 136
-		// monster-table town entities, applied by applySpaceStatics). Combat
-		// GM mobs (data/spawned GM state, all ≥800m out) were never in
-		// ORIG's storm — they reach the client via the move/enter AoI path
-		// after the world is up; storming them re-created the m0v24-26
-		// loader freeze (372+65 rows ≈ 488, near-full stall).
-		if s.monsterGet(int32(o.EID)) != nil {
+		mon := s.monsterGet(int32(o.EID))
+		if mon == nil {
+			if replayOnly {
+				continue // doc replays the captured NPC population
+			}
+			if !o.StormIn {
+				continue // D10: duplicate/derived ledger rows (dialog/boat clones) never in ORIG storm
+			}
+		} else if dist2(e.Pos, o.Pos) > s.aoiR2 {
+			// D10 kept for far mobs: combat GM mobs (all ≥800m out) reach
+			// the client via the move/enter AoI path; storming them
+			// re-created the m0v24-26 loader freeze (372+65 rows ≈ 488,
+			// near-full stall). entity-visibility-aoi: in-AoI spawned
+			// monsters DO ride the storm now — the blanket monster skip
+			// left them with only bare 0x06 createEntity frames
+			// (dispatch/d1ReentryReconcile), which the client never renders
+			// (ORIG first-entry visibility is ONLY the 9c01 0x0c/0x0a
+			// pairs, pk-cca99fa1; spawnedTick push is dead — no production
+			// seen-book binder).
 			continue
 		}
-		if !o.StormIn {
-			continue // D10: duplicate/derived ledger rows (dialog/boat clones) never in ORIG storm
-		}
 		// D10: fam/u6 come from the ORIG capture when the row carries one;
-		// unenriched NPC rows keep the legacy fam 0x21 / u6 0x7a form.
+		// unenriched NPC rows keep the legacy fam 0x21 / u6 0x7a form;
+		// monsters are ORIG fam 0x11 u6=0x61 run A16.
 		fam, u6 := uint32(0x21), uint16(0x7a)
-		if o.StormFam != 0 {
+		if mon != nil {
+			fam, u6 = uint32(0x11), uint16(0x61)
+		} else if o.StormFam != 0 {
 			fam, u6 = o.StormFam, o.StormU6
 		}
-		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6})
+		npcs = append(npcs, stormNPC{o: o, fam: fam, u6: u6, d2: dist2(e.Pos, o.Pos)})
 	}
+	// entity-visibility-aoi: the doc already carries the captured storm —
+	// skip those weids so replayOnly never double-sends a pair.
+	if docEids := docStormEids(entryReplayFrames()); len(docEids) > 0 {
+		kept := npcs[:0]
+		for _, np := range npcs {
+			if !docEids[uint32(np.o.WireEID)|np.fam<<16] {
+				kept = append(kept, np)
+			}
+		}
+		npcs = kept
+	}
+	npcs = capStormMonsters(npcs)
 	// Deterministic order: family (monsters 0x21/0x20/0x11 priority like
 	// ORIG's batch mix), then wire eid.
 	sort.Slice(npcs, func(i, j int) bool {
@@ -3389,9 +3413,16 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			emitFn(rf.At, func() { s.rawSend(sess, data) })
 		}
 	}
-	if entryReplayFrames() == nil {
-		// (legacy synthesized storm — kept for environments without the
-		// golden replay doc; not exercised in golden-1222 parity runs)
+	// entity-visibility-aoi (2026-12-30): the synthesized storm now runs in
+	// BOTH modes. replayOnly: the doc replays the captured 223-entity set
+	// (deduped above) while live in-AoI monsters stream at +3.80s — after
+	// the doc's last storm pair (≤+3.791s) so doc bytes stay ahead on the
+	// wire. Legacy (no doc): unchanged +0.645s..+2.156s audit schedule.
+	stormAt, moverAt := 645, 1448
+	if entryReplayFrames() != nil {
+		stormAt, moverAt = 3800, 4300
+	}
+	{
 		var attrFrames, avFrames [][]byte
 		specialCtr := 0
 		for b := 0; b < len(npcs); b += 4 {
@@ -3471,7 +3502,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// pairs ~2.5s late (measured Go storm 3.129..4.597, gate.log :60120) —
 		// deviation #3 timing half.
 		for i := range attrFrames {
-			atMs := 645
+			atMs := stormAt
 			if i > 0 {
 				atMs += i * 1511 / len(attrFrames)
 			}
@@ -3497,7 +3528,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		// golden-1222 audit (2026-12-22): ORIG mover sweep rides +0.645s..+1.70s
 		// (frames.json 3302 movers interleaved with the storm), not +3.3..+6.5s.
 		for i := range moverFrames {
-			atMs := 1448
+			atMs := moverAt
 			if i > 0 {
 				atMs += i * 1000 / len(moverFrames)
 			}
@@ -3505,7 +3536,8 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 		}
 	}
 
-	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d", e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr)
+	slog.Printf("aoiStorm: eid=%d space=%d npcs=%d chanSeq=%d replay=%v",
+		e.EID, e.SpaceID, len(npcs), sess.B801ChanCtr, replayOnly)
 
 	// golden-1222 audit (2026-12-22): maintenance re-anchor + ctr order.
 	// ORIG real client (frames.json phase1, rel C3=361.34): 9801 keepalive
@@ -3522,7 +3554,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 	}
 	// golden entry-replay active: the doc covers the whole maintenance
 	// timeline verbatim — explicit emits below are legacy-only.
-	replayOnly := entryReplayFrames() != nil
+	// (replayOnly is declared at the storm-candidate block above.)
 	if replayOnly {
 		s.replayQuiet.Store(int32(e.EID), time.Now().Add(26*time.Second))
 	}
