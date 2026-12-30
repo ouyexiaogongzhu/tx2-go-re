@@ -15,14 +15,6 @@ func (s *Server) actCodeManager() {
 	_ = n
 	slog.Printf("actCodeManager: world=%d", n)
 }
-// sig-inferred: tx2/internal/server.(*Server).chatAudienceFor
-func (s *Server) chatAudienceFor(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("chatAudienceFor: eid=%d space=%d", e.EID, e.SpaceID)
-}
 // sig-inferred: tx2/internal/server.(*Server).friendAnnounceOffline
 func (s *Server) friendAnnounceOffline(e *aoiEntry) {
 	if e == nil {
@@ -282,7 +274,12 @@ func (s *Server) onBackStone(sess *session.Session, body []byte) {
 		s.stonePush(e)
 	}
 }
-// sig-inferred: tx2/internal/server.(*Server).onChatChannelIE
+// onChatChannelIE (ORIG 0x96a820; lane #23): same [4B hdr][u8 textLen][GBK
+// text] parse family (decompile :78 v7[4]); G15 GM hook stays; otherwise
+// fan-out like onChatIE — the channel label pair the pseudo carries is
+// unrecovered, so the display rides "space" (inferred) to other live
+// same-space entries. The old self-echo BuildChatDirect is gone (ORIG
+// onChatIE excludes the sender from the fan-out).
 func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onChatChannelIE: tag=%q len=%d", sessTag(sess), len(body))
@@ -290,11 +287,32 @@ func (s *Server) onChatChannelIE(sess *session.Session, body []byte) {
 	if s.maybeGMChat(sess, body) {
 		return
 	}
-	if e != nil && e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
+	if len(body) < 5 || e == nil || e.Sess == nil {
+		return
 	}
+	n := int(body[4])
+	if n > len(body)-5 {
+		return
+	}
+	text := textenc.DecodeGBK(body[5 : 5+n])
+	sent := 0
+	for _, o := range s.worldValuesExcluding(e.Key) {
+		if o == nil || o.Sess == nil || o.SpaceID != e.SpaceID {
+			continue
+		}
+		if s.sendChatDisplayTo(o.Sess, "space", uint32(o.WireEID), text, e.Name) {
+			sent++
+		}
+	}
+	slog.Printf("onChatChannelIE: fanout=%d text=%q", sent, text)
 }
-// sig-inferred: tx2/internal/server.(*Server).onChatIE
+// onChatIE (ORIG 0x956000; lane #23 chat-team-wiring): body = [4B hdr][u8
+// textLen][GBK text] (decompile :119-138). Short/malformed -> log+drop. G15
+// GM hook stays (ORIG tryPlayerCommand branch). Otherwise the text fans out
+// to every OTHER live same-space entry (ORIG worldValuesExcluding + chanWrap
+// + rawSendQuiet loop :403-456) as a channel display; bots hear the decoded
+// text (Task 8, botHearChat 0x99b400). Channel label "space" is inferred —
+// ORIG builds a 0x8c blob whose type byte the partial pseudo does not pin.
 func (s *Server) onChatIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onChatIE: tag=%q len=%d", sessTag(sess), len(body))
@@ -302,19 +320,32 @@ func (s *Server) onChatIE(sess *session.Session, body []byte) {
 	if s.maybeGMChat(sess, body) {
 		return
 	}
-	if e != nil && e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
+	if len(body) < 5 {
+		slog.Printf("onChatIE: short frame len=%d", len(body))
+		return
+	}
+	n := int(body[4])
+	if n > len(body)-5 {
+		slog.Printf("onChatIE: textLen %d overruns body len=%d", n, len(body))
+		return
+	}
+	text := textenc.DecodeGBK(body[5 : 5+n])
+	if e == nil || e.Sess == nil {
+		return
 	}
 	// Task 8: bots hear world chat (zword botHearChat @0x99b400).
-	// Strip the bare-format u8 length prefix, then real GBK decode so
-	// Chinese keyword rules match.
-	if e != nil {
-		chatBody := body
-		if len(chatBody) >= 1 && int(chatBody[0])+1 <= len(chatBody) {
-			chatBody = chatBody[1 : 1+int(chatBody[0])]
+	s.botHearChat(e, text)
+	// ORIG fan-out: worldValuesExcluding(sender), live same-space entries.
+	sent := 0
+	for _, o := range s.worldValuesExcluding(e.Key) {
+		if o == nil || o.Sess == nil || o.SpaceID != e.SpaceID {
+			continue
 		}
-		s.botHearChat(e, textenc.DecodeGBK(chatBody))
+		if s.sendChatDisplayTo(o.Sess, "space", uint32(o.WireEID), text, e.Name) {
+			sent++
+		}
 	}
+	slog.Printf("onChatIE: fanout=%d text=%q", sent, text)
 }
 // sig-inferred: tx2/internal/server.(*Server).onCloseConsign
 func (s *Server) onCloseConsign(sess *session.Session, body []byte) {
@@ -687,12 +718,54 @@ func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
 		e.Signal++
 	}
 }
-// sig-inferred: tx2/internal/server.(*Server).onTeamSub
+// onTeamSub (ORIG 0xb4bfa0; lane #23): the 0xbd family sub-op table; the
+// sub byte is re-attached at body[0] by onC2SSubSlotOp (ORIG passes the sub
+// separately from body+5; port convention matches onTradeSub). Dispatch per
+// decompile:
+//
+//	0x00/01/02 -> teamAskPeerLocked op 3/4/5 (OID target)
+//	0x11 -> sendTeamAsk op 8 (name)    0x12 -> op 0xa (name)
+//	0x13 -> op 0xb (x = last byte)     0x14 -> op 6     0x15 -> op 7
+//	0x16 -> op 9 (name); others -> unknown-sub log
 func (s *Server) onTeamSub(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onTeamSub: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
-		e.Signal++
+		e.Signal++ // dispatch-family bump kept (d20 dispatch contract)
+	}
+	if e == nil || len(body) == 0 {
+		return
+	}
+	sub, args := body[0], body[1:]
+	switch sub {
+	case 0x00:
+		s.teamAskPeerLocked(3, e, args)
+	case 0x01:
+		s.teamAskPeerLocked(4, e, args)
+	case 0x02:
+		s.teamAskPeerLocked(5, e, args)
+	case 0x11:
+		if name, ok := teamAskNameArg(args); ok {
+			s.sendTeamAsk(8, e, name, 0)
+		}
+	case 0x12:
+		if name, ok := teamAskNameArg(args); ok {
+			s.sendTeamAsk(0xa, e, name, 0)
+		}
+	case 0x13:
+		if len(args) > 0 {
+			s.sendTeamAsk(0xb, e, "", uint32(args[len(args)-1]))
+		}
+	case 0x14:
+		s.sendTeamAsk(6, e, "", 0)
+	case 0x15:
+		s.sendTeamAsk(7, e, "", 0)
+	case 0x16:
+		if name, ok := teamAskNameArg(args); ok {
+			s.sendTeamAsk(9, e, name, 0)
+		}
+	default:
+		slog.Printf("onTeamSub: unknown sub=0x%02x", sub)
 	}
 }
 // decompile-verified: tx2/internal/server.(*Server).onTradeSub @ 0xb54650.

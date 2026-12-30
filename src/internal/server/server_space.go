@@ -517,7 +517,10 @@ func (s *Server) onLeaveHorse(sess *session.Session, body []byte) {
 	}
 }
 
-// sig-inferred: tx2/internal/server.(*Server).onWorldChatIE
+// onWorldChatIE (ORIG 0x96db40; lane #23): [4B hdr][u8 textLen][GBK text]
+// parse; G15 GM hook stays; then relayWorldChat (ORIG 0x96e160) tries the
+// cluster chat-forward callback — err/nil falls through to the local
+// fan-out (channel "world") to other live same-space entries.
 func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onWorldChatIE: tag=%q len=%d", sessTag(sess), len(body))
@@ -525,9 +528,29 @@ func (s *Server) onWorldChatIE(sess *session.Session, body []byte) {
 	if s.maybeGMChat(sess, body) {
 		return
 	}
-	if e != nil && e.Sess != nil {
-		s.rawSend(e.Sess, protocol.BuildChatDirect(uint32(e.WireEID), string(body), 0, 0))
+	if len(body) < 5 || e == nil || e.Sess == nil {
+		return
 	}
+	n := int(body[4])
+	if n > len(body)-5 {
+		return
+	}
+	text := textenc.DecodeGBK(body[5 : 5+n])
+	// ORIG relayWorldChat 0x96e160: cluster forward first (err/nil ->
+	// fall through to the local fan-out).
+	if s.relayWorldChat(e, "world", text) {
+		return
+	}
+	sent := 0
+	for _, o := range s.worldValuesExcluding(e.Key) {
+		if o == nil || o.Sess == nil || o.SpaceID != e.SpaceID {
+			continue
+		}
+		if s.sendChatDisplayTo(o.Sess, "world", uint32(o.WireEID), text, e.Name) {
+			sent++
+		}
+	}
+	slog.Printf("onWorldChatIE: relayed=false fanout=%d text=%q", sent, text)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).playerAttackDamageOf
@@ -864,14 +887,8 @@ func (s *Server) pushTeamEnterLocked(e *aoiEntry) {
 	slog.Printf("pushTeamEnterLocked: eid=%d pushed", e.EID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).relayWorldChat
-func (s *Server) relayWorldChat(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	e.Signal++
-	slog.Printf("relayWorldChat: eid=%d space=%d", e.EID, e.SpaceID)
-}
+// relayWorldChat real body lives in server_chat.go (lane #23, ORIG
+// 0x96e160: cluster chat-forward callback chain).
 
 // sig-inferred: tx2/internal/server.(*Server).repushShiftVisual
 func (s *Server) repushShiftVisual() {

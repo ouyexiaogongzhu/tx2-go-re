@@ -300,13 +300,26 @@ func TestD20A6ChatRawKeys(t *testing.T) {
 	sess := session.New(&logg.Logger{}, 6)
 	sess.BasePeer = cli.LocalAddr().(*net.UDPAddr)
 	d20WorldEntry(s, sess)
+	// lane #23: onChatIE/onChatChannelIE/onWorldChatIE now fan out to the
+	// OTHER live same-space entries (ORIG worldValuesExcluding; the sender
+	// is not echoed) — park a recipient so the frames flow.
+	buddy := session.New(&logg.Logger{}, 7)
+	buddy.BasePeer = cli.LocalAddr().(*net.UDPAddr)
+	be := &aoiEntry{Key: worldKey(3, 1), Sess: buddy, EID: 3, WireEID: 3,
+		SpaceID: 1, Type: 4, Name: "D20Buddy"} // distinct key from d20WorldEntry
+	s.worldSet(be.Key, be)
 
 	for _, id := range []byte{0x8c, 0x8b, 0xc6, 0x8e, 0x0C} {
-		before := sess.AvatarUpdates
-		s.dispatchIE(sess, &protocol.IE{ID: id, Body: []byte{3, 'a', 'b', 'c'}, Len: 4})
-		if sess.AvatarUpdates == before {
+		before := buddy.AvatarUpdates
+		// lane #23 (chat-team-wiring): ORIG 0x956000 parse shape —
+		// [4B hdr][u8 textLen][GBK text]; the old bare {3,'a','b','c'}
+		// fixture predates the decompile-verified parse (contract ⑩
+		// source veto, same class as the G5-2 0xbd body[4] fix) and now
+		// drops at the len<5 guard as ORIG does.
+		s.dispatchIE(sess, &protocol.IE{ID: id, Body: []byte{0, 0, 0, 0, 3, 'a', 'b', 'c'}, Len: 8})
+		if buddy.AvatarUpdates == before {
 			t.Fatalf("IE 0x%02x emitted no chat frames (AvatarUpdates %d->%d)",
-				id, before, sess.AvatarUpdates)
+				id, before, buddy.AvatarUpdates)
 		}
 		if s.unknownIeCount[id] != 0 {
 			t.Fatalf("IE 0x%02x fell through to logUnknownIe", id)

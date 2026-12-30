@@ -2797,13 +2797,44 @@ func (s *Server) stoneTick() {
 	s.tickStats.record("stoneTick", time.Since(s.tickT0()))
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamAskPeerLocked
-func (s *Server) teamAskPeerLocked(e *aoiEntry) {
-	if e == nil {
+// teamAskNameArg (ORIG onTeamSub :159-190 triple format): accept
+// [4B hdr][u8 n][name], bare [u8 n][name], or the whole args as name.
+func teamAskNameArg(args []byte) (string, bool) {
+	if len(args) == 0 {
+		return "", false
+	}
+	if len(args) >= 5 && int(args[4]) == len(args)-5 {
+		return string(args[5:]), true
+	}
+	if int(args[0]) == len(args)-1 {
+		return string(args[1:]), true
+	}
+	return string(args), true
+}
+
+// teamAskOIDArg (ORIG teamAskPeerLocked :52-57 / onTeamApply :104-109):
+// target OID = LE32 of the LAST 4 bytes of the args; <4 bytes -> 0.
+func teamAskOIDArg(args []byte) int {
+	if len(args) < 4 {
+		return 0
+	}
+	return int(binary.LittleEndian.Uint32(args[len(args)-4:]))
+}
+
+// teamAskPeerLocked (ORIG teamAskPeerLocked.c; lane #23): resolve the OID
+// target and forward (op, sender, targetName) to sendTeamAsk; unresolvable
+// target -> empty name (ORIG exact).
+func (s *Server) teamAskPeerLocked(op uint8, sender *aoiEntry, args []byte) {
+	if sender == nil {
 		return
 	}
-	e.Signal++
-	slog.Printf("teamAskPeerLocked: eid=%d space=%d", e.EID, e.SpaceID)
+	name := ""
+	if oid := teamAskOIDArg(args); oid != 0 {
+		if t := s.entryByOIDLocked(oid); t != nil {
+			name = t.Name
+		}
+	}
+	s.sendTeamAsk(op, sender, name, 0)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).teamOf
@@ -2915,13 +2946,20 @@ func (s *Server) teamPanelTick() {
 	s.tickStats.record("teamPanelTick", time.Since(s.tickT0()))
 }
 
-// sig-inferred: tx2/internal/server.(*Server).teamPeerOf
-func (s *Server) teamPeerOf(e *aoiEntry) {
+// teamPeerOf (ORIG teamPeerOf.c; lane #23): entry -> cluster wire peer.
+// Only the fields recoverable from aoiEntry are filled (sig-inferred
+// projection).
+func (s *Server) teamPeerOf(e *aoiEntry) cluster.TeamPeer {
 	if e == nil {
-		return
+		return cluster.TeamPeer{}
 	}
-	e.Signal++
-	slog.Printf("teamPeerOf: eid=%d space=%d", e.EID, e.SpaceID)
+	return cluster.TeamPeer{
+		Name:   e.Name,
+		EID:    int32(e.EID),
+		Level:  e.Level,
+		School: e.School,
+		Space:  e.SpaceID,
+	}
 }
 
 // sig-inferred: tx2/internal/server.(*Server).teamRefreshWire
@@ -3269,7 +3307,10 @@ func (s *Server) tradePutItem(ts *tradeSession, byA bool, sl store.InvSlot, coun
 		Star: sl.Star, Props: sl.Props,
 	})
 	if e.Sess != nil {
-		s.sendChatToPlayer(e.Sess)
+		// lane #23: sendChatToPlayer now takes (e, name, text); the trade
+		// path has no recovered ORIG notice text — empty text sends no
+		// frame (parity pending rodata text recovery).
+		s.sendChatToPlayer(e, e.Name, "")
 	}
 	s.tradeBroadcastItem(ts)
 	return true
@@ -3388,12 +3429,8 @@ func (s *Server) withinKillSight() {
 	slog.Printf("withinKillSight: world=%d", n)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).DeliverChatBcast
-func (s *Server) DeliverChatBcast() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("DeliverChatBcast: world=%d", n)
-}
+// DeliverChatBcast moved to server_chat.go (lane #23, ORIG 0x96e8a0 real
+// body: chatAudienceFor fan-out of sendChatDisplayTo).
 
 // sig-inferred: tx2/internal/server.(*Server).botTeamAsk
 func (s *Server) botTeamAsk(b *botRec) {

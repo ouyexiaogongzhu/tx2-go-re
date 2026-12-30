@@ -830,13 +830,36 @@ func (s *Server) onShapeShift(sess *session.Session, body []byte) {
 	}
 }
 
-// sig-inferred: tx2/internal/server.(*Server).onTeamApply
+// onTeamApply (ORIG 0xb4bb40; lane #23): target OID = LE32 of the LAST 4
+// body bytes (decompile :104-109); resolve entryByOIDLocked; target nil ->
+// log + system notice (ORIG sendChatToPlayer with a 0x33-byte rodata text,
+// bytes unrecovered — inferred notice); target == self -> log; otherwise
+// sendTeamAsk(op=2, sender, targetName).
 func (s *Server) onTeamApply(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onTeamApply: tag=%q len=%d", sessTag(sess), len(body))
 	if e != nil {
 		e.Signal++
 	}
+	if e == nil {
+		return
+	}
+	if len(body) < 4 {
+		slog.Printf("onTeamApply: short body len=%d", len(body))
+		return
+	}
+	oid := teamAskOIDArg(body)
+	t := s.entryByOIDLocked(oid)
+	if t == nil {
+		slog.Printf("onTeamApply: target oid=%d not online", oid)
+		s.sendChatToPlayer(e, e.Name, "組隊對象不在線上") // inferred notice text
+		return
+	}
+	if t == e {
+		slog.Printf("onTeamApply: self-ask ignored (oid=%d)", oid)
+		return
+	}
+	s.sendTeamAsk(2, e, t.Name, 0)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).portProxyPush
@@ -1501,17 +1524,8 @@ func (s *Server) sendChatChannelSet(sess *session.Session) {
 	slog.Printf("sendChatChannelSet: tag=%q", sess.Tag)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).sendChatDisplayTo
-func (s *Server) sendChatDisplayTo(sess *session.Session) {
-	e := s.entryOfSession(sess)
-	if sess == nil {
-		return
-	}
-	if e != nil {
-		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	}
-	slog.Printf("sendChatDisplayTo: tag=%q", sess.Tag)
-}
+// sendChatDisplayTo real body lives in server_chat.go (lane #23, ORIG
+// 0x954980: BuildChatToView + chanWrap + rawSendQuiet).
 
 // sig-inferred: tx2/internal/server.(*Server).sendChatSweepAll
 func (s *Server) sendChatSweepAll(sess *session.Session) {
@@ -1525,17 +1539,8 @@ func (s *Server) sendChatSweepAll(sess *session.Session) {
 	slog.Printf("sendChatSweepAll: tag=%q", sess.Tag)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).sendChatToPlayer
-func (s *Server) sendChatToPlayer(sess *session.Session) {
-	e := s.entryOfSession(sess)
-	if sess == nil {
-		return
-	}
-	if e != nil {
-		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
-	}
-	slog.Printf("sendChatToPlayer: tag=%q", sess.Tag)
-}
+// sendChatToPlayer moved to server_chat.go (lane #23, ORIG 0x987310 real
+// body: system-channel chat display to one session).
 
 // sig-inferred: tx2/internal/server.(*Server).sendEquipInsert
 func (s *Server) sendEquipInsert(sess *session.Session) {
@@ -1597,16 +1602,22 @@ func (s *Server) sendResRemove(sess *session.Session) {
 	slog.Printf("sendResRemove: tag=%q", sess.Tag)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).sendTeamAsk
-func (s *Server) sendTeamAsk(sess *session.Session) {
-	e := s.entryOfSession(sess)
-	if sess == nil {
+// sendTeamAsk (ORIG sendTeamAsk.c; lane #23): forwards (op, peer, name, x)
+// through the onTeamAsk callback (ORIG Server+0x140). nil callback -> log
+// only, exactly the ORIG nil branch — no gameplay-side wire frame exists
+// for the ask notice (NO_SEND_SITE; the frame lives behind the callback).
+func (s *Server) sendTeamAsk(op uint8, sender *aoiEntry, name string, x uint32) {
+	if sender == nil {
 		return
 	}
-	if e != nil {
-		s.rawSend(sess, protocol.BuildUpdateEntity(uint32(e.WireEID), nil, 0, 0x12, 0, 0))
+	if s.onTeamAsk == nil {
+		slog.Printf("sendTeamAsk: onTeamAsk unset (op=%d from=%q name=%q x=%d)", op, sender.Name, name, x)
+		return
 	}
-	slog.Printf("sendTeamAsk: tag=%q", sess.Tag)
+	peer := s.teamPeerOf(sender)
+	if err := s.onTeamAsk(op, peer, name, x); err != nil {
+		slog.Printf("sendTeamAsk: onTeamAsk error op=%d from=%q: %v", op, sender.Name, err)
+	}
 }
 
 // sig-inferred: tx2/internal/server.(*Server).setHenshin

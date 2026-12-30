@@ -1242,7 +1242,10 @@ func (s *Server) onC2SSubSlotOp(sess *session.Session, body []byte) {
 	switch {
 	case sub < 0x17:
 		// decompile: uVar2 < 0x17 -> onTeamSub 0xb4bfa0 (sub passed).
-		s.onTeamSub(sess, args)
+		// Lane #23: re-attach the sub at body[0] (same convention as
+		// onTradeSub) so onTeamSub can dispatch the sub-op table — ORIG
+		// passes the sub separately from body+5.
+		s.onTeamSub(sess, append([]byte{sub}, args...))
 	case sub < 0x6a:
 		slog.Printf("onC2SSubSlotOp: unknown sub=0x%02x len=%d", sub, len(args))
 	case sub < 0x76:
