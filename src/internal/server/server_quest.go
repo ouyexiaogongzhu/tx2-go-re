@@ -381,6 +381,33 @@ func (s *Server) pushQuestListReal(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), ids, uint64(e.Sess.ChannelKey), 0))
 }
 
+// pushQuestBookEntry — the login/cluster-adoption world-entry journal push.
+// ORIG parity (⑮ tw2106serverc pseudocode): AdoptMigratedSession (the
+// cluster map-adoption path every login into the world takes) runs aoiEnter
+// (:314) then portalTeleport (:415); portalTeleport.func3
+// (extract/pseudo-text/server/__*Server.portalTeleport.func3.c:56-77)
+// pushes the quest list (pushQuestList -> 0x00f1 [eid u32][count u8][3x00]
+// [qid u32 xcount]) then the flag bitmap (BuildQuestFlagPropUpdate), and
+// func4 -> repushQuestProgress (already on the Go entry path at
+// server_space.go:87, aoiEnter.func14 parity: zero-progress quests send
+// nothing). Go's selectCharacterImpl ran aoiEnter only, so a relogin with a
+// zero-progress quest emitted no quest frame at all
+// (tw2cluster-20261230.log "repushQuestProgress quests=1 sent=0") and the
+// client journal rendered empty — read as a quest reset. Flags keep the
+// no-bits -> no-send rule (portalTeleport G6 / ⑰ c1: ORIG only carries f2
+// once a bit is stamped).
+func (s *Server) pushQuestBookEntry(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	s.pushQuestListReal(e)
+	flags := questFlagsForPush(e)
+	if len(flags) > 0 {
+		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
+	}
+	slog.Printf("pushQuestBookEntry: char=%q quests=%d flags=%d", e.Name, len(e.Quests), len(flags))
+}
+
 // questSpawnMonstersAll mirrors spawnQuestMonsters.c: spawn the monster list
 // for a quest (questdata.SpawnMonsters: monster numbers) around the player.
 func (s *Server) questSpawnMonstersAll(e *aoiEntry, qid int) {

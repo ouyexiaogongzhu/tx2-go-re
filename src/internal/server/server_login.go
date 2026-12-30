@@ -2706,6 +2706,11 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
+	// quest-book entry push (ORIG AdoptMigratedSession :415 ->
+	// portalTeleport.func3.c:56-77): the journal list + flag bitmap ride the
+	// entry burst; without it a relogin renders an empty quest book
+	// (tw2cluster-20261230.log repushQuestProgress quests=1 sent=0).
+	s.pushQuestBookEntry(e)
 }
 
 // autoEnterAfterCreate synthesizes the four world-entry frame classes the
