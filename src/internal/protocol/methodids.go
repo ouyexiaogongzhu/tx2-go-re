@@ -255,8 +255,8 @@ func init() {
 		mthMonsterSay = uint32(v)
 	}
 
-// Downlink entry op (lane 57 2026-12-30): 0x09 spaceViewportInfo — tw2.exe
-// dispatcher 0x9EC790 idx09 handler func_48dbe0. NOT in the ORIG server send
-// set (tw2106serverc mercury ids: ff/05/06/07/08/80/81/82); builder
-// BuildSpaceViewport exists UNWIRED (無觸發不發明). ciID knob "space_viewport".
+	// Downlink entry op (lane 57 2026-12-30): 0x09 spaceViewportInfo — tw2.exe
+	// dispatcher 0x9EC790 idx09 handler func_48dbe0. NOT in the ORIG server send
+	// set (tw2106serverc mercury ids: ff/05/06/07/08/80/81/82); builder
+	// BuildSpaceViewport exists UNWIRED (無觸發不發明). ciID knob "space_viewport".
 }
