@@ -2073,21 +2073,13 @@ func (s *Server) loadSpawnedOnce() {
 			m.HpBase = monHpBaseTier(row.Lv, m)
 			m.Hp, m.Mhp = m.HpBase, m.HpBase
 			s.registerMonster(m)
-			// world entry so aoiEnter delivers monsters to players like NPCs
-			e := &aoiEntry{
-				Key: worldKey(eid, sp), EID: eid, WireEID: eid,
-				Name: row.Name, SpaceID: sp,
-				Pos:  [3]float64{row.X, row.Y, row.Z},
-				Home: [3]float64{row.X, row.Y, row.Z},
-				Type: protocol.MonsterClientType(), Level: max1(row.Lv, 1),
-			}
-			s.worldSet(e.Key, e)
-			// G2: register the monster into the aoi.Space interest grid at boot so player
-			// movement (gridSyncPos->sp.Move->reconcileLocked->OnEnter) fires enter events
-			// for it via dispatch(), matching zword event-driven AoI (Space.ObserversOf@0x7d9fe0).
-			if s.grid != nil {
-				s.grid.noteCreated(e)
-			}
+			// crash-0x7f2298 2026-12-31: monster world entries are WITHHELD from
+			// clients. Type 87 passes client EntityType::find, but our
+			// BuildMonsterTaggedPropsFull emits no real props (ORIG sends lv/hp/star/
+			// model data, monsterPush.c v19-v25 args), so the client builds a hollow
+			// entity whose part vector (+0x64) is empty; the first entity frame that
+			// indexes a part (byte==1) aborts at 0x7f2298. Golden session 1222 has
+			// zero monster entities. Re-enable once the ORIG prop payload ships.
 			total++
 			perSpace[sp]++
 			// D2 2026-12-26: seed the live ledger — the boot path never
