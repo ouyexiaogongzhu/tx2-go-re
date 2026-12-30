@@ -50,7 +50,7 @@ func newTickSup(svcs ...*svcState) *Sup {
 	s := &Sup{
 		cfg: cfg{tickMS: 20, probeFailN: 1, backoffMS: 10, backoffMaxMS: 20, maxRestarts: 3, fatalRetryMS: 1000},
 		ini: &svclib.Conf{ShutdownMS: 100}, topo: &topo{},
-		lg:  logg.New("tw2cluster-test", false, ""),
+		lg: logg.New("tw2cluster-test", false, ""),
 	}
 	s.byName = map[string]*svcState{}
 	for _, st := range svcs {
