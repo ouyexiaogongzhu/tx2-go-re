@@ -56,14 +56,15 @@ func (s *Report) checkTextAndLooks() {
 	s.add("looks/mapcodes", len(missing) == 0, strings.Join(codes, ","), strings.Join(codes, ","),
 		"missing="+strings.Join(missing, ","))
 
-	// R59/R49 birth coords.
+	// Birth coords = entryDict(44470ff7) export rows (tx2/exports/spawn_points.json;
+	// jn y per pk-0b00c79d), superseding R59/R49.
 	birthWant := []struct {
 		key string
 		pos [3]float64
 	}{
-		{"jn", [3]float64{1582, 1, -302}},
-		{"zy", [3]float64{891, -17, 409}},
-		{"bs", [3]float64{184, 79, -1710}},
+		{"jn", [3]float64{1409, 4.4, -257}},
+		{"zy", [3]float64{849, -8, 266}},
+		{"bs", [3]float64{273, 100, -1535}},
 	}
 	for _, w := range birthWant {
 		bp, found := looks.BirthplaceByKey(w.key)

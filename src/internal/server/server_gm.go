@@ -18,6 +18,7 @@ import (
 	"tx2/internal/config"
 	"tx2/internal/guidenpc"
 	"tx2/internal/itemdata"
+	"tx2/internal/looks"
 	"tx2/internal/monsterdata"
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
@@ -1367,10 +1368,14 @@ func monsterByEID(eid int32) *monsterRec {
 	return monsters[eid]
 }
 
-// gmSpaceName — zone roster name for a space, else the plain space id.
+// gmSpaceName — zone roster name, else the client spaceDict Chinese name
+// (looks.SpaceNameByNo, tx2/exports/space_names.json), else the plain space id.
 func gmSpaceName(sp uint32) string {
 	if z := ZoneForSpace(sp); z.Space == sp && z.Name != "" {
 		return z.Name
+	}
+	if n, ok := looks.SpaceNameByNo(int(sp)); ok {
+		return n
 	}
 	return fmt.Sprintf("space%d", sp)
 }
