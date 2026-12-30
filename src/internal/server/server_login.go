@@ -2828,6 +2828,7 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 			uint32(e.LoadCur), uint32(e.LoadMax)},
 		Name:      string(nb),
 		Physique9: livePhysique9(e),
+		TailProg:  tailProgWithExp(e.Exp),
 	}
 	body := protocol.BuildCellPlayerFrame(protocol.CCPOrig155, ch)
 	out := make([]byte, 4+len(body))
@@ -2848,6 +2849,23 @@ func livePhysique9(e *aoiEntry) [9]byte {
 	}
 	phys[0] = byte(e.School)
 	return phys
+}
+
+// tailProgWithExp builds the 0007 tail @107..137 31B progress blob with the
+// cumulative exp patched in (lane #37 tailprog-exp-fix, pk-90e244f5 #35):
+// @109..112 = LE32 cumulative exp (ORIG 3/3 capture exact-hit formula — raw
+// cumulative value, no ToLocal transform; u32 covers lv100 threshold
+// 4,220,611,491 < 2^32). @107..108/@113..120 stay 0 (semantics UNKNOWN per
+// #35 — extract has no full tail builder, status=partial). @121..124 and
+// @134..137 = u32 2, the builder's zero-TailProg fallback constants
+// (lv1/lv70 MATCH). exp=0 reproduces the fallback shape byte-for-byte, so
+// exp-less fixtures keep golden parity.
+func tailProgWithExp(exp int) [31]byte {
+	var tp [31]byte
+	binary.LittleEndian.PutUint32(tp[2:6], uint32(exp)) // @109..112
+	binary.LittleEndian.PutUint32(tp[14:18], 2)         // @121..124
+	binary.LittleEndian.PutUint32(tp[27:31], 2)         // @134..137
+	return tp
 }
 
 // spaceMapPaths — 0008 spaceData map path per live spaceID. Only space 1 is
@@ -3182,6 +3200,7 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			uint32(e.LoadCur), uint32(e.LoadMax)},
 		Physique9: phys9,
 		Name:      e.Name,
+		TailProg:  tailProgWithExp(e.Exp),
 	}
 	ccpMode := protocol.CCPModeFromEnv(os.Getenv)
 	cellBody := protocol.BuildCellPlayerFrame(ccpMode, ccpCh)
