@@ -157,13 +157,32 @@ func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
 func (s *Server) gmNpcListHandler(w http.ResponseWriter, r *http.Request) {
-	_ = r
-	gmWriteJSON(w, map[string]any{"ok": true, "npcs": s.gmNpcRows()})
+	// ORIG (0xb64700) parity #29: ?space=<n>（Fscanf %d，壞值→全部）篩圖；
+	// 回應 {ok,count,npcs,file,overridden}（file＝ORIG 覆蓋存檔路徑字面、
+	// overridden＝覆蓋條數）。go-re 覆蓋落點候選含 conf/npc_override.json。
+	space, _ := strconv.Atoi(gmOverlayBody(r).Get("space"))
+	rows := s.gmNpcRows()
+	if space > 0 {
+		filt := make([]gmNpcRow, 0, len(rows))
+		for _, n := range rows {
+			if n.Space == uint32(space) {
+				filt = append(filt, n)
+			}
+		}
+		rows = filt
+	}
+	gmWriteJSON(w, map[string]any{"ok": true, "count": len(rows), "npcs": rows,
+		"file": "conf/npc_override.json", "overridden": len(guidenpc.Overrides())})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcApplyHandler
 func (s *Server) gmNpcApplyHandler(w http.ResponseWriter, r *http.Request) {
-	gmNpcApplyHandlerQuery(r)
-	res := s.gmNpcApply(r.URL.Query().Get("placeId"))
+	// ORIG (0xb64800) parity #31: POST JSON overlay（gmOverlayBody：POST
+	// body 蓋 query，GET 保留）。ORIG 非 POST 嚴格 405——go console 用 GET，
+	// 偏離見 fix-report #31（ORIG 405 語義已實作於 grant/notice 等無 console
+	// GET 依賴嘅入口）。note＝slog（ORIG gmNoteWrite + logg Info）。
+	q := gmOverlayBody(r)
+	gmNpcApplyHandlerQuery(q)
+	res := s.gmNpcApply(q.Get("placeId"))
 	gmWriteJSON(w, res)
 }
 // decompile-verified structure: tx2/internal/server.(*Server).gmBotHandler —
@@ -181,7 +200,7 @@ func (s *Server) gmBotHandler(w http.ResponseWriter, r *http.Request) {
 		gmWriteJSON(w, res)
 		return
 	}
-	gmWriteJSON(w, map[string]any{"ok": true, "bots": s.gmBotRows(), "count": len(s.bots)})
+	gmWriteJSON(w, gmBotsOrigReply(s))
 }
 // sig-inferred: tx2/internal/server.(*Server).gmGive
 // ORIG parity (tw2server.exe gmGive.c): the item must exist in the client
@@ -311,9 +330,8 @@ var gmNpcApplyArgs *gmNpcApplyArgsT
 
 // gmNpcApplyHandlerQuery parses /gm/api/npc/apply query params into the
 // override args consumed by gmNpcApply.
-func gmNpcApplyHandlerQuery(r *http.Request) {
+func gmNpcApplyHandlerQuery(q url.Values) {
 	a := &gmNpcApplyArgsT{}
-	q := r.URL.Query()
 	a.clear = q.Get("clear") == "1"
 	if v := q.Get("model"); v != "" {
 		n, _ := strconv.Atoi(v)
@@ -465,29 +483,10 @@ func (s *Server) gmNpcListHandler_fm(w http.ResponseWriter, r *http.Request) {
 // (model/typeNo/table/source + usage count) so npc/apply can pick a model.
 func (s *Server) gmNpcModelsHandler(w http.ResponseWriter, r *http.Request) {
 	_ = r
-	type gmNpcModel struct {
-		Model       int    `json:"model"`
-		TypeNo      int    `json:"typeNo"`
-		ModelTable  string `json:"modelTable"`
-		ModelSource string `json:"modelSource"`
-		Count       int    `json:"count"`
-	}
-	seen := map[string]*gmNpcModel{}
-	out := make([]*gmNpcModel, 0)
-	for _, n := range guidenpc.Catalog() {
-		key := strconv.Itoa(n.Model) + "/" + n.ModelTable
-		m, ok := seen[key]
-		if !ok {
-			// typeNo is whichever catalog row hits first — arbitrary when a
-			// model spans several typeNo (npc/apply passes its own typeNo).
-			m = &gmNpcModel{Model: n.Model, TypeNo: n.TypeNo,
-				ModelTable: n.ModelTable, ModelSource: n.ModelSource}
-			seen[key] = m
-			out = append(out, m)
-		}
-		m.Count++
-	}
-	gmWriteJSON(w, map[string]any{"ok": true, "models": out})
+	// ORIG (0xb64780) parity #30: {ok,count,models,caps}；models 行帶
+	// e=entityType（ORIG 客端以 e 分組 caps），caps[family]={click}。保留
+	// model/typeNo/modelTable/modelSource/count（go console 讀）。
+	gmWriteJSON(w, gmNpcModelsOrigReply())
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcModelsHandler_fm
 func (s *Server) gmNpcModelsHandler_fm(w http.ResponseWriter, r *http.Request) {
@@ -660,7 +659,13 @@ func (s *Server) gmCharsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSetCharacterHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmSetCharacterQuery(r))
+	// ORIG gmMux.func6 parity #5: POST JSON {name,level?,cash?,school?} 真
+	// set；非 POST 405「只接受 POST」。
+	res := s.gmSetCharacterOrig(r)
+	if res.status == http.StatusMethodNotAllowed {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+	gmWriteJSON(w, res)
 }
 
 func (s *Server) gmSkillCatalogHandler(w http.ResponseWriter, r *http.Request) {
@@ -694,7 +699,10 @@ func (s *Server) gmSetSkillStateHandler(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) gmScenesHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "scenes": s.gmScenes()})
+	// ORIG gmMux.func11 parity #8: scenes 之外帶 spawnEnabled/radius/
+	// maxTotal/maxTotalText（TW2_MON_SPAWN／TW2_MON_RADIUS→TW2_AOI_RADIUS／
+	// TW2_MON_MAX）。
+	gmWriteJSON(w, gmScenesOrigReply(s))
 }
 
 func (s *Server) gmMonstersHandler(w http.ResponseWriter, r *http.Request) {
@@ -774,14 +782,22 @@ func (s *Server) gmBotSpawnHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmBotClearHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmBotClear())
+	// ORIG gmMux.func26 parity #24: POST JSON {scene}（overlay；GET 保留），
+	// scene>0 只清該圖。
+	scene, _ := strconv.Atoi(gmOverlayBody(r).Get("scene"))
+	gmWriteJSON(w, s.gmBotClearScene(scene))
 }
 
 func (s *Server) gmRateMulHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, gmRateMulQuery(r))
+	// ORIG gmMux.func25/func27 parity #25: GET 讀取表、POST runtime set、
+	// 鍵形以 ORIG 回應＋gm_ui.html 客端契約為準（gmRateMulOrig）。
+	s.gmRateMulOrig(w, r)
 }
 
 func (s *Server) gmStacksHandler(w http.ResponseWriter, r *http.Request) {
+	// #32 verdict: ORIG stacksHandler（81B wrapper）返回套件級 static 表
+	// （指標陣列 @0xdc0e78，~13 行）——payload 內容唔能由 wrapper 反編譯
+	// 判定，留 UNKNOWN（資料未移植）。
 	gmWriteJSON(w, map[string]any{"ok": true, "stacks": []any{}})
 }
 
@@ -794,7 +810,12 @@ func (s *Server) gmActCodeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmActCodeGrantQuery(r))
+	// ORIG gmMux.func30 parity #28: 「解鎖」唔係「發碼」（見 gmActCodeGrantUnlock）。
+	res := s.gmActCodeGrantUnlock(r)
+	if res.status != http.StatusOK && res.status != 0 {
+		w.WriteHeader(res.status)
+	}
+	gmWriteJSON(w, res)
 }
 
 func (s *Server) gmNoticeHandler(w http.ResponseWriter, r *http.Request) {

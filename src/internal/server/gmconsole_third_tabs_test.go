@@ -37,16 +37,16 @@ func TestGMConsoleThirdTabs(t *testing.T) {
 		{"give online api", `api("/gm/api/online",{})`},
 		{"notice api", `api("/gm/api/notice",{msg:`},
 		{"rate read api", `api("/gm/api/ratemul",{})`},
-		{"rate set api", `api("/gm/api/ratemul",p)`},
+		{"rate set api", `apiPost("/gm/api/ratemul",p)`},
 		{"act list api", `api("/gm/api/actcode",{})`},
-		{"act grant api", `api("/gm/api/actcode/grant",{name:`},
+		{"act grant api", `apiPost("/gm/api/actcode/grant",{account:`},
 		{"kick api", `api("/gm/api/kick",p)`},
 		{"bot list api", `api("/gm/api/bots",{})`},
 		{"bot spawn api", `api("/gm/api/bot/spawn",{name:`},
-		{"bot clear api", `api("/gm/api/bot/clear",{})`},
+		{"bot clear api", `apiPost("/gm/api/bot/clear",{})`},
 		{"npc list api", `api("/gm/api/npcs",{})`},
 		{"npc models api in npc tab", `api("/gm/api/npc/models",{})`},
-		{"npc apply api", `api("/gm/api/npc/apply",p)`},
+		{"npc apply api", `apiPost("/gm/api/npc/apply",p)`},
 		{"show hooks", `if(pg==="rate")rateLoad();if(pg==="act")actLoad();if(pg==="bot")botLoad();if(pg==="npc")npcLoad();`},
 	}
 	for _, c := range cases {
@@ -66,6 +66,21 @@ func gmThirdCall(t *testing.T, s *Server, h http.HandlerFunc, target string) map
 	var out map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("%s: bad json %v: %s", target, err, rec.Body.String())
+	}
+	return out
+}
+
+// gmThirdPost — POST JSON body variant of gmThirdCall (ORIG set/grant
+// entries are POST JSON; go console calls them via apiPost).
+func gmThirdPost(t *testing.T, s *Server, h http.HandlerFunc, body string) map[string]any {
+	t.Helper()
+	req := httptest.NewRequest("POST", "/gm/api/x", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("bad json %v: %s", err, rec.Body.String())
 	}
 	return out
 }
@@ -94,9 +109,11 @@ func TestGMThirdTabAPIs(t *testing.T) {
 		t.Errorf("notice empty world: want ok=true sent=0 text=hi, got %v", r)
 	}
 
-	// rate: read returns current multipliers; set changes the exp getter;
-	// bad value -> transparent ok:false. Restore the global exp afterwards so
-	// the test does not leak state into other tests.
+	// rate: read returns the ORIG key shape; set rides POST JSON with the
+	// ORIG clamp contract (exp/drop 0~100, atk/hp/dodge/charAtk >=0.01,
+	// max 100 — gmMux.func27 + SetAllMultipliers g_100f430). ORIG ignores
+	// undecodable values (lenient overlay) — pinned as ok=true unchanged.
+	// Restore the global state afterwards so the test does not leak.
 	gRateMul.mu.RLock()
 	origExp := gRateMul.exp
 	gRateMul.mu.RUnlock()
@@ -108,33 +125,36 @@ func TestGMThirdTabAPIs(t *testing.T) {
 	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul"); r["ok"] != true || r["exp"] == nil {
 		t.Errorf("ratemul read: want ok=true exp set, got %v", r)
 	}
-	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp=3.5"); r["ok"] != true || r["exp"] != 3.5 {
+	if r := gmThirdPost(t, s, s.gmRateMulHandler, `{"exp":3.5}`); r["ok"] != true || r["exp"] != 3.5 {
 		t.Errorf("ratemul set exp=3.5: want ok=true exp=3.5, got %v", r)
 	}
 	if got := ExpMultiplier(); got != 3.5 {
 		t.Errorf("ExpMultiplier after set: want 3.5, got %v", got)
 	}
-	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp=abc"); r["ok"] != false {
-		t.Errorf("ratemul set exp=abc: want ok=false, got %v", r)
+	if r := gmThirdPost(t, s, s.gmRateMulHandler, `{"exp":"abc"}`); r["ok"] != true {
+		t.Errorf("ratemul set exp=abc: ORIG-lenient want ok=true unchanged, got %v", r)
 	}
-	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp=0"); r["ok"] != false {
-		t.Errorf("ratemul set exp=0: want ok=false, got %v", r)
+	if r := gmThirdPost(t, s, s.gmRateMulHandler, `{"exp":0}`); r["ok"] != true || r["exp"] != 0.0 {
+		t.Errorf("ratemul set exp=0: ORIG clamp allows 0~100, got %v", r)
 	}
-	for _, bad := range []string{"NaN", "Inf", "-Inf", "-0"} {
-		if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul?exp="+bad); r["ok"] != false {
-			t.Errorf("ratemul set exp=%s: want ok=false, got %v", bad, r)
+	if got := ExpMultiplier(); got != 0.0 {
+		t.Errorf("ExpMultiplier after exp=0: want 0, got %v", got)
+	}
+	if r := gmThirdPost(t, s, s.gmRateMulHandler, `{"exp":999}`); r["ok"] != true || r["exp"] != 100.0 || r["clamped"] != true {
+		t.Errorf("ratemul set exp=999: want clamp to 100 + clamped, got %v", r)
+	}
+	if r := gmThirdCall(t, s, s.gmRateMulHandler, "/gm/api/ratemul"); r["msg"] != "只接受 GET / POST" {
+		if _, isGet := r["exp"]; !isGet {
+			t.Errorf("ratemul GET read broken: %v", r)
 		}
 	}
-	if got := ExpMultiplier(); got != 3.5 {
-		t.Errorf("ExpMultiplier after bad sets: want 3.5 unchanged, got %v", got)
-	}
 
-	// act: list ok; grant without name -> transparent failure.
+	// act: list ok; grant without account -> transparent failure (POST only).
 	if r := gmThirdCall(t, s, s.gmActCodeHandler, "/gm/api/actcode"); r["ok"] != true || r["codes"] == nil {
 		t.Errorf("actcode list: want ok=true codes set (ORIG func29 key), got %v", r)
 	}
-	if r := gmThirdCall(t, s, s.gmActCodeGrantHandler, "/gm/api/actcode/grant"); r["ok"] != false {
-		t.Errorf("actcode grant missing name: want ok=false, got %v", r)
+	if r := gmThirdPost(t, s, s.gmActCodeGrantHandler, `{}`); r["ok"] != false {
+		t.Errorf("actcode grant missing account: want ok=false, got %v", r)
 	}
 
 	// kick: empty world -> ok with kicked=0.
