@@ -380,7 +380,20 @@ func (s *Sup) tick(now time.Time) {
 			continue
 		}
 		if !st.Running {
-			continue // never started; bootstrap/skip handles it
+			// 51 插曲 (pk-c1a3c201): bootstrap 對依賴未就緒／spawn 失敗嘅服務
+			// [SKIP] 留給監督循環，但舊邏輯喺呢度 continue，never-started 服務
+			// 永不補拉（殘留進程＋stale pidfile 令 round-1 只起 gate 後全卡死）。
+			// running() 已判 false＝pidfile 過期／缺失，無 live 行程認領 →
+			// 視為 not-running，交返 decide() 退避補拉；live pidfile 走上面
+			// alive 分支照舊只採用，服務發現語義不變。
+			if st.Dead {
+				continue
+			}
+			st.Fails++
+			if st.Fails < s.probeFailN {
+				continue
+			}
+			s.decide(st, now)
 		}
 		st.Running = false
 		st.Fails++
