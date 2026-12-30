@@ -1,0 +1,55 @@
+{
+ "run": "1",
+ "variant": "canonical",
+ "t0_epoch": 1798587757,
+ "actions": [
+  {
+   "action": "boost_start_clicked",
+   "t_ms": 11612
+  },
+  {
+   "action": "launch",
+   "t_ms": 56624
+  },
+  {
+   "action": "console_minimized",
+   "t_ms": 56631
+  },
+  {
+   "action": "game_focused",
+   "t_ms": 60668
+  },
+  {
+   "action": "login_typed",
+   "t_ms": 215890
+  },
+  {
+   "action": "login_screen",
+   "t_ms": 250085
+  },
+  {
+   "action": "charlist",
+   "t_ms": 255844
+  },
+  {
+   "action": "go",
+   "t_ms": 388969
+  },
+  {
+   "action": "charlist_enter",
+   "t_ms": 391087
+  },
+  {
+   "action": "world",
+   "t_ms": 397884
+  },
+  {
+   "action": "move_done",
+   "t_ms": 464197
+  },
+  {
+   "action": "observe_done",
+   "t_ms": 698258
+  }
+ ]
+}
