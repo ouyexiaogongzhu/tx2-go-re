@@ -671,13 +671,40 @@ func (s *Server) onSummonKobold(sess *session.Session, body []byte) {
 	slog.Printf("★★[土地公公] kobold_summon(msgID=0x%02X sub=%d) playerEid=%d 零参 ⇒ 客户端 residentCmd.showKoboldEnd() 本地造出土地神（服务端不下发任何实体/属性）", config.AvatarKoboldSummonMsgID, config.AvatarKoboldSummonSubIdx, e.WireEID)
 	s.koboldCoolPush(e)
 }
-// sig-inferred: tx2/internal/server.(*Server).onSummonMammon
+// decompile-verified: onSummonMammon @ extract/pseudo-text/server/__*Server.onSummonMammon.c
+// （6bd8b48a；dispatch 0x7b，server_login.go）: a 帶體只進 log、不消費、繼續往下；
+// b world 表無本會話條目 ⇒ 忽略；c TW2_MAMMON=0 ⇒ 不回包；d SpaceID==tpHellSpace
+// （黃泉幽境 0x0e）⇒ hellOrderBlocked 靜默拒絕（直接 return，無 combat notice，
+// 與 kobold 的擋手打不同）；e 無 conn ⇒ 不回包；f 回包 0xBD/sub21 mammon_summon
+// 零參 eid=playerEid，只發本人，隨後 mammonCoolPush（鍵4）。
+// ORIG 的 cancelProgress（「使用指令·召喚斂財鬼」進度簿記，L93-94）Go 端未移植
+// （kobold 同款未移植）；0x58 形 BuildAvatarMammonSummon 線形與 ORIG smoke 9B 形
+// 不符，留置不動（同 kobold 0x57 慣例），改走 kobold 同款 BuildEntityClientMethodSub。
 func (s *Server) onSummonMammon(sess *session.Session, body []byte) {
-	e := s.entryOfSession(sess)
-	slog.Printf("onSummonMammon: tag=%q len=%d", sessTag(sess), len(body))
-	if e != nil {
-		e.Signal++
+	if len(body) != 0 {
+		slog.Printf("★[斂財鬼] summonMammon 带 %dB 额外参数（def 声明无参，忽略）: % X", len(body), body)
 	}
+	e := s.entryOfSession(sess)
+	if e == nil {
+		slog.Printf("★[斂財鬼] summonMammon world 表里没有本会话条目 ⇒ 忽略 tag=%q", sessTag(sess))
+		return
+	}
+	if !config.MammonEnabled() {
+		slog.Printf("★[斂財鬼] summonMammon TW2_MAMMON=0 ⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	if e.SpaceID == tpHellSpace {
+		slog.Printf("★[斂財鬼] %s 在黃泉幽境（SpaceID=%d）发了 summonMammon ⇒ 静默拒绝（ORIG hellOrderBlocked 直接返回，无 combat notice）", e.Name, e.SpaceID)
+		return
+	}
+	if e.Sess == nil {
+		slog.Printf("★[斂財鬼] summonMammon 会话没有 BasePeer（未登录完/已断）⇒ 不回包 tag=%q", sessTag(sess))
+		return
+	}
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarMammonSummonMsgID), uint32(e.WireEID), uint8(config.AvatarMammonSummonSubIdx), nil, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★★[斂財鬼] mammon_summon(msgID=0x%02X sub=%d) playerEid=%d 零参 ⇒ 客户端本地造出斂財鬼（服务端不下发任何实体/属性）", config.AvatarMammonSummonMsgID, config.AvatarMammonSummonSubIdx, e.WireEID)
+	s.mammonCoolPush(e)
 }
 // sig-inferred: tx2/internal/server.(*Server).onSwitchChannel
 func (s *Server) onSwitchChannel(sess *session.Session, body []byte) {
