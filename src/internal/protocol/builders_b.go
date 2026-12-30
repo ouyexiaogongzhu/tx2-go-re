@@ -483,17 +483,32 @@ func BuildCellPlayerAttrStream(attrCfg []byte, vals1 []uint32, vals2 []uint32) [
 	return attrValues
 }
 
-// BuildLevelUp: [u32 LE entityID][u32 LE newLevel]. Inferred (no
-// decompile; level-up property push follows the entity method family).
+// BuildLevelUp: level-up notify frame — avatar channel op 0xBD with sub 0x2D,
+// body [u32 LE entityID][u8 0x2d], zero extra payload. ORIG evidence
+// (tw2106serverc-v1.1, pk-81135520 lane 73): pushLevelCurve.c:140
+// (fn @0x9a0320) sends BuildEntityClientMethodSub(g_19d6b48, …, g_19d7058,
+// 0,0,0) with g_19d6b48=0xbd, g_19d7058=0x2d (config--init.c); the level
+// value is NOT carried — the client reads it from the 0xC1 prop flow.
+// R240SmokeForTest (@0xa9e780) byte-asserts the same sub form.
+// CORRECTION 2026-12-30: the earlier "msg 0x70 + [u32 eid][u32 lv]" form was
+// inferred without decompile and is falsified by the pseudocode above.
+// newLevel is kept in the signature for call-site stability but is not
+// encoded (ORIG passes a zero payload).
 func BuildLevelUp(entityID, newLevel uint32, a5, a6 uint64) []byte {
-	body := append(le32(entityID), le32(newLevel)...)
-	return BuildEntityClientMethod(mthLevelUp, entityID, body, a5, a6, 0)
+	_ = newLevel // ORIG 0xBD/sub 0x2D carries no level value
+	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubLevelUp, nil, a5, a6, 0)
 }
 
-// BuildLvPropUpdate: [u32 LE level] via BuildAvatarPropUpdate family.
-// Inferred (no decompile; mirrors BuildExpPropUpdate).
+// BuildLvPropUpdate: level property push — avatar prop propType 1 → msg 0xC1,
+// value 1 byte u8. ORIG evidence (pk-81135520 lane 73): pushLevelCurve.c:103
+// calls BuildAvatarPropUpdate(eid, 1, &lvByte, 1, 1, 0, 0) (fn @0x8113a0,
+// msg = avatar family base + propType; u8 truncation explicit in the
+// pseudocode). Corroborated by BuildLvPropUpdate@0x8115a0 body=[u8 lv].
+// CORRECTION 2026-12-30: the earlier propType 0x29 → 0xE9 with a 4-byte value
+// was a guess mirroring BuildExpPropUpdate and is falsified by the decompile
+// (exp keeps propType 0x28 → 0xE8 / 4B; level is propType 1 → 0xC1 / 1B).
 func BuildLvPropUpdate(entityID uint32, level uint32, a5, a6 uint64) []byte {
-	return BuildAvatarPropUpdate(entityID, 0x29, le32(level), a5, a6, 0)
+	return BuildAvatarPropUpdate(entityID, 1, []byte{byte(level)}, a5, a6, 0)
 }
 
 // BuildInCombatProp: [u8 inCombat] via entity property. Inferred (no

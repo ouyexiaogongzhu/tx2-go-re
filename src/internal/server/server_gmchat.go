@@ -547,8 +547,9 @@ func (s *Server) gmExecuteChat(sess *session.Session, e *aoiEntry, ident gmIdent
 		}
 		e.AttribPoint += 5 * max1(lv-before, 0)
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
+			// Same ORIG order as kill/quest paths (pk-81135520 §1.3).
 			s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), 0, 0))
+			s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
 		}
 		s.persistRoleData(e)
 		slog.Printf("GM level %q → %d (was %d)", e.Name, lv, before)

@@ -295,8 +295,10 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 			lv++
 			e.AttribPoint += 5
 			if e.Sess != nil {
-				s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
+				// ORIG upgrade order (pk-81135520 §1.3): level prop 0xC1
+				// (u8) first, then the 0xBD/sub 0x2D notify.
 				s.rawSend(e.Sess, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(lv), uint64(e.Sess.ChannelKey), 0))
+				s.rawSend(e.Sess, protocol.BuildLevelUp(uint32(e.WireEID), uint32(lv), 0, 0))
 			}
 			slog.Printf("levelup(e quest) eid=%d lv=%d totalExp=%d", e.EID, lv, e.Exp)
 		}

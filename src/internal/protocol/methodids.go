@@ -36,6 +36,7 @@ package protocol
 //	0x23 quest_data_update   bdSubQuestDataUpdate
 //	0x2a progress_begin      bdSubProgressBegin
 //	0x2c state_add           bdSubStateAdd
+//	0x2d level_up            bdSubLevelUp       — zero extra payload (pk-81135520: pushLevelCurve.c:140; g_19d7058=0x2d)
 //	0x2e order_cool_down     bdSubOrderCoolDown (server_sync.go inline 0xBD/sub46)
 //	0x2f order_warm_up       bdSubOrderWarmUp
 //	0x30 pushQiXingReliveQuest bdSubQiXingReliveQuest
@@ -63,6 +64,7 @@ const (
 	bdSubQuestDataUpdate   = 0x23
 	bdSubProgressBegin     = 0x2a
 	bdSubStateAdd          = 0x2c
+	bdSubLevelUp           = 0x2d // pushLevelCurve.c:140; g_19d7058 (pk-81135520)
 	bdSubOrderCoolDown     = 0x2e
 	bdSubOrderWarmUp       = 0x2f
 	bdSubQiXingReliveQuest = 0x30
@@ -93,7 +95,9 @@ var (
 	mthMonsterShowItem   = uint32(0x6a) // g_1725675
 	mthMonsterSay        = uint32(0x6b) // g_172567d
 	mthOnMonsterKill     = uint32(0x6c) // g_1725b28-backed method (非 ⑱ 0x6c soul_push_end_time slot)
-	mthLevelUp           = uint32(0x70) // inferred
+	// mthLevelUp 0x70 — RETIRED 2026-12-30 as wire op (levelup-frame-fix):
+	// the levelup notify is avatar channel 0xBD/sub 0x2D (pk-81135520,
+	// pushLevelCurve.c:140); the "inferred 0x70" guess is falsified.
 )
 
 // glob holds the init-resolved configuration tables (attr variant maps,
