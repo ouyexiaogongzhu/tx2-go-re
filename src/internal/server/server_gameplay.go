@@ -394,9 +394,8 @@ func (s *Server) persistRoleData(e *aoiEntry) int {
 	}
 	fail("vitals", s.Store.SaveCharacterVitals(c))
 	fail("exp", s.Store.SaveCharacterExp(c))
-	// ORIG folds the ToLocal(pos,space) payload into the exp write
-	// (SaveCharacterExp(db, roleID, exp, ToLocal(...))); the Go store keeps
-	// position in its own UPDATE — same columns, one extra statement.
+	// ORIG exp write is the combined `UPDATE characters SET level=?, exp=?
+	// WHERE id=?` (string table len 0x2f); position stays in its own UPDATE.
 	fail("position", s.Store.SaveCharacterPosition(c))
 	fail("inventory", s.Store.SaveCharacterInventory(c))
 	fail("equipment", s.Store.SaveCharacterEquipment(c))

@@ -1852,7 +1852,12 @@ func (s *Db) SaveCharacterCash(c *Character) error {
 }
 
 func (s *Db) SaveCharacterExp(c *Character) error {
-	return s.saveCharSimple("characters", "exp", c.ID, c.Exp)
+	// ORIG folds level into the exp write: `UPDATE characters SET level=?,
+	// exp=? WHERE id=?` (tw2106serverc string table, len 0x2f). Writing exp
+	// alone froze DB level at the creation value and reset it on relogin.
+	s.bindGlobal()
+	return execCharUpdate(`UPDATE characters SET level = ?, exp = ? WHERE id = ?`,
+		c.Level, c.Exp, c.ID)
 }
 
 func (s *Db) SaveCharacterDeath(c *Character) error {
