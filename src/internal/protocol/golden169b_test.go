@@ -42,9 +42,11 @@ func TestGolden169BLoginStatus(t *testing.T) {
 }
 
 func TestGolden169BAvatarTeamDBID(t *testing.T) {
-	// BuildEntityProperty(0x1c) → msgID 0xdc, body [eid][teamDBID u64 LE].
+	// BuildEntityProperty(0x22) → msgID 0xe2, body [eid][teamDBID u64 LE]
+	// (ORIG protocol--BuildAvatarTeamDBID.c:33; the old 0x1c/0xdc guess is
+	// retired by batch7-minfixes).
 	got := BuildAvatarTeamDBID(7, 0xAABBCCDDEEFF0011, 0, 0)
-	goldenHex(t, got, "b80100000000dc000c070000001100ffeeddccbbaa00000000", "AvatarTeamDBID")
+	goldenHex(t, got, "b80100000000e2000c070000001100ffeeddccbbaa00000000", "AvatarTeamDBID")
 }
 
 func TestGolden169BAvatarStoneBind(t *testing.T) {

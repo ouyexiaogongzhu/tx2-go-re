@@ -527,12 +527,16 @@ func BuildInCombatProp(entityID uint32, inCombat uint8, a5, a6 uint64) []byte {
 	return BuildEntityProperty(entityID, 0x30, []byte{inCombat}, a5, a6, 0)
 }
 
-// BuildAvatarTeamDBID: [u64 LE teamDBID] via entity property 0x1c family.
-// Inferred (no decompile; mirrors BuildMonsterProtectTeam).
+// BuildAvatarTeamDBID: [u64 LE teamDBID] via entity property 0x22 → msgID
+// 0xe2. ORIG decomp: protocol--BuildAvatarTeamDBID.c:33 calls
+// BuildEntityProperty(entityID, 0x22, dbid 8B LE, 8, 8, a5, a6) — the old
+// 0x1c (msgID 0xdc) mirrored BuildMonsterProtectTeam and collided with
+// the protect-team wire shape (batch7 #29 形#223 prefix defect; byte[13]
+// is teamDBID&0xff per BuildEntityProperty.c:59-64, not a fixed 00).
 func BuildAvatarTeamDBID(entityID uint32, teamDBID uint64, a5, a6 uint64) []byte {
 	var b [8]byte
 	binary.LittleEndian.PutUint64(b[:], teamDBID)
-	return BuildEntityProperty(entityID, 0x1c, b[:], a5, a6, 0)
+	return BuildEntityProperty(entityID, 0x22, b[:], a5, a6, 0)
 }
 
 // BuildAvatarItemCoolDown: ⑱ CORRECTION-2 — the wire body is 4B
