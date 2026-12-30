@@ -83,6 +83,8 @@ func (s *Sup) Run(lg *logg.Logger, done <-chan struct{}) {
 	defer ticker.Stop()
 	statTicker := time.NewTicker(time.Duration(s.statMS) * time.Millisecond)
 	defer statTicker.Stop()
+	statJSONTicker := time.NewTicker(statJSONMS)
+	defer statJSONTicker.Stop()
 	for {
 		select {
 		case <-done:
@@ -92,6 +94,8 @@ func (s *Sup) Run(lg *logg.Logger, done <-chan struct{}) {
 			s.tick(now)
 		case <-statTicker.C:
 			lg.Infof("☑R386 stat: %s", s.statusString())
+		case <-statJSONTicker.C:
+			lg.Infof("stat-json %s", s.statJSON())
 		}
 	}
 }

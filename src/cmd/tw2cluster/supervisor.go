@@ -412,6 +412,7 @@ func (s *Sup) decide(st *svcState, now time.Time) {
 	if st.Dead {
 		return
 	}
+	s.captureCrash(st, now)
 	if st.Restarts >= s.maxRestarts {
 		st.Dead = true
 		s.lg.Infof("☑R386 %s: 重启次数达上限 %d，放弃（等 %dms 人工介入）", st.Name, s.maxRestarts, s.fatalRetryMS)
