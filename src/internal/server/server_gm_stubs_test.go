@@ -98,10 +98,10 @@ func TestGMSpawnFormCoordinates(t *testing.T) {
 	if r.Creator != "gm" || r.CreatedAt == "" {
 		t.Fatalf("row creator/createdAt wrong: %+v", r)
 	}
-	// crash-0x7f2298 contract: monster world entries are withheld from
-	// clients (hollow entities abort the client; see loadSpawnedOnce).
-	if we := s.worldGet(worldKey(int(res.EID), 3)); we != nil {
-		t.Fatalf("monster world entry leaked to clients: %+v", we)
+	// crash-0x7f2298 fixed: world entry must exist so clients see the
+	// monster (props payload now carries the ORIG tagged rows).
+	if we := s.worldGet(worldKey(int(res.EID), 3)); we == nil {
+		t.Fatal("monster world entry missing: clients would never see the monster")
 	}
 }
 

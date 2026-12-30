@@ -406,7 +406,16 @@ func (s *Server) spawnedPushTo(m *monsterRec, viewers []*aoiEntry) int {
 	alias := s.npcAliasHoldAt(we)
 	s.spawnedEnsureCombatRec(m)
 	enter := protocol.BuildEnterAoI(uint32(alias), 0, 0, 0)
-	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID), nil, 0, 0, 0)
+	star := m.Star
+	if star < 1 {
+		star = 1
+	}
+	if star > 6 {
+		star = 6
+	}
+	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID),
+		byte(star), m.Mhp, uint32(hpMulForMon(m)*100), uint32(hpMulForMon(m)*100),
+		uint16(m.MonsterNo), m.Prototype, m.Name, "")
 	create := protocol.BuildCreateEntity(uint32(we.WireEID), uint16(we.Type),
 		[3]float32{float32(we.Pos[0]), float32(we.Pos[1]), float32(we.Pos[2])},
 		[3]float64{0, 0, 0}, props, -1, 0, 0)

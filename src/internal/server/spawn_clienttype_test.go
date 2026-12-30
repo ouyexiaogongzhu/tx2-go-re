@@ -16,7 +16,8 @@ func TestMonsterClientTypeValue(t *testing.T) {
 	}
 }
 
-// Crash 0x7f2298 regression: monster entities are withheld from clients —
+// Crash 0x7f2298 regression: monster entities must reach clients WITH the
+// ORIG tagged-props payload (hollow entities abort the client at 0x7f2298).
 // hollow entities (no tagged props) abort the client on part indexing.
 // Golden session 1222 carries zero monster entities; server-side state
 // (registerMonster/combat) must still exist for spawned monsters.
@@ -26,8 +27,18 @@ func TestMonsterWorldEntryWithheld(t *testing.T) {
 	if !sp.OK {
 		t.Fatalf("spawn failed: %+v", sp)
 	}
-	if we := s.worldGet(worldKey(int(sp.EID), sp.Space)); we != nil {
-		t.Fatalf("monster world entry leaked to clients: %+v", we)
+	we := s.worldGet(worldKey(int(sp.EID), sp.Space))
+	if we == nil {
+		t.Fatal("monster world entry missing: clients would never see the monster")
+	}
+	if we.Type != protocol.MonsterClientType() {
+		t.Fatalf("wire type = %d, want %d (client EntityType::find exact match)", we.Type, protocol.MonsterClientType())
+	}
+	props := protocol.BuildMonsterTaggedPropsFull(uint32(we.WireEID),
+		1, 100, 100, 100, uint16(10021), protocol.MonsterClientType(), "蜜蜂", "")
+	// count byte sits after the B801 envelope + eid (observed offset 13)
+	if len(props) < 40 || (props[13] != 9 && props[13] != 10) {
+		t.Fatalf("props row-count header wrong: len=%d first bytes=% x", len(props), props[:min(16, len(props))])
 	}
 	if s.monsterGet(int32(sp.EID)) == nil {
 		t.Fatalf("server-side monster state missing for eid=%d", sp.EID)

@@ -107,18 +107,18 @@ func TestSpawnedSeedLedgerPushT3(t *testing.T) {
 		got++
 		rx.SetReadDeadline(time.Now().Add(60 * time.Millisecond))
 	}
-	// crash-0x7f2298 contract: monster entities are WITHHELD from clients
-	// (hollow entities abort the client; see loadSpawnedOnce). The ledger
-	// still seeds, but no enter/create frames may reach any viewer.
-	if got != 0 {
-		t.Fatalf("viewer got %d frames, want 0 (monster delivery withheld); logs=%q", got, logs.String())
+	if got < 2 {
+		t.Fatalf("viewer got %d frames, want >=2 (enter+create); logs=%q", got, logs.String())
 	}
 	ls := logs.String()
-	if !strings.Contains(ls, "loadSpawned: 1 monsters spawned") {
-		t.Fatalf("loadSpawned missing; logs=%q", ls)
+	// spawnedPushTo's viewers= counts candidates (incl. the monster's own
+	// world entry, Sess==nil, filtered in the send loop); the tick counter
+	// pushed=1 is the precise green signal against the live live=0/pushed=0.
+	if !strings.Contains(ls, "spawnedPushTo eid=") || !strings.Contains(ls, "pushed=1") {
+		t.Fatalf("no spawnedPushTo/pushed=1; logs=%q", ls)
 	}
 
-	// bound tick: withheld -> still no frames on later ticks.
+	// bound tick: fresh==false -> no re-push, no extra frames.
 	key := fmt.Sprintf("%d:%d", m.SpaceOf(), m.EID)
 	n1 := countFrames(rx, buf)
 	s.spawnedTick()

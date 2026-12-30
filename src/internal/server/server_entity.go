@@ -58,8 +58,17 @@ func (s *Server) gmSpawnMonsterEx(no, lv int, space uint32, x, y, z float64, has
 	m.HpBase = monHpBaseTier(m.Lv, m)
 	m.Hp, m.Mhp = m.HpBase, m.HpBase
 	s.registerMonster(m)
-	// crash-0x7f2298: monster world entries withheld (see loadSpawnedOnce
-	// comment) — hollow monster entities abort the client on part indexing.
+	// world entry so the client sees the monster (loadSpawnedOnce parity);
+	// props now carry the ORIG tagged-rows (crash-0x7f2298 fix).
+	we := &aoiEntry{
+		Key: worldKey(int(m.EID), space), EID: int(m.EID), WireEID: int(m.EID),
+		Name: m.Name, SpaceID: space, Pos: m.Pos, Home: m.Pos,
+		Type: protocol.MonsterClientType(), Level: max1(m.Lv, 1),
+	}
+	s.worldSet(we.Key, we)
+	if s.grid != nil {
+		s.grid.noteCreated(we)
+	}
 	if persist {
 		gmSpawnedPersistRowSave(m)
 	}

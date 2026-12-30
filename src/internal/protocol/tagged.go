@@ -210,15 +210,22 @@ func BuildMonsterTaggedProps(entityID uint32, val uint16, blob []byte, a5, a6 ui
 // BuildMonsterTaggedPropsFull: full monster prop dump — per-attr records
 // [0x1d][u32 LE value] ... [0x1e][u32 LE tail]. Recovered at 0x7f4xxx:
 // rows emit tag 0x1d with u32 values, final row tag 0x1e.
-func BuildMonsterTaggedPropsFull(entityID uint32, attrs []uint32, tail uint32, a5, a6 uint64) []byte {
-	body := make([]byte, 0, len(attrs)*5+64)
-	for _, a := range attrs {
-		body = append(body, 0x1d)
-		body = append(body, le32(a)...)
-	}
-	body = append(body, 0x1e)
-	body = append(body, le32(tail)...)
-	return BuildEntityProperty(entityID, 0x38, body, a5, a6, 0)
+// BuildMonsterTaggedPropsFull @ORIG protocol--BuildMonsterTaggedPropsFull.c:
+// the op 0x38 monster tagged-props frame. The TLV body is byte-identical to
+// ChanAvRunMonsterTaggedFull (recovered + golden-reconciled there against the
+// captured 蜜蜂/李木精 corpse 9c01 frames), so it delegates instead of
+// duplicating the row order. The earlier port emitted only optional 0x1d/0x1e
+// rows with no header and no identity rows — the client built a hollow monster
+// entity (empty part vector) and aborted at 0x7f2298 on the first part
+// indexing frame (crash-0x7f2298, fixed 2026-12-31).
+//
+// variant = monster star clamped 1..6 (monsterPush.c v48 EffStar chain);
+// maxhp = monsterMaxHP; ratePct = hp-rate percent *100 (spawnedPushTo.c
+// v62=v60*100 -> combat rec -> k04/k17); monsterNo/prototype per golden
+// (k13=10021蜜蜂, k14=3178); name/title GBK blobs (rows 0x18/0x19).
+func BuildMonsterTaggedPropsFull(entityID uint32, variant byte, maxhp, k04Pct, k17Pct uint32, monsterNo, prototype uint16, name, title string) []byte {
+	body := ChanAvRunMonsterTaggedFull(variant, maxhp, k04Pct, 0, 0, maxhp, k17Pct, monsterNo, prototype, name, title)
+	return BuildEntityProperty(entityID, 0x38, body, 0, 0, 0)
 }
 
 // BuildSpanWareTaggedProps: span/warehouse props — TLV chain. Inferred

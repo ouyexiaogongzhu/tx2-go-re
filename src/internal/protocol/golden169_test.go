@@ -650,10 +650,10 @@ func TestGolden169TaggedPropsFamily(t *testing.T) {
 	// QuestNpcTaggedPropsEx: msgID 0xf7, body [rowLen u8 per row blob].
 	got = BuildQuestNpcTaggedPropsEx(7, [][]byte{{1}, {2}}, 0, 0)
 	goldenHex(t, got, "b80100000000f7000a0700000001010102010200000000", "QuestNpcTaggedPropsEx")
-	// MonsterTaggedPropsFull: msgID 0xf8, body [0x1d][attrs u32…]
-	// [tail u32].
-	got = BuildMonsterTaggedPropsFull(7, []uint32{1, 2}, 3, 0, 0)
-	goldenHex(t, got, "b80100000000f80013070000001d010000001d020000001e0300000000000000", "MonsterTaggedPropsFull")
+	// MonsterTaggedPropsFull: msgID 0xf8, body = the ORIG golden 蜜蜂屍 TLV
+	// (ChanAvRunMonsterTaggedFull 蜜蜂 golden), entityID 7 envelope.
+	got = BuildMonsterTaggedPropsFull(7, 2, 140, 0, 120, 10021, 3178, "蜜蜂", "")
+	goldenHex(t, got, "b80100000000f8002607000000090102038c000000132527146a0c1501168c00000017780000001804c3dbb7e4190000000000", "MonsterTaggedPropsFull")
 }
 
 // golden1222Wire compares a builder frame against the captured 9c01 wire
