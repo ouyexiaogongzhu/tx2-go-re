@@ -118,10 +118,42 @@ func TestTerrainString2IDPort(t *testing.T) {
 		{"00000001o.cdata", 0xf842bc3e},
 		{"00000002o.cdata", 0xd1f3cf12},
 		{"", 0x514ff88f},
+		// exports/chunk_key_map.json samples (jl): negative-grid uint16 wrap
+		// and the %03xx%03xx\sep\ level-3 form with literal 'x'.
+		{"0001fff5o.cdata", 0x43ec9b24}, // gz=-11 -> fff5
+		{"001xfffx\\sep\\0014fff5o.cdata", 0xcbaf407f},
+		{"ffexffex\\sep\\ffe1ffe7o.cdata", 0xcd61a747}, // (-31,-25)
+		{"001x001x\\sep\\001c0010o.cdata", 0xbad63382}, // (28,16)
+		{"00000000o.chunk", 0x846f79d1},
 	}
 	for _, c := range cases {
 		if got := terrainString2ID(c.in); got != c.want {
 			t.Errorf("terrainString2ID(%q) = %#x want %#x", c.in, got, c.want)
+		}
+	}
+}
+
+// TestTerrainChunkNamesChunkKeyMap pins terrainChunkNames against the
+// independent chunk_key_map.json samples (jl): level-4 "%04x%04xo.cdata"
+// and level-3 "%03xx%03xx\sep\%s" with the uint16 negative-grid wrap,
+// matching ORIG terrainChunkNames @ 0xb50180 (unconditional two-candidate
+// Sprintf pair, convT16 + (v>>4)&0xfff).
+func TestTerrainChunkNamesChunkKeyMap(t *testing.T) {
+	cases := []struct {
+		gx, gz int
+		n0, n1 string
+	}{
+		{0, 0, "00000000o.cdata", "000x000x\\sep\\00000000o.cdata"},
+		{1, -11, "0001fff5o.cdata", "000xfffx\\sep\\0001fff5o.cdata"},
+		{20, -11, "0014fff5o.cdata", "001xfffx\\sep\\0014fff5o.cdata"},
+		{-31, -25, "ffe1ffe7o.cdata", "ffexffex\\sep\\ffe1ffe7o.cdata"},
+		{28, 16, "001c0010o.cdata", "001x001x\\sep\\001c0010o.cdata"},
+	}
+	for _, c := range cases {
+		names := terrainChunkNames(c.gx, c.gz)
+		if names[0] != c.n0 || names[1] != c.n1 {
+			t.Errorf("terrainChunkNames(%d,%d) = %q,%q want %q,%q",
+				c.gx, c.gz, names[0], names[1], c.n0, c.n1)
 		}
 	}
 }
