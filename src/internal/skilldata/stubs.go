@@ -242,19 +242,18 @@ func All() []*Skill {
 	return out
 }
 
-// LevelOf returns the level row of a skill (level clamped to table).
+// LevelOf returns the level row of a skill. ORIG (LevelOf.c:45-64) treats
+// level as a direct 0-based index bounded by [0, len) — out-of-range returns
+// !ok, no clamping; R276SmokeForTest enumerates level 0..N-1 as rows.
 func LevelOf(id, level int) (SkillLevel, bool) {
 	s, ok := Get(id)
 	if !ok || len(s.Levels) == 0 {
 		return SkillLevel{}, false
 	}
-	if level < 1 {
-		level = 1
+	if level < 0 || level >= len(s.Levels) {
+		return SkillLevel{}, false
 	}
-	if level > len(s.Levels) {
-		level = len(s.Levels)
-	}
-	return s.Levels[level-1], true
+	return s.Levels[level], true
 }
 
 // Apper returns the appearance ids attached to a skill.
