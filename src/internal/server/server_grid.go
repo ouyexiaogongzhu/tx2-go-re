@@ -161,7 +161,7 @@ func (g *playerGrid) dispatch() {
 			if obs == nil || obs.Sess == nil || tgt == nil {
 				continue
 			}
-			s.rawSend(obs.Sess, protocol.BuildLeaveAoI(uint32(tgt.WireEID), 0, 0))
+			s.sendLeaveAoIFrame(obs.Sess, uint32(tgt.WireEID))
 			sent++
 		}
 	}

@@ -59,8 +59,10 @@ func TestApplyExpGainLevelupFrameOrder(t *testing.T) {
 		t.Fatalf("exp gain must cross lv2: got level %d (exp=%d)", e.Level, e.Exp)
 	}
 	frames := key0Capture(t, rx)
-	c1 := findStampedFrame(frames, protocol.BuildLvPropUpdate(uint32(e.WireEID), 2, 0, 0), key0TestKey)
-	bd := findStampedFrame(frames, protocol.BuildLevelUp(uint32(e.WireEID), 2, 0, 0), key0TestKey)
+	// crash-491533 round 2（Lane 91）：keyed 下行不再出 stamped raw b8，
+	// 一律 9c01 通道形（P0 choke point）→ C1 以 chanWrap 形比對。
+	c1 := findChanWrappedFrame(frames, protocol.BuildLvPropUpdate(uint32(e.WireEID), 2, 0, 0), key0TestKey)
+	bd := findChanWrappedFrame(frames, protocol.BuildLevelUp(uint32(e.WireEID), 2, 0, 0), key0TestKey)
 	if c1 < 0 {
 		t.Fatalf("0xC1 level prop frame missing on kill path (captured %d frames)", len(frames))
 	}
@@ -100,8 +102,10 @@ func TestQuestCompleteLevelupFrameOrder(t *testing.T) {
 		t.Skipf("quest exp %d cannot cross lv2 from this harness", e.Exp)
 	}
 	frames := key0Capture(t, rx)
+	// crash-491533 round 2（Lane 91）：keyed 下行不再出 stamped raw b8，
+	// 0xBD/0x2D notify 以 chanWrap 9c01 形比對（P0 choke point）。
 	c1 := findChanWrappedFrame(frames, protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(e.Level), uint64(key0TestKey), 0), key0TestKey)
-	bd := findStampedFrame(frames, protocol.BuildLevelUp(uint32(e.WireEID), uint32(e.Level), 0, 0), key0TestKey)
+	bd := findChanWrappedFrame(frames, protocol.BuildLevelUp(uint32(e.WireEID), uint32(e.Level), 0, 0), key0TestKey)
 	if c1 < 0 {
 		t.Fatalf("0xC1 level prop frame missing on quest path (captured %d frames)", len(frames))
 	}

@@ -472,8 +472,10 @@ func isClosedErr(err error) bool {
 func (s *Server) chanWrapB801(sess *session.Session, pkt []byte) []byte {
 	if sess.ChannelKey == 0 || len(pkt) < 13 || pkt[0] != 0xb8 || pkt[1] != 0x01 ||
 		binary.LittleEndian.Uint32(pkt[2:6]) == 0 {
-		// 零槽 b8 不在此封裝：ghost 黑名單（14B op=0x05／18B op=0x0b）與
-		// keystamp 路徑依既有 rawSend 規則處理（fix/keystamp 行為不變）。
+		// 零槽 b8 不在此封裝：先走 rawSend keystamp（蓋章成 sess key），
+		// 再由 rawSend 的 P0 信封族 choke point（crash-491533 round 2）
+		// 回呼本函數封裝——keyless session 依既有 rawSend 規則原樣出街
+		//（fix/keystamp 行為不變）。
 		return pkt
 	}
 	out := make([]byte, 0, len(pkt)+10)
@@ -525,6 +527,28 @@ func (s *Server) rawSend(sess *session.Session, pkt []byte) {
 		copy(stamped, pkt)
 		binary.LittleEndian.PutUint32(stamped[2:6], sess.ChannelKey)
 		pkt = stamped
+	}
+	if sess.ChannelKey != 0 && len(pkt) >= 13 && pkt[0] == 0xb8 && pkt[1] == 0x01 {
+		// P0 信封族 choke point（crash-491533 round 2，Lane 91；87 報告
+		// §4）：keystamp 後 keyed session 手上任何殘餘 b8 信封（零槽已蓋章
+		// 成真 key）一律封裝成 9c01 通道形——golden-1222 keyed 下行 40,967
+		// 幀 100% 9c01、0 條 raw b8；raw b8 直送（0xbd 18B／0xe5·0xe6 21B／
+		// 0x0006 34-46B）令客端幀邊界 desync → C0000005@0x491533（session1
+		// 10:56:40.8 死 23s 延遲、session2 11:04:18.758 raw leaveAoI burst
+		// 即場死）。單一 choke point 覆蓋全族，不必逐個 builder 改。
+		pkt = s.chanWrapB801(sess, pkt)
+	}
+	if sess.ChannelKey != 0 && len(pkt) >= 2 &&
+		((pkt[0] == 0xb8 && pkt[1] == 0x01) || (pkt[0] == 0x00 && pkt[1] == 0x0f)) &&
+		protocol.GateMode() == protocol.GateEnforce {
+		// P1(a)(b) keyed-session 信封 enforce（87 報告 §4 P1）：keyed 下行
+		// raw b8（P0 封裝後僅餘 len<13／畸形）與 raw headerless 0x0f00
+		//（應為 22B 0x019c/0x000f 通道形；8B raw 屬 keyless phase2/proxy
+		// flows）從不合法——enforce 丟棄、observe 只記錄（與形庫閘同模式
+		// 語義；形庫無 session 概念，keyed 條件只能在 rawSend 層判）。
+		s.Log.Infof("wire-gate enforce(擋=true) keyed raw downlink dropped op=%02x%02x len=%d hex=%x",
+			pkt[1], pkt[0], len(pkt), pkt)
+		return
 	}
 	if viols, mode := protocol.CheckOutbound(pkt); len(viols) > 0 {
 		s.wgCountFamily(viols) // lane obs2 P2 家族計數
@@ -601,6 +625,20 @@ func (s *Server) sendClientInterface(sess *session.Session, msgID uint32, body [
 
 func (s *Server) sendClientInterfaceFixed(sess *session.Session, msgID uint32, body []byte) {
 	s.rawSend(sess, protocol.BuildClientInterfaceFixed(msgID, body, len(body), len(body), 0, 0))
+}
+
+// sendLeaveAoIFrame — crash-491533 round 2 P0b（Lane 91，87 報告 §4）：
+// keyed session 下行以 22B 0x019c/0x000f 通道形出（golden count 78，
+// sample `9c01ba853d8a 0f0004 …` 同構）；keyless／phase2+proxy 保持 8B
+// headerless raw（golden 0x0f00 [8] flows=phase2,proxy）。a5=0x0f 令
+// BuildLeaveAoI 出 b8 信封形（非零槽），rawSend 的 keystamp＋chanWrapB801
+// choke point 會把它蓋章封裝成 22B 通道形——與 RED-2 golden parity 對齊。
+func (s *Server) sendLeaveAoIFrame(sess *session.Session, eid uint32) {
+	if sess != nil && sess.ChannelKey != 0 {
+		s.rawSend(sess, protocol.BuildLeaveAoI(eid, 0x0f, 0))
+		return
+	}
+	s.rawSend(sess, protocol.BuildLeaveAoI(eid, 0, 0))
 }
 
 // ---------------------------------------------------------------- world map

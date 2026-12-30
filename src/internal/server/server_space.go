@@ -98,7 +98,7 @@ func (s *Server) aoiLeave(e *aoiEntry) {
 			continue
 		}
 		n++
-		s.rawSend(o.Sess, protocol.BuildLeaveAoI(uint32(e.WireEID), 0, 0))
+		s.sendLeaveAoIFrame(o.Sess, uint32(e.WireEID))
 		s.gridNotePair(e, o, false)
 	}
 	if e.Sess != nil && n > 0 {

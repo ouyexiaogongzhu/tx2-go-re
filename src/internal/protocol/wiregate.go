@@ -238,6 +238,17 @@ func parseShapePrefix(s *goldenShape) {
 			s.pfxBytes[i] = b[0]
 		}
 	}
+	// crash-491533 round 2（Lane 91；87 報告 §2）：golden-1222 是單一
+	// session（玩家 eid=2），entity-method body 頭 4B（信封幀 bytes
+	// 9..12＝[inner op@6][BE16 len@7..9] 之後的 body[0:4] eid u32）被
+	// 生成器當恆定「02 00 00 00」→ 我方 eid≠2 的同構幀全數
+	// prefix-mismatch 偽陽性（0x00f1 34B／0x00e5·0x00e6 實錄）。信封形
+	// 一律遮罩 bytes 9..12；非信封形（0x0f00 等）eid 位置不同、不動。
+	if ptrVal(s.InnerOp) != "" {
+		for i := 9; i < 13 && i < n; i++ {
+			s.pfxMask[i] = false
+		}
+	}
 }
 
 func shapeKey(outer, inner string) string { return outer + "|" + inner }
@@ -329,7 +340,13 @@ func (g *WireGate) ValidateFrameShape(frame []byte) []Violation {
 	if shape != nil && lenIn(shape.Lengths, len(frame)) && shapePrefixOK(shape, frame) {
 		goldenOK = true
 	}
-	if specOK || goldenOK {
+	// 例外（crash-491533 round 2 P1(c)）：e5/e6/0006 長度級恆以 golden
+	// 形為準、不得借 spec 傘形過關——aoi_9c01_storm 傘形的 ORIG 長度集
+	// 含 21B（inner 0x000c/0x0c51 樣本），會令 21B e5 偽 PASS。
+	if specOK && !(isEnv && envelopeLenClassOps[inner]) {
+		return nil
+	}
+	if goldenOK {
 		return nil
 	}
 
@@ -429,9 +446,24 @@ func min(a, b int) int {
 // "outer|inner"）。crash-491533（2026-12-30）：BuildLeaveAoI 6B 短形
 // [00][0f][eid] 直送真機 → 0x0F varlen stub 把 eid 低 16-bit 當 len →
 // parse dislocation → C0000005；session 實錄 503 幀全 flag 但 observe
-// 照放。golden 0x0f00 只有 8B [00][0f][BE16 len][eid]。只收緊呢一族，
-// 其他族維持 observe（避免誤擋）。
-var enforceAlwaysKeys = map[string]bool{"0x0f00|": true}
+// 照放。golden 0x0f00 只有 8B [00][0f][BE16 len][eid]。
+// crash-491533 round 2（Lane 91）加三條長度級：0x019c/0x00e5·0x00e6 恆
+// 26B、0x019c/0x0006 恆 15B（87 報告 §4 P1(c)）——session1 21B e5/e6、
+// session2 34/44/46B 0x0006 同為 raw-b8 信封族成員。
+var enforceAlwaysKeys = map[string]bool{
+	"0x0f00|":       true,
+	"0x019c|0x00e5": true,
+	"0x019c|0x00e6": true,
+	"0x019c|0x0006": true,
+}
+
+// envelopeLenClassOps：P1(c) 三個 inner op 長度級恆以 golden 形為準
+//（不得借 spec 傘形過關，見 ValidateFrameShape）。
+var envelopeLenClassOps = map[string]bool{
+	"0x00e5": true,
+	"0x00e6": true,
+	"0x0006": true,
+}
 
 // escalateFamily：幀屬恆擋族且驗形違規 → mode 升 enforce；
 // off 維持 off（操作員明確關閘），無違規不動。

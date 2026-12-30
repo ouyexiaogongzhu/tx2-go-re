@@ -9,8 +9,6 @@ package server
 // missing) are ticketed separately — not code fixes here.
 
 import (
-	"bytes"
-	"encoding/binary"
 	"testing"
 
 	"tx2/internal/npcdata"
@@ -64,21 +62,12 @@ func TestQuestCompleteLevelsUpOnExpThreshold(t *testing.T) {
 		t.Fatalf("attrib points: got %d want %d", e.AttribPoint, 5*(wantLevel-1))
 	}
 	frames := key0Capture(t, rx)
-	// BuildLevelUp drops the key arg (BuildEntityClientMethod family leaves
-	// the front slot 0) → zero-slot b8 stamped by the KEY0 gate with the
-	// session key; match the stamped wire form exactly (same shape the
-	// kill path's applyExpGain produces).
+	// crash-491533 round 2（Lane 91）：BuildLevelUp（zero-slot b8）經 P0
+	// choke point 出 9c01 通道形，不再以 stamped raw b8 落線——以 chanWrap
+	// 形比對（與下方 LvPropUpdate 同法）。
 	bl := protocol.BuildLevelUp(uint32(e.WireEID), uint32(wantLevel), 0, 0)
-	stamped := append([]byte{}, bl...)
-	binary.LittleEndian.PutUint32(stamped[2:6], key0TestKey)
-	found := false
-	for _, f := range frames {
-		if bytes.Equal(f, stamped) {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("level-up frame missing on loopback (captured %d): want stamped %x", len(frames), stamped)
+	if n := chanWrapMatchCount(frames, bl, key0TestKey); n < 1 {
+		t.Fatalf("level-up frame missing on loopback (captured %d): want chanWrap inner %x", len(frames), bl[6:len(bl)-4])
 	}
 	// BuildLvPropUpdate carries the channel key like the exp push → 9c01 wrap.
 	w := protocol.BuildLvPropUpdate(uint32(e.WireEID), uint32(wantLevel), uint64(key0TestKey), 0)
