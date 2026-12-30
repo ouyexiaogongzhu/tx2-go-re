@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"tx2/cmd/svclib"
@@ -36,13 +37,13 @@ import (
 )
 
 type acctXML struct {
-	Actcode   *int `xml:"actcode,attr"`
-	Daily     *int `xml:"daily,attr"`
-	Hour      *int `xml:"hour,attr"`
-	Length    *int `xml:"length,attr"`
+	Actcode   *int   `xml:"actcode,attr"`
+	Daily     *int   `xml:"daily,attr"`
+	Hour      *int   `xml:"hour,attr"`
+	Length    *int   `xml:"length,attr"`
 	QueryPwd  string `xml:"querypwd,attr"`
-	QueryPort int   `xml:"queryport,attr"`
-	Write     *int  `xml:"write,attr"`
+	QueryPort int    `xml:"queryport,attr"`
+	Write     *int   `xml:"write,attr"`
 }
 
 func main() {
@@ -75,6 +76,11 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2actcode starting (%s)", svclib.Version)
+
+	// Lane #18 log/monitoring: key-path counters (cumulative since start)
+	// + a 60s heartbeat aggregate line in the main log (#17 style).
+	var nGranted, nVerified, nDenied, nBound atomic.Int64
+	startAt := time.Now()
 
 	schema := ""
 	if p := svclib.SchemaFile(); p != "" {
@@ -162,8 +168,8 @@ func main() {
 	}
 	adminAddr := svclib.EnvStr("TW2_ACTCODE_ADDR", "127.0.0.1:32233")
 
-	qSrv := &http.Server{Addr: queryAddr, Handler: queryMux(mgr, acct.QueryPwd, lg)}
-	aSrv := &http.Server{Addr: adminAddr, Handler: adminMux(mgr, db, acct.QueryPwd, lg)}
+	qSrv := &http.Server{Addr: queryAddr, Handler: queryMux(mgr, acct.QueryPwd, lg, &nVerified, &nDenied)}
+	aSrv := &http.Server{Addr: adminAddr, Handler: adminMux(mgr, db, acct.QueryPwd, lg, &nGranted, &nBound)}
 	go func() {
 		if err := qSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			lg.Errorf("query server %s: %v", queryAddr, err)
@@ -177,6 +183,18 @@ func main() {
 
 	stop := svclib.Enroll(lg, cluster.KindActCode, *name, nil, 2000)
 	fmt.Fprintf(os.Stdout, "[actcode] ready query=%s admin=%s free=%d gate=%v\n", queryAddr, adminAddr, mgr.CountFree(), gateOn)
+
+	// 60s heartbeat aggregate line (#17 style: key=value into the main log).
+	go func() {
+		t := time.NewTicker(60 * time.Second)
+		defer t.Stop()
+		for range t.C {
+			lg.Infof("hb up_s=%d free=%d granted=%d verified=%d denied=%d",
+				int(time.Since(startAt).Seconds()), mgr.CountFree(),
+				nGranted.Load(), nVerified.Load(), nDenied.Load())
+		}
+	}()
+
 	svclib.WaitSignal(func() {
 		lg.Infof("shutting down")
 		stop()
@@ -189,7 +207,7 @@ func main() {
 // queryMux — queryServer.handle.c: GET /query?account=&server= answers the
 // game server's allow check. allow(): loopback peers always pass
 // (isLoopbackListenAddr.c); remote peers need the querypwd (authOKWith.c).
-func queryMux(mgr *actcode.Manager, queryPwd string, lg *logg.Logger) *http.ServeMux {
+func queryMux(mgr *actcode.Manager, queryPwd string, lg *logg.Logger, nVerified, nDenied *atomic.Int64) *http.ServeMux {
 	m := http.NewServeMux()
 	m.HandleFunc("/query", func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -201,12 +219,15 @@ func queryMux(mgr *actcode.Manager, queryPwd string, lg *logg.Logger) *http.Serv
 			allowed = r.URL.Query().Get("pwd") == queryPwd
 		}
 		if !allowed {
+			nDenied.Add(1)
 			lg.Infof("query deny from %s", host)
 			writeQueryJSON(w, map[string]any{"ok": false, "err": "denied", "host": host})
 			return
 		}
 		account := r.URL.Query().Get("account")
 		bound, dbErr := mgr.AccountActCode(account)
+		nVerified.Add(1)
+		lg.Infof("query verify account=%s bound=%v free=%d err=%v", account, bound != "", mgr.CountFree(), dbErr)
 		writeQueryJSON(w, map[string]any{
 			"ok": dbErr == nil, "account": account, "bound": bound != "",
 			"free": mgr.CountFree(), "host": host,
@@ -219,7 +240,7 @@ func queryMux(mgr *actcode.Manager, queryPwd string, lg *logg.Logger) *http.Serv
 // adminMux — adminAPI.handleGive/handleChars/handleChar.c: POST endpoints
 // for the tw2actcodeq GUI. passPassword.c: when querypwd is set, the body
 // or X-Actcode-Pwd header must carry it.
-func adminMux(mgr *actcode.Manager, db *store.Db, queryPwd string, lg *logg.Logger) *http.ServeMux {
+func adminMux(mgr *actcode.Manager, db *store.Db, queryPwd string, lg *logg.Logger, nGranted, nBound *atomic.Int64) *http.ServeMux {
 	m := http.NewServeMux()
 	authOK := func(r *http.Request) bool {
 		if queryPwd == "" {
@@ -267,7 +288,8 @@ func adminMux(mgr *actcode.Manager, db *store.Db, queryPwd string, lg *logg.Logg
 			writeQueryJSON(w, map[string]any{"ok": false, "err": err.Error()})
 			return
 		}
-		lg.Infof("admin give: account=%s code=%s", req.Account, prettyCode(code))
+		nGranted.Add(1)
+		lg.Infof("code grant account=%s code=%s free=%d", req.Account, prettyCode(code), mgr.CountFree())
 		writeQueryJSON(w, map[string]any{"ok": true, "account": req.Account, "code": code})
 	})
 	m.HandleFunc("/admin/chars", func(w http.ResponseWriter, r *http.Request) {
@@ -300,6 +322,8 @@ func adminMux(mgr *actcode.Manager, db *store.Db, queryPwd string, lg *logg.Logg
 			writeQueryJSON(w, map[string]any{"ok": false, "err": err.Error()})
 			return
 		}
+		nBound.Add(1)
+		lg.Infof("code bind account=%s code=%s", req.Account, prettyCode(req.Code))
 		writeQueryJSON(w, map[string]any{"ok": true, "account": req.Account, "code": prettyCode(req.Code)})
 	})
 	m.HandleFunc("/admin/status", func(w http.ResponseWriter, r *http.Request) {
@@ -337,12 +361,10 @@ func prettyCode(code string) string {
 	return b.String()
 }
 
-func intPtr(v int) *int    { return &v }
+func intPtr(v int) *int { return &v }
 func deref(p *int, d int) int {
 	if p == nil {
 		return d
 	}
 	return *p
 }
-
-var _ = time.Now
