@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天下贰 · GM 工具（道具发放 / 场景怪物编辑）</title>
+<style>
+  :root{
+    --bg:#0f131a; --panel:#171d27; --panel2:#1e2634; --line:#2b3648;
+    --txt:#e8edf5; --dim:#93a1b5; --accent:#e0b24a; --accent2:#4aa8e0;
+    --ok:#3fbf7f; --bad:#e05a5a; --sel:#2a3a52; --mon:#e05a5a; --npc:#7b8aa0; --birth:#3fbf7f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:14px/1.6 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;
+         background:linear-gradient(180deg,#1b2330,#151b25);border-bottom:1px solid var(--line);
+         position:sticky;top:0;z-index:10;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;letter-spacing:1px}
+  header h1 span{color:var(--accent)}
+  .tabs{display:flex;gap:6px;margin-left:8px}
+  .tab{padding:6px 14px;border-radius:8px;background:#131923;border:1px solid var(--line);
+       color:var(--dim);cursor:pointer;font-size:13.5px}
+  .tab.on{background:var(--accent);color:#241c06;border-color:var(--accent);font-weight:700}
+  .stat{color:var(--dim);font-size:12.5px;margin-left:auto}
+  .stat b{color:var(--accent2)}
+  main{padding:16px 20px 150px;max-width:1680px;margin:0 auto}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .panel.wide{flex:1 1 480px;min-width:380px}
+  .panel h2{margin:0;padding:10px 14px;font-size:14px;background:var(--panel2);
+            border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .panel h2 em{font-style:normal;color:var(--dim);font-size:12px;font-weight:400}
+  .tools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+  input,select,button{font:inherit;color:var(--txt);background:#0d1117;
+         border:1px solid var(--line);border-radius:7px;padding:7px 10px;outline:none}
+  input:focus,select:focus{border-color:var(--accent2)}
+  input::placeholder{color:#5d6b7e}
+  button{cursor:pointer;background:var(--panel2);border-color:#39465c}
+  button:hover{background:#26324a}
+  button.primary{background:var(--accent);color:#241c06;border-color:var(--accent);font-weight:700}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.mini{padding:2px 8px;font-size:12px;border-radius:5px}
+  button.mini.on{background:var(--ok);border-color:var(--ok);color:#06210f}
+  /* ★R560：批量删除是**不可逆**的（同屏玩家立刻看不到），按钮必须长得就不一样 */
+  button.danger{background:#3a1e1e;border-color:#7a3333;color:#ffb3b3}
+  button.danger:hover{background:#4d2626}
+  .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  th.pick,td.pick{width:30px;padding-right:0;padding-left:10px}
+  th.pick input,td.pick input{cursor:pointer;vertical-align:-2px}
+  .list{max-height:52vh;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:5px 10px;text-align:left;border-bottom:1px solid #212a39;white-space:nowrap}
+  th{position:sticky;top:0;background:#1b2331;color:var(--dim);font-weight:600;z-index:1}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#222c3d}
+  tbody tr.on{background:var(--sel)}
+  tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+  td.name{white-space:normal;max-width:230px}
+  /* ★R354：已生成怪列表**按地图分组** —— 组头行（老板：「不要全部生成怪都列在一个列表
+     要按地图分开显示」）。组头是不可点的分隔带：不吃 hover 高亮、不参与选中。 */
+  tbody tr.spawnGroup{cursor:default}
+  tbody tr.spawnGroup:hover{background:transparent}
+  tbody tr.spawnGroup td{background:#1b2331;color:var(--accent2);font-weight:700;
+        letter-spacing:.4px;border-bottom:1px solid var(--line);white-space:normal}
+  .tag{display:inline-block;padding:0 6px;border-radius:4px;background:#26324a;
+       color:#a9c2e0;font-size:11.5px}
+  /* ★★★★★R566 高度标签：一眼分出手动 / 自动 / 自动但这里没地形数据 */
+  .tag.auto{background:#12321f;color:#7fdca4}
+  .tag.manual{background:#2a3350;color:#9fb6ff}
+  .tag.warn{background:#3a2f14;color:#e8c57a}
+  .more{color:var(--dim);font-size:12.5px;text-align:center;padding:6px}
+  footer{position:fixed;left:0;right:0;bottom:0;background:#141b26;border-top:1px solid var(--line);
+          padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:20}
+  footer .field{display:flex;align-items:center;gap:6px}
+  footer label{color:var(--dim);font-size:13px}
+  #picked{color:var(--accent);font-weight:700;min-width:190px}
+  #msg{flex:1 1 260px;font-size:13px}
+  #msg.ok{color:var(--ok)} #msg.bad{color:var(--bad)}
+  .chip{display:inline-block;margin:0 6px 6px 0;padding:3px 9px;border-radius:14px;
+        background:#233047;cursor:pointer;font-size:12.5px}
+  .chip:hover{background:#2d3e5c}
+  .muted{color:var(--dim)}
+  .kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px;color:var(--dim)}
+  /* ★R323 地图编辑器：真实俯视底图（canvas 缩放 / 平移 / 框选） */
+  #mapWrap{position:relative;background:#0a0e14;border:1px solid var(--line);
+           border-radius:8px;overflow:hidden;width:100%}
+  #mapCanvas{display:block;width:100%;height:60vh;max-height:780px;min-height:360px;
+             cursor:crosshair;touch-action:none}
+  #mapWrap.panning #mapCanvas{cursor:grabbing}
+  #mapWrap.area #mapCanvas{cursor:cell}
+  #mapWrap.nodimg #mapCanvas{cursor:default}
+  .vr{display:inline-block;width:1px;height:20px;background:var(--line)}
+  label.chk{display:inline-flex;align-items:center;gap:5px;color:var(--dim);font-size:12.5px;cursor:pointer}
+  label.chk input{width:auto;padding:0;margin:0}
+  .legend{display:flex;gap:14px;align-items:center;padding:8px 14px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .ring{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;
+        border:1.6px dashed var(--mon);background:transparent}
+  .warn{color:var(--accent);font-size:12.5px}
+  .coordhead{font-weight:700;color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>天下贰 · <span>GM 工具</span></h1>
+  <div class="tabs">
+    <div class="tab on" data-page="give">道具 / 装备发放</div>
+    <div class="tab" data-page="mon">场景怪物编辑</div>
+    <div class="tab" data-page="char">角色调整</div>
+    <div class="tab" data-page="skill">技能境界</div>
+    <div class="tab" data-page="bot">模拟玩家</div>
+    <div class="tab" data-page="rate">打怪倍率</div>
+    <div class="tab" data-page="notice">公告广播</div>
+    <div class="tab" data-page="act">激活码</div>
+    <div class="tab" data-page="kick">强制下线</div>
+    <div class="tab" data-page="npc">NPC 外观</div>
+  </div>
+  <div class="stat" id="stat">加载中…</div>
+</header>
+
+<main>
+  <!-- ==================== 页 1：道具发放 ==================== -->
+  <div id="page-give">
+    <div class="row">
+      <section class="panel wide">
+        <h2>装备列表 <em id="eqCount"></em></h2>
+        <div class="tools">
+          <input id="eqSearch" placeholder="搜索中文名 / 编号" style="flex:1 1 150px">
+          <select id="eqType">
+            <option value="0">全部类型</option>
+            <option value="1">武器</option>
+            <option value="2">防具</option>
+            <option value="3">饰品</option>
+          </select>
+        </div>
+        <div class="list"><table>
+          <thead><tr><th>编号</th><th>名称</th><th>类型</th><th>等级</th><th>需求</th><th>图标</th></tr></thead>
+          <tbody id="eqBody"></tbody>
+        </table><div class="more" id="eqMore"></div></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>道具列表 <em id="prCount"></em></h2>
+        <div class="tools">
+          <input id="prSearch" placeholder="搜索中文名 / 编号" style="flex:1 1 150px">
+          <select id="prType">
+            <option value="0">全部类型</option>
+            <option value="4">消耗品</option>
+            <option value="5">材料</option>
+            <option value="6">元魂珠</option>
+            <option value="7">宝石</option>
+            <option value="8">铸材</option>
+            <option value="9">任务物品</option>
+          </select>
+        </div>
+        <div class="list"><table>
+          <thead><tr><th>编号</th><th>名称</th><th>类型</th><th>等级</th><th>堆叠</th></tr></thead>
+          <tbody id="prBody"></tbody>
+        </table><div class="more" id="prMore"></div></div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+      <h2>在线角色 <em>点名字可填入目标</em></h2>
+      <div style="padding:10px 14px" id="online"><span class="muted">…</span></div>
+    </section>
+  </div>
+
+  <!-- ==================== 页 2：场景怪物编辑 ==================== -->
+  <div id="page-mon" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 780px">
+        <h2>场景地图 <em id="mSceneInfo">滚轮缩放 · 拖拽平移 · 点图取坐标</em></h2>
+        <div class="tools">
+          <label class="muted">场景</label>
+          <select id="mScene" style="min-width:190px"></select>
+          <button id="mReload">刷新</button>
+          <span class="vr"></span>
+          <label class="muted">左键</label>
+          <select id="mMode" style="min-width:172px"
+            title="取坐标 = 点图只填 X/Z；生成 1 只怪 = 点图立刻放一只（用右侧列表选中的怪物）；框选区域批量生成 = 拖出矩形后按数量散开生成">
+            <option value="pick">取坐标</option>
+            <option value="spawn">生成 1 只怪</option>
+            <option value="area">框选区域批量生成</option>
+          </select>
+          <span id="mAreaBox" style="display:none">
+            <label class="muted">数量</label>
+            <input id="mAreaCount" type="number" min="1" max="200" value="10" style="width:74px">
+            <label class="muted" title="米；散点时尽量让相邻怪相距这么远">间距</label>
+            <input id="mAreaGap" type="number" min="0" step="1" value="5" style="width:62px">
+          </span>
+          <span class="vr"></span>
+          <button id="mZoomIn" class="mini" title="放大（+）">＋</button>
+          <button id="mZoomOut" class="mini" title="缩小（−）">－</button>
+          <button id="mZoomFit" class="mini" title="缩放到整张图">适应</button>
+          <label class="chk"><input type="checkbox" id="mShowGrid"> 网格</label>
+          <label class="chk"><input type="checkbox" id="mShowMark" checked> 标记</label>
+          <span class="muted" id="mCursor">光标：—</span>
+        </div>
+        <!-- ★★★★★R559（老板 2026-10-30「顺便加一个选择角色获取坐标显示」）：
+             选一个在线角色 ⇒ 显示它的当前世界坐标，并在地图上用绿点标出来。
+             「用它的坐标」= 把 X/Z/Y 填进下面生成表单（想在那个人脚下放怪时省一次点图）。
+             ⚠ 角色下拉只列**在线**的人；坐标来自 `/gm/api/online` 的 chars（R559 新增
+               x/y/z 三个字段），与地图上的绿点（`/gm/api/scenemap` 的 players）同源同拍。 -->
+        <div class="tools">
+          <label class="muted">在线角色</label>
+          <select id="mPlayer" style="min-width:200px"
+            title="选一名在线角色 ⇒ 显示它的当前坐标，并在地图上标出来">
+            <option value="">（未选择 —— 地图上的绿点就是在线角色）</option>
+          </select>
+          <span class="muted" id="mPlayerPos">坐标：—</span>
+          <button id="mPlayerUse" class="mini" title="把该角色的 X / Z / Y 填进下面的生成坐标">用它的坐标</button>
+          <button id="mPlayerLocate" class="mini" title="把视图移到该角色所在位置">定位过去</button>
+          <span class="muted" id="mPlayerNote"></span>
+        </div>
+        <div style="padding:10px 14px">
+          <div id="mapWrap"><canvas id="mapCanvas"></canvas></div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--mon)"></i>已生成怪物</span>
+            <span><i class="ring"></i>巡逻范围（圆心=生成点，虚线）</span>
+            <span><i class="dot" style="background:var(--npc)"></i>NPC 出生点</span>
+            <span><i class="dot" style="background:var(--birth)"></i>出生地落点</span>
+            <span><i class="dot" style="background:#4ad07a"></i>在线角色</span>
+            <span class="warn" id="mapHint">点图取坐标（X/Z），Y 默认取该图落点高度</span>
+          </div>
+          <div class="muted" id="mapNote" style="font-size:12.5px"></div>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <h2>怪物目录 <em id="mMonCount"></em></h2>
+        <div class="tools">
+          <input id="mMonSearch" placeholder="搜索怪物名 / 编号" style="flex:1 1 150px">
+        </div>
+        <div class="list" style="max-height:44vh"><table>
+          <thead><tr><th>ID</th><th>名字</th><th>等级</th><th>模型号</th></tr></thead>
+          <tbody id="mMonBody"></tbody>
+        </table><div class="more" id="mMonMore"></div></div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+      <h2>已生成的怪物 <em id="mSpawnCount"></em></h2>
+      <!-- ★R354（老板）：「不要全部生成怪都列在一个列表 要按地图分开显示列表中的怪」。
+           默认「全部地图」= 按地图**分组**列出（每组一个组头行）；选某张图 = 只看它。
+           下拉选项由 renderSpawned 按**当前清单里真正出现过的图**动态生成（不写死 9 张）。 -->
+      <div class="tools">
+        <label class="chk">按地图查看
+          <select id="mSpawnSpace" title="选「全部地图」= 按地图分组列出；选某一张图 = 只看这张图上的怪"></select>
+        </label>
+        <!-- ★★★★★R560（老板 2026-10-30「生成的怪物列表添加搜索和批量修改、批量删除」） -->
+        <label class="chk">搜索
+          <input id="mSpawnSearch" placeholder="名字 / 怪物ID / eid / 地图" style="width:210px"
+                 title="多个词用空格分开 = 同时满足（例：狼 图4）">
+        </label>
+        <span class="muted">每张图一个常驻档文件：<code>spawned_monsters_&lt;图号&gt;.json</code></span>
+      </div>
+      <!-- ★R560 批量条：**只对勾选的行**生效。动词全部走同一个出口 batchSpawn()，
+           一次请求按地图拆包（tw2gm 的 batchRoute）⇒ 跨图也能一次改完。 -->
+      <div class="tools">
+        <label class="chk" title="全选 = 全选**当前筛选出来的**（搜索 + 按地图），不是全库">
+          <input type="checkbox" id="mSelAll"> 全选当前
+        </label>
+        <span class="muted" id="mSpawnSelNote">未勾选</span>
+        <span class="sep"></span>
+        <button id="mBatchPersistOn">批量设永久</button>
+        <button id="mBatchPersistOff">批量设临时</button>
+        <label class="chk">巡逻
+          <input id="mBatchPatrol" type="number" min="0" step="1" placeholder="半径(米)" style="width:96px">
+        </label>
+        <button id="mBatchPatrolGo">批量设巡逻</button>
+        <label class="chk">时段
+          <input id="mBatchRest" placeholder="all 或 22-6" style="width:96px">
+        </label>
+        <button id="mBatchRestGo">批量设时段</button>
+        <span class="sep"></span>
+        <!-- ★★★★★R561（老板 2026-10-31「添加可批量修改高度」）
+             两种语义共用一个输入框：
+               「设为该高度」 = 绝对（这是怪站上去的 Y）
+               「抬高/降低」  = 增量（填 5 抬 5 米，填 -5 降 5 米）
+             ★★★★★R566：R563 那句「服务端没有地形高度表」**已经作废** —— R564 破了客户端
+               真地形（`res/universes/eg/<图>.wdf` 的 `.cdata`）。现在的口径是：
+                 · 想让它落地  ⇒ 别用它，点右边「本图全部设为自动贴地」
+                 · 只想抬/降一点 ⇒ 用它，**注意：这会把这几只标成"手动"**
+                   （手动的高度服务端之后不再改，包括重生）
+               ★R567（老板 2026-10-31「贴地那是客户端的事 … 生成的那一刻到地面上 再+5」）：
+                 自动档 = **地面 + 5 米**，只在生成/重生/开服时算一次；走动时客户端
+                 自己贴地，服务端不再每步改 Y。 -->
+        <label class="chk" title="高度 = Y 轴。用它 = 把这几只设成「手动高度」（服务端之后不再改它）；想让它落地请用「本图全部设为自动贴地」">手动高度
+          <input id="mBatchHeight" type="number" step="0.1" placeholder="Y（米）" style="width:96px">
+        </label>
+        <button id="mBatchHeightSet">批量设为该高度</button>
+        <button id="mBatchHeightAdd">抬高 / 降低</button>
+        <span class="sep"></span>
+        <!-- ★★★★★R562（老板 2026-10-31「可设置固定移动路线（非战斗下 按指定点循环移动）」）
+             路线是**单只**的：勾一只怪 ⇒ 勾上「点图加路线点」⇒ 在地图上按顺序点几个点
+             ⇒ 「应用路线」。地图上会用青线把这条路线画出来（点有编号）。
+             ⚠ 与巡逻互斥：路线在时巡逻半径不再驱动移动（半径还留着，清除路线就恢复）。 -->
+        <label class="chk" title="勾上后：在地图上点一下 = 往路线里加一个点（不会生成怪）">
+          <input type="checkbox" id="mRouteMode"> 点图加路线点
+        </label>
+        <span class="muted" id="mRouteNote">路线：0 点</span>
+        <button id="mRouteRead" title="把选中那只怪已有的路线读进编辑器">读选中</button>
+        <button id="mRouteClear" title="只清编辑框里的点，不改怪">清空</button>
+        <button id="mRouteApply">应用路线</button>
+        <button id="mRouteDel" title="把选中那只怪的路线删掉（回到巡逻）">清除路线</button>
+        <span class="sep"></span>
+        <!-- ★★★★★R563 一次性迁移：本图所有怪的高度改成实测地面高度。
+             为什么按**图**做、不做"全服一键"：tw2gm 是按图分进程的，一次改全服
+             的写操作说不清改了哪些图；切图各点一次更可控。 -->
+        <button id="mSnapY" title="把本图所有怪设成「自动高度」：立刻按「地面 +5 米」校准一次，以后重生/开服也会重算（走动时客户端自己贴地）">本图全部设为自动贴地</button>
+        <span class="sep"></span>
+        <button id="mBatchDel" class="danger">批量删除</button>
+      </div>
+      <!-- ★R560 批量结果单独一块：失败明细可能十几行，塞进顶部 say() 会把
+           「已生成几条」那句顶掉（老板正盯着这张表）。 -->
+      <div class="more" id="mBatchNote" style="display:none"></div>
+      <!-- ★★★★★R559：有地图进程没响应时**写在脸上**。tw2gm 的聚合对连不上的图
+           是静默跳过的（设计如此），于是"这台图的怪不见了"和"生成失败"在面板上
+           长得一模一样 —— 老板 2026-10-30 报的就是这个观感。 -->
+      <div class="warn" id="mDeadNote" style="padding:0 14px;display:none"></div>
+      <div class="list" style="max-height:36vh"><table>
+        <thead><tr><th class="pick"></th><th>eid</th><th>名字</th><th>怪物ID</th><th>等级</th><th>场景</th><th>坐标 (X, Y, Z)</th>
+                   <th>巡逻半径</th><th>永久保存</th><th>休息时段</th><th>操作</th></tr></thead>
+        <tbody id="mSpawnBody"></tbody>
+      </table></div>
+      <div class="more" id="mPersistFile"></div>
+    </section>
+  </div>
+
+  <!-- ==================== 页 3：角色调整（R221） ==================== -->
+  <!-- ⚠★R224：上面那个 `</div>` 是**页 2 容器的收尾**，绝不能省！
+       漏了它 ⇒ `<div id="page-char">` 被浏览器解析成 `#page-mon` 的**子元素**
+       ⇒ 切页时 `switchPage('char')` 把 `#page-mon` 设成 `display:none`，
+       嵌在里面的「角色调整」整页**跟着一起隐藏** —— 表现就是「这个面板点了没用」。
+       ⚠ DOM 里有内容、/gm/api/online 也返回了数据，肉眼查代码根本查不出来：
+       必须**真渲染**或**数 div 配对深度**才看得见（护栏见 tools/check_charadmin.py 的 F 项）。 -->
+  <div id="page-char" style="display:none">
+    <section class="panel">
+      <h2>在线角色 · 等级 / 金币 / 门派调整 <em id="charCount"></em></h2>
+      <div class="tools">
+        <button id="charReload">刷新列表</button>
+        <span class="muted">留空 = <b>不改这一项</b>；填 0 是有效值（金币清零 / 无门派）。</span>
+      </div>
+      <div class="list" style="max-height:60vh"><table>
+        <thead><tr><th>角色</th><th>当前</th><th>新等级</th><th>新金币</th><th>新门派</th><th>操作</th></tr></thead>
+        <tbody id="charBody"></tbody>
+      </table><div class="more" id="charNote"></div></div>
+    </section>
+  </div>
+
+  <!-- ==================== 页 4：技能境界（R268） ==================== -->
+  <!-- ⚠ 与 R224 同一条纪律：本页 `</div>` 必须与 `<div id="page-skill">` 严格配对，
+       否则会被解析进上一页容器而「切过去看不见」。护栏见 tools/check_flash_skill.py 的
+       I 项（数 `page-` 容器配对 + tab 数）。 -->
+  <div id="page-skill" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 380px">
+        <h2>门派技能表 <em id="skCount"></em></h2>
+        <div class="tools">
+          <input id="skSearch" placeholder="搜索技能名 / 编号" style="flex:1 1 150px">
+        </div>
+        <div class="list" style="max-height:56vh"><table>
+          <thead><tr><th>编号</th><th>技能</th><th>门派</th><th>需求等级</th><th>段</th></tr></thead>
+          <tbody id="skBody"></tbody>
+        </table><div class="more" id="skMore"></div></div>
+      </section>
+
+      <section class="panel wide" style="flex:1 1 520px">
+        <h2>目标角色 · 已学技能境界 <em id="skTarget">未选</em></h2>
+        <div class="tools">
+          <button id="skReload">刷新</button>
+          <span class="muted">点左侧技能可填入编号；点在线角色名可填入目标。</span>
+        </div>
+        <div class="list" style="max-height:56vh"><table>
+          <thead><tr><th>技能</th><th>已悟</th><th>修为(壹/贰/叁)</th><th>灵光次数</th><th>门槛</th><th>已记忆</th></tr></thead>
+          <tbody id="skStateBody"></tbody>
+        </table></div>
+        <div class="more" id="skNote"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 页 5：模拟玩家（★R339，老板 2026-10-16） ==================== -->
+  <!-- ⚠ 与 R224 同一条纪律：本页 `</div>` 必须与 `<div id="page-bot">` 严格配对，
+       否则会被解析进上一页容器而「切过去看不见」。护栏见 tools/check_bot.py 的
+       J 项（数 `page-` 容器配对 + tab 数）。 -->
+  <div id="page-bot" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 460px">
+        <h2>生成模拟玩家 <em id="botInfo">…</em></h2>
+        <div class="tools">
+          <label class="muted">门派</label>
+          <select id="botSchool" style="min-width:150px"></select>
+          <label class="muted">等级</label>
+          <input id="botLevel" type="number" min="1" max="100" value="60" style="width:78px"
+            title="1..100。越界会被服务端夹到区间内（入口唯一夹取点）。">
+          <label class="muted">数量</label>
+          <input id="botCount" type="number" min="1" max="32" value="3" style="width:66px"
+            title="一次生成几只。总数受 TW2_BOT_MAX 限制，超出的部分会被自动截断。">
+        </div>
+        <div class="tools">
+          <label class="muted">场景</label>
+          <select id="botScene" style="min-width:190px"></select>
+          <label class="muted">X</label>
+          <input id="botX" style="width:92px" placeholder="留空=自动"
+            title="留空（或只填一个）= 站到该图已有角色旁边；两个都填 = 用这个坐标。">
+          <label class="muted">Z</label>
+          <input id="botZ" style="width:92px" placeholder="留空=自动">
+        </div>
+        <div class="tools">
+          <label class="muted">名前缀</label>
+          <input id="botPrefix" placeholder="留空 = 随机网名" style="width:130px"
+            title="★R659（老板 2026-11-29「机器人随机网名」）：留空 ⇒ 每个机器人都随机取一个像玩家的名字（姓+名，4000+ 种组合，自动查重）；填了就按「前缀+01 / 前缀+02」命名，方便你认人。">
+          <span class="vr"></span>
+          <button id="botGen" class="primary">生成</button>
+          <span class="vr"></span>
+          <button id="botClearOne" title="只清除上面「场景」里选的那张图上的机器人">清除本图</button>
+          <button id="botClearAll" title="扇出到全部 9 张图，把每一台上的机器人都清掉">清除全部图</button>
+        </div>
+        <div class="tools">
+          <span class="muted" id="botMsg"></span>
+        </div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          机器人会<b>自己走动 / 待机 / 聊天 / 打怪</b>，<b>真人玩家能看见它们</b>
+          （能一起走、能看着它们打怪、能收到它们说的话）。<br>
+          它们是「伪装成玩家的服务端实体」：<b>不落库</b>（重启即消失）、<b>不会被杀死</b>
+          （血会掉，但血空时自动回满 —— 它们没有客户端来点复活）。<br>
+          ★<b>随机网名</b>：名字框留空 ⇒ 每个机器人随机取一个像玩家的名字（姓+名，
+          4000+ 种组合、自动查重）；填了就按「前缀+01 / 前缀+02」命名。<br>
+          ★<b>站在地上</b>：生成时按<b>地形</b>取脚下高度（探不到地形时抄同图真人的脚下），
+          游走时也会跟着地形上下 —— 之前高度恒 0，机器人被埋在地下 ⇒ 只听得到说话、看不见人。<br>
+          ★<b>会接话</b>：你在「当前」频道说话，附近的机器人会按你说的话<b>接一句</b>
+          （组队 / 修装备 / 问路 / 打招呼 / 交易 / 升级都有对应回应，最多 2 只接、每只 8 秒一次）。
+        </div>
+      </section>
+
+      <section class="panel wide" style="flex:1 1 460px">
+        <h2>在场模拟玩家 <em id="botCount2">…</em></h2>
+        <div class="tools">
+          <button id="botReload">刷新</button>
+          <span class="muted">每点一次「生成」也会自动刷新。</span>
+        </div>
+        <div class="list" style="max-height:56vh"><table>
+          <thead><tr><th>eid</th><th>名字</th><th>门派</th><th>等级</th><th>图</th>
+                     <th>坐标 (X, Y, Z)</th><th>当前行为</th><th>装备</th><th>生成</th></tr></thead>
+          <tbody id="botBody"></tbody>
+        </table></div>
+        <div class="more" id="botNote"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 页 6：打怪倍率（★R340，老板 2026-10-16） ==================== -->
+  <!-- 老板原话：「调整：角色打怪经验减少百分之70 ，gm面板可即时调整打怪经验倍数
+       掉落概率倍数」。
+       ⚠ 与 R224 同一条纪律：本页 `</div>` 必须与 `<div id="page-rate">` 严格配对，
+         否则会被解析进上一页容器而「切过去看不见」（切过去空白，控制台无报错）。
+         护栏：tools/check_ratemul.py 的 J 项 + tools/check_charadmin.py 的 F 项
+         （**两处独立守同一件事** —— 页容器表两处都要加 `page-rate`）。 -->
+  <div id="page-rate" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 460px">
+        <h2>打怪倍率（即时生效） <em id="rateNow">…</em></h2>
+        <div class="tools">
+          <label class="muted">打怪经验倍数</label>
+          <input id="rateExp" type="number" step="any" min="0" max="100" style="width:96px"
+            title="可填任意小数（0.37 = 37% · 2.5 = 2.5 倍 · 0 = 所有怪只有 1 点经验）。乘在打怪经验的四舍五入之前。">
+          <label class="muted">掉落概率倍数</label>
+          <input id="rateDrop" type="number" step="any" min="0" max="100" style="width:96px"
+            title="可填任意小数（0.37 = 37% · 2.5 = 2.5 倍）。四路掉落命中率统一乘这个倍数，再夹到 100%。">
+          <!-- ★★★★★R608（老板 2026-11-07）：「怪物攻击倍数 默认1 … 最低下限0.01 无上限」
+               ★★★★★R609（老板 2026-11-07）：「怪物闪避（躲开）倍数、怪物血量倍数调整 跟攻击力一样」
+               ★★★★★R648（老板 2026-11-13）：「怪物难度倍数拆分改成3种 普通、精英、头目
+               各自自定义调整对应的怪物」⇒ 一套九宫格：三档 × 攻击/血量/闪避。
+               普通 = strong_mark 0/3，精英 = 7/8，头目 = 1/2/9（`monsterdata.KindOf`）。 -->
+          <div style="display:grid;grid-template-columns:52px 96px 96px 96px;gap:6px;align-items:center">
+            <span class="muted" style="font-size:12px">怪物难度</span>
+            <span class="muted" style="font-size:12px">攻击倍数</span>
+            <span class="muted" style="font-size:12px">血量倍数</span>
+            <span class="muted" style="font-size:12px">闪避倍数</span>
+
+            <span class="muted">普通</span>
+            <input id="rateAtk" type="number" step="any" min="0.01" style="width:96px"
+              title="普通怪（无边框）打你的最终伤害乘这个倍数（0.5 = 伤害减半 · 2 = 翻倍 · 1 = 原版）。下限 0.01，无上限，改完下一次出手即生效。">
+            <input id="rateHp" type="number" step="any" min="0.01" style="width:96px"
+              title="普通怪的血量上限乘这个倍数（0.5 = 脆一半 · 2 = 肉一倍 · 1 = 原版）。下限 0.01，无上限；改完在场上打的怪会当场按比例改血并重画血条。">
+            <input id="rateDodge" type="number" step="any" min="0.01" style="width:96px"
+              title="普通怪的「躲开」概率乘这个倍数（0.5 = 躲开次数减半 · 2 = 更容易躲开 · 1 = 原版）。只影响你打怪，不影响怪打你时的回避。">
+
+            <span class="muted">精英</span>
+            <input id="rateAtkE" type="number" step="any" min="0.01" style="width:96px"
+              title="精英怪（银框，strong_mark 7/8）的攻击倍数。口径同普通档。">
+            <input id="rateHpE" type="number" step="any" min="0.01" style="width:96px"
+              title="精英怪（银框，strong_mark 7/8）的血量倍数。口径同普通档。">
+            <input id="rateDodgeE" type="number" step="any" min="0.01" style="width:96px"
+              title="精英怪（银框，strong_mark 7/8）的闪避倍数。口径同普通档。">
+
+            <span class="muted">头目</span>
+            <input id="rateAtkB" type="number" step="any" min="0.01" style="width:96px"
+              title="头目怪（金框，strong_mark 1/2/9）的攻击倍数。口径同普通档。">
+            <input id="rateHpB" type="number" step="any" min="0.01" style="width:96px"
+              title="头目怪（金框，strong_mark 1/2/9）的血量倍数。口径同普通档。">
+            <input id="rateDodgeB" type="number" step="any" min="0.01" style="width:96px"
+              title="头目怪（金框，strong_mark 1/2/9）的闪避倍数。口径同普通档。">
+          </div>
+          <!-- ★★★★★R658（老板 2026-11-29）：「给GM面板添加角色攻击倍数 数值最低0.01 不上限」
+               这是 R608「怪物攻击倍数」的对称另一半：那个乘「怪打你」，这个乘「你打怪」。
+               独立一行 —— 它没有"三档"这种维度，硬塞进九宫格会让人以为它也分档。 -->
+          <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+            <label class="muted" for="rateChaAtk">角色攻击倍数</label>
+            <input id="rateChaAtk" type="number" step="any" min="0.01" style="width:96px"
+              title="你（角色）打出的伤害乘这个倍数：0.5 = 伤害减半 · 1 = 原版 · 10 = 十倍。下限 0.01，无上限；改完下一次出手即生效（普攻 / 技能 / 燃烧跳 / 陷阱 / 观其妙都算）。">
+            <span class="muted" style="font-size:12px">你打怪的伤害 × 这个数（<b>0.5</b> = 减半 · <b>1</b> = 原版 · <b>10</b> = 十倍）· 下限 0.01 · 无上限</span>
+          </div>
+        </div>
+        <div class="tools">
+          <button id="rateApply" class="primary">应用（全部图）</button>
+          <span class="vr"></span>
+          <button id="rateReset" title="回到出厂默认（经验 / 掉落 / 攻击 / 血量 / 闪避 / 角色攻击 全部回默认），并落盘">恢复默认</button>
+          <span class="vr"></span>
+          <button id="rateReload">刷新</button>
+          <span class="muted" id="rateMsg"></span>
+        </div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          <b>即时生效</b>：一按「应用」，下一次击杀就按新倍数结算，<b>不用重启服务器</b>。<br>
+          值落在每个图进程的内存里，并写到 <b id="rateFile">data/rate_mul.xml</b> ⇒ 重启也还认。<br>
+          出厂默认来自 <code>TW2_MON_EXP_MUL</code>（<b>1.00</b>）/ <code>TW2_MON_DROP_MUL</code>（1.00）/
+          <code>TW2_MON_ATK_MUL</code>（1.00）/ <code>TW2_MON_HP_MUL</code>（1.00）/ <code>TW2_MON_DODGE_MUL</code>（1.00）/
+          <code>TW2_CHA_ATK_MUL</code>（1.00）；
+          经验与掉落夹到 <b>0 ~ 100</b>，攻击 / 血量 / 闪避 / <b>角色攻击</b>倍数夹到 <b>≥ 0.01</b>（<b>无上限</b>）。
+          夹了会在按钮旁提示。<br>
+          <b>所有框都是自由填数字</b>（任意小数，<code>0.37</code> = 37%、<code>2.5</code> = 2.5 倍），
+          不是下拉档位；<code>0</code> / <code>0.5</code> / <code>1</code> / <code>2</code> 只是举例。<br>
+          <b>★怪物难度分三档</b>：<b>普通</b>（无边框，<code>strong_mark</code> 0/3）、
+          <b>精英</b>（银框，7/8）、<b>头目</b>（金框，1/2/9）—— 每档各有自己的
+          <b>攻击 / 血量 / 闪避</b>倍数，只作用在该档的怪身上（判定在服务端
+          <code>monsterdata.KindOf</code>，与客户端目标框的边框同一份表）。<br>
+          <b>怪物攻击倍数</b>：乘在怪物打你的<b>最终伤害</b>上（<code>0.5</code> = 伤害减半、<code>2</code> = 翻倍），
+          <b>连已经在场上的老怪也一样生效</b> —— 不用重刷怪物、不用重进地图。<br>
+          <b>怪物血量倍数</b>：乘在怪物<b>血量上限</b>上。改完当场把在场怪的血<b>按比例</b>缩放并重画血条
+          （满血还是满血、半血还是一半），不用重刷、不用重启。<br>
+          <b>怪物闪避倍数</b>：乘在<b>你打怪时的「躲开」概率</b>上（<code>2</code> = 躲开次数翻倍、
+          <code>0.5</code> = 减半）。只影响「人打怪」，<b>不影响怪打你时你的回避</b>。<br>
+          <b>角色攻击倍数</b>（★本轮新增）：乘在<b>你打怪的最终伤害</b>上（<code>0.5</code> = 减半、
+          <code>10</code> = 十倍）。普攻、技能、燃烧跳、陷阱、观其妙<b>全部</b>吃它；
+          与怪物的攻击倍数<b>方向相反</b>（那个是怪打你）。下限 <b>0.01</b>、<b>无上限</b>，
+          改完<b>下一次出手</b>就按新值算，不用重进地图。<br>
+          <b>经验倍数的 0 是特例</b>：<code>0</code> = 所有怪都只有 <b>1 点</b>（不是 0 点）；
+          <code>expf=0</code> 的活动怪（花妖那批）仍是 0 点。
+        </div>
+      </section>
+
+      <section class="panel wide" style="flex:1 1 380px">
+        <h2>各图当前值 <em id="rateConsist">…</em></h2>
+        <div class="list" style="max-height:56vh"><table>
+          <thead><tr><th>图</th><th>经验倍数</th><th>掉落倍数</th>
+                     <th>攻击（普/精/头）</th><th>血量（普/精/头）</th><th>闪避（普/精/头）</th>
+                     <th>持久档</th></tr></thead>
+          <tbody id="rateBody"></tbody>
+        </table></div>
+        <div class="more" id="rateNote"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 页 7：公告广播（★R343，老板 2026-10-16） ==================== -->
+  <!-- 老板原话：「做完后再在GM面板添加一个自定义输入公告广播发送 所有玩家能接收到公告并显示」。
+       ⚠ 与 R224 同一条纪律：本页 `</div>` 必须与 `<div id="page-notice">` 严格配对，
+         否则会被解析进上一页容器而「切过去看不见」（切过去空白，控制台无报错）。
+         护栏：`server.GMUINoticeWiringForTest`（含 `gmUIPageSiblingOK` 的层级证明）。 -->
+  <div id="page-notice" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 560px">
+        <h2>公告广播 <em id="noticeNow">发给全服在线玩家</em></h2>
+        <div class="tools" style="align-items:flex-start">
+          <textarea id="ntText" rows="4" maxlength="1000"
+            style="width:100%;min-width:320px;font-family:inherit;font-size:14px;padding:8px"
+            placeholder="在这里自定义公告内容，点「广播」立即发给所有在线玩家（不需要重启）"></textarea>
+        </div>
+        <div class="tools">
+          <button id="ntSend" class="primary">广播（全部图）</button>
+          <span class="vr"></span>
+          <button id="ntClear" title="只清空输入框，不发">清空</button>
+          <span class="vr"></span>
+          <span class="muted" id="ntCount">0 / 240 字节</span>
+          <span class="muted" id="ntResult"></span>
+        </div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          <b>只发给在线玩家</b>（已经进世界、连接还在的人）；<b>离线的人收不到</b>，也不会补发 ——
+          公告是一次性的，服务器重启不会重播上一条。<br>
+          玩家看到的位置 = 客户端<b>系统频道</b>（聊天窗里署名「公告」）。为什么选系统频道：
+          它是客户端唯一<b>永远显示</b>的频道，其余频道在没订上的时候会被整条静默丢掉。<br>
+          长度上限 <b id="ntMax">240</b> <b>字节</b>（GBK：一个汉字 2 字节）。
+          超了由服务端<b>按字符边界截断</b>并在这里红字告诉你（客户端单条消息的长度前缀只有 1 字节，
+          超了会被静默切在半个汉字中间 ⇒ 由服务端主动夹）。<br>
+          发送记录在服务端日志里（锚点 <code>★[公告]</code>）。
+        </div>
+      </section>
+    </div>
+  </div>
+  <!-- ★★★★★R446 激活码页（老板 2026-10-22）：每天早上 4 点整份换新，一个码只能用一次。
+       ⚠ 本页 </div> 必须与 <div id="page-act"> 严格配对（R224/R343 的「元素在、看不见」）；
+       护栏：server.GMUIActCodeWiringForTest（含 switchPage 那一行的证明）。 -->
+  <div id="page-act" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 700px">
+        <h2>激活码 <em id="acStat">正在读取…</em></h2>
+        <div class="tools">
+          <button id="acReload" class="primary">刷新列表</button>
+          <span class="vr"></span>
+          <span class="muted">玩家注册时把它填进客户端登录框的<b>「将军令」</b>那一栏</span>
+        </div>
+        <div class="list" style="max-height:46vh"><table>
+          <thead><tr><th style="width:52px">#</th><th style="width:210px">码</th>
+            <th style="width:82px">状态</th><th>被谁用掉</th></tr></thead>
+          <tbody id="acBody"></tbody>
+        </table></div>
+      </section>
+      <section class="panel" style="flex:0 1 400px">
+        <h2>给账号直接解锁 <em>自救通道</em></h2>
+        <div class="tools">
+          <div class="field"><label>账号</label>
+            <input id="acGrantName" placeholder="账号（不是角色名）" style="width:180px"></div>
+        </div>
+        <div class="tools">
+          <button id="acGrantBtn" class="primary">解锁这个账号</button>
+          <span id="acGrantRes" class="muted"></span>
+        </div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          <b>一个码只能用一次</b>：注册成功那一刻码就被扣掉，同时写进账号表
+          （<code>accounts.actCode</code>）。<br>
+          已激活的账号<b>再登录不需要输入激活码</b>（老板：「成功一次激活即可 不用每次登录输入」）。<br>
+          闸门开关在服务端 <code>data/account.xml</code> 的 <code>actcode</code>：
+          <b>1=关闭 / 0=开启</b>（⛔ 方向是反的）。<br>
+          「解锁」写入的是 <code>GRANT-时间戳</code> —— 它不是发了一个码，而是
+          <b>认定这个账号已通过</b>。<br>
+          全码清单也在服务端目录 <code>log/actcode.log</code>（每天刷新整份重写）。
+        </div>
+      </section>
+    </div>
+  </div>
+  <!-- ==================== 页 9：强制下线（★★★★★R604） ====================
+       老板原话：「GM面板添加一个强制个人和全员下线功能」。
+       ⚠ 与 R224/R343 同一条纪律：本页 `</div>` 必须与 `<div id="page-kick">` 严格配对，
+         否则会被解析进上一页容器而「切过去看不见」（切过去空白，控制台无报错）。
+         而且 `switchPage` 里**必须**补一行 —— 只加 tab 和容器是不会自己出现的。 -->
+  <div id="page-kick" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 520px">
+        <h2>在线角色 · 强制下线 <em id="kickCount"></em></h2>
+        <div class="tools">
+          <button id="kickReload">刷新列表</button>
+          <span class="muted">点右边的「踢下线」= 立刻把这个人踢出游戏（他会回到登录界面，存档照常落）</span>
+        </div>
+        <div class="list" style="max-height:52vh"><table>
+          <thead><tr><th>角色</th><th>等级</th><th>所在地图</th><th style="width:110px">操作</th></tr></thead>
+          <tbody id="kickBody"></tbody>
+        </table><div class="more" id="kickNote"></div></div>
+      </section>
+      <section class="panel" style="flex:0 1 380px">
+        <h2>按名字 / 全员 <em id="kickMode">个人优先</em></h2>
+        <div class="tools">
+          <div class="field"><label>角色名</label>
+            <input id="kickName" placeholder="角色中文名（同名会全踢）" style="width:200px"></div>
+        </div>
+        <div class="tools">
+          <button id="kickOne" class="primary">踢这个人下线</button>
+          <span class="vr"></span>
+          <button id="kickAll" style="color:var(--accent)">全员下线…</button>
+        </div>
+        <div class="tools"><span class="muted" id="kickResult"></span></div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          <b>只影响已经选了角色的人</b>：还停在选角界面的会话不踢（那没有"下线"可言）。<br>
+          <b>跨图</b>：请求会发给<b>每一张图</b>，谁那儿有这个人谁踢 —— 因为服务端
+          不记录"谁在哪张图"，只能挨个问（与登录时的强制下线广播同一条路子）。<br>
+          <b>玩家那边</b>：先收到服务端的断开通知，客户端自己走退出流程回登录；
+          就算那个包丢了，服务端也已经把他摘掉，对面最多 8 秒后报「与服务器断开连接」。<br>
+          <b>存档 / 退队</b>：与正常下线走同一条路（广播离场 → 存档 → 退队），
+          不会因为"被踢"丢东西。<br>
+          <b>全员下线会二次确认</b>；结果在这里显示踢了几个人，明细看服务端日志
+          <code>★[R604]</code>。
+        </div>
+      </section>
+    </div>
+  </div>
+  <!-- ==================== 页 10：NPC 外观 / 面向 / 坐标（★★★★★R635） ====================
+       老板 2026-11-11 00:53：「每个地图列出所有NPC和外观 可以选择外观手动修改外观和面向」
+                    00:55：「NPC修改可即时刷新和保存和下次读取使用 还有坐标也可以手动调整」
+
+       为什么要有这一页：南北斗泰斗的「外观」被 R631/R632/R633 三轮"替老板挑脸"挑错过
+       （统一 2277 / custos 5000 段 / QuestNpc 1608），每轮都得改生成器 + 重编译 + 重启。
+       现在外观是**运维参数**：选完当场重推（玩家不用重登）、写 `conf/npc_override.json`、
+       重启后自动读回。⚠ 与本文件其它页同一条纪律：`</div>` 必须与 `<div id="page-npc">`
+       严格配对，`switchPage` 里也必须补一行。 -->
+  <div id="page-npc" style="display:none">
+    <div class="row">
+      <section class="panel wide" style="flex:1 1 620px">
+        <h2>功能 NPC · 外观 / 面向 / 坐标 <em id="npcCount"></em></h2>
+        <div class="tools">
+          <select id="npcScene" style="width:168px" title="按地图筛（「全部地图」= 408 条一起列）"></select>
+          <input id="npcSearch" placeholder="搜名字 / 功能 / 门派" style="width:180px">
+          <button id="npcReload">刷新</button>
+          <label style="font-size:12px"><input type="checkbox" id="npcOnlyOver" style="width:auto"> 只看改过的</label>
+          <span class="muted" id="npcFile" style="font-size:12px"></span>
+        </div>
+        <div class="list" style="max-height:54vh"><table>
+          <thead><tr><th>名字</th><th>功能</th><th>门派/镇</th><th>族</th><th>typeNo</th>
+            <th>外观号</th><th>朝向</th><th>坐标</th></tr></thead>
+          <tbody id="npcBody"></tbody>
+        </table><div class="more" id="npcNote"></div></div>
+      </section>
+      <section class="panel" style="flex:0 1 430px">
+        <h2>编辑 <em id="npcSel">先在左边点一只</em></h2>
+        <div class="tools">
+          <div class="field"><label>实体族</label>
+            <select id="npcFam" style="width:190px"
+              title="族决定客户端查哪张外观表。QuestNpc / RingQuestNpc / SchoolQuestNpc 那三族点击**不发包**（没有交互面板）"></select>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="field"><label>外观</label>
+            <select id="npcModel" style="width:190px"></select>
+          </div>
+          <div class="field"><label>或直接填外观号</label>
+            <input id="npcModelRaw" type="number" min="1" placeholder="如 2276" style="width:110px"
+              title="老板给的 2275/2276/2277 就是这里。填完按「应用」，找不到会当场提示">
+          </div>
+        </div>
+        <div class="tools">
+          <div class="field"><label>朝向（度）</label>
+            <input id="npcDir" type="number" step="1" min="0" max="360" style="width:92px"
+              title="0 = 朝 +X，逆时针。空 = 用哈希静态朝向（原版行为）"></div>
+          <div class="field"><label>X</label><input id="npcX" style="width:92px"></div>
+          <div class="field"><label>Y</label><input id="npcY" style="width:88px"></div>
+          <div class="field"><label>Z</label><input id="npcZ" style="width:92px"></div>
+        </div>
+        <div class="tools">
+          <button id="npcApply" class="primary">应用（当场刷新）</button>
+          <span class="vr"></span>
+          <button id="npcReset" style="color:var(--accent)">恢复原版</button>
+        </div>
+        <div class="tools"><span class="muted" id="npcResult"></span></div>
+        <div class="muted" style="padding:0 14px 14px;font-size:12.5px">
+          <b>当场生效</b>：保存后服务端给本图每个看得见它的玩家先发离场、再用<b>全新 eid</b> 建体
+          （玩家不用重登、不用切图）。<br>
+          <b>外观是什么决定的</b>：只有 <b>(族, typeNo)</b> 两个量 —— 客户端拿 typeNo 去查该族的
+          外观表。外观号（model）**本身不上线**，它只是表里某一行的值；本族没有这个号时服务端会
+          自动换到有它的那一族，并在结果里报出代价。<br>
+          <b>存盘位置</b> <code>conf/npc_override.json</code>，重启自动读回；
+          「恢复原版」= 删掉这一条覆写。<br>
+          <b>改不动的那些</b>：<span style="color:var(--accent)">QuestNpc / RingQuestNpc /
+          SchoolQuestNpc</span> 三族客户端点击**一个包都不发** ⇒ 选它们能看到那张脸，但
+          <b>没有交互面板</b>。传送仙（南斗/北斗/太斗）请留在 <b>SpanWare</b>：
+          它的外观表 <code>span_ware_model_data</code> 有 <b>17 行</b>、三张脸 ——
+          <b>北斗 2275 · 南斗 2276 · 太斗 2277</b>，出厂数据已经各就各位
+          （西陵太斗 4000、永宁/西陵北斗 4001、南斗 4002、长合北斗 4005、南斗 4006、
+          望川北斗 4007、南斗 4008、各门派太斗 4009~4016）。<br>
+          <b>手艺师傅（★R640）</b>：族是 <b>SecondSkillMaster</b>，它的外观键是
+          <code>ssm_id</code>（UINT8 属性）而不是 <code>typeNo</code> ——
+          本服务端已把地图数据里的 <b>typeNo 字段直接当作 ssm_id 发号</b>，所以面板这里
+          看到的号就是 ssm_id。外观表 <code>sskmaster_model_data</code> 有 <b>30 行</b>
+          （1/13、2/11、3/12/15 是同一张脸，去重后 <b>17 张脸</b>）。选脸会自动翻成
+          (族, ssm_id)，同时保留它自己的技艺号 <code>ssm_type</code>（否则技艺面板会错）。
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <!-- 发放页字段 -->
+  <div id="giveFields" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="field"><label>目标角色</label><input id="name" placeholder="角色中文名" style="width:150px"></div>
+    <div class="field"><label>数量</label><input id="count" type="number" value="1" min="1" style="width:74px"></div>
+    <div id="picked">未选择物品</div>
+  </div>
+  <!-- 怪物编辑页字段 -->
+  <div id="monFields" style="display:none;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="field">
+      <label>坐标</label>
+      <input id="mX" style="width:86px" placeholder="X">
+      <!-- ★★★★★R566（老板 2026-10-31「和GM面板的可选手动/自动高度」）：
+           高度**先选模式、再填数** —— 两件事，不是一个输入框能表达的。
+             auto   （默认）服务端在**生成那一刻**把 Y 算成「地面 + 5 米」
+                    （★R567 老板：「贴地那是客户端的事 你要做的就是把怪物生成的那
+                    一刻到地面上 再+5」）—— 走动时客户端自己贴地，服务端不再改；
+             manual 我填多高就是多高，服务端不再改它。
+           为什么默认 auto：老板原话「生成的怪物高度默认在地表 而不是手动设置的高度」。 -->
+      <select id="mYMode" style="width:132px"
+              title="自动 = 生成/重生那一刻按「地面 +5 米」算（走动时客户端自己贴地）；手动 = 你填的高度就是最终高度">
+        <option value="auto">高度：自动（地面+5）</option>
+        <option value="manual">高度：手动</option>
+      </select>
+      <input id="mY" style="width:86px" placeholder="Y（空=贴地）" disabled
+                   title="自动模式不用填；切到「手动」才启用。填 0 就是海拔 0（低地/水边真实存在）">
+      <input id="mZ" style="width:86px" placeholder="Z">
+    </div>
+    <div class="field"><label>名字</label><input id="mName" placeholder="留空=用表里的名字" style="width:160px"></div>
+    <div class="field"><label>巡逻半径</label><input id="mPatrol" type="number" min="0" step="1" value="0" style="width:90px"
+      title="0 = 不巡逻（原地站桩）；>0 = 以生成坐标为圆心、该数值为半径来回巡逻"></div>
+    <!-- ★R311 休息时段：默认全天候；勾上后填游戏内小时区间（可跨午夜，如 22→6） -->
+    <div class="field" style="gap:6px">
+      <label title="默认全天候（怪一直在）。勾上 = 在下面这段**游戏内时间**里这只怪消失，区间外照常出现。">
+        <input type="checkbox" id="mRestWindow" style="width:auto"> 休息时段</label>
+      <input id="mRestFrom" type="number" min="0" max="23" step="1" placeholder="起(0-23)" style="width:82px"
+        title="游戏内小时 0-23。起 > 止 表示跨午夜（如 22 → 6 = 晚 10 点到次日早 6 点）。">
+      <span class="muted">→</span>
+      <input id="mRestTo" type="number" min="0" max="23" step="1" placeholder="止(0-23)" style="width:82px"
+        title="游戏内小时 0-23。区间 [起, 止) 内怪消失；起 == 止 是无效档。">
+      <span class="muted" style="font-size:12px">默认全天候；勾选后区间内消失</span>
+    </div>
+    <div class="field"><label><input type="checkbox" id="mPersist" style="width:auto"> 永久保存</label></div>
+    <div id="mPicked">未选择怪物</div>
+  </div>
+  <!-- 角色调整页提示（R221：三个数值就在表格行内填，点该行的「应用」） -->
+  <div id="charFields" style="display:none;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="field"><span class="muted">行内填好 等级 / 金币 / 门派 后，点该行的「应用」</span></div>
+  </div>
+  <!-- 技能境界页字段（R268）：留空 = 不改这一项；填 0 是有效值 -->
+  <div id="skillFields" style="display:none;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="field"><label>目标角色</label><input id="skName" placeholder="角色中文名" style="width:150px"></div>
+    <div class="field"><label>技能</label><input id="skNo" type="number" min="0" placeholder="编号" style="width:90px"></div>
+    <div class="field"><label>已悟境界</label><select id="skLevel" style="width:110px">
+      <option value="">不改</option><option value="0">壹（只能壹）</option>
+      <option value="1">贰</option><option value="2">叁</option></select></div>
+    <div class="field"><label>修为</label><input id="skPower" type="number" min="0" max="10" placeholder="0-10" style="width:80px"
+      title="0=新学乍练（灵光一闪几率 0%）；10=天下无双（50%）。三项都填这个值。"></div>
+    <div class="field"><label>灵光次数</label><input id="skExp" type="number" min="0" placeholder="0" style="width:80px"
+      title="达到 skill_data 的 apper 门槛（如七星唤魂 40/120）就能悟下一境界；三项都填这个值。"></div>
+    <div class="field"><span class="muted">留空 = 不改这一项</span></div>
+  </div>
+  <button class="primary" id="send" disabled>发送</button>
+  <button class="primary" id="mGen" disabled style="display:none">生成怪物</button>
+  <button class="primary" id="skApply" disabled style="display:none">应用技能境界</button>
+  <div id="msg"></div>
+</footer>
+
+<script>
+const LIMIT = 400;
+// ★R207：怪物目录**不再截断** —— 老板要「把所有怪物都显示在列表」。
+// 客户端 monster_data.o 共 **2066** 条，原来前端只渲染前 300 条（其余要搜索才看得到）。
+// 现在全量渲染，但**分片**往 DOM 里塞（每片 500 行，`requestAnimationFrame` 逐片补齐），
+// 避免一次性建 2066×4 个单元格把面板卡住。
+const MON_CHUNK = 500;
+let CATALOG = {equip:[], prop:[]};
+let MONSTERS = [], SCENES = [], SPAWNED = [];
+// ★★★★★R560：已勾选的怪。键 = **`space:eid`**，不是 eid ——
+// eid 是每个地图进程各自发的（都从 0x500000 起，实测图4/图5 都有 5242892），
+// 只按 eid 存会把两张图上的同一号当成同一只：勾了图4 的，图5 那只也跟着被改/被删。
+let SPAWN_SEL = {};
+let picked = null, pickedMon = null, sceneMapData = null;
+// ★★★★★R559（老板 2026-10-30「顺便加一个选择角色获取坐标显示」）：
+// 在线角色清单（来自 `/gm/api/online` 的 chars，R559 起带 x/y/z）。
+// `pickedPlayer` = 下拉里选中的那个名字（字符串，不用下标 —— 清单每 10s 会变，
+// 用下标会"选中的人悄悄变成别人"）。
+let PLAYERS = [], pickedPlayer = '';
+// ★★★★★R572：**「用它的坐标」时顺便记住这个人的面向**（弧度，null = 没指定）。
+//   `genMonster` 会把它塞进请求的 `yaw` ⇒ 生成的怪就朝着那个人朝的方向
+//   （老板 2026-10-31「GM面板 选择角色坐标的生成怪物 同时也使用角色的面向」）。
+// ⚠ 用 `null` 而不是 0 表示"没指定"：0 弧度是**合法朝向**（面朝 +Z），
+//   拿 0 当哨兵等于"朝正北的怪生成不出来"（后端 `yaw` 是 `*float64`，同理）。
+// ⚠ 切图时清掉（`mScene` 的 change 里）：换了张图还带着上一张的朝向，
+//   老板会得到一片"莫名朝西"的怪 —— 与 `#mY` 切图清空是同一条纪律。
+let pickedYaw = null;
+// ★★★★★R562：路线编辑器状态。
+//   ROUTE_DRAFT = 正在编辑的点（[{x,y,z}]，按点击顺序）
+//   ROUTE_MODE  = 点地图 = 加点（否则点图是"取生成坐标/生成怪"）
+//   ROUTE_EID   = 当前编辑的是哪一只（应用/清除时的默认目标 = 勾选的第一只）
+// ⚠ 编辑框**不会**自动跟着勾选变：勾选一变就清空草稿的话，点到第二只怪时手画的
+//   点会凭空消失（老板正在对照地图描路线，这比"没反应"更让人火大）。
+let ROUTE_DRAFT = [], ROUTE_MODE = false;
+// ★R268：技能境界页选中的技能编号（与 picked/pickedMon 同层声明 —— 不能写在下面
+// 那个 JS 区块里，`switchPage` 里先引用它，会掉进 let 的 TDZ）。
+let pickedSkill = null;
+const $ = id => document.getElementById(id);
+
+function tag(t){ return '<span class="tag">' + (t||'') + '</span>'; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => (
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ★★★★★R448：读 JSON 的**唯一入口**（老板 2026-10-22 报的真实故障）。
+
+   老板原话：「GM面板 读取失败：SyntaxError: Unexpected non-whitespace character
+   after JSON at position 4 (line 1 column 5)」
+
+   这句话的真相：`tw2gm` 的 mux 只注册了 `/gm`（无尾斜杠），`/gm/api/actcode`
+   没有路由 ⇒ Go 默认 404，body 是 `404 page not found\n`（19 字节）。
+   前端 `r.json()` 把 `404` 当数字解析掉，第 3 位是空格、第 4 位是 `p` ⇒
+   报的正是上面那句。**逐字复现：`JSON.parse("404 page not found\n")`。**
+
+   ⇒ 病灶不是"激活码坏了"，是"**响应根本不是 JSON 时，面板把天书丢给老板**"。
+     所以修法不是给 `/gm/api/actcode` 打个补丁就完（下一轮加端点还会再来一次），
+     而是**所有读 JSON 的地方都走这一个入口**：它把「HTTP 状态 + body 前 80 字」
+     翻成人话。⚠ 用 `return {ok:false,msg}` 而**不 throw** —— 既有的
+     `if (!j.ok)` 分支全都能接住，调用点不用改逻辑。
+   ⛔ 别在别处再写一次 `r.json()`：那样下次的 404/HTML 又变成一句 SyntaxError
+      （判据 check_gmtool.py 的 G11 会红）。 */
+async function readJSON(r){
+  let txt = '';
+  try { txt = await r.text(); }
+  catch(e){ return {ok:false, msg:'HTTP ' + r.status + ' 读响应失败：' + e}; }
+  if (!txt) return {ok:false, msg:'HTTP ' + r.status + ' 空响应（这个端点没返回任何内容）'};
+  try { return JSON.parse(txt); }
+  catch(e){
+    const head = txt.replace(/\s+/g, ' ').slice(0, 80);
+    // 404 / HTML 是最常见的两种"非 JSON"—— 直接点名是谁的问题，省一轮排查。
+    const hint = (r.status === 404)
+      ? '（404：这个端点没注册 —— 面板连的是 tw2gm 聚合端还是某张图？两边路由要都有）'
+      : (/^\s*</.test(txt) ? '（返回的是 HTML，不是接口）' : '');
+    return {ok:false, msg:'HTTP ' + r.status + ' 非 JSON 响应' + hint + '：' + head};
+  }
+}
+
+/* ========================= 页签 ========================= */
+let PAGE = 'give';
+function switchPage(p){
+  PAGE = p;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.page === p));
+  $('page-give').style.display = p === 'give' ? '' : 'none';
+  $('page-mon').style.display  = p === 'mon'  ? '' : 'none';
+  $('page-char').style.display = p === 'char' ? '' : 'none';
+  $('page-skill').style.display = p === 'skill' ? '' : 'none';
+  $('page-bot').style.display   = p === 'bot'   ? '' : 'none';  // ★★★R343 修正（真 bug · 老板第 7 页之前是**打不开**的）：
+  //   `#page-bot` 之后的两页（R340 的 `#page-rate`、R343 的 `#page-notice`）
+  //   带着内联 `style="display:none"`，而 `switchPage` **从来没把它改回 ''**。
+  //   症状 = 点「打怪倍率」页签 ⇒ 前五页全被设成 none、倍率页自己还是 none
+  //   ⇒ **整屏空白**，控制台无报错、`loadRatePage()` 的请求还真发出去了。
+  //   这正是 R224 那一类「元素在、看不见」，只是更彻底（连显示的机会都没有）。
+  //   ⚠ 加新页时**必须在这里补一行** —— 静态字符串判据（`data-page` / `id="page-*"`）
+  //     全都查不出这个漏（它们只证明"标记在"）。
+  $('page-rate').style.display   = p === 'rate'   ? '' : 'none';
+  $('page-notice').style.display = p === 'notice' ? '' : 'none';
+  // ★★★★★R446：加新页**必须**在这里补一行 —— 只加 data-page / id="page-*" 而不补这行，
+  //   点页签就是整屏空白、控制台无报错（R343 血案，见上面那段注释）。
+  $('page-act').style.display    = p === 'act'    ? '' : 'none';
+  // ★★★★★R604：强制下线页（同上 —— 少这一行就是整屏空白）。
+  $('page-kick').style.display   = p === 'kick'   ? '' : 'none';
+  // ★★★★★R635：NPC 外观页（同上 —— 少这一行就是整屏空白、控制台无报错）。
+  $('page-npc').style.display    = p === 'npc'    ? '' : 'none';
+  $('giveFields').style.display = p === 'give' ? 'flex' : 'none';
+  $('monFields').style.display  = p === 'mon'  ? 'flex' : 'none';
+  $('charFields').style.display = p === 'char' ? 'flex' : 'none';
+  $('skillFields').style.display = p === 'skill' ? 'flex' : 'none';
+  $('send').style.display = p === 'give' ? '' : 'none';
+  $('mGen').style.display = p === 'mon'  ? '' : 'none';
+  $('skApply').style.display = p === 'skill' ? '' : 'none';
+  $('send').disabled = p === 'give' ? !picked : true;
+  $('mGen').disabled = p === 'mon' ? !pickedMon : true;
+  $('skApply').disabled = p === 'skill' ? !pickedSkill : true;
+  if (p === 'mon' && !SCENES.length) loadMonsterPage();
+  if (p === 'char') loadOnline();
+  if (p === 'skill') loadSkillPage();
+  if (p === 'bot') loadBotPage();
+  if (p === 'rate') loadRatePage();
+  if (p === 'notice') focusNotice();
+  if (p === 'act') loadActPage();
+  if (p === 'kick') loadKickPage();
+  if (p === 'npc') loadNpcPage();
+}
+document.querySelectorAll('.tab').forEach(t =>
+  t.addEventListener('click', () => switchPage(t.dataset.page)));
+
+/* ========================= 道具/装备页 ========================= */
+function render(kind){
+  const isEq = kind === 'eq';
+  const data = CATALOG[isEq ? 'equip' : 'prop'] || [];
+  const q = $(isEq ? 'eqSearch' : 'prSearch').value.trim().toLowerCase();
+  const ty = parseInt($(isEq ? 'eqType' : 'prType').value, 10) || 0;
+  const hit = data.filter(function(e){
+    if (ty && e.type !== ty) return false;
+    if (!q) return true;
+    return (e.name && e.name.toLowerCase().indexOf(q) >= 0) || String(e.id) === q
+        || String(e.id).indexOf(q) === 0;
+  });
+  const shown = hit.slice(0, LIMIT);
+  const body = $(isEq ? 'eqBody' : 'prBody');
+  body.innerHTML = shown.map(function(e){
+    const sel = picked && picked.id === e.id ? ' class="on"' : '';
+    if (isEq){
+      return '<tr' + sel + ' data-id="' + e.id + '">' +
+        '<td>' + e.id + '</td><td class="name">' + esc(e.name) + '</td><td>' + tag(e.typeName) + '</td>' +
+        '<td>' + (e.lv || 0) + '</td><td>' + (e.reqLv || 0) + '</td>' +
+        '<td>' + (e.visual ? esc(e.icon || '') : '<span class="muted">-</span>') + '</td></tr>';
+    }
+    return '<tr' + sel + ' data-id="' + e.id + '">' +
+      '<td>' + e.id + '</td><td class="name">' + esc(e.name) + '</td><td>' + tag(e.typeName) + '</td>' +
+      '<td>' + (e.lv || 0) + '</td><td>' + (e.mwrap > 1 ? e.mwrap : '<span class="muted">1</span>') + '</td></tr>';
+  }).join('');
+  $(isEq ? 'eqMore' : 'prMore').textContent =
+    hit.length > LIMIT ? ('共 ' + hit.length + ' 条，只显示前 ' + LIMIT + ' 条 —— 请用搜索缩小范围')
+                       : ('共 ' + hit.length + ' 条');
+}
+
+function pick(id){
+  const all = CATALOG.equip.concat(CATALOG.prop);
+  picked = all.find(function(e){ return e.id === id; }) || null;
+  $('picked').textContent = picked ? ('已选：' + picked.name + '（#' + picked.id + ' · ' + picked.typeName + '）') : '未选择物品';
+  $('send').disabled = !picked;
+  render('eq'); render('pr');
+}
+
+function say(text, ok){
+  const m = $('msg'); m.textContent = text; m.className = ok ? 'ok' : 'bad';
+}
+
+let CHARS = [], charKey = '';
+async function loadOnline(){
+  try{
+    const r = await fetch('/gm/api/online');
+    const j = await readJSON(r);
+    const box = $('online');
+    // R448：readJSON **不抛异常** ⇒ 这里必须自己看 ok。否则"读不到"会变成
+    // 「当前没有在线角色」——比报错更坏（看起来像真的没人）。原来靠 catch
+    // 兜底的几处读取页，都要补这一句。
+    if (!j.ok){ box.innerHTML = '<span class="muted">' + esc(j.msg || '读取失败') + '</span>'; return; }
+    box.innerHTML = (j.online && j.online.length)
+      ? j.online.map(function(n){
+          return '<span class="chip" data-name="' + esc(n) + '">' + esc(n) + '</span>';
+        }).join('')
+      : '<span class="muted">当前没有在线角色</span>';
+    applyChars(j.chars || []);
+  }catch(e){ $('online').innerHTML = '<span class="muted">读取失败</span>'; }
+}
+
+/* ========================= 角色调整页（R221） ========================= */
+// ★R221：表格只在「在线角色名单变了」时重建 —— 否则 10 秒一次的自动刷新
+// 会把老板正在输入的数字冲掉（看起来像"输入框自己清空"）。
+function applyChars(list){
+  CHARS = list;
+  const key = list.map(function(c){ return c.name; }).join('|');
+  $('charCount').textContent = '共 ' + list.length + ' 人在线';
+  if (key === charKey) return;
+  charKey = key;
+  renderChars();
+}
+
+const SCHOOLS = [[0,'无门派'],[1,'荒火教'],[2,'天机营'],[3,'翎羽山庄'],[4,'魍魉'],
+                 [5,'太虚观'],[6,'云麓仙居'],[7,'冰心堂'],[8,'弈剑听雨阁'],[9,'新手']];
+function schoolOptions(){
+  return '<option value="">不改</option>' + SCHOOLS.map(function(p){
+    return '<option value="' + p[0] + '">' + p[0] + ' ' + p[1] + '</option>';
+  }).join('');
+}
+
+function renderChars(){
+  const body = $('charBody');
+  if (!CHARS.length){
+    body.innerHTML = '<tr><td colspan="6" class="muted">当前没有在线角色（对方要先进入游戏世界）</td></tr>';
+    $('charNote').textContent = '';
+    return;
+  }
+  body.innerHTML = CHARS.map(function(c){
+    const cur = '等级 <b>' + c.level + '</b> · 金币 <b>' + c.cash + '</b> · '
+      + esc(c.schoolName) + '（' + c.school + '）'
+      + '<br><span class="muted">' + esc(c.spaceName) + ' · 血 ' + c.hp + '/' + c.mhp
+      + ' · 技 ' + c.sp + '/' + c.msp + ' · 潜力 ' + c.attribPoint
+      + ' · 经验 ' + c.exp + '/' + c.need + '</span>';
+    return '<tr data-char="' + esc(c.name) + '">'
+      + '<td class="name">' + esc(c.name) + '</td>'
+      + '<td style="font-size:12.5px">' + cur + '</td>'
+      + '<td><input class="cLevel" type="number" min="1" max="100" style="width:74px" placeholder="当前 ' + c.level + '"></td>'
+      + '<td><input class="cCash" type="number" min="0" style="width:96px" placeholder="当前 ' + c.cash + '"></td>'
+      + '<td><select class="cSchool" style="min-width:110px">' + schoolOptions() + '</select></td>'
+      + '<td><button class="primary" data-act="charsave">应用</button></td>'
+      + '</tr>';
+  }).join('');
+  $('charNote').textContent = '共 ' + CHARS.length + ' 个在线角色';
+}
+
+function rowByName(name){
+  const rows = document.querySelectorAll('tr[data-char]');
+  for (let i = 0; i < rows.length; i++) if (rows[i].dataset.char === name) return rows[i];
+  return null;
+}
+
+async function saveChar(name){
+  const tr = rowByName(name);
+  if (!tr) return;
+  const lv = tr.querySelector('.cLevel').value.trim();
+  const cash = tr.querySelector('.cCash').value.trim();
+  const sc = tr.querySelector('.cSchool').value;
+  if (lv === '' && cash === '' && sc === ''){
+    say('这一行什么都没填（留空 = 不改）', false); return;
+  }
+  const body = {name:name};
+  if (lv !== ''){
+    const n = parseInt(lv, 10);
+    if (isNaN(n)){ say('等级要填数字', false); return; }
+    body.level = n;
+  }
+  if (cash !== ''){
+    const n = parseInt(cash, 10);
+    if (isNaN(n)){ say('金币要填数字', false); return; }
+    body.cash = n;
+  }
+  if (sc !== '') body.school = parseInt(sc, 10);
+  say('执行中…', true);
+  try{
+    const r = await fetch('/gm/api/character', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    if (j.ok){ charKey = ''; loadOnline(); }   // 数值已变 ⇒ 强制重建表格
+  }catch(e){ say('请求失败：' + e, false); }
+}
+
+async function send(){
+  if (!picked) return;
+  const name = $('name').value.trim();
+  if (!name){ say('请先填写目标角色名', false); $('name').focus(); return; }
+  const cnt = Math.max(1, parseInt($('count').value, 10) || 1);
+  $('send').disabled = true; say('发送中…', true);
+  try{
+    const r = await fetch('/gm/api/give', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name:name, itemId:picked.id, count:cnt})
+    });
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    if (!j.ok && j.online) renderOnline(j.online);
+    loadOnline();
+  }catch(e){ say('请求失败：' + e, false); }
+  $('send').disabled = !picked;
+}
+
+function renderOnline(list){
+  const box = $('online');
+  box.innerHTML = list.length ? list.map(function(n){
+    return '<span class="chip" data-name="' + esc(n) + '">' + esc(n) + '</span>';
+  }).join('') : '<span class="muted">当前没有在线角色</span>';
+}
+
+/* ========================= 怪物编辑页 ========================= */
+
+// 场景下拉
+function fillScenes(){
+  const sel = $('mScene');
+  sel.innerHTML = SCENES.map(function(s){
+    return '<option value="' + s.space + '">' + esc(s.name) + '（场景 ' + s.space + '）</option>';
+  }).join('');
+  // 默认选中「巴蜀（场景 4）」—— 老板最常用的落地图
+  const ba = SCENES.find(s => s.space === 4);
+  if (ba) sel.value = '4';
+}
+
+// 怪物目录 ★R207：**全量**显示（不再截断前 300 条），分片渲染保证流畅。
+let monHit = [], monShown = 0, monTimer = 0;
+
+function renderMonsters(){
+  const q = $('mMonSearch').value.trim().toLowerCase();
+  monHit = MONSTERS.filter(function(m){
+    if (!q) return true;
+    return (m.name && m.name.toLowerCase().indexOf(q) >= 0) || String(m.id) === q
+        || String(m.id).indexOf(q) === 0;
+  });
+  monShown = 0;
+  $('mMonBody').innerHTML = '';
+  appendMonsters();
+}
+
+// appendMonsters 逐片把结果塞进 DOM（一片 MON_CHUNK 行），直到全部显示完。
+function appendMonsters(){
+  const body = $('mMonBody');
+  const end = Math.min(monShown + MON_CHUNK, monHit.length);
+  let s = '';
+  for (let i = monShown; i < end; i++){
+    const m = monHit[i];
+    const sel = pickedMon && pickedMon.id === m.id ? ' class="on"' : '';
+    s += '<tr' + sel + ' data-mid="' + m.id + '">' +
+      '<td>' + m.id + '</td><td class="name">' + esc(m.name) + '</td>' +
+      '<td>' + (m.lv || 0) + '</td><td class="muted">' + (m.prototype || 0) + '</td></tr>';
+  }
+  body.insertAdjacentHTML('beforeend', s);
+  monShown = end;
+  if (monShown < monHit.length){
+    $('mMonMore').textContent = '正在显示… ' + monShown + ' / ' + monHit.length + ' 条';
+    window.requestAnimationFrame(appendMonsters);
+  } else {
+    $('mMonMore').textContent = '共 ' + monHit.length + ' 条，已全部显示'
+      + (q_note(monHit.length));
+  }
+}
+function q_note(n){
+  return n === MONSTERS.length ? '' : '（目录共 ' + MONSTERS.length + ' 条，当前为搜索结果）';
+}
+
+function pickMonster(id){
+  pickedMon = MONSTERS.find(function(m){ return m.id === id; }) || null;
+  $('mPicked').textContent = pickedMon
+    ? ('已选：' + pickedMon.name + '（#' + pickedMon.id + ' · Lv' + pickedMon.lv + '）')
+    : '未选择怪物';
+  $('mGen').disabled = !pickedMon;
+  // ★R207：只改高亮，**不重建列表** —— 2066 行重建会丢滚动位置（老板刚翻到的行会跳走）。
+  const body = $('mMonBody');
+  const on = body.querySelector('tr.on');
+  if (on) on.classList.remove('on');
+  const sel = body.querySelector('tr[data-mid="' + id + '"]');
+  if (sel) sel.classList.add('on');
+}
+
+/* ================================================================
+ * ★R323 地图编辑器 —— 真实俯视底图（canvas）+ 缩放 / 平移 / 点选 / 框选
+ *
+ * ── 坐标口径（**唯一**；后端 `internal/server/scenemap.go` 同款，改一处必须改另一处）──
+ *   底图左上角 = (minX, **maxZ**)，右下角 = (maxX, minZ)：
+ *       px = (x - minX) / (maxX - minX) * W
+ *       py = (maxZ - z) / (maxZ - minZ) * H        ← **图片上方是 z 大**
+ *   这是**实测配准**结论：把中原 167 个 NPC 出生点按此式投射到底图上，全部落在有效
+ *   地形内且压在道路 / 村落 / 城池上；把 z 方向反过来（py 与 z 正相关）落黑率翻倍、
+ *   点成片掉进空白区 ⇒ 方向被否掉。见 `tools/gen_map_tiles.py` 头注释。
+ *
+ *   ⚠⚠ 范围 `d.bounds` 由后端给（`scenemap.go::mapArtBoundsByKey` = **底图覆盖范围**，
+ *   1 chunk = 100 m = 128 px），**不是** `mapGeoBoundsByKey`（图界，比底图小 100~400 m）
+ *   —— 用错就是整张图**缩放**错、越靠边偏得越多（R323w 老板报过「俯视地图偏了」）。
+ *   前端只管用 `d.bounds`，**别自己算范围**。
+ *
+ * ── 三层坐标 ──
+ *   世界 (wx,wz)  ⇄  canvas CSS 像素 (sx,sy)
+ *   视图只有三个数：MV.k（像素/米）、MV.cx / MV.cz（视图中心的世界坐标）。
+ * ================================================================ */
+const MIN_K = 0.02, MAX_K = 6;      // 像素/米（0.02 ≈ 6000m 的图缩到 120px）
+let MV = {k: 0.16, cx: 0, cz: 0};
+let mapImgObjs = {};                // level.idx -> Image（已解码好的底图）
+let mapImgLoading = 0;              // 正在加载的层级号（0 = 空闲）
+let mapViewSpace = -1;              // 当前视图属于哪张图（换图才重置缩放）
+let dragState = null, dragRect = null;
+let defaultY = 0;
+
+// yModeIsManual ★★★★★R566（老板「GM面板的可选手动/自动高度」）：高度是不是「手动」。
+//
+// ⚠ 全文件**只此一处**判模式。⛔ 别在生成 / 框选 / 点图 / 路由各写一遍
+//   `$('mYMode').value === 'manual'` —— 那样哪天加第三档或改成 radio，
+//   漏改一处就是"面板选的是自动、实际发的却是手动"，而且**看得出来才怪**
+//   （面板上没有回执说它收到了什么）。
+function yModeIsManual(){
+  const el = $('mYMode');
+  return !!el && el.value === 'manual';
+}
+
+// syncYMode ★R566：切模式时把 Y 输入框的可用性跟着切。
+//
+// 自动模式下 Y 输入框是**禁用**的 —— 这一点很重要：禁用之后 GM 一眼看见"这里不用填"，
+// 就不会填了又被忽略（"我明明填了 100，它怎么还在地面"是最烦的那种困惑）。
+function syncYMode(){
+  const manual = yModeIsManual();
+  const y = $('mY');
+  if (!y) return;
+  y.disabled = !manual;
+  if (!manual){
+    y.value = '';                 // 自动模式：清空，免得旧值留在框里骗人
+  } else if (!y.value){
+    y.value = defaultY;           // 切手动：给个起点（该图落点高度），要改再改
+  }
+}
+let rafPending = false;
+
+function worldToScreen(wx, wz, cw, ch){
+  return [cw / 2 + (wx - MV.cx) * MV.k, ch / 2 - (wz - MV.cz) * MV.k];
+}
+function screenToWorld(sx, sy, cw, ch){
+  return [MV.cx + (sx - cw / 2) / MV.k, MV.cz - (sy - ch / 2) / MV.k];
+}
+// 取一个「好看的」网格步长（世界单位）
+function niceStep(span){
+  const raw = span / 8;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const c = [1, 2, 2.5, 5, 10];
+  for (const m of c) if (raw <= p * m) return p * m;
+  return p * 10;
+}
+
+// clampView 把视图中心夹在图界附近（留 60% 图幅的余量，便于把边角拉到屏幕中间）。
+function clampView(d){
+  if (!d) return;
+  const b = d.bounds;
+  const mx = (b.maxX - b.minX) * 0.6, mz = (b.maxZ - b.minZ) * 0.6;
+  MV.cx = Math.min(b.maxX + mx, Math.max(b.minX - mx, MV.cx));
+  MV.cz = Math.min(b.maxZ + mz, Math.max(b.minZ - mz, MV.cz));
+}
+
+// fitView 让整张图刚好铺满画布。
+function fitView(d){
+  const c = $('mapCanvas');
+  if (!c || !d) return;
+  const cw = c.clientWidth || 800, ch = c.clientHeight || 500;
+  const b = d.bounds;
+  const w = Math.max(1, b.maxX - b.minX), h = Math.max(1, b.maxZ - b.minZ);
+  MV.k = Math.max(MIN_K, Math.min(MAX_K, Math.min(cw / w, ch / h) * 0.96));
+  MV.cx = (b.minX + b.maxX) / 2;
+  MV.cz = (b.minZ + b.maxZ) / 2;
+}
+
+// pickLevel 按当前缩放挑一层底图 = 「w 够大里最小的那一层」。
+//   needPx = 底图铺满屏幕时的像素宽；层图的 w >= needPx 才不糊。
+function pickLevel(d){
+  const img = d && d.image;
+  if (!img || !img.levels || !img.levels.length) return null;
+  const need = (d.bounds.maxX - d.bounds.minX) * MV.k;
+  let best = img.levels[0];
+  for (const l of img.levels){ best = l; if (l.w >= need) break; }
+  return best;
+}
+
+// ensureLevel 后台把要用的那一层拉下来（同一层只拉一次）。
+function ensureLevel(d){
+  const l = pickLevel(d);
+  if (!l || mapImgObjs[l.idx] || mapImgLoading === l.idx) return;
+  mapImgLoading = l.idx;
+  const p = new Promise(function(res){
+    const im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ res(null); };
+    im.src = l.url;
+  });
+  // 用 Promise 而不是直接 onload=draw：这里拿不到闭包外的 ctx，统一在 then 里重绘。
+  p.then(function(im){
+    if (mapImgLoading === l.idx) mapImgLoading = 0;
+    if (im) mapImgObjs[l.idx] = im;
+    if (sceneMapData && pickLevel(sceneMapData) === l) drawMap();
+  });
+}
+
+// drawMapSoon 用 requestAnimationFrame 合帧 —— 拖拽时 pointermove 触发频率很高，
+// 每帧重绘一次 8192 底图足够；直接同步重绘会明显掉帧。
+function drawMapSoon(){
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(function(){ rafPending = false; drawMap(); });
+}
+
+function drawMap(){
+  const c = $('mapCanvas');
+  if (!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cw = c.clientWidth || 800, ch = c.clientHeight || 500;
+  if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)){
+    c.width = Math.round(cw * dpr);
+    c.height = Math.round(ch * dpr);
+  }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0a0e14';
+  ctx.fillRect(0, 0, cw, ch);
+  const d = sceneMapData;
+  if (!d) return;
+  const b = d.bounds;
+
+  if (!drawImageLayer(ctx, d, cw, ch)){
+    // 没有底图（云麓/天牢/黄泉，或还没生成 mapimg）⇒ 至少画出图界，别给一块纯黑
+    const [x0, y0] = worldToScreen(b.minX, b.maxZ, cw, ch);
+    ctx.fillStyle = '#131a24';
+    ctx.fillRect(x0, y0, (b.maxX - b.minX) * MV.k, (b.maxZ - b.minZ) * MV.k);
+  }
+  if ($('mShowGrid').checked) drawGrid(ctx, b, cw, ch);
+  if ($('mShowMark').checked) drawMarkers(ctx, d, cw, ch);
+  // ★R559：在线角色作为**叠加层**画在标记之上（人比怪更该看得见）。
+  // ⛔ 不参与 `bounds` —— 服务端就没把他们算进包围盒（见 sceneMapWithPlayers）。
+  drawRoute(ctx, d, cw, ch);
+  drawPlayers(ctx, d, cw, ch);
+  if (dragRect) drawSelBox(ctx, cw, ch);
+}
+
+// drawImageLayer 画底图。返回 false = 一张都没加载好（首次进来会这样，加载完自动重绘）。
+function drawImageLayer(ctx, d, cw, ch){
+  if (!d.image) return false;
+  const l = pickLevel(d);
+  if (!l) return false;
+  let src = mapImgObjs[l.idx];
+  if (!src){
+    ensureLevel(d);
+    // 已经把别的层拉下来了就先顶上（避免整屏纯黑一闪），加载完会换成正确的层
+    const ks = Object.keys(mapImgObjs).map(Number).sort(function(a, b){ return a - b; });
+    if (!ks.length) return false;
+    src = mapImgObjs[ks[0]];
+  }
+  const b = d.bounds;
+  const [x0, y0] = worldToScreen(b.minX, b.maxZ, cw, ch);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, x0, y0, (b.maxX - b.minX) * MV.k, (b.maxZ - b.minZ) * MV.k);
+  return true;
+}
+
+function drawGrid(ctx, b, cw, ch){
+  const [lx, tz] = screenToWorld(0, 0, cw, ch);       // 屏幕左上 → 世界(x小, z大)
+  const [rx, bz] = screenToWorld(cw, ch, cw, ch);     // 屏幕右下 → 世界(x大, z小)
+  const span = Math.max(rx - lx, tz - bz);
+  const step = niceStep(span);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(60,90,130,0.45)';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(140,165,195,0.75)';
+  ctx.font = '11px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.beginPath();
+  for (let x = Math.ceil(lx / step) * step; x <= rx; x += step){
+    const [sx] = worldToScreen(x, 0, cw, ch);
+    ctx.moveTo(sx, 0); ctx.lineTo(sx, ch);
+  }
+  for (let z = Math.ceil(bz / step) * step; z <= tz; z += step){
+    const [, sy] = worldToScreen(0, z, cw, ch);
+    ctx.moveTo(0, sy); ctx.lineTo(cw, sy);
+  }
+  ctx.stroke();
+  for (let x = Math.ceil(lx / step) * step; x <= rx; x += step){
+    const [sx] = worldToScreen(x, 0, cw, ch);
+    ctx.fillText(String(Math.round(x)), sx + 3, ch - 5);
+  }
+  for (let z = Math.ceil(bz / step) * step; z <= tz; z += step){
+    const [, sy] = worldToScreen(0, z, cw, ch);
+    ctx.fillText(String(Math.round(z)), 4, sy - 3);
+  }
+  ctx.restore();
+}
+
+function drawMarkers(ctx, d, cw, ch){
+  // 缩放到一定程度才写名字，否则小图上一堆标签糊成一片
+  const showLabel = MV.k >= 0.42;
+  for (const m of (d.markers || [])){
+    const [sx, sy] = worldToScreen(m.x, m.z, cw, ch);
+    if (sx < -80 || sy < -80 || sx > cw + 80 || sy > ch + 80) continue;
+    if (m.kind === 'monster'){
+      // ★R203b 巡逻圈：圈心 = 生成点（锚点），半径 = 巡逻半径；dot = 当前位置。
+      if (m.patrol > 0){
+        const [ax, ay] = worldToScreen(m.anchorX, m.anchorZ, cw, ch);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ax, ay, m.patrol * MV.k, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(224,90,90,0.08)';
+        ctx.fill();
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = 'rgba(224,90,90,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e05a5a';
+      ctx.fill();
+      ctx.strokeStyle = '#2a0d0d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (showLabel){
+        ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(8,12,18,0.85)';
+        ctx.fillStyle = '#ffd0d0';
+        const t = m.name + (m.lv ? ' Lv' + m.lv : '');
+        ctx.strokeText(t, sx + 8, sy + 4);
+        ctx.fillText(t, sx + 8, sy + 4);
+      }
+    } else if (m.kind === 'birth'){
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 7, sy + 6); ctx.lineTo(sx - 7, sy + 6);
+      ctx.closePath();
+      ctx.fillStyle = '#3fbf7f'; ctx.fill();
+      ctx.strokeStyle = '#0b2317'; ctx.lineWidth = 2; ctx.stroke();
+      if (showLabel){
+        ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(8,12,18,0.85)';
+        ctx.fillStyle = '#a8e8c8';
+        ctx.strokeText(m.name, sx + 9, sy + 4);
+        ctx.fillText(m.name, sx + 9, sy + 4);
+      }
+    } else {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#7b8aa0';
+      ctx.fill();
+    }
+  }
+}
+
+function drawSelBox(ctx, cw, ch){
+  const r = dragRect;
+  if (!r) return;
+  const x1 = Math.min(r.x1, r.x2), x2 = Math.max(r.x1, r.x2);
+  const z1 = Math.min(r.z1, r.z2), z2 = Math.max(r.z1, r.z2);
+  // 世界 → 屏幕：左上角用 (x1, z2)（z 大的在上）
+  const [sx, sy] = worldToScreen(x1, z2, cw, ch);
+  const w = (x2 - x1) * MV.k, h = (z2 - z1) * MV.k;
+  ctx.save();
+  ctx.fillStyle = 'rgba(224,178,74,0.16)';
+  ctx.fillRect(sx, sy, w, h);
+  ctx.strokeStyle = '#e0b24a';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 5]);
+  ctx.strokeRect(sx, sy, w, h);
+  ctx.setLineDash([]);
+  ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+  ctx.fillStyle = '#ffe0a0';
+  ctx.fillText(Math.round(x2 - x1) + 'm × ' + Math.round(z2 - z1) + 'm', sx + 4, sy - 4);
+  ctx.restore();
+}
+
+/* ---- 交互：滚轮缩放 / 拖拽平移 / 点选 / 框选 ---- */
+(function initMapCanvas(){
+  const c = $('mapCanvas'), wrap = $('mapWrap');
+  if (!c || !wrap) return;
+  function dims(){ return [c.clientWidth || 800, c.clientHeight || 500]; }
+  function loc(ev){
+    const r = c.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  }
+  function setCursor(wx, wz){
+    $('mCursor').textContent = '光标：X=' + Math.round(wx) + '  Z=' + Math.round(wz)
+      + '   ·   ' + (1 / MV.k).toFixed(1) + ' m/px';
+  }
+
+  // 滚轮：以**光标所在的世界点**为锚缩放（想放大哪儿就放大哪儿）
+  c.addEventListener('wheel', function(ev){
+    if (!sceneMapData) return;
+    ev.preventDefault();
+    const [cw, ch] = dims();
+    const [sx, sy] = loc(ev);
+    const [wx, wz] = screenToWorld(sx, sy, cw, ch);
+    MV.k = Math.max(MIN_K, Math.min(MAX_K, MV.k * Math.exp(-ev.deltaY * 0.0015)));
+    MV.cx = wx - (sx - cw / 2) / MV.k;
+    MV.cz = wz + (sy - ch / 2) / MV.k;
+    clampView(sceneMapData);
+    setCursor(wx, wz);
+    drawMapSoon();
+  }, {passive:false});
+
+  c.addEventListener('pointerdown', function(ev){
+    if (!sceneMapData) return;
+    const [cw, ch] = dims();
+    const [sx, sy] = loc(ev);
+    if (ev.button === 2 || ev.button === 1){        // 右键 / 中键 = 平移（任何模式都能用）
+      ev.preventDefault();
+      c.setPointerCapture(ev.pointerId);
+      dragState = {mode:'pan', cxp:ev.clientX, cyp:ev.clientY, cx:MV.cx, cz:MV.cz, moved:false};
+      wrap.classList.add('panning');
+      return;
+    }
+    if (ev.button !== 0) return;
+    const [wx, wz] = screenToWorld(sx, sy, cw, ch);
+    c.setPointerCapture(ev.pointerId);
+    if ($('mMode').value === 'area'){
+      dragState = {mode:'area', wx0:wx, wz0:wz, cxp:ev.clientX, cyp:ev.clientY, moved:false};
+      dragRect = {x1:wx, z1:wz, x2:wx, z2:wz};
+    } else {
+      dragState = {mode:'pan', cxp:ev.clientX, cyp:ev.clientY, cx:MV.cx, cz:MV.cz,
+                   moved:false, clickX:sx, clickY:sy};
+    }
+  });
+
+  c.addEventListener('pointermove', function(ev){
+    if (!sceneMapData) return;
+    const [cw, ch] = dims();
+    const [sx, sy] = loc(ev);
+    if (!dragState){
+      const [wx, wz] = screenToWorld(sx, sy, cw, ch);
+      setCursor(wx, wz);
+      return;
+    }
+    const dx = ev.clientX - dragState.cxp, dy = ev.clientY - dragState.cyp;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragState.moved = true;
+    if (dragState.mode === 'pan'){
+      if (dragState.moved) wrap.classList.add('panning');
+      MV.cx = dragState.cx - dx / MV.k;
+      MV.cz = dragState.cz + dy / MV.k;
+      clampView(sceneMapData);
+      drawMapSoon();
+    } else {
+      const [wx, wz] = screenToWorld(sx, sy, cw, ch);
+      dragRect = {x1:dragState.wx0, z1:dragState.wz0, x2:wx, z2:wz};
+      setCursor(wx, wz);
+      drawMapSoon();
+    }
+  });
+
+  c.addEventListener('pointerup', function(ev){
+    if (!dragState) return;
+    const st = dragState;
+    dragState = null;
+    wrap.classList.remove('panning');
+    if (st.mode === 'area'){
+      const r = dragRect;
+      dragRect = null;
+      if (r && Math.abs(r.x2 - r.x1) >= 1 && Math.abs(r.z2 - r.z1) >= 1){
+        areaSpawn(r);
+      } else {
+        say('框选区域太小 —— 按住左键拖出一块矩形再松开', false);
+        drawMap();
+      }
+      return;
+    }
+    // pan 模式：**没拖动过**才算点击（拖过就是平移，别顺手放下一只怪）
+    if (!st.moved && st.clickX != null){
+      const [cw, ch] = dims();
+      const [wx, wz] = screenToWorld(st.clickX, st.clickY, cw, ch);
+      handleMapClick(wx, wz);
+    }
+    drawMap();
+  });
+
+  c.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+  window.addEventListener('resize', function(){
+    if (sceneMapData){ clampView(sceneMapData); drawMap(); }
+  });
+})();
+
+// handleMapClick 左键单击（非拖拽）的行为 —— 按「左键」模式分派。
+function handleMapClick(wx, wz){
+  // ★★★★★R562：路线模式下点图 = **加一个路线点**。
+  // 这里必须**提前 return**：继续往下走会往生成表单里填坐标，若当前正好是
+  // 「点图生成」模式（`mMode=spawn`）还会顺手生成一只怪 —— 描路线时点十下
+  // 就多十只怪，比"少一个点"严重得多。
+  if (ROUTE_MODE){
+    ROUTE_DRAFT.push({x: Math.round(wx), y: routePointY(), z: Math.round(wz)});
+    updateRouteNote();
+    drawMap();
+    say('已加路线点 ' + ROUTE_DRAFT.length + '（X=' + Math.round(wx)
+      + ' Z=' + Math.round(wz) + '），按顺序继续点；点完按「应用路线」', true);
+    return;
+  }
+  $('mX').value = Math.round(wx);
+  $('mZ').value = Math.round(wz);
+  // ★★★★★R566：**自动模式下点图绝不回填 Y**。
+  // R563 这里写的是 `if (!$('mY').value) $('mY').value = defaultY;` —— 老板点图选位置
+  // 生成怪是最常用的路，这一行等于把「自动贴地」整条功能盖死了：Y 永远有值 ⇒
+  // 后端永远走"手动"。手动模式给个起点是合理的（他要拿它当基准去抬降）。
+  if (yModeIsManual() && !$('mY').value) $('mY').value = defaultY;
+  $('mCursor').textContent = '光标：X=' + Math.round(wx) + '  Z=' + Math.round(wz);
+  if ($('mMode').value === 'spawn'){
+    if (!pickedMon){ say('先在右侧「怪物目录」里点选一只怪，再点地图生成', false); return; }
+    genMonster();
+  }
+}
+
+// routePointY ★R562：路线点的**高度**取哪儿。
+//
+// 取「高度」输入框的值（空 ⇒ 该图默认落点高度）。为什么不问服务端要地形高度：
+// 服务端目前**没有高程表**（`pet.go` 那条注释：`data/mapimg` 只是看图底图）。
+// 所以这里给的是"当前 Y 输入框那个值"，GM 想整条路线贴另一个高度就先改 Y 再画。
+// ⚠ 这不是理想解 —— 归到 R563（地形高度）那条线上解决。
+function routePointY(){
+  const v = parseFloat($('mY').value);
+  if (!isNaN(v)) return Math.round(v * 10) / 10;
+  return Math.round((defaultY || 0) * 10) / 10;
+}
+
+// updateRouteNote ★R562：路线编辑器的一行状态（点数 + 会应用到哪只）。
+function updateRouteNote(){
+  const n = $('mRouteNote');
+  if (!n) return;
+  const it = spawnSelectedItems()[0];
+  let who = '';
+  if (it){
+    const m = spawnedOfSel(it);
+    who = ' → ' + ((m && m.name) || ('eid ' + it.eid));
+    const total = spawnSelectedItems().length;
+    if (total > 1) who += '（勾了 ' + total + ' 只，只应用到第一只）';
+  } else {
+    who = '（先勾一只怪）';
+  }
+  n.textContent = '路线：' + ROUTE_DRAFT.length + ' 点' + (ROUTE_MODE ? '（点图加点中）' : '') + who;
+}
+
+// areaSpawn 框选区域批量生成 —— 走后端 `/gm/api/spawn_area`（R323）。
+async function areaSpawn(r){
+  if (!pickedMon){ say('先在右侧「怪物目录」里点选一只怪，再框选区域', false); return; }
+  const n = Math.max(1, Math.min(200, parseInt($('mAreaCount').value, 10) || 1));
+  const gap = parseFloat($('mAreaGap').value) || 0;
+  const sp = parseInt($('mScene').value, 10) || 0;
+  // ★★★★★R566：框选生成**以前是重灾区** —— `let y = parseFloat(...); if (isNaN(y)) y = defaultY;`
+  // 永远算出一个数，而后端 `req.Y` 当时是 `float64` ⇒ 整片怪钉在同一个高度上。
+  // 现在模式说了算：自动 ⇒ 不传 y 键，后端逐只按落点的真地形贴。
+  let y = null;
+  if (yModeIsManual()){
+    y = parseFloat($('mY').value);
+    if (isNaN(y)){ say('高度选了「手动」⇒ 必须填一个数字（想让它自动落地就切回「自动（地面+5）」）', false); return; }
+  }
+  const rw = $('mRestWindow').checked;
+  const rf = parseInt($('mRestFrom').value, 10), rt = parseInt($('mRestTo').value, 10);
+  if (rw && (isNaN(rf) || isNaN(rt))){
+    say('勾了休息时段 ⇒ 起/止都要填 0-23 的游戏内小时', false); return;
+  }
+  say('生成中…（' + n + ' 只 ' + pickedMon.name + '）', true);
+  try{
+    const resp = await fetch('/gm/api/spawn_area', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({space:sp,
+        x1:r.x1, z1:r.z1, x2:r.x2, z2:r.z2,
+        // 自动模式传 undefined ⇒ JSON.stringify **丢掉 y 键** ⇒ 后端 `*float64` 拿到 nil
+        y:(y === null ? undefined : y), count:n, minGap:gap,
+        monsterId:pickedMon.id, name:$('mName').value.trim(), persist:$('mPersist').checked,
+        patrol: parseFloat($('mPatrol').value) || 0,
+        restWindow: rw, restFrom: rw ? rf : 0, restTo: rw ? rt : 0})
+    });
+    const j = await readJSON(resp);
+    say(j.msg || ('HTTP ' + resp.status), !!j.ok);
+    if (j.ok){ await loadSpawned(); await loadSceneMap(); }
+  }catch(e){ say('请求失败：' + e, false); }
+  drawMap();
+}
+
+// ★R566：切「自动贴地 / 手动」⇒ Y 输入框跟着启用/禁用（见 syncYMode）。
+$('mYMode').addEventListener('change', syncYMode);
+syncYMode();   // 首屏按默认档（自动）整理一次
+
+$('mMode').addEventListener('change', function(){
+  const m = $('mMode').value;
+  $('mAreaBox').style.display = m === 'area' ? '' : 'none';
+  $('mapWrap').classList.toggle('area', m === 'area');
+  $('mapHint').textContent = m === 'pick'
+    ? '点图取坐标（X/Z）；高度按上面选的「自动（地面+5）/ 手动」走'
+    : m === 'spawn'
+      ? '点图立刻生成 1 只「当前选中的怪」（在右侧「怪物目录」里点选）'
+      : '按住左键拖出一块矩形，松开即按「数量」散开生成（右键 / 中键拖拽 = 平移）';
+});
+$('mZoomIn').addEventListener('click', function(){
+  MV.k = Math.max(MIN_K, Math.min(MAX_K, MV.k * 1.35)); clampView(sceneMapData); drawMap();
+});
+$('mZoomOut').addEventListener('click', function(){
+  MV.k = Math.max(MIN_K, Math.min(MAX_K, MV.k / 1.35)); clampView(sceneMapData); drawMap();
+});
+$('mZoomFit').addEventListener('click', function(){ fitView(sceneMapData); drawMap(); });
+$('mShowGrid').addEventListener('change', drawMap);
+$('mShowMark').addEventListener('change', drawMap);
+
+async function loadSceneMap(){
+  const sp = parseInt($('mScene').value, 10) || 0;
+  try{
+    const r = await fetch('/gm/api/scenemap?space=' + sp);
+    const j = await readJSON(r);
+    if (!j.ok){ $('mapNote').textContent = j.msg || '读取失败'; return; }
+    sceneMapData = j.map;
+    // 默认 Y = 该图出生地落点高度
+    const birth = (j.map.markers || []).find(m => m.kind === 'birth');
+    defaultY = birth ? Math.round(birth.y != null ? birth.y : 0) : 0;
+    // ★★★★★R566：**不回填 Y**（理由同 handleMapClick）。改成把落点高度写进
+    // placeholder —— GM 仍然看得见"这图大概多高"，但不影响提交时走哪条路。
+    $('mY').placeholder = 'Y（自动 = 落地+5 · 落点 ' + fmtNum(defaultY) + '）';
+    if (yModeIsManual() && !$('mY').value) $('mY').value = defaultY;
+    $('mSceneInfo').textContent = '场景 ' + j.map.space + ' · ' + j.map.name
+      + ' · NPC ' + j.map.npcCount + ' · 怪 ' + j.map.monCount
+      + (j.map.image ? (' · 底图 ' + j.map.image.key + ' ' + j.map.image.w + '×' + j.map.image.h)
+                     : ' · 无底图');
+    $('mapNote').textContent = j.map.note || '';
+    // ★R323：**换图才重新适应窗口**；同图刷新（例如刚生成完一批怪）保持缩放与位置 ——
+    //   否则每放一只怪视图就跳回全景，连着放十几只根本没法用。
+    if (mapViewSpace !== sp){
+      mapViewSpace = sp;
+      mapImgObjs = {};        // 换图丢掉旧底图：别的图那几张 4096/8192 很占内存
+      mapImgLoading = 0;
+      fitView(j.map);
+    }
+    clampView(j.map);
+    drawMap();
+  }catch(e){ $('mapNote').textContent = '读取失败：' + e; }
+}
+
+// ============ ★★★★★R559：在线角色坐标（老板 2026-10-30「选择角色获取坐标显示」）============
+//
+// 数据来源两处，**同源同拍**：
+//   · 下拉/文字：`/gm/api/online` 的 `chars[]`（R559 起带 `x/y/z`）
+//   · 地图绿点  ：`/gm/api/scenemap` 的 `map.players[]`（只有本图的人）
+// 两者都取自服务端的同一份「在线角色快照」，所以"文字里的坐标"与"地图上的点"
+// 永远指着同一个人同一刻的位置 —— 不会出现"下拉说 X=100、图上画在 X=300"。
+async function loadPlayers(){
+  try{
+    const r = await fetch('/gm/api/online');
+    const j = await readJSON(r);
+    if (!j.ok){ $('mPlayerNote').textContent = '在线角色读取失败：' + (j.msg || ('HTTP ' + r.status)); return; }
+    PLAYERS = j.chars || [];
+    fillPlayers();
+  }catch(e){ $('mPlayerNote').textContent = '在线角色读取失败：' + e; }
+}
+
+function fillPlayers(){
+  const sel = $('mPlayer');
+  const keep = pickedPlayer || sel.value;
+  sel.innerHTML = '<option value="">（未选择 —— 地图上的绿点就是在线角色）</option>'
+    + PLAYERS.map(function(c){
+        const sp = (c.spaceName || '?') + '（' + (c.space | 0) + '）';
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + ' · ' + esc(sp)
+          + ' · ' + Math.round(c.x) + ', ' + Math.round(c.z) + '</option>';
+      }).join('');
+  // 用**名字**做键（名字唯一）：清单每 10s 变一次，用下标会"选中的悄悄换成别人"
+  if (keep && PLAYERS.some(function(c){ return c.name === keep; })){
+    sel.value = keep; pickedPlayer = keep;
+  } else {
+    sel.value = ''; pickedPlayer = '';
+  }
+  showPlayerPos();
+}
+
+function currentPlayer(){
+  for (let i = 0; i < PLAYERS.length; i++){ if (PLAYERS[i].name === pickedPlayer) return PLAYERS[i]; }
+  return null;
+}
+
+function showPlayerPos(){
+  const p = currentPlayer();
+  const pos = $('mPlayerPos'), note = $('mPlayerNote');
+  if (!p){
+    pos.textContent = '坐标：—';
+    note.textContent = PLAYERS.length ? ('共 ' + PLAYERS.length + ' 人在线') : '当前没有在线角色';
+    return;
+  }
+  pos.textContent = '坐标：X=' + Math.round(p.x) + '  Y=' + Math.round(p.y) + '  Z=' + Math.round(p.z)
+    + ' ｜ 朝向 ' + (p.hasYaw ? (Math.round(p.yaw * 180 / Math.PI) + '°') : '—')
+    + ' ｜ ' + (p.spaceName || '?') + '（' + (p.space | 0) + '）';
+  // 人不在当前地图 ⇒ 「用它的坐标」填进去也没意义（会生成到"别处"）
+  const sp = parseInt($('mScene').value, 10) || 0;
+  note.textContent = ((p.space | 0) === sp)
+    ? '✅ 与当前地图一致'
+    : '⚠ 该角色在别的图上 —— 要用它的坐标请先切到那张图';
+}
+
+$('mPlayer').addEventListener('change', function(){
+  pickedPlayer = this.value;
+  // ★R572：**换人 ⇒ 朝向作废** —— 否则会拿 A 的面向去放 B 旁边的怪，
+  //   而面板上只显示一个数字，看不出它是谁的。要就再点一次「用它的坐标」。
+  pickedYaw = null;
+  showPlayerPos();
+  drawMap();
+});
+$('mPlayerUse').addEventListener('click', function(){
+  const p = currentPlayer();
+  if (!p){ say('先在「在线角色」里选一个人', false); return; }
+  const sp = parseInt($('mScene').value, 10) || 0;
+  if ((p.space | 0) !== sp){
+    say('该角色在 ' + (p.spaceName || ('图' + p.space)) + '（' + (p.space | 0) + '），'
+      + '不是当前场景 ' + sp + ' ⇒ 先在上面「场景」切过去再填坐标', false);
+    return;
+  }
+  $('mX').value = Math.round(p.x);
+  $('mY').value = Math.round(p.y);
+  $('mZ').value = Math.round(p.z);
+  // ★★★★★R572：把**面向**也带过来（老板「同时也使用角色的面向」）。
+  //   没收到过朝向（`hasYaw=false`，刚上线还没动过）⇒ 置 null ⇒ 怪按怪号派生朝向，
+  //   ⛔ 别当成"朝正北"塞 0 进去。
+  pickedYaw = p.hasYaw ? p.yaw : null;
+  const yawTxt = p.hasYaw ? (Math.round(p.yaw * 180 / Math.PI) + '°') : '未知（这只角色还没上报过朝向，生成的怪按怪号派生）';
+  $('mCursor').textContent = '← ' + p.name + '：X=' + Math.round(p.x) + '  Z=' + Math.round(p.z)
+    + '  朝向 ' + yawTxt;
+  say('已填入 ' + p.name + ' 的坐标（X=' + Math.round(p.x) + ' Y=' + Math.round(p.y) + ' Z=' + Math.round(p.z)
+    + '）与朝向 ' + yawTxt + ' —— 现在点「生成」放出来的怪会朝这个方向', true);
+  drawMap();
+});
+$('mPlayerLocate').addEventListener('click', function(){
+  const p = currentPlayer();
+  if (!p){ say('先在「在线角色」里选一个人', false); return; }
+  const sp = parseInt($('mScene').value, 10) || 0;
+  if ((p.space | 0) !== sp){ say('该角色不在当前地图上（在 ' + (p.spaceName || p.space) + '）', false); return; }
+  MV.cx = p.x; MV.cz = p.z;
+  if (MV.k < 0.6) MV.k = 1.2;     // 从全景跳过来时放大一点，否则"定位"看不出变化
+  clampView(sceneMapData);
+  drawMap();
+  say('已定位到 ' + p.name + '（X=' + Math.round(p.x) + ' Z=' + Math.round(p.z) + '）', true);
+});
+
+// drawPlayers 把本图在线角色画成绿点（选中那个加白圈 + 名字）。
+// ⚠ 数据来自 scenemap 的 `players`（服务端按 NPCSpace 过滤）⇒ 这里不需要再判图。
+// drawRoute ★★★★★R562：把路线画在地图上（编辑中的草稿优先，否则画选中那只怪已有的）。
+//
+// 为什么必须画出来：一条路线是"顺序"的 —— 只给 GM 一串数字，没人能判断
+// 怪是顺时针还是绕成 8 字。地图上一眼就能看出"第 3 点在墙里面"。
+//
+// 约定：
+//   青色实线 + 编号 = **正在编辑**的草稿（还没应用到任何怪）
+//   灰蓝虚线      = 选中那只怪**已有**的路线（用来对照/微调）
+//   尾点连回头点的虚线段 = 循环（走完最后一点会回到第一点）
+function drawRoute(ctx, d, cw, ch){
+  let pts = ROUTE_DRAFT, color = '#4fd1c5', dash = null;
+  if (!pts.length){
+    const it = spawnSelectedItems()[0];
+    const m = it ? spawnedOfSel(it) : null;
+    if (m && m.route && m.route.length){
+      pts = m.route;
+      color = 'rgba(140,190,215,0.8)';
+      dash = [6, 5];
+    }
+  }
+  if (!pts.length) return;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++){
+    const [sx, sy] = worldToScreen(pts[i].x, pts[i].z, cw, ch);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  if (pts.length > 1){
+    // 闭环那段用更短的虚点，跟"实际走过的边"区分开
+    ctx.setLineDash([3, 5]);
+    const [sx0, sy0] = worldToScreen(pts[0].x, pts[0].z, cw, ch);
+    ctx.lineTo(sx0, sy0);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 点 + 顺序号（顺序是路线的全部意义，不标号等于没画）
+  for (let i = 0; i < pts.length; i++){
+    const [sx, sy] = worldToScreen(pts[i].x, pts[i].z, cw, ch);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.stroke();
+    ctx.font = '11px "Microsoft YaHei",system-ui,sans-serif';
+    ctx.fillStyle = '#e8fbff';
+    ctx.fillText(String(i + 1), sx + 6, sy - 6);
+  }
+}
+
+function drawPlayers(ctx, d, cw, ch){
+  const list = d.players || [];
+  for (let i = 0; i < list.length; i++){
+    const p = list[i];
+    const [sx, sy] = worldToScreen(p.x, p.z, cw, ch);
+    if (sx < -40 || sy < -40 || sx > cw + 40 || sy > ch + 40) continue;
+    const on = (p.name === pickedPlayer);
+    // ★★★★★R572：先画**朝向箭头**（世界 yaw → 屏幕上的一小段线）。
+    //   口径与巡逻怪完全一致：`yaw = atan2(dx, dz)` ⇒ dx=sin(yaw)、dz=cos(yaw)。
+    //   ⚠ `hasYaw=false`（还没上报过姿态）就**不画** —— 画出来是指向 +Z 的假箭头，
+    //   老板会以为"这个人正朝北"，进而以为生成的怪朝向搬错了。
+    if (p.hasYaw){
+      const L = on ? 22 : 14;   // 屏幕像素长度（不是世界米 —— 缩放变化时箭头大小才稳定）
+      const dxw = Math.sin(p.yaw), dzw = Math.cos(p.yaw);
+      const [tx, ty] = worldToScreen(p.x + dxw * (L / MV.k), p.z + dzw * (L / MV.k), cw, ch);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(tx, ty);
+      ctx.lineWidth = on ? 3 : 2;
+      ctx.strokeStyle = on ? '#8affb0' : 'rgba(74,208,122,0.85)';
+      ctx.stroke();
+      // 箭头尖（两小撇），让人一眼分出"头"和"尾"
+      const ang = Math.atan2(ty - sy, tx - sx);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - 6 * Math.cos(ang - 0.5), ty - 6 * Math.sin(ang - 0.5));
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - 6 * Math.cos(ang + 0.5), ty - 6 * Math.sin(ang + 0.5));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(sx, sy, on ? 8 : 5, 0, Math.PI * 2);
+    ctx.fillStyle = on ? '#8affb0' : '#4ad07a';
+    ctx.fill();
+    ctx.lineWidth = on ? 2.5 : 1;
+    ctx.strokeStyle = on ? '#ffffff' : 'rgba(0,0,0,0.65)';
+    ctx.stroke();
+    if (on || MV.k >= 0.42 || list.length <= 8){
+      ctx.font = '12px "Microsoft YaHei",system-ui,sans-serif';
+      ctx.fillStyle = on ? '#d8ffe6' : 'rgba(160,230,190,0.92)';
+      ctx.fillText(p.name, sx + 10, sy + 4);
+    }
+  }
+}
+
+// 已生成列表
+// ★R311 休息时段的显示文案：默认「全天候」，否则「HH:00 → HH:00（区间内消失）」。
+function restText(m){
+  if (!m.restWindow) return '<span class="muted">全天候</span>';
+  const f = ('0' + (m.restFrom | 0)).slice(-2), t = ('0' + (m.restTo | 0)).slice(-2);
+  return '<span class="tag" title="游戏内 ' + f + ':00 - ' + t + ':00 之间这只怪消失，其余时间照常出现">'
+    + f + ':00 → ' + t + ':00</span>';
+}
+// ★★★★★R560（老板 2026-10-30「生成的怪物列表添加搜索和批量修改、批量删除」）
+//
+// 三块：① 勾选账本 `SPAWN_SEL`（键 = space:eid，见全局声明处）
+//       ② 批量动作 `batchSpawn()`（**一次请求**，tw2gm 按地图拆包再逐图转发）
+//       ③ 勾选态回显 `updateSelNote()`
+//
+// ⚠ 为什么批量不逐只发 N 次单条接口：面板上两千多只，全选删一次 = 两千次请求
+//   + 两千次整档落盘（779KB/次）⇒ 面板会像"点了没反应"（R559 治的就是这种观感）。
+//   服务端 `gmBatchSpawned` 那边也只落一次盘，两头对齐。
+let spawnTimer = 0;
+
+// spawnSelKey 勾选账本的键。**必须带 space** —— eid 跨图撞号（R314）。
+function spawnSelKey(m){ return (m.space | 0) + ':' + m.eid; }
+
+function spawnPruneSel(){
+  // 清单变了（删掉 / 别人也删了 / 换图刷新）⇒ 把已不在清单里的勾选剔掉。
+  // 不剔的后果：「已勾选 12 只」里有 5 只是幽灵，点批量就报"不在账本里"，
+  // 而面板上根本找不到那 5 行 —— 比不做更让人怀疑。
+  const live = {};
+  SPAWNED.forEach(function(m){ live[spawnSelKey(m)] = 1; });
+  Object.keys(SPAWN_SEL).forEach(function(k){ if (!live[k]) delete SPAWN_SEL[k]; });
+}
+
+function spawnSelectedItems(){
+  const out = [];
+  Object.keys(SPAWN_SEL).forEach(function(k){
+    const i = k.indexOf(':');
+    out.push({space: parseInt(k.slice(0, i), 10), eid: parseInt(k.slice(i + 1), 10)});
+  });
+  return out;
+}
+
+// spawnedOfSel ★R561：按勾选账本的 `space:eid` 去当前清单里取那一行。
+// 为什么不用 eid 单独查：eid **跨图撞号**（图4/图5 都有 5242892）——
+// 只按 eid 查会读到别人家那只的高度，勾选提示就变成假数据。
+function spawnedOfSel(it){
+  for (let i = 0; i < SPAWNED.length; i++){
+    const m = SPAWNED[i];
+    if ((m.space | 0) === (it.space | 0) && m.eid === it.eid) return m;
+  }
+  return null;
+}
+
+function updateSelNote(){
+  const items = spawnSelectedItems();
+  const n = items.length;
+  const note = $('mSpawnSelNote');
+  // ★★★★★R561：勾选提示顺带报**高度范围**。
+  // 老板要点「批量改高度」时，第一个问题一定是"它们现在多高、差多少"——
+  // 让 GM 为了看一眼高度去逐行读坐标栏，是把一件简单事拆成十件。
+  // 全部同高就只报一个值（不写 "79 ~ 79" 这种废话）。
+  if (note){
+    let extra = '';
+    if (n){
+      let lo = null, hi = null;
+      items.forEach(function(it){
+        const m = spawnedOfSel(it);
+        if (!m) return; // 清单刚刷新、那只已被别人删 ⇒ 跳过，别把提示算成 NaN
+        const y = m.y;
+        if (lo === null || y < lo) lo = y;
+        if (hi === null || y > hi) hi = y;
+      });
+      if (lo !== null){
+        extra = (Math.abs(hi - lo) < 0.05)
+          ? (' · 高度 ' + fmtNum(lo))
+          : (' · 高度 ' + fmtNum(lo) + ' ~ ' + fmtNum(hi));
+      }
+    }
+    note.textContent = n ? ('已勾选 ' + n + ' 只' + extra) : '未勾选';
+  }
+  const all = $('mSelAll');
+  if (all){
+    // 「全选」框三态：当前可见的全勾上 ⇒ 打勾；一只没勾 ⇒ 空；部分 ⇒ 半选（浏览器原生）。
+    const boxes = $('mSpawnBody').querySelectorAll('input.mSel');
+    let on = 0;
+    for (let i = 0; i < boxes.length; i++){ if (boxes[i].checked) on++; }
+    all.checked = boxes.length > 0 && on === boxes.length;
+    all.indeterminate = on > 0 && on < boxes.length;
+  }
+  // ★R562：勾选一变，路线栏那句"会应用到哪只"要跟着变（否则显示上一只的名字）
+  updateRouteNote();
+}
+
+// batchSpawn ★R560：批量动作的唯一出口（四个动作与后端同义：delete/persist/patrol/rest）。
+async function batchSpawn(action, extra){
+  const items = spawnSelectedItems();
+  if (!items.length){
+    say('先勾选要操作的怪（每行最左边的方框，或者用「全选当前」）', false);
+    return;
+  }
+  if (action === 'delete'){
+    const sp = {};
+    items.forEach(function(it){ sp[it.space] = 1; });
+    // 删除**不可撤销**，确认框必须把「几只 / 几张图 / 会怎样」全说清。
+    if (!confirm('确定删除选中的 ' + items.length + ' 只怪物吗？\n'
+      + '· 涉及 ' + Object.keys(sp).length + ' 张地图\n'
+      + '· 同屏玩家会立刻看不到它们；永久怪同时从永久档移除\n'
+      + '· 不可撤销')) return;
+  }
+  const body = {action: action, items: items};
+  if (extra){ for (const k in extra){ body[k] = extra[k]; } }
+  const note = $('mBatchNote');
+  if (note){ note.style.display = 'none'; note.textContent = ''; }
+  try{
+    const r = await fetch('/gm/api/spawned/batch', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    if (j.failed && j.failed.length && note){
+      note.style.display = '';
+      note.textContent = '⚠ 没做成的：' + j.failed.join(' ｜ ')
+        + (j.failN > j.failed.length ? (' ｜ …共 ' + j.failN + ' 只') : '');
+    }
+    if (j.ok){
+      // 做成的从勾选账本里摘掉：删除后 eid 不在了，留着只会变幽灵；
+      // 改属性的那些虽然还在，但"改完还勾着"容易让人手滑再点一次批量删除。
+      items.forEach(function(it){ delete SPAWN_SEL[it.space + ':' + it.eid]; });
+    }
+    await loadSpawned();
+    if (action === 'delete') await loadSceneMap();
+    updateSelNote();
+  }catch(e){ say('请求失败：' + e, false); }
+}
+
+// renderSpawned ★R354：**按地图分组**列出已生成的怪。
+//
+// 老板原话：「还有就是GM面板的地图编辑器 不要全部生成怪都列在一个列表
+//            要按地图分开显示列表中的怪」。
+//
+// 之前这里是一个平铺数组直接 `.map()` 成行 ⇒ 九张图的怪混在一张表里，
+// 只能靠每行的「场景」列肉眼认图。现在：
+//   · 分组键 = `space`（服务端空间号，也就是 `spawned_monsters_<图号>.json` 的那个号）；
+//   · 每组一个**组头行**（`tr.spawnGroup`，colspan 铺满），写明「地图名（号）· N 只」；
+//   · 组序 = 清单里首次出现的顺序（服务端已按 eid 升序 ⇒ 顺序稳定，不跳）；
+//   · 顶部下拉可**只看某一张图**（选项动态生成 —— 不写死图号，清单里没有的图不出现）。
+//
+// ⚠ 行的内部 HTML 与分组前**逐字节相同**（`data-eid` / `data-act` / 休息时段回显都在）：
+//   `gm_ui.html` 是 `go:embed` 的静态资源，不参与编译 ⇒ 改坏了 `build`/`vet`/`go test`
+//   全绿，只有真渲染才看得出来（本项目铁律，见 check_monpersist.py 头注释）。
+function renderSpawned(){
+  // ★★★★★R560（老板 2026-10-30「添加搜索」）：多词 AND，命中 名字 / 怪物ID / eid / 地图名或号。
+  //   为什么搜这么四项：GM 找怪的时候手里可能是"狼"、可能是怪物表里的号、
+  //   也可能是 `log` 里抄下来的 eid —— 让人不用先去想"该按哪个查"。
+  const terms = ($('mSpawnSearch').value || '').trim().toLowerCase()
+    .split(/\s+/).filter(function(s){ return s !== ''; });
+  const hit = SPAWNED.filter(function(m){
+    if (!terms.length) return true;
+    const hay = ((m.name || '') + ' ' + m.monsterNo + ' ' + m.eid + ' '
+      + (m.spaceName || '') + ' ' + (m.space | 0)).toLowerCase();
+    for (let i = 0; i < terms.length; i++){ if (hay.indexOf(terms[i]) < 0) return false; }
+    return true;
+  });
+
+  // ① 先按图分桶（保序：用 ord 数组而不是遍历对象键）
+  //   ★R560 抽成局部函数：**下拉用全量、列表用过滤后** —— 两处口径不同，
+  //   但分桶规则必须是**同一份**（同一个循环抄两遍 = 本仓血账「同语义两处实现必漏一处」）。
+  const spawnBucket = function(list){
+    const by = {}, ord = [];
+    list.forEach(function(m){
+      const k = String(m.space | 0);
+      if (!by[k]){ by[k] = {name: m.spaceName || '', rows: []}; ord.push(k); }
+      if (!by[k].name && m.spaceName) by[k].name = m.spaceName;
+      by[k].rows.push(m);
+    });
+    return {by: by, ord: ord};
+  };
+  const allB = spawnBucket(SPAWNED);      // 下拉选项：永远全量（跟着搜索变的话，搜完就没法切图了）
+  const bySpace = allB.by, order = allB.ord;
+  const hitB = spawnBucket(hit);          // 列表 + 组头数字：按"命中几只"算
+  const bySpaceHit = hitB.by, orderHit = hitB.ord;
+
+  // ② 下拉：选项 = 清单里真正出现过的图；保留用户当前选择（刷新后不跳回顶部）
+  const sel = $('mSpawnSpace');
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">全部地图（' + SPAWNED.length + ' 只 / ' + order.length + ' 张图）</option>'
+    + order.map(function(k){
+        return '<option value="' + k + '">' + esc(bySpace[k].name || '未知地图') + '（' + k + '）· '
+          + bySpace[k].rows.length + ' 只</option>';
+      }).join('');
+  sel.value = (keep && bySpace[keep]) ? keep : '';
+
+  const only = sel.value;
+  const shown = only ? (bySpaceHit[only] ? bySpaceHit[only].rows : []) : hit;
+  $('mSpawnCount').textContent = '共 ' + SPAWNED.length + ' 只 · ' + order.length + ' 张图'
+    + (only ? '（当前只看 ' + shown.length + ' 只）' : '（按地图分组显示）')
+    + (terms.length ? ' · 搜索命中 ' + hit.length + ' 只' : '');
+
+  // ③ 一行怪（与分组前逐字节相同）+ ★R560 勾选框（**带 space**：eid 跨图会撞号，
+  //   只凭 eid 反查会勾到另一张图上的同一号 —— R314 那条血账在批量里更致命）
+  const rowHtml = function(m){
+    const pat = (m.patrol > 0)
+      ? '<span class="tag">半径 ' + fmtNum(m.patrol) + '</span>'
+      : '<span class="muted">不巡逻</span>';
+    return '<tr data-eid="' + m.eid + '">' +
+      '<td class="pick"><input type="checkbox" class="mSel" data-eid="' + m.eid +
+        '" data-space="' + (m.space | 0) + '"' + (SPAWN_SEL[spawnSelKey(m)] ? ' checked' : '') + '></td>' +
+      '<td>' + m.eid + '</td>' +
+      '<td class="name">' + esc(m.name) + '</td>' +
+      '<td>' + m.monsterNo + '</td><td>' + m.lv + '</td>' +
+      '<td>' + esc(m.spaceName) + '（' + m.space + '）</td>' +
+      '<td class="muted">' + m.x.toFixed(0) + ', ' + m.y.toFixed(0) + ', ' + m.z.toFixed(0)
+        + heightTag(m) + yawTag(m) + '</td>' +
+      '<td>' + pat + '</td>' +
+      '<td><button class="mini ' + (m.persist ? 'on' : '') + '" data-act="persist" data-eid="' + m.eid +
+        '" data-val="' + (m.persist ? '0' : '1') + '">' + (m.persist ? '✔ 永久' : '临时') + '</button></td>' +
+      '<td>' + restText(m) + '</td>' +
+      '<td><button class="mini" data-act="patrol" data-eid="' + m.eid + '">设巡逻</button> ' +
+        '<button class="mini" data-act="rest" data-eid="' + m.eid + '">设时段</button> ' +
+        '<button class="mini" data-act="focus" data-eid="' + m.eid + '">定位</button> ' +
+        '<button class="mini" data-act="del" data-eid="' + m.eid + '">删除</button></td></tr>';
+  };
+
+  // ④ 组装
+  const out = [];
+  if (!shown.length){
+    out.push('<tr><td colspan="11" class="muted">'
+      + (terms.length ? '搜索没命中（清单里共 ' + SPAWNED.length + ' 只）'
+         : (order.length ? '这张图上还没有生成任何怪物' : '还没有生成任何怪物'))
+      + '</td></tr>');
+  } else if (only){
+    out.push(shown.map(rowHtml).join(''));
+  } else {
+    orderHit.forEach(function(k){
+      const g = bySpaceHit[k];
+      out.push('<tr class="spawnGroup"><td colspan="11">地图 '
+        + esc(g.name || '未知') + '（' + k + '）· ' + g.rows.length + ' 只</td></tr>');
+      out.push(g.rows.map(rowHtml).join(''));
+    });
+  }
+  $('mSpawnBody').innerHTML = out.join('');
+  spawnPruneSel();   // 刷新后把"已经不在清单里"的勾选剔掉（删完不清会留下幽灵选中项）
+  updateSelNote();
+}
+
+// fmtNum 去掉多余小数（5.0 → 5，5.5 → 5.5）。
+function fmtNum(v){
+  return (Math.round(v * 100) / 100).toString();
+}
+
+// heightTag ★★★★★R567：把「高度模式 + 地面」压成一枚小标签，挂在坐标后面。
+//
+// 老板 2026-10-31「贴地那是客户端的事 你要做的就是把怪物生成的那一刻到地面上 再+5」
+// ⇒ 服务端算出来的自动高度 = **`autoY`（地面 +5，后端算好的）**，不是地面本身。
+// ⛔ 前端别自己 `m.terrainY + 5`：那个 5 在 `config.Mon.AutoYLift` 里，
+//   前端硬编码一份 ⇒ 哪天改了服务端，标签会一直显示"差 5 米、该校准"。
+//
+// 三种长相（老板要"看得见选的是哪个"）：
+//
+//	手动 79        灰蓝  —— `heightManual=true`，服务端不再改它
+//	自动 82.9      绿    —— 自动，账本里就是「地面 +5」（差 ≤ 0.6m）
+//	自动 82.9(黄)  黄    —— 自动，但账本值不是「地面+5」（老档还没校准 /
+//	                       这里压根没地形数据 `heightSrc=""`）
+function heightTag(m){
+  if (m.heightManual){
+    return ' <span class="tag manual" title="手动高度：服务端不会再改它（重生 / 开服校准都不改）">手动 '
+      + fmtNum(m.y) + '</span>';
+  }
+  if (!m.heightSrc){
+    return ' <span class="tag warn" title="自动高度，但这里没有地形数据（图外 / 全零块 / 服务端没找到客户端 res）'
+      + ' ⇒ 高度暂时保持原值">自动·无地形</span>';
+  }
+  const off = Math.abs(m.y - m.autoY);
+  if (off > 0.6){
+    return ' <span class="tag warn" title="自动高度应该是 地面 ' + fmtNum(m.terrainY)
+      + ' + 5 = ' + fmtNum(m.autoY) + '，账本里还是 ' + fmtNum(m.y)
+      + ' ⇒ 点「本图全部设为自动贴地」校准一次">自动 ' + fmtNum(m.autoY) + '</span>';
+  }
+  return ' <span class="tag auto" title="自动高度：生成时 = 地面 ' + fmtNum(m.terrainY)
+    + ' + 5 米；走动时客户端自己贴地，服务端不再改">自动 ' + fmtNum(m.autoY) + '</span>';
+}
+
+// ★★★★★R572：已生成列表里的**朝向**小标（与身高标同型，都在坐标那一格）。
+//   `hasYaw=false` ⇒ 什么都不显示（按怪号派生，没有"设定值"可言）。
+//   ⚠ 度数由**后端**算好（`yawDeg`），前端不自己乘 —— 与 `autoY` 同一条纪律：
+//   同一个数两处算，迟早一处忘了改（R567）。
+function yawTag(m){
+  if (!m.hasYaw) return '';
+  return ' <span class="tag" title="生成时指定了朝向（来自 GM 面板「用它的坐标」所选角色）；'
+    + '走动起来后朝向由行走方向接管">朝 ' + Math.round(m.yawDeg) + '°</span>';
+}
+
+async function loadSpawned(){
+  try{
+    const r = await fetch('/gm/api/spawned');
+    const j = await readJSON(r);
+    // ★★★★★R559（老板 2026-10-30「生成不了怪物了 也无法即时刷新」）：
+    //
+    // 这里原来**不看 `j.ok`**，而且 catch 是**空语句块**：
+    //
+    //     SPAWNED = j.spawned || [];     ← readJSON 返回 {ok:false,msg:…} 时
+    //     …                                 `j.spawned` 是 undefined ⇒ 清空列表
+    //     } catch(e){ /* 静默 */ }        ← 连异常都不说
+    //
+    // 后果 = **任何失败都表现为"列表是空的"**：面板显示「还没有生成任何怪物」，
+    // 老板以为是"刷新把怪刷没了 / 生成没生效"，而真正的原因（哪台图没响应、
+    // 端点 404、tw2gm 没起）一个字都不显示。R448 那条教训（`readJSON` 不抛异常、
+    // 调用方必须自己看 `ok`）当时只补在了 `loadOnline` 上，这里漏了 7 个月。
+    //
+    // 现在：① 失败**保留**旧清单（不清空）② 原因进红色提示条 ③ 未响应的图点名。
+    if (!j.ok){
+      say('读取「已生成的怪物」失败：' + (j.msg || ('HTTP ' + r.status)), false);
+      return;
+    }
+    SPAWNED = j.spawned || [];
+    // ★R559：哪几张图没响应 —— 明说，别让 GM 自己猜"我的怪去哪了"
+    const dead = j.mapsDead || [];
+    const note = $('mDeadNote');
+    if (note){
+      if (dead.length){
+        note.style.display = '';
+        note.textContent = j.mapsDeadMsg
+          || ('⚠ 有 ' + dead.length + ' 张地图进程没响应：' + dead.join(' / ')
+              + ' —— 这几张图的怪看不到、也生成不进去');
+      } else {
+        note.style.display = 'none';
+        note.textContent = '';
+      }
+    }
+    // ★R311：永久档改成**每张图一个文件**（老板：「每个地图专属一个怪物json」）
+    $('mPersistFile').textContent = '永久档（每张地图一个文件）：' + (j.persistDir || '') + ' / '
+      + (j.persistPattern || 'spawned_monsters_<图号>.json');
+    renderSpawned();
+  }catch(e){
+    // ⛔ 不许再静默：网络层直接抛（tw2gm 没起 / 被防火墙拦）时也要说话
+    say('读取「已生成的怪物」失败：' + e, false);
+  }
+}
+
+async function loadMonsterPage(){
+  try{
+    const [rs, rm] = await Promise.all([fetch('/gm/api/scenes'), fetch('/gm/api/monsters')]);
+    const js = await readJSON(rs), jm = await readJSON(rm);
+    // ★R559：同 loadSpawned —— `readJSON` 不抛异常，必须自己看 ok。
+    if (!js.ok || !jm.ok){
+      $('mMonCount').textContent = '目录加载失败：'
+        + ((!js.ok && js.msg) || (!jm.ok && jm.msg) || '服务端没返回 ok');
+      return;
+    }
+    SCENES = js.scenes || [];
+    MONSTERS = jm.monsters || [];
+    $('mMonCount').textContent = '共 ' + (jm.total || 0) + ' 种（来自客户端 monster_data.o，全部显示）';
+    if (!js.spawnEnabled){
+      $('mapNote').textContent = '⚠ 服务端已关闭常驻怪（TW2_MON_SPAWN=0）—— 生成的怪不会同步给玩家';
+    }
+    fillScenes(); renderMonsters();
+  }catch(e){
+    $('mMonCount').textContent = '目录加载失败：' + e;
+    // ⛔ 不 return：目录炸了**不该把地图和「已生成列表」一起带走**。
+    //    这两块各自有 try/catch，让它们自己报自己的错（R559 拆 try 的全部意义）。
+  }
+  // ★★★★★R559：地图 与 「已生成的怪物」**不再和目录渲染共用同一个 try**。
+  //
+  // 原来这三件事串在同一个 try 里：
+  //     fillScenes(); renderMonsters();          ← 2066 行分片渲染
+  //     await loadSceneMap(); await loadSpawned();  ← 地图 + 已生成列表
+  // ⇒ 分片渲染里任何一次异常（`requestAnimationFrame` 缺失、某条怪数据畸形）
+  //   都会把地图和列表**一起跳过**，而且提示只有一句"目录加载失败"，
+  //   老板看到的是「地图空白 + 怪物列表空白」，与"生成不了"无从区分。
+  // 拆开后每块自己报自己的错（各自内部都有 try/catch）。
+  await loadSceneMap();
+  await loadSpawned();
+  await loadPlayers();
+}
+
+async function genMonster(){
+  if (!pickedMon) return;
+  const sp = parseInt($('mScene').value, 10) || 0;
+  // ★★★★★R566（老板「和GM面板的可选手动/自动高度」）：高度由 **模式** 决定，不是"框空不空"。
+  //
+  //	auto   ⇒ 请求体里**不带 y 键** ⇒ 后端 `*float64` 拿到 nil ⇒ 自动高度，
+  //	         而且这只怪从此 `heightManual=false`：Y 在**服务端**由「地面 + 5」算出来；
+  //	manual ⇒ 必须是个数字（0 也算 —— 低地/水边真实存在这个高度）。
+  //
+  // ⚠ R566 之前这里暗含"Y 框留空 = 自动"，但 `loadSceneMap`/`handleMapClick` 会
+  //   **偷偷把 Y 填成出生地高度** ⇒ 老板点图生成时永远走的是"手填"，贴地功能实际
+  //   一次都没生效过（jsdom 探针 ② ⑤ 两条就是钉这个）。
+  const x = parseFloat($('mX').value), z = parseFloat($('mZ').value);
+  const yManual = yModeIsManual();
+  const yRaw = ($('mY').value || '').trim();
+  const y = yManual ? parseFloat(yRaw) : null;
+  if (isNaN(x) || isNaN(z)){ say('请填写或点图获取 X / Z 坐标', false); return; }
+  if (yManual && yRaw === ''){ say('高度选了「手动」⇒ 必须填一个数字（想让它自动落地就切回「自动（地面+5）」）', false); return; }
+  if (yManual && isNaN(y)){ say('手填高度必须是个数字（0 也算一个高度）', false); return; }
+  // ★R311 休息时段：不勾 = 全天候（默认）；勾了必须有合法的起止小时。
+  const rw = $('mRestWindow').checked;
+  const rf = parseInt($('mRestFrom').value, 10), rt = parseInt($('mRestTo').value, 10);
+  if (rw){
+    if (isNaN(rf) || isNaN(rt) || rf < 0 || rf > 23 || rt < 0 || rt > 23){
+      say('勾了休息时段 ⇒ 起/止都要填 0-23 的游戏内小时', false); return;
+    }
+    if (rf === rt){ say('休息时段的起止小时不能相同（要全天候就取消勾选）', false); return; }
+  }
+  $('mGen').disabled = true; say('生成中…', true);
+  try{
+    const r = await fetch('/gm/api/spawn', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      // ⚠ y === null 时传 undefined：JSON.stringify 会把 undefined 键**丢掉**，
+      //    后端 `*float64` 因此拿到 nil ⇒ 走"自动贴地"。传 null 也一样，
+      //    但传 0 就变成"手填了 0"。
+      body: JSON.stringify({space:sp, x:x, y:(y === null ? undefined : y), z:z,
+        // ★★★★★R572：朝向（弧度）。`null` ⇒ 不传这个键 ⇒ 后端 `*float64` 拿 nil
+        // ⇒ 按怪号派生（老行为）。⚠ 传 0 是"朝 +Z"，不是"不指定"。
+        yaw: (pickedYaw === null ? undefined : pickedYaw),
+        monsterId:pickedMon.id, name:$('mName').value.trim(), persist:$('mPersist').checked,
+        patrol: parseFloat($('mPatrol').value) || 0,
+        restWindow: rw, restFrom: rw ? rf : 0, restTo: rw ? rt : 0})
+    });
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    if (j.ok){ await loadSpawned(); await loadSceneMap(); }
+  }catch(e){ say('请求失败：' + e, false); }
+  $('mGen').disabled = !pickedMon;
+}
+
+async function monAction(act, eid, val){
+  // ★★★R314：**必须带上这只怪属于哪张图**。
+  //   eid 是**每个进程各自发的**（都从 0x500000 起）⇒ 两张图上完全可能同时存在
+  //   同一个 eid（实测：图4 与图5 都生成了 eid=5242892）。分布式下这个请求先到
+  //   独立 GM 服务 tw2gm，它靠 space 才知道该转发给哪张图；不带 space 时它只能
+  //   反查，一撞号就**拒绝执行**（"eid 在 2 张图上都存在"）。
+  //   直连某一张地图进程时（单体/单图）多带这个字段没有任何副作用 —— 那边不看它。
+  const row = SPAWNED.find(function(m){ return m.eid === eid; });
+  const sp = row ? row.space : undefined;
+  if (act === 'del' && !confirm('确定删除 eid=' + eid + ' 的怪物吗？同屏玩家会立刻看不到它。')) return;
+  let url, body;
+  if (act === 'del'){
+    url = '/gm/api/spawned/delete'; body = {eid:eid, space:sp};
+  } else if (act === 'patrol'){
+    // 巡逻半径：0 = 停巡逻（放回生成点）；>0 = 以生成点为圆心的巡逻半径。
+    const cur = row;  // ★R314：复用上面已解析好的那一行（它带着 space）
+    const ans = prompt('「' + (cur ? cur.name : 'eid=' + eid) + '」的巡逻半径（米）：\n'
+      + '· 0 = 不巡逻（原地站桩，并放回生成点）\n'
+      + '· >0 = 以生成点为圆心、该数值为半径巡逻',
+      cur ? fmtNum(cur.patrol) : '0');
+    if (ans === null) return;
+    const p = parseFloat(ans);
+    if (isNaN(p) || p < 0){ say('巡逻半径要填 ≥ 0 的数字', false); return; }
+    url = '/gm/api/spawned/patrol'; body = {eid:eid, patrol:p, space:sp};
+  } else if (act === 'rest'){
+    // ★R311 休息时段：默认全天候；填了游戏内小时区间 ⇒ 区间内这只怪消失、区间外显示。
+    const cur = row;  // ★R314：复用上面已解析好的那一行（它带着 space）
+    const nm = cur ? cur.name : ('eid=' + eid);
+    const ans = prompt('「' + nm + '」的休息时段（**游戏内小时**）：\n'
+      + '· 留空 / 填 all = 全天候（怪一直都在，默认）\n'
+      + '· 填 "22-6" = 游戏内 22:00 到次日 06:00 之间这只怪消失，其余时间出现\n'
+      + '· 填 "8-18" = 只在 08:00-18:00 之间消失（不跨午夜）\n'
+      + '（起 == 止 无效；要取消就填 all）',
+      cur && cur.restWindow ? (cur.restFrom + '-' + cur.restTo) : 'all');
+    if (ans === null) return;
+    const s = ans.trim().toLowerCase();
+    if (s === '' || s === 'all' || s === '全天候'){
+      url = '/gm/api/spawned/rest';
+      body = {eid:eid, restWindow:false, restFrom:0, restTo:0, space:sp};
+    } else {
+      const mm = s.match(/^(\d{1,2})\s*[-~→,]\s*(\d{1,2})$/);
+      if (!mm){ say('格式不对：应为 "22-6" 这样的「起-止」小时，或 all', false); return; }
+      const f = parseInt(mm[1], 10), t = parseInt(mm[2], 10);
+      if (f < 0 || f > 23 || t < 0 || t > 23){ say('小时要在 0-23 之间', false); return; }
+      if (f === t){ say('起止小时不能相同（要全天候就填 all）', false); return; }
+      url = '/gm/api/spawned/rest';
+      body = {eid:eid, restWindow:true, restFrom:f, restTo:t, space:sp};
+    }
+  } else {
+    url = '/gm/api/spawned/persist'; body = {eid:eid, persist: val === '1', space:sp};
+  }
+  try{
+    const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    await loadSpawned(); await loadSceneMap();
+  }catch(e){ say('请求失败：' + e, false); }
+}
+
+/* ========================= 技能境界页（R268） ========================= */
+// 技能目录 144 条门派技能 + 目标角色已学技能的境界状态。
+let SKCAT = [];          // /gm/api/skillcatalog
+let SKSTATE = [];        // /gm/api/skills?name=
+
+function renderSkillCatalog(){
+  const q = $('skSearch').value.trim().toLowerCase();
+  const hit = SKCAT.filter(function(s){
+    if (!q) return true;
+    return (s.name && s.name.toLowerCase().indexOf(q) >= 0) || String(s.id) === q
+        || String(s.id).indexOf(q) === 0;
+  });
+  $('skCount').textContent = '共 ' + SKCAT.length + ' 条（客户端 skill_data 门派技能）';
+  const shown = hit.slice(0, LIMIT);
+  $('skBody').innerHTML = shown.map(function(s){
+    const sel = pickedSkill === s.id ? ' class="on"' : '';
+    return '<tr' + sel + ' data-sid="' + s.id + '">' +
+      '<td>' + s.id + '</td><td class="name">' + esc(s.name) + '</td>' +
+      '<td>' + (s.school || '-') + '</td><td>' + (s.diff || 0) + '</td>' +
+      '<td>' + ((s.row === undefined ? '-' : (s.row + 1))) + '</td></tr>';
+  }).join('');
+  $('skMore').textContent = hit.length > shown.length
+    ? '（显示前 ' + shown.length + ' / 共 ' + hit.length + ' 条，继续输入缩小范围）' : '';
+}
+
+function renderSkillState(){
+  const body = $('skStateBody');
+  if (!SKSTATE.length){ body.innerHTML = '<tr><td colspan="6" class="muted">该角色还没学过任何技能（先用技能书学）</td></tr>'; return; }
+  body.innerHTML = SKSTATE.map(function(s){
+    const sel = pickedSkill === s.id ? ' class="on"' : '';
+    return '<tr' + sel + ' data-sid="' + s.id + '">' +
+      '<td class="name">' + esc(s.name) + ' <span class="muted">' + s.id + '</span></td>' +
+      '<td>' + ['壹', '贰', '叁'][s.level] + '</td>' +
+      '<td>' + (s.powers || []).join(' / ') + '</td>' +
+      '<td>' + (s.exps || []).join(' / ') + '</td>' +
+      '<td class="muted">' + (s.apper || []).join(' / ') + '</td>' +
+      '<td>' + ['壹（天生可用）', '贰', '叁'][s.maxRealm] + '</td></tr>';
+  }).join('');
+  $('skNote').textContent = SKSTATE.length
+    ? '修为 0 = 灵光一闪几率 0% ⇒ 想自然悟出贰，先把修为调上去（或直接设「已悟境界=贰」）。改完读面板要重登。'
+    : '技能必须先用技能书学过，本页才能改它的境界。';
+}
+
+async function loadSkillPage(){
+  if (!SKCAT.length){
+    try{
+      const r = await fetch('/gm/api/skillcatalog'); const j = await readJSON(r);
+      // R448：readJSON 不抛 ⇒ 失败会静默变成"技能列表是空的"。显式说出来。
+      if (!j.ok){ $('skNote').textContent = j.msg || '技能表读取失败'; }
+      else { SKCAT = j.skills || []; renderSkillCatalog(); }
+    }catch(e){ $('skNote').textContent = '技能表加载失败：' + e; }
+  }
+  loadSkillState();
+}
+
+async function loadSkillState(){
+  const nm = $('skName').value.trim();
+  if (!nm){ SKSTATE = []; $('skTarget').textContent = '未选'; renderSkillState(); return; }
+  try{
+    const r = await fetch('/gm/api/skills?name=' + encodeURIComponent(nm));
+    const j = await readJSON(r);
+    if (!j.ok){ SKSTATE = []; $('skTarget').textContent = '未找到'; $('skNote').textContent = j.msg || ('HTTP ' + r.status); renderSkillState(); return; }
+    SKSTATE = j.skills || []; $('skTarget').textContent = nm;
+    renderSkillState();
+  }catch(e){ $('skNote').textContent = '读取失败：' + e; }
+}
+
+async function applySkill(){
+  const nm = $('skName').value.trim();
+  const no = parseInt($('skNo').value, 10);
+  if (!nm){ say('请填写目标角色名', false); return; }
+  if (!(no > 0)){ say('请填写技能编号（左侧列表点一下即可）', false); return; }
+  const body = {name: nm, skill: no};
+  // 空字符串 = 不改；填了（含 0）= 有效值 —— 与后端的 *int 口径一致
+  const lv = $('skLevel').value, po = $('skPower').value.trim(), ex = $('skExp').value.trim();
+  if (lv !== '') body.level = parseInt(lv, 10);
+  if (po !== '') body.power = parseInt(po, 10);
+  if (ex !== '') body.exp = parseInt(ex, 10);
+  if (body.level === undefined && body.power === undefined && body.exp === undefined){
+    say('已悟境界 / 修为 / 灵光次数 至少填一项', false); return;
+  }
+  try{
+    const r = await fetch('/gm/api/skill', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    await loadSkillState();
+  }catch(e){ say('请求失败：' + e, false); }
+}
+
+/* ========================= 事件绑定 ========================= */
+['eqSearch','prSearch','eqType','prType'].forEach(function(id){
+  $(id).addEventListener('input', function(){ render(id.startsWith('eq') ? 'eq' : 'pr'); });
+  $(id).addEventListener('change', function(){ render(id.startsWith('eq') ? 'eq' : 'pr'); });
+});
+// ★R207：搜索**防抖** —— 目录 2066 行，逐键全量过滤会明显卡手。
+$('mMonSearch').addEventListener('input', function(){
+  clearTimeout(monTimer);
+  monTimer = setTimeout(renderMonsters, 120);
+});
+// ★R559：切图后「角色是否在当前图」的提示要跟着变；刷新按钮同时刷角色坐标
+//（老板点刷新就是想看"现在是什么样"，人也会走动）。
+// ★R572：切图**顺带清掉朝向** —— 换了张图还带着上一张那个人朝的方向，会放出一片
+//        "莫名朝某个方向"的怪，而面板上看不出那个朝向是哪来的（与 `#mY` 同一条纪律）。
+$('mScene').addEventListener('change', function(){
+  $('mY').value = ''; pickedYaw = null; loadSceneMap(); showPlayerPos();
+});
+$('mReload').addEventListener('click', function(){ loadSceneMap(); loadSpawned(); loadPlayers(); });
+// ★R354：按地图查看 —— 切图只重绘列表（不重新拉接口，清单本身就是全量的）
+$('mSpawnSpace').addEventListener('change', renderSpawned);
+
+// ★★★★★R560 搜索 + 批量（老板 2026-10-30）
+//   搜索走 120ms 防抖：`SPAWNED` 两千多行，每敲一个字全量重排会很卡。
+$('mSpawnSearch').addEventListener('input', function(){
+  clearTimeout(spawnTimer);
+  spawnTimer = setTimeout(renderSpawned, 120);
+});
+// 勾选框用**事件委托**（`mSpawnBody` 每次 renderSpawned 都整体重建，直接绑在框上会跟着丢）
+$('mSpawnBody').addEventListener('change', function(ev){
+  const cb = ev.target;
+  if (!cb || !cb.classList || !cb.classList.contains('mSel')) return;
+  const k = (parseInt(cb.dataset.space, 10) | 0) + ':' + parseInt(cb.dataset.eid, 10);
+  if (cb.checked) SPAWN_SEL[k] = 1; else delete SPAWN_SEL[k];
+  updateSelNote();
+});
+$('mSelAll').addEventListener('change', function(){
+  const on = this.checked;
+  const boxes = $('mSpawnBody').querySelectorAll('input.mSel');
+  for (let i = 0; i < boxes.length; i++){
+    boxes[i].checked = on;
+    const k = (parseInt(boxes[i].dataset.space, 10) | 0) + ':' + parseInt(boxes[i].dataset.eid, 10);
+    if (on) SPAWN_SEL[k] = 1; else delete SPAWN_SEL[k];
+  }
+  updateSelNote();
+});
+$('mBatchPersistOn').addEventListener('click', function(){ batchSpawn('persist', {persist: true}); });
+$('mBatchPersistOff').addEventListener('click', function(){ batchSpawn('persist', {persist: false}); });
+$('mBatchPatrolGo').addEventListener('click', function(){
+  const v = parseFloat($('mBatchPatrol').value);
+  if (isNaN(v) || v < 0){ say('巡逻半径要填 ≥ 0 的数字（0 = 不巡逻，并放回生成点）', false); return; }
+  batchSpawn('patrol', {patrol: v});
+});
+$('mBatchRestGo').addEventListener('click', function(){
+  // 解析口径与单条的「设时段」**完全一致**（all/空 = 全天候；"22-6" = 区间内消失）
+  const s = ($('mBatchRest').value || '').trim().toLowerCase();
+  if (s === '' || s === 'all' || s === '全天候'){
+    batchSpawn('rest', {restWindow: false, restFrom: 0, restTo: 0});
+    return;
+  }
+  const mm = s.match(/^(\d{1,2})\s*[-~→,]\s*(\d{1,2})$/);
+  if (!mm){ say('时段格式不对：应为 "22-6" 这样的「起-止」小时，或 all', false); return; }
+  const f = parseInt(mm[1], 10), t = parseInt(mm[2], 10);
+  if (f < 0 || f > 23 || t < 0 || t > 23){ say('小时要在 0-23 之间', false); return; }
+  if (f === t){ say('起止小时不能相同（要全天候就填 all）', false); return; }
+  batchSpawn('rest', {restWindow: true, restFrom: f, restTo: t});
+});
+$('mBatchDel').addEventListener('click', function(){ batchSpawn('delete'); });
+
+// ★★★★★R561 批量改高度（老板 2026-10-31「添加可批量修改高度」）
+//
+// 两个按钮**共用同一个输入框**，但语义不同：
+//   「设为该高度」 = 绝对（Y := v）
+//   「抬高 / 降低」 = 增量（Y += v，可负）
+// ⇒ 结果文案必须点名这次是哪种（后端已经这么回），否则 GM 填 79 点「抬高」
+//    会以为设成了 79，实际把怪抬到了海拔 1580。
+$('mBatchHeightSet').addEventListener('click', function(){ batchHeight(false); });
+$('mBatchHeightAdd').addEventListener('click', function(){ batchHeight(true); });
+function batchHeight(rel){
+  const raw = ($('mBatchHeight').value || '').trim();
+  if (raw === ''){ say('先在「高度」栏填一个数（单位米）', false); return; }
+  const v = parseFloat(raw);
+  if (isNaN(v) || !isFinite(v)){ say('高度要填数字（米），例如 79 或 -2.5', false); return; }
+  if (rel && v === 0){ say('「抬高 / 降低」填 0 等于什么都没做', false); return; }
+  // 与后端 `gmBatchMaxHeight`（5000）同一把尺子。前端先拦一次只是**省一趟请求**，
+  // 真判据在服务端 —— ⛔ 别只靠前端（面板不是唯一会打这个端点的地方）。
+  if (Math.abs(v) > 5000){
+    say('高度 ' + v + ' 超出允许范围（±5000 米）—— 多半是把 X 或 Z 抄进了高度栏', false);
+    return;
+  }
+  batchSpawn('height', {height: v, heightRel: rel});
+}
+
+// ★★★★★R562 固定移动路线（老板 2026-10-31「可设置固定移动路线（非战斗下 按指定点循环移动）」）
+//
+// 交互只有四个动作：点图加点 / 读选中 / 清空编辑框 / 应用 · 清除。
+// 为什么路线是**单只**的：路线是"这只怪怎么绕"，多只共用一条会互相踩。
+// 勾多只时只作用第一只，并且 `updateRouteNote()` 会把这件事写在脸上。
+$('mRouteMode').addEventListener('change', function(){
+  ROUTE_MODE = this.checked;
+  updateRouteNote();
+  say(ROUTE_MODE
+    ? '路线模式：在地图上按顺序点 = 加点（此时点图不会生成怪）'
+    : '路线模式关闭：点图恢复成「取坐标 / 生成」', true);
+});
+$('mRouteClear').addEventListener('click', function(){
+  ROUTE_DRAFT = [];
+  updateRouteNote();
+  drawMap();
+});
+$('mRouteRead').addEventListener('click', function(){
+  const it = spawnSelectedItems()[0];
+  if (!it){ say('先勾选一只怪，再读它的路线', false); return; }
+  const m = spawnedOfSel(it);
+  if (!m){ say('清单里找不到这只怪（可能刚被别人删了），刷新一下', false); return; }
+  ROUTE_DRAFT = (m.route || []).map(function(p){ return {x: p.x, y: p.y, z: p.z}; });
+  updateRouteNote();
+  drawMap();
+  say(ROUTE_DRAFT.length
+    ? ('已读入 ' + m.name + ' 的 ' + ROUTE_DRAFT.length + ' 个点（改完记得按「应用路线」）')
+    : (m.name + ' 还没有固定路线'), ROUTE_DRAFT.length > 0);
+});
+$('mRouteApply').addEventListener('click', function(){ routeSend(false); });
+$('mRouteDel').addEventListener('click', function(){ routeSend(true); });
+
+// ★★★★★R563：本图全部贴地（老板「当前已经设定的怪物全部改成默认地形高度」）
+//
+// ⚠ 这是**批量写**：先问一句。理由不是"危险"，是它会把 GM 手填的高度**覆盖掉** ——
+//   而老板的原话是"后面再手动的高度才设置为手动的高度"，也就是说一旦贴地，
+//   手填值就没了（没做"手动标记"，见 docs 里 R563 的说明）。
+$('mSnapY').addEventListener('click', async function(){
+  const sp = parseInt($('mScene').value, 10) || 0;
+  if (!sp){ say('先在上面选一张地图', false); return; }
+  const nm = ($('mScene').selectedOptions && $('mScene').selectedOptions[0])
+    ? $('mScene').selectedOptions[0].textContent : ('图 ' + sp);
+  if (!confirm('把「' + nm + '」上**所有已生成的怪**设成「自动贴地」？\n'
+    + '· 立刻按「地面 + 5 米」校准一次\n'
+    + '· 以后**重生 / 开服**时也会重算（走动时的贴地是客户端的事，服务端不再每步改 Y）\n'
+    + '· 之前手填的高度会被覆盖掉（想保住就别用这个，改用「手动高度」那栏）\n'
+    + '· 这里没有地形数据的怪保持原值，并在结果里点名（它们仍然算自动）\n'
+    + '· 永久怪会同时写盘')) return;
+  this.disabled = true;
+  say('正在贴地…', true);
+  try{
+    const r = await fetch('/gm/api/spawned/snap_y', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({space: sp})});
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    const note = $('mBatchNote');
+    if (j.failed && j.failed.length && note){
+      note.style.display = '';
+      note.textContent = '⚠ 没贴地的：' + j.failed.join(' ｜ ')
+        + (j.failN > j.failed.length ? (' ｜ …共 ' + j.failN + ' 只') : '');
+    }
+    if (j.ok){ await loadSpawned(); drawMap(); }
+  }catch(e){ say('请求失败：' + e, false); }
+  this.disabled = false;
+});
+
+// routeSend 唯一的路线出口（apply=false 设路线，true 清除）。
+//
+// ⚠ 请求体带 `space`：tw2gm 那条路由优先按 space 转发（比"拿 eid 扫全部图的账本"
+//   稳，也少一次全表反查）。服务端仍会自己校验 eid 在不在账本里。
+async function routeSend(clear){
+  const it = spawnSelectedItems()[0];
+  if (!it){ say('先勾选一只怪（路线是按只设的）', false); return; }
+  const m = spawnedOfSel(it);
+  const who = (m && m.name) || ('eid ' + it.eid);
+  const points = clear ? [] : ROUTE_DRAFT;
+  if (!clear && !points.length){
+    say('路线里还没有点：勾上「点图加路线点」，在地图上按顺序点几个，再按「应用路线」', false);
+    return;
+  }
+  if (clear && !confirm('清除「' + who + '」的固定路线？\n· 它会回到巡逻（有半径就绕圈巡逻，没半径就站桩）')) return;
+  try{
+    const r = await fetch('/gm/api/spawned/route', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({space: it.space, eid: it.eid, points: points})});
+    const j = await readJSON(r);
+    say(j.msg || ('HTTP ' + r.status), !!j.ok);
+    if (j.ok){ await loadSpawned(); drawMap(); }
+  }catch(e){ say('请求失败：' + e, false); }
+}
+
+document.addEventListener('click', function(ev){
+  const btn = ev.target.closest('button[data-act]');
+  if (btn){
+    // ★R221：「角色调整」页的行内按钮 —— 与怪物页的 monAction 分开走，
+    // 参数是**角色名**不是 eid。
+    if (btn.dataset.act === 'charsave'){
+      const tr = btn.closest('tr[data-char]');
+      if (tr) saveChar(tr.dataset.char);
+      return;
+    }
+    // ★★★★★R604：强制下线页的行内按钮。参数是**角色名**（与 charsave 同型）。
+    // ⚠ 必须在这里 return —— 掉到下面的 `monAction` 会被当成怪物动作，
+    //   症状是"点踢下线没反应"（monAction 找不到那个 act 就静默返回）。
+    if (btn.dataset.act === 'kickone'){
+      const tr = btn.closest('tr[data-kick]');
+      if (tr) gmKick({name: tr.dataset.kick}, '角色 ' + tr.dataset.kick);
+      return;
+    }
+    monAction(btn.dataset.act, parseInt(btn.dataset.eid, 10), btn.dataset.val); return;
+  }
+  const mt = ev.target.closest('tr[data-mid]');
+  if (mt){ pickMonster(parseInt(mt.dataset.mid, 10)); return; }
+  // ★R268：技能境界页的两张表（左=技能目录，右=已学技能）用同一个 data-sid
+  const st = ev.target.closest('tr[data-sid]');
+  if (st){
+    pickedSkill = parseInt(st.dataset.sid, 10);
+    $('skNo').value = pickedSkill;
+    $('skApply').disabled = false;
+    renderSkillCatalog(); renderSkillState();
+    return;
+  }
+  const tr = ev.target.closest('tr[data-id]');
+  if (tr){ pick(parseInt(tr.dataset.id, 10)); return; }
+  const chip = ev.target.closest('.chip[data-name]');
+  if (chip){
+    $('name').value = chip.dataset.name;
+    $('skName').value = chip.dataset.name;
+    if (PAGE === 'skill') loadSkillState();
+  }
+});
+
+$('send').addEventListener('click', send);
+$('mGen').addEventListener('click', genMonster);
+$('skApply').addEventListener('click', applySkill);
+$('skReload').addEventListener('click', loadSkillState);
+$('skSearch').addEventListener('input', renderSkillCatalog);
+$('skName').addEventListener('change', loadSkillState);
+$('charReload').addEventListener('click', function(){ charKey = ''; loadOnline(); });
+$('count').addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+
+/* ========================= 模拟玩家页（★R339） ========================= */
+// ★R339（老板 2026-10-16）：「gm面板添加模拟玩家机器人生成 可自定义门派 装备 等级
+// （仿真机器人要求 模拟玩家移动 待机 聊天 打怪 正常玩家可见）」
+//
+// 面板只做三件事：填参数→POST 生成、看列表、清除。行为本身全在服务端
+// （`internal/server/bot.go`）—— 前端**不参与**任何机器人决策，否则"机器人怎么动"
+// 就有了两个实现（改一处漏一处是老形状了）。
+//
+// 场景下拉**复用**怪物编辑器那份 `/gm/api/scenes`（同一把尺子：面板上选的图号
+// 就是机器人 `NPCSpace`，与常驻怪的 `SpawnedMonster.Space` 完全同一套号）。
+let BOT_SCENES = [], botInit = false;
+async function loadBotPage(){
+  try{
+    const r = await fetch('/gm/api/bots');
+    const j = await readJSON(r);
+    if (!j.ok){ $('botNote').textContent = j.msg || '读取失败'; return; }  // R448：readJSON 不抛
+    renderBots(j);
+    if (!BOT_SCENES.length){
+      const rs = await fetch('/gm/api/scenes');
+      const js = await readJSON(rs);
+      BOT_SCENES = js.scenes || [];
+      $('botScene').innerHTML = BOT_SCENES.map(function(s){
+        return '<option value="' + s.space + '">' + s.space + ' ' + esc(s.name) + '</option>';
+      }).join('');
+    }
+    if (!botInit){
+      botInit = true;
+      const list = (j.schools && j.schools.length) ? j.schools : SCHOOLS.map(function(p){
+        return {id:p[0], name:p[1]};
+      });
+      $('botSchool').innerHTML = list.map(function(s){
+        return '<option value="' + s.id + '"' + (s.id === 2 ? ' selected' : '') + '>' +
+          s.id + ' ' + esc(s.name) + '</option>';
+      }).join('');
+      if (j.maxLevel) $('botLevel').max = j.maxLevel;
+      if (j.max) $('botCount').max = j.max;
+    }
+    $('botInfo').innerHTML =
+      (j.enabled === false ? '⚠ 功能被 <b>TW2_BOT=0</b> 关闭' : '功能已开启') +
+      ' · 上限 <b>' + (j.max||0) + '</b> 只 · 节拍 ' + (j.tickMs||0) + 'ms' +
+      ' · 游走半径 ' + (j.patrolM||0) + 'm · 找怪半径 ' + (j.engageM||0) + 'm' +
+      ' · 说话间隔 ' + ((j.chatMs||0)/1000) + 's' +
+      ' · 地图 <b>' + (j.mapsLive||0) + '/' + (j.mapsTotal||0) + '</b> 张在跑';
+  }catch(e){ $('botNote').textContent = '读取失败：' + e; }
+}
+
+function renderBots(j){
+  const rows = j.bots || [];
+  $('botCount2').textContent = '共 ' + (j.count || rows.length) + ' 只';
+  $('botBody').innerHTML = rows.length ? rows.map(function(b){
+    return '<tr>' +
+      '<td>' + b.eid + '</td>' +
+      '<td class="name">' + esc(b.name) + '</td>' +
+      '<td>' + tag(b.schoolName) + '</td>' +
+      '<td>' + (b.level||0) + '</td>' +
+      '<td>' + esc(b.spaceName || ('图' + b.space)) + '</td>' +
+      '<td>' + (b.x||0).toFixed(1) + ', ' + (b.y||0).toFixed(1) + ', ' + (b.z||0).toFixed(1) + '</td>' +
+      '<td>' + esc(b.state || '') + '</td>' +
+      '<td>' + (b.equip||0) + '</td>' +
+      '<td>' + esc(b.bornAt || '') + '</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="muted">当前没有模拟玩家</td></tr>';
+  $('botNote').textContent = rows.length
+    ? ('共 ' + rows.length + ' 只；列表是**快照** —— 点「刷新」更新坐标与当前行为')
+    : '';
+}
+
+async function botPost(path, payload){
+  const body = Object.assign({}, payload);
+  $('botMsg').textContent = '提交中…';
+  try{
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+                                body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    $('botMsg').textContent = (j.ok ? '✅ ' : '❌ ') + (j.msg || '');
+    loadBotPage();
+  }catch(e){ $('botMsg').textContent = '❌ 请求失败：' + e; }
+}
+
+function botSpawn(){
+  const x = $('botX').value.trim(), z = $('botZ').value.trim();
+  // 只有**两个都填**才算指定坐标（只填一个 → 服务端按"自动"处理，站到同图角色旁）。
+  const hasPos = (x !== '' && z !== '');
+  botPost('/gm/api/bot/spawn', {
+    school: parseInt($('botSchool').value, 10) || 0,
+    level:  parseInt($('botLevel').value, 10) || 1,
+    count:  parseInt($('botCount').value, 10) || 1,
+    space:  parseInt($('botScene').value, 10) || 0,
+    x: hasPos ? parseFloat(x) : 0,
+    z: hasPos ? parseFloat(z) : 0,
+    hasPos: hasPos,
+    name: $('botPrefix').value.trim()
+  });
+}
+
+$('botGen').addEventListener('click', botSpawn);
+$('botReload').addEventListener('click', loadBotPage);
+$('botClearOne').addEventListener('click', function(){
+  botPost('/gm/api/bot/clear', {space: parseInt($('botScene').value, 10) || 0, all: false});
+});
+$('botClearAll').addEventListener('click', function(){
+  botPost('/gm/api/bot/clear', {all: true});
+});
+
+/* ========================= 打怪倍率页（★R340） =========================
+   老板原话：「角色打怪经验减少百分之70 ，gm面板可即时调整打怪经验倍数 掉落概率倍数」。
+
+   两个注意点（都与"面板说的"和"打起来真的乘的"必须一致有关）：
+     ① 面板显示的当前值**来自服务端**（GET /gm/api/ratemul 的 exp/drop），
+        输入框只是"我要改成什么" ⇒ 不在前端自己算、也不缓存。
+     ② 「应用」是**扇出**语义（聚合端会把它下发给每一张图，各图各自落盘），
+        所以回执里的 applied/mapsTotal 必须显示出来 —— 只有 3/9 张图吃到了
+        就是"另外 6 张图的怪还是老倍率"，这种事必须在界面上看得见。
+   ========================================================= */
+let rateInit = false;
+/* ========================= ★★★★★R446 激活码页 =========================
+   为什么只在切页时拉一次（AC_LOADED 门）：库存每天只变一次（4:00），
+   而面板挂在别的页上时会一直轮询 —— 那是给数据库白加负载。
+   手动「刷新列表」永远强拉（按钮走 loadActPage(true)）。
+   ======================================================================= */
+let AC_LOADED = false;
+async function loadActPage(force){
+  if (AC_LOADED && !force) return;
+  const box = $('acBody');
+  box.innerHTML = '<tr><td colspan="4" class="muted">读取中…</td></tr>';
+  try{
+    const r = await fetch('/gm/api/actcode');
+    const j = await readJSON(r);
+    if (!j.ok){
+      box.innerHTML = '<tr><td colspan="4" class="muted">' + (j.msg || '读取失败') + '</td></tr>';
+      return;
+    }
+    AC_LOADED = true;
+    $('acStat').innerHTML = '闸门<b>' + (j.enabled ? '开启' : '关闭') + '</b>（' + (j.source||'') + '）'
+      + ' · 可用 <b>' + j.free + '</b> / 共 ' + (j.codes||[]).length + ' 个'
+      + ' · 每天 ' + j.hour + ':00 换 ' + j.daily + ' 个 · 码长 ' + j.length;
+    const rows = j.codes || [];
+    if (!rows.length){
+      box.innerHTML = '<tr><td colspan="4" class="muted">库存为空（等下一次刷新，或服务端没接库）</td></tr>';
+      return;
+    }
+    box.innerHTML = rows.map(function(c, i){
+      return '<tr><td>' + (i+1) + '</td>'
+        + '<td style="font-family:monospace;letter-spacing:.5px">' + c.code + '</td>'
+        + '<td>' + (c.used ? '<span class="muted">已用</span>' : '可用') + '</td>'
+        + '<td class="muted">' + (c.usedBy || '') + '</td></tr>';
+    }).join('');
+  }catch(e){
+    box.innerHTML = '<tr><td colspan="4" class="muted">读取失败：' + e + '</td></tr>';
+  }
+}
+async function grantActCode(){
+  const name = $('acGrantName').value.trim();
+  if (!name){ $('acGrantRes').textContent = '先填账号'; return; }
+  $('acGrantRes').textContent = '提交中…';
+  try{
+    const r = await fetch('/gm/api/actcode/grant', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({account: name})
+    });
+    const j = await readJSON(r);
+    $('acGrantRes').textContent = j.ok ? ('已解锁：' + (j.account||name)) : ('失败：' + (j.msg||''));
+    if (j.ok) loadActPage(true);
+  }catch(e){ $('acGrantRes').textContent = '失败：' + e; }
+}
+$('acReload').onclick = function(){ loadActPage(true); };
+$('acGrantBtn').onclick = grantActCode;
+
+async function loadRatePage(){
+  try{
+    const r = await fetch('/gm/api/ratemul');
+    const j = await readJSON(r);
+    if (!j.ok){ $('rateNote').textContent = j.msg || '读取失败'; return; }  // R448：readJSON 不抛
+    renderRate(j);
+    if (!rateInit){ rateInit = true; }
+  }catch(e){ $('rateNote').textContent = '读取失败：' + e; }
+}
+
+function renderRate(j){
+  const exp = (j.exp||0), drop = (j.drop||0);
+  // ★R608：攻击倍数（缺字段时按 1.00 显示，兼容旧聚合端）。
+  const atk = (j.atk === undefined || j.atk === null) ? 1 : j.atk;
+  // ★R609：血量 / 闪避倍数（同样兼容旧聚合端）。
+  const hp = (j.hp === undefined || j.hp === null) ? 1 : j.hp;
+  const dodge = (j.dodge === undefined || j.dodge === null) ? 1 : j.dodge;
+  // ★R658：角色攻击倍数（旧聚合端不返回 ⇒ 按 1.00 显示）。
+  const cha = (j.charAtk === undefined || j.charAtk === null) ? 1 : j.charAtk;
+  // ★R648：三档（普通/精英/头目）。旧聚合端不返回 `*Kinds` ⇒ 三档都用单值回落。
+  const kinds = function(arr, one){
+    if (Array.isArray(arr) && arr.length === 3) return arr;
+    return [one, one, one];
+  };
+  const atkK = kinds(j.atkKinds, atk), hpK = kinds(j.hpKinds, hp), dgK = kinds(j.dodgeKinds, dodge);
+  const triple = function(v){ return v[0] + '/' + v[1] + '/' + v[2]; };
+  $('rateNow').innerHTML = '经验 ×<b>' + exp + '</b> · 掉落 ×<b>' + drop + '</b>' +
+    ' · 攻击 <b>' + triple(atkK) + '</b> · 血量 <b>' + triple(hpK) + '</b>' +
+    ' · 闪避 <b>' + triple(dgK) + '</b>（普通/精英/头目）' +
+    ' · 角色攻击 <b>' + cha + '</b>' +
+    '（出厂默认 ' + (j.defExp||0) + ' / ' + (j.defDrop||0) + ' / ' + (j.defAtk||0) +
+    ' / ' + (j.defHp||0) + ' / ' + (j.defDodge||0) + ' / ' + (j.defCharAtk||0) + '）';
+  // 输入框只在**用户没动过**时跟随后端值（否则每 10s 一次刷新会把老板正在输入的数字冲掉）。
+  const ae = document.activeElement;
+  const fill = function(id, v){ if (ae !== $(id)) $(id).value = v; };
+  fill('rateExp', exp); fill('rateDrop', drop);
+  fill('rateAtk', atkK[0]); fill('rateHp', hpK[0]); fill('rateDodge', dgK[0]);
+  fill('rateAtkE', atkK[1]); fill('rateHpE', hpK[1]); fill('rateDodgeE', dgK[1]);
+  fill('rateAtkB', atkK[2]); fill('rateHpB', hpK[2]); fill('rateDodgeB', dgK[2]);
+  fill('rateChaAtk', cha);
+  if (j.fileBase) $('rateFile').textContent = 'data/' + j.fileBase;
+  $('rateConsist').innerHTML = (j.consistent === false)
+    ? '<span style="color:var(--accent)">⚠ 各图不一致</span>'
+    : ('一致 · ' + (j.mapsLive||0) + '/' + (j.mapsTotal||0) + ' 张图在跑');
+  const rows = j.maps || [];
+  const numOr = function(v, d){ return (v === undefined || v === null) ? d : v; };
+  const cellTriple = function(arr, one){
+    if (!Array.isArray(arr) || arr.length !== 3) return one;
+    return arr[0] + '/' + arr[1] + '/' + arr[2];
+  };
+  $('rateBody').innerHTML = rows.length ? rows.map(function(m){
+    return '<tr>' +
+      '<td>' + m.space + ' ' + esc(m.name || '') + '</td>' +
+      '<td>' + (m.live ? m.exp : '—') + '</td>' +
+      '<td>' + (m.live ? m.drop : '—') + '</td>' +
+      '<td>' + (m.live ? cellTriple(m.atkKinds, numOr(m.atk, '1')) : '—') + '</td>' +
+      '<td>' + (m.live ? cellTriple(m.hpKinds, numOr(m.hp, '1')) : '—') + '</td>' +
+      '<td>' + (m.live ? cellTriple(m.dodgeKinds, numOr(m.dodge, '1')) : '—') + '</td>' +
+      '<td>' + (m.live ? (m.loaded ? '已读档' : '出厂默认') : '<span class="muted">未启动</span>') + '</td>' +
+      '</tr>';
+  }).join('') : '<tr><td colspan="7" class="muted">一台地图进程都没起来</td></tr>';
+  $('rateNote').textContent = (j.loadErr ? ('⚠ 有图读档失败：' + j.loadErr) :
+    '改完立刻生效，不用重启。重启后按持久档恢复。');
+}
+
+async function ratePost(payload){
+  const body = Object.assign({}, payload);
+  $('rateMsg').textContent = '提交中…';
+  try{
+    const r = await fetch('/gm/api/ratemul', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    const tk = function(a, one){ return (Array.isArray(a) && a.length === 3) ? (a[0]+'/'+a[1]+'/'+a[2]) : one; };
+    let msg = (j.ok ? '✅ ' : '❌ ') + (j.msg ||
+      ('经验 ×' + j.exp + ' · 掉落 ×' + j.drop +
+       ' · 攻击 ' + tk(j.atkKinds, j.atk) + ' · 血量 ' + tk(j.hpKinds, j.hp) +
+       ' · 闪避 ' + tk(j.dodgeKinds, j.dodge) + '（普通/精英/头目）' +
+       ' · 角色攻击 ×' + ((j.charAtk === undefined || j.charAtk === null) ? '?' : j.charAtk)));
+    // ★R609：血量倍数改了会当场重刷在场怪的血条，把只数报出来（"面板说改了、
+    // 场上没变化"是最容易怀疑的一件事）。
+    if (j.hpApplied) msg += '（在场怪已改血 ' + j.hpApplied + ' 只，其中按比例缩血 ' +
+      (j.hpRescaled||0) + ' 只）';
+    if (j.clamped) msg += '（超范围已被夹取：经验/掉落 0~100、攻击/血量/闪避/角色攻击 ≥0.01）';
+    if (j.saveErr) msg += ' ⚠ ' + j.saveErr;
+    $('rateMsg').textContent = msg;
+    loadRatePage();
+  }catch(e){ $('rateMsg').textContent = '❌ 请求失败：' + e; }
+}
+
+// 五个框都是**自由填数字**（老板 2026-10-25：「可以自定义填数字」，0/0.5/1/2 只是举例）。
+// ★ 所以这里必须自己挡两种"填了但没生效"：
+//   ① 空框 / 填了非数字 ⇒ `parseFloat` 得 NaN ⇒ `JSON.stringify` 把 NaN 写成 `null`
+//      ⇒ 服务端按"没提交这个字段"处理（`req.Exp == nil`）⇒ 面板回一句 ✅ 旧值，
+//      老板以为改成功了。⇒ 在**前端**就拦下来，不发请求。
+//   ② 负数：服务端会夹成 0（= 只给 1 点），语义和"减经验"完全不同 ⇒ 也在这里说清。
+function rateApply(){
+  const et = ($('rateExp').value || '').trim(), dt = ($('rateDrop').value || '').trim();
+  const fe = et === '' ? NaN : parseFloat(et);
+  const fd = dt === '' ? NaN : parseFloat(dt);
+  if (!isFinite(fe) || !isFinite(fd)){
+    $('rateMsg').textContent = '❌ 经验/掉落都要填数字（例：0.37 = 37% · 1 = 原版 · 2.5 = 2.5 倍）';
+    return;
+  }
+  if (fe < 0 || fd < 0){
+    $('rateMsg').textContent = '❌ 经验/掉落不能填负数（经验填 0 是"所有怪只给 1 点"，不是减经验）';
+    return;
+  }
+  // ★R648：九宫格按行读（普通/精英/头目 × 攻击/血量/闪避）。
+  const ids = [['rateAtk','rateHp','rateDodge'],
+               ['rateAtkE','rateHpE','rateDodgeE'],
+               ['rateAtkB','rateHpB','rateDodgeB']];
+  const rows = [[], [], []];
+  const names = ['普通', '精英', '头目'];
+  for (let k = 0; k < 3; k++){
+    for (let c = 0; c < 3; c++){
+      const txt = ($(ids[k][c]).value || '').trim();
+      const v = txt === '' ? NaN : parseFloat(txt);
+      if (!isFinite(v)){
+        $('rateMsg').textContent = '❌ 「' + names[k] + '」的九个框都要填数字（例：0.5 / 1 / 2）';
+        return;
+      }
+      // ★R608/R609 同一条下限：0.01。在前端就挡，别让 0 悄悄被夹成 0.01。
+      if (v < 0.01){
+        $('rateMsg').textContent = '❌ 「' + names[k] + '」的倍数最低 0.01（攻击 0 = 打不动人、血量 0 = 出生即尸体）';
+        return;
+      }
+      rows[k].push(v);
+    }
+  }
+  // rows[k] = [攻击, 血量, 闪避]；服务端要的是按档的三个数组。
+  // ★R658：角色攻击倍数单独一个值（它不分档），同样在前端就挡 0.01 以下。
+  const ct = ($('rateChaAtk').value || '').trim();
+  const fcha = ct === '' ? NaN : parseFloat(ct);
+  if (!isFinite(fcha)){
+    $('rateMsg').textContent = '❌ 「角色攻击倍数」要填数字（例：0.5 = 伤害减半 · 1 = 原版 · 10 = 十倍）';
+    return;
+  }
+  if (fcha < 0.01){
+    $('rateMsg').textContent = '❌ 「角色攻击倍数」最低 0.01（0 = 一点伤害都打不出，客户端连挥刀表现都不会播）';
+    return;
+  }
+  ratePost({exp: fe, drop: fd, charAtk: fcha,
+    atkKinds: [rows[0][0], rows[1][0], rows[2][0]],
+    hpKinds:  [rows[0][1], rows[1][1], rows[2][1]],
+    dodgeKinds:[rows[0][2], rows[1][2], rows[2][2]]});
+}
+
+$('rateApply').addEventListener('click', rateApply);
+$('rateReset').addEventListener('click', function(){ ratePost({reset: true}); });
+$('rateReload').addEventListener('click', loadRatePage);
+
+/* ========================= 公告广播页（★R343） =========================
+   老板原话：「做完后再在GM面板添加一个自定义输入公告广播发送 所有玩家能接收到公告并显示」。
+
+   三件必须说清的事（都在页面文案里写了，这里记设计意图）：
+     ① 目标 = **在线玩家**（已经进世界、连接还在的人）。离线的人收不到、也不补发 ——
+        公告是一次性动作，没有"当前公告"这种状态（所以后端**故意只有 POST**）。
+     ② 「广播（全部图）」是**扇出**语义（聚合端 `cmd/tw2gm` 会把它下发给每一张图，
+        各图各自发给自己图上的玩家）⇒ 回执里的 `applied/mapsTotal` 与 `sent` 必须显示出来：
+        "只有 3/9 张图吃到了"就是"另外 6 张图的玩家没看到公告"，这种事必须在界面上看得见。
+     ③ 长度尺子：`NOTICE_MAX_BYTES` 与后端 `server.NoticeMaxBytes` 是**同一把算术的两处**，
+        由 `tools/check_notice.py` 钉住同步（照抄 `GMPort + 图号` 那对算术的先例）。
+        面板这侧只做**即时提示**；真正权威的是服务端回执里的 `bytes`（它按真 GBK 编码器算）。
+   ========================================================= */
+const NOTICE_MAX_BYTES = 240;
+
+// ntBytes GBK 字节数的**估算**：ASCII 1 字节，其余 2 字节。
+// ⚠ 这是估算而不是真编码（浏览器里没有 GBK 编码器）；GBK 里所有 CJK / 全角符号都是 2 字节，
+//   所以对"中文公告"这个主场景是准的。**超了以服务端回执为准**（它会报 truncated + 真实字节数）。
+function ntBytes(s){
+  let n = 0;
+  for (const ch of String(s || '')) n += (ch.codePointAt(0) < 0x80) ? 1 : 2;
+  return n;
+}
+function ntUpdate(){
+  const n = ntBytes($('ntText').value);
+  $('ntCount').textContent = n + ' / ' + NOTICE_MAX_BYTES + ' 字节';
+  $('ntCount').style.color = n > NOTICE_MAX_BYTES ? 'var(--accent)' : '';
+}
+function focusNotice(){
+  try{ $('ntText').focus(); }catch(e){}
+  ntUpdate();
+}
+async function sendNotice(){
+  const text = $('ntText').value;
+  if (!text.trim()){ $('ntResult').textContent = '❌ 公告内容为空'; return; }
+  $('ntResult').textContent = '提交中…';
+  $('ntResult').style.color = '';
+  try{
+    const r = await fetch('/gm/api/notice', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text: text})});
+    const j = await readJSON(r);
+    if (!j.ok){
+      $('ntResult').textContent = '❌ ' + (j.msg || ('HTTP ' + r.status));
+      $('ntResult').style.color = 'var(--accent)';
+      return;
+    }
+    let msg = '✅ 已发出 ' + (j.sent||0) + ' 人（' + (j.applied||0) + '/' + (j.mapsTotal||0) +
+      ' 张图 · ' + (j.bytes||0) + ' 字节）';
+    if (j.skipped) msg += '，跳过 ' + j.skipped + ' 个无连接实体（多为模拟玩家机器人）';
+    if (j.truncated) msg += ' · ⚠ ' + (j.msg || '已截断');
+    $('ntResult').textContent = msg;
+    $('ntResult').style.color = j.truncated ? 'var(--accent)' : '';
+  }catch(e){
+    $('ntResult').textContent = '❌ 请求失败：' + e;
+    $('ntResult').style.color = 'var(--accent)';
+  }
+}
+$('ntSend').addEventListener('click', sendNotice);
+$('ntClear').addEventListener('click', function(){
+  $('ntText').value = ''; $('ntResult').textContent = ''; ntUpdate();
+});
+$('ntText').addEventListener('input', ntUpdate);
+// 公告是**多行填空**，所以普通回车 = 换行（保持直觉）；**Ctrl/⌘ + 回车** 才是发送。
+$('ntText').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); sendNotice(); }
+});
+$('ntMax').textContent = NOTICE_MAX_BYTES;
+
+/* ===================== 强制下线页（★★★★★R604） ===================== */
+/* 老板原话：「GM面板添加一个强制个人和全员下线功能」。
+ *
+ * 三条设计（都是"为什么不是更简单的写法"）：
+ *   ① 表格 + 每行一个按钮：老板要踢的人**通常就在列表里**，手输名字容易打错、
+ *      打错了服务端回"没有匹配的在线角色"，他会以为是功能坏了。
+ *   ② 手输框留着：面板的在线名单每 10s 刷新一次，刚下线的人可能还在表里；
+ *      而且「同名全踢」这条规则要靠手输才能一次踢完。
+ *   ③ 全员必须 `confirm()`：这是不可撤销的动作（几十个人的会话一起摘）。
+ *      浏览器原生 confirm 丑，但它是**同步**的、不会被"连点两下"绕过。 */
+let KICK_ROWS = [];
+
+function kickSay(msg, ok){
+  $('kickResult').textContent = msg;
+  $('kickResult').style.color = ok ? '' : 'var(--accent)';
+}
+
+async function loadKickPage(){
+  kickSay('', true);
+  try{
+    const r = await fetch('/gm/api/online');
+    const j = await readJSON(r);
+    // R448：readJSON 不抛异常 ⇒ 必须自己看 ok，否则"读不到"会变成"真的没人"。
+    if (!j.ok){ kickSay('读取在线名单失败：' + (j.msg || ('HTTP ' + r.status)), false); return; }
+    renderKick(j.chars || [], j.mapsLive, j.mapsTotal);
+  }catch(e){ kickSay('读取失败：' + e, false); }
+}
+
+function renderKick(list, live, total){
+  KICK_ROWS = list;
+  const body = $('kickBody');
+  $('kickCount').textContent = '全服 ' + list.length + ' 人在线';
+  if (!list.length){
+    body.innerHTML = '<tr><td colspan="4" class="muted">当前没有在线角色（对方要先进入游戏世界）</td></tr>';
+    $('kickNote').textContent = '';
+    return;
+  }
+  body.innerHTML = list.map(function(c){
+    return '<tr data-kick="' + esc(c.name) + '">'
+      + '<td class="name">' + esc(c.name) + '</td>'
+      + '<td>' + (c.level == null ? '?' : c.level) + '</td>'
+      + '<td>' + esc(c.spaceName || '') + '</td>'
+      + '<td><button data-act="kickone">踢下线</button></td>'
+      + '</tr>';
+  }).join('');
+  // ⚠ 有图没响应时必须说出来：那几张图上的人不在这个列表里，
+  //   老板会以为"人都在这儿了"（R559 的同一条纪律）。
+  const dead = (typeof total === 'number' && typeof live === 'number' && total > live)
+    ? ' · ⚠ ' + (total - live) + '/' + total + ' 张图没响应（那几张图上的人这里看不到）'
+    : '';
+  $('kickNote').textContent = '共 ' + list.length + ' 个在线角色' + dead;
+}
+
+// gmKick 发一次下线请求。payload 由调用方给（{name} / {charId} / {all}）。
+async function gmKick(payload, label){
+  kickSay('执行中…' + (label ? '（' + label + '）' : ''), true);
+  try{
+    const body = Object.assign({}, payload);
+    const r = await fetch('/gm/api/kick', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const j = await readJSON(r);
+    if (!j.ok){ kickSay('❌ ' + (j.msg || ('HTTP ' + r.status)), false); return; }
+    let msg = '✅ ' + (j.msg || ('已踢 ' + (j.kicked || 0) + ' 人'));
+    const rows = j.rows || [];
+    if (rows.length){
+      // 明细最多列 6 行（全员时可能几十行，全列出来反而看不清总数）。
+      const brief = rows.slice(0, 6).map(function(x){
+        return esc(x.name || '(无名)') + '(eid ' + x.eid + (x.spaceName ? ' @' + esc(x.spaceName) : '') + ')';
+      }).join('、');
+      msg += '：' + brief + (rows.length > 6 ? ' …共 ' + rows.length + ' 行' : '');
+    }
+    kickSay(msg, true);
+    if ((j.kicked || 0) > 0) setTimeout(loadKickPage, 600);  // 名单已经变了，自动刷一次
+  }catch(e){ kickSay('❌ 请求失败：' + e, false); }
+}
+
+$('kickReload').addEventListener('click', loadKickPage);
+$('kickOne').addEventListener('click', function(){
+  const name = $('kickName').value.trim();
+  if (!name){ kickSay('先填角色名（或点上面列表里的「踢下线」）', false); $('kickName').focus(); return; }
+  gmKick({name: name}, '角色 ' + name);
+});
+$('kickAll').addEventListener('click', function(){
+  // 二次确认：不可撤销、影响全服。
+  const n = KICK_ROWS.length;
+  if (!confirm('确定要把全服在线角色（' + (n ? n + ' 人' : '所有人') + '）全部强制下线？\n\n' +
+      '他们会立刻回到登录界面（存档照常落）。这个操作不能撤销。')) return;
+  gmKick({all: true}, '全员下线');
+});
+// 手输框回车 = 踢这个人（与公告页 Ctrl+回车 不同：这是一行输入，回车就是提交）。
+$('kickName').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); $('kickOne').click(); }
+});
+
+/* ================= R635：NPC 外观 / 面向 / 坐标 =================
+   老板 2026-11-11 00:53/00:55 要的能力，四件事，全部走同一对接口：
+     GET  /gm/api/npcs?space=N      列出该图所有功能 NPC 的**生效**外观
+     GET  /gm/api/npc/models        外观目录（族 + typeNo + model），只取一次
+     POST /gm/api/npc/apply         改外观/朝向/坐标（或 reset 恢复原版）
+   存盘在服务端 conf/npc_override.json，改完当场重推给在线玩家。 */
+let NPC_ROWS = [], NPC_MODELS = [], NPC_CAPS = {}, NPC_SEL = null, NPC_READY = false;
+
+function npcSay(t, ok){
+  const el = $('npcResult');
+  el.textContent = t || '';
+  el.style.color = ok === false ? 'var(--accent)' : (ok === true ? '#8fd694' : '');
+}
+
+async function loadNpcPage(){
+  if (!NPC_READY){
+    try{
+      const r = await fetch('/gm/api/scenes');
+      const j = await readJSON(r);
+      if (j.ok){
+        $('npcScene').innerHTML = '<option value="0">全部地图</option>' +
+          (j.scenes || []).map(function(s){
+            return '<option value="' + s.space + '">' + esc(s.name) + '</option>';
+          }).join('');
+      }
+    }catch(e){ /* 场景表拿不到不影响编辑，只是筛不了图 */ }
+    try{
+      const r = await fetch('/gm/api/npc/models');
+      const j = await readJSON(r);
+      if (j.ok){
+        NPC_MODELS = j.models || [];
+        NPC_CAPS = j.caps || {};
+        const fams = [];
+        NPC_MODELS.forEach(function(m){ if (fams.indexOf(m.e) === -1) fams.push(m.e); });
+        $('npcFam').innerHTML = fams.map(function(f){
+          const c = NPC_CAPS[f] || {};
+          return '<option value="' + esc(f) + '">' + esc(f) +
+            (c.click ? '（可点）' : '（点击无反应）') + '</option>';
+        }).join('');
+      } else {
+        npcSay('外观目录读取失败：' + (j.msg || ('HTTP ' + r.status)), false);
+      }
+    }catch(e){ npcSay('外观目录读取失败：' + e, false); }
+    NPC_READY = true;
+  }
+  await reloadNpcRows();
+}
+
+async function reloadNpcRows(){
+  const sp = $('npcScene').value || '0';
+  try{
+    const r = await fetch('/gm/api/npcs?space=' + encodeURIComponent(sp));
+    const j = await readJSON(r);
+    if (!j.ok){ npcSay('读取失败：' + (j.msg || ('HTTP ' + r.status)), false); return; }
+    NPC_ROWS = j.npcs || [];
+    $('npcFile').textContent = '存盘 ' + (j.file || '') + ' · 已改 ' + (j.overridden || 0) + ' 条';
+    renderNpc();
+  }catch(e){ npcSay('读取失败：' + e, false); }
+}
+
+function npcFiltered(){
+  const q = ($('npcSearch').value || '').trim().toLowerCase();
+  const only = $('npcOnlyOver').checked;
+  return NPC_ROWS.filter(function(n){
+    if (only && !n.overridden) return false;
+    if (!q) return true;
+    return (n.roleName + ' ' + n.function + ' ' + n.place + ' ' + n.map +
+      ' ' + n.entityType).toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+function renderNpc(){
+  const list = npcFiltered();
+  const body = $('npcBody');
+  $('npcCount').textContent = list.length + ' / ' + NPC_ROWS.length + ' 条';
+  if (!list.length){
+    body.innerHTML = '<tr><td colspan="8" class="muted">这张图上没有匹配的功能 NPC</td></tr>';
+    $('npcNote').textContent = '';
+    return;
+  }
+  body.innerHTML = list.map(function(n){
+    const sel = NPC_SEL && NPC_SEL.placeId === n.placeId ? ' class="sel"' : '';
+    const warn = n.caps && n.caps.click === false ? ' style="color:var(--accent)"' : '';
+    return '<tr data-npc="' + n.placeId + '"' + sel + '>'
+      + '<td class="name">' + esc(n.roleName) + (n.overridden ? ' <b style="color:#8fd694">改</b>' : '') + '</td>'
+      + '<td>' + esc(n.function) + '</td>'
+      + '<td>' + esc(n.place || '') + '</td>'
+      + '<td' + warn + '>' + esc(n.entityType) + '</td>'
+      + '<td>' + n.typeNo + '</td>'
+      + '<td>' + (n.model || '<span class="muted">0（默认路人）</span>') + '</td>'
+      + '<td>' + (n.dirSrc === 'GM' ? '<b>' + Math.round(n.dirDeg) + '°</b>' : Math.round(n.dirDeg) + '°') + '</td>'
+      + '<td class="muted">' + n.x.toFixed(1) + ', ' + n.y.toFixed(1) + ', ' + n.z.toFixed(1) + '</td>'
+      + '</tr>';
+  }).join('');
+  $('npcNote').textContent = '共 ' + NPC_ROWS.length + ' 条（本图）；点一行即在右侧编辑。';
+}
+
+function npcFillModels(fam, model){
+  const sel = $('npcModel');
+  const opt = function(m){
+    return '<option value="' + m.m + '" data-fam="' + esc(m.e) + '" data-n="' + m.n + '"'
+      + (m.e === fam && m.m === model ? ' selected' : '') + '>'
+      + m.m + '  ← typeNo ' + m.n + ' · ' + esc(m.e) + (m.i ? ' · ' + esc(m.i) : '')
+      + '</option>';
+  };
+  const mine = NPC_MODELS.filter(function(m){ return m.e === fam; });
+  // ★R638：**别的族的脸也要能选**。106 客户端的外观是 `表[typeNo]`，
+  // 一张脸（model 号）往往只存在于某一张表里。只列本族 = 老板想换脸时
+  // 只能手填 model，然后"改了没反应"。
+  // ★R639：SpanWare 自己就有三张脸（2275 北斗 / 2276 南斗 / 2277 太斗），
+  // 所以南北斗「换脸」现在全部发生在**本族内**，不会触发换族代价。
+  const others = NPC_MODELS.filter(function(m){ return m.e !== fam; })
+    .sort(function(a, b){ return a.m - b.m || (a.e < b.e ? -1 : 1); });
+  sel.innerHTML = '<option value="">（不改外观）</option>'
+    + '<optgroup label="当前族 ' + esc(fam) + '（' + mine.length + ' 张脸）">'
+    + mine.map(opt).join('') + '</optgroup>'
+    + (others.length
+        ? '<optgroup label="其它族（选它会自动换族，代价看提示）">' + others.map(opt).join('') + '</optgroup>'
+        : '');
+}
+
+function npcSelect(placeId){
+  const n = NPC_ROWS.filter(function(x){ return x.placeId === placeId; })[0];
+  if (!n) return;
+  NPC_SEL = n;
+  $('npcSel').textContent = n.roleName + '（placeId ' + n.placeId + '）';
+  $('npcFam').value = n.entityType;
+  npcFillModels(n.entityType, n.model);
+  $('npcModelRaw').value = '';
+  $('npcDir').value = n.dirSrc === 'GM' ? Math.round(n.dirDeg) : '';
+  $('npcX').value = n.x.toFixed(2);
+  $('npcY').value = n.y.toFixed(2);
+  $('npcZ').value = n.z.toFixed(2);
+  const c = n.caps || {};
+  npcSay(c.click === false
+    ? '⚠ ' + n.entityType + ' 族客户端点击**不发包** —— 选它就没有交互面板'
+    : (c.note || ''), c.click === false ? false : null);
+  renderNpc();
+}
+
+// 应用 / 恢复原版。reset=true 走「删掉这一条覆写」。
+async function npcSubmit(reset){
+  if (!NPC_SEL){ npcSay('先在左边点一只 NPC', false); return; }
+  const body = { placeId: NPC_SEL.placeId,  };
+  if (reset){
+    body.reset = true;
+  } else {
+    body.entityType = $('npcFam').value;
+    const raw = ($('npcModelRaw').value || '').trim();
+    const opt = $('npcModel').selectedOptions[0];
+    const pick = $('npcModel').value;
+    // 「直接填外观号」优先于下拉：老板给的是 char\2276\ 这种号。
+    // typeNo 由服务端按族反查（同一张脸在一张表里有十几个键，人手填必错）；
+    // 本族没有这张脸时，服务端会自动换到有它的那一族并当场报代价（★R638）。
+    if (raw) body.model = parseInt(raw, 10);
+    else if (pick){
+      body.model = parseInt(pick, 10);
+      // ★R638：下拉里跨族了 ⇒ 族跟着这张脸走，不然服务端还得再猜一次。
+      if (opt && opt.dataset && opt.dataset.fam) body.entityType = opt.dataset.fam;
+    }
+    const dir = ($('npcDir').value || '').trim();
+    if (dir !== '') body.dirDeg = parseFloat(dir);
+    const x = ($('npcX').value || '').trim(),
+          y = ($('npcY').value || '').trim(),
+          z = ($('npcZ').value || '').trim();
+    if (x !== '' || y !== '' || z !== ''){
+      // 坐标必须三个一起给（服务端也这么拦）——只改一个轴会得到说不清的落点。
+      if (x === '' || y === '' || z === ''){ npcSay('坐标要 X / Y / Z 三个一起填', false); return; }
+      body.x = parseFloat(x); body.y = parseFloat(y); body.z = parseFloat(z);
+    }
+  }
+  const tip = reset ? ('把「' + NPC_SEL.roleName + '」恢复原版') :
+    ('改「' + NPC_SEL.roleName + '」的外观/朝向/坐标');
+  if (!confirm(tip + '？\n\n保存后本图在线玩家会当场看到变化（先离场再建体）。')) return;
+  try{
+    const r = await fetch('/gm/api/npc/apply', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    const j = await readJSON(r);
+    if (!j.ok){ npcSay('失败：' + (j.msg || ('HTTP ' + r.status)), false); return; }
+    npcSay('✅ ' + (j.msg || '已保存') + ((j.warns && j.warns.length) ? '｜⚠ ' + j.warns.join('；') : ''), true);
+    const keep = NPC_SEL.placeId;
+    await reloadNpcRows();
+    npcSelect(keep);
+  }catch(e){ npcSay('请求失败：' + e, false); }
+}
+
+$('npcReload').addEventListener('click', reloadNpcRows);
+$('npcScene').addEventListener('change', reloadNpcRows);
+$('npcSearch').addEventListener('input', renderNpc);
+$('npcOnlyOver').addEventListener('change', renderNpc);
+$('npcBody').addEventListener('click', function(e){
+  const tr = e.target.closest('tr[data-npc]');
+  if (tr) npcSelect(parseInt(tr.dataset.npc, 10));
+});
+$('npcFam').addEventListener('change', function(){
+  npcFillModels($('npcFam').value, 0);
+  const c = NPC_CAPS[$('npcFam').value] || {};
+  if (c.click === false) npcSay('⚠ 这一族客户端点击**不发包** —— 选了它就没有交互面板', false);
+  else npcSay(c.note || '', null);
+});
+// ★R638：选了"别的族的脸"⇒ 族控件跟着走，并当场把代价说出来
+//（106 只认 (族, typeNo)，换脸往往要换族）。
+$('npcModel').addEventListener('change', function(){
+  const o = this.selectedOptions[0];
+  if (!o || !o.dataset || !o.dataset.fam) return;
+  if (o.dataset.fam !== $('npcFam').value){
+    $('npcFam').value = o.dataset.fam;
+    const c = NPC_CAPS[o.dataset.fam] || {};
+    npcSay('这张脸只存在于 ' + o.dataset.fam + ' 族（typeNo ' + o.dataset.n + '）—— 应用时会**自动换族**'
+      + (c.click === false ? '；代价：这一族点击不发包，交互面板会消失' : ''),
+      c.click === false ? false : null);
+  }
+});
+$('npcApply').addEventListener('click', function(){ npcSubmit(false); });
+$('npcReset').addEventListener('click', function(){ npcSubmit(true); });
+
+(async function init(){
+  try{
+    const r = await fetch('/gm/api/catalog');
+    const j = await readJSON(r);
+    if (!j.ok){ $('stat').textContent = '目录读取失败：' + (j.msg || ''); return; }  // R448：readJSON 不抛
+    CATALOG.equip = j.equip || []; CATALOG.prop = j.prop || [];
+    $('eqCount').textContent = '共 ' + (j.equipTotal||0) + ' 件（武器/防具/饰品）';
+    $('prCount').textContent = '共 ' + (j.propTotal||0) + ' 件';
+    $('stat').innerHTML = '客户端配置表 <b>' + (j.itemTotal||0) + '</b> 条 · 装备 <b>' + (j.equipTotal||0) +
+      '</b> · 道具 <b>' + (j.propTotal||0) + '</b> · 装备外观 <b>' + (j.visualTotal||0) + '</b> 条';
+    render('eq'); render('pr');
+  }catch(e){ $('stat').textContent = '目录加载失败：' + e; }
+  loadOnline();
+  setInterval(loadOnline, 10000);
+})();
+</script>
+</body>
+</html>

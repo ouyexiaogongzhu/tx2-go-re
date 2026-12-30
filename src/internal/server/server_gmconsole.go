@@ -563,6 +563,10 @@ function api(path,params){
   var u=path+"?"+qs.toString();
   return fetch(u,{headers:tok?{"Authorization":"Bearer "+tok}:{}}).then(function(r){return r.json().catch(function(){return {ok:false,msg:"bad json http "+r.status}})});
 }
+function apiPost(path,params){
+  var u=path+(tok?("?token="+encodeURIComponent(tok)):"");
+  return fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(params||{})}).then(function(r){return r.json().catch(function(){return {ok:false,msg:"bad json http "+r.status}})});
+}
 function flash(m,cls){var e=document.getElementById("msg");e.textContent=m;e.className=cls||"ok";clearTimeout(e._t);e._t=setTimeout(function(){e.className=""},4200)}
 function okerr(r){if(r&&r.ok){flash(r.msg||"ok","ok")}else{flash((r&&(r.msg||r.error))||JSON.stringify(r),"err")}return r}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -1075,9 +1079,9 @@ function rateLoad(){api("/gm/api/ratemul",{}).then(function(r){
   f.exp.value=r.exp;f.drop.value=r.drop;f.atk.value=r.atk;f.hp.value=r.hp;f.dodge.value=r.dodge;f.cha_atk.value=r.chaAtk})}
 function rateSet(){
   var f=document.querySelector("#pg-rate form:nth-of-type(2)"),p={};
-  ["exp","drop","atk","hp","dodge","cha_atk"].forEach(function(k){var v=f.elements[k].value.trim();if(v)p[k]=v});
+  ["exp","drop","atk","hp","dodge","charAtk"].forEach(function(k){var v=f.elements[k].value.trim();if(v)p[k]=v});
   if(!Object.keys(p).length){flash("rate：沒有要設定的倍率","err");return}
-  api("/gm/api/ratemul",p).then(function(r){
+  apiPost("/gm/api/ratemul",p).then(function(r){
     if(!r||!r.ok){okerr(r);return}
     rateShow(r);flash("ratemul updated","ok")});
 }
@@ -1089,7 +1093,7 @@ function actLoad(){api("/gm/api/actcode",{}).then(function(r){
     return "<tr><td>"+esc(c.code)+"</td><td>"+esc(c.batch)+"</td><td>"+(c.free?"<span class='badge ok'>free</span>":"<span class='badge err'>used</span>")+"</td></tr>"}).join("")+"</table>"):("<span class='dim small'>無激活碼（r.ok="+(r&&r.ok)+"）</span>")})}
 function actGrant(){
   var e=document.querySelector("#pg-act form:nth-of-type(2)").elements;
-  api("/gm/api/actcode/grant",{name:e.name.value}).then(okerr).then(actLoad);
+  apiPost("/gm/api/actcode/grant",{account:e.name.value}).then(okerr).then(actLoad);
 }
 
 // ---------- kick 強下線 ----------
@@ -1110,7 +1114,7 @@ function botSpawn(){
   var e=document.querySelector("#pg-bot form:nth-of-type(2)").elements;
   api("/gm/api/bot/spawn",{name:e.name.value,lv:e.lv.value,school:e.school.value}).then(okerr).then(botLoad);
 }
-function botClear(){api("/gm/api/bot/clear",{}).then(okerr).then(botLoad)}
+function botClear(){apiPost("/gm/api/bot/clear",{}).then(okerr).then(botLoad)}
 
 // ---------- npc 外觀 ----------
 function npcLoad(){api("/gm/api/npcs",{}).then(function(r){
@@ -1129,13 +1133,13 @@ function npcApply(){
   var f=document.querySelector("#pg-npc form:nth-of-type(2)"),p={};
   ["placeId","model","typeNo","dir","x","y","z","entityType"].forEach(function(k){var v=f.elements[k].value.trim();if(v)p[k]=v});
   if(!p.placeId){flash("npc：placeId 必填","err");return}
-  api("/gm/api/npc/apply",p).then(okerr).then(npcLoad);
+  apiPost("/gm/api/npc/apply",p).then(okerr).then(npcLoad);
 }
 function npcClear(){
   var f=document.querySelector("#pg-npc form:nth-of-type(2)");
   var pid=f.elements.placeId.value.trim();
   if(!pid){flash("npc：先填 placeId 再清 override","err");return}
-  api("/gm/api/npc/apply",{placeId:pid,clear:"1"}).then(okerr).then(npcLoad);
+  apiPost("/gm/api/npc/apply",{placeId:pid,clear:"1"}).then(okerr).then(npcLoad);
 }
 
 // srvinfo
