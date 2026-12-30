@@ -41,7 +41,7 @@ func (s *Server) onDisconnectIE(sess *session.Session, body []byte) {
 		s.freeEntry(e)
 	}
 	if sess != nil {
-		s.dropSessionLocked(sess.Tag)
+		s.dropSessionLocked(sess.Tag, "closed")
 	}
 }
 
