@@ -316,8 +316,18 @@ func BuildQuestFlagPropUpdate(entityID uint32, flags []uint32, a5, a6 uint64) []
 	return BuildClientInterface(0xfffffff2, body, len(body), len(body), a5, a6)
 }
 
-// BuildQuestsOwnValue: [u8 count][u64 LE quest IDs...] via
+// BuildQuestsOwnValue: [u8 count][3x00 pad][u64 LE quest IDs...] via
 // BuildClientInterface(0xfffffff1). Recovered at 0x7ef432.
+//
+// Deprecated: wire-incompatible with the 0x00f1 canonical form pinned by
+// lane 91b (tx2/reports/decode-019c-inner-20261230/report.md; golden idx
+// 4685 30B eid=2 count=1 id=1301): body = [eid u32][u8 count][3x00 pad]
+// [u32 LE qid x count]. This shape lacks the eid prefix and carries u64
+// ids; it only matches the canonical bodyLen by luck (12B at count=1).
+// No production call site (grep 2026-12-30: reverse_gate_test.go sweep
+// registry only). Use BuildQuestsPropUpdate (iteminfo.go) instead —
+// byte-exact against the golden-1222 wire
+// (golden169_test.go TestGolden1222QuestAcceptDownlink).
 func BuildQuestsOwnValue(questIDs []uint64, a5, a6 uint64) []byte {
 	body := make([]byte, 0, len(questIDs)*8+5)
 	body = append(body, byte(len(questIDs)))
