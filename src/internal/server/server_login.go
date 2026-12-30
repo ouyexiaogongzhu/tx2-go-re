@@ -1033,6 +1033,31 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if isOpaqueMovementBundle(ieRegion) {
 		sess.LastAckedClientSeq = int64(seq)
 		s.chanSeqSend(sess, b8AckFrame(key, sess.B801ChanCtr, seq))
+		if ieRegion[0] == 0x03 {
+			// LANE #49 pose-update-uplink: ORIG onBaseAppPacketLocked 0x9502c0
+			// routes IE id 3 -> Server.onPoseUpdate 0x9578e0 over protocol.
+			// ParsePoseUpdate 0x803520 on the IE body (id byte stripped):
+			// [eid u32][lead u32][pos f32x3 @8:20][yawB pitchB @0x14/0x15]
+			// [tail f32x2], nil on NaN/bound breach -> nothing applies (the
+			// ack already went out; ORIG acks before dispatch). IE id 2 is
+			// onAvatarUpdate 0x958580 (no-eid pos @0:12, yaw @12) — the 02/05
+			// branch below is that port; ParsePoseUpdate would reject every
+			// real 02 frame (<0x1c), so it stays off the 02 path.
+			if pu, err := protocol.ParsePoseUpdate(ieRegion[1:]); err == nil && pu != nil {
+				if e := s.entryOfSession(sess); e != nil {
+					sess.PoseUpdates++
+					if pu.YawB != 0 || pu.PitchB != 0 {
+						e.YawB, e.PitchB, e.HasPoseDir = pu.YawB, pu.PitchB, true
+					}
+				}
+				s.movementFramePos(sess, ieRegion)
+				if _, seen := s.bc01LogSeen.LoadOrStore("pose:"+sessTag(sess), struct{}{}); !seen {
+					slog.Printf("b801-pose-update: tag=%q len=%d pos=%v yawB=%d pitchB=%d",
+						sessTag(sess), len(body), pu.Pos, pu.YawB, pu.PitchB)
+				}
+			}
+			return
+		}
 		s.movementFramePos(sess, ieRegion)
 		if _, seen := s.bc01LogSeen.LoadOrStore("mv:"+sessTag(sess), struct{}{}); !seen {
 			slog.Printf("opaque-b801-movement: tag=%q len=%d (ack-only, no IE split)",
