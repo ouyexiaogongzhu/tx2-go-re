@@ -887,6 +887,11 @@ func actCodeForceOff() bool { return !EnvNotOff("TW2_ACTCODE") }
 func KoboldEnabled() bool { return EnvNotOff("TW2_KOBOLD") }
 func KoboldCoolSec() int  { return EnvIntMin("TW2_KOBOLD_COOL", 2, 0) }
 
+// ORIG config/init.c 938-939（0x5292e0）: 斂財鬼開關與冷卻秒數。binary 直讀：
+// 0xcd677a="TW2_MAMMON"、0xcdcbd3="TW2_MAMMON_COOL"、EnvIntMin 預設 0x3c=60 下限 0。
+func MammonEnabled() bool { return EnvNotOff("TW2_MAMMON") }
+func MammonCoolSec() int  { return EnvIntMin("TW2_MAMMON_COOL", 60, 0) }
+
 // ---------------------------------------------------------------------------
 // wire / entity method ids
 // ---------------------------------------------------------------------------

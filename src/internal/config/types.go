@@ -537,6 +537,15 @@ const (
 	AvatarOrderCoolDownSubIdx int64 = 46   // @0x19d7078
 )
 
+// ORIG config globals for the summon-mammon (斂財鬼) reply (config/init.c
+// 936-937: g_19d6b49=0xBD、g_19d7060=sub21；R241SmokeForTest 斷言與 kobold
+// 同形 builder、sub 相異 0x14/0x15)。order_cool_down 沿用 AvatarOrderCoolDown*，
+// mammon 鍵 4（orig-kobold-evidence.md R241，與神石鍵1/土地公公鍵3 分槽）。
+const (
+	AvatarMammonSummonMsgID  byte  = 0xbd // @0x19d6b49
+	AvatarMammonSummonSubIdx int64 = 21   // @0x19d7060
+)
+
 // ORIG config globals for the inventory AvatarRes exchange/move ack family
 // (objdump init immediates @0x52abb7-52abe2; selfcheck @0xbb4fbe-0xbb4fda
 // asserts 0xbd/sub1, 0xbd/sub2, 0xbd/sub3):

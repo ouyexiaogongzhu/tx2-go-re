@@ -423,11 +423,23 @@ func (s *Server) landHitState() {
 	slog.Printf("landHitState: world=%d", n)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).mammonCoolPush
-func (s *Server) mammonCoolPush() {
-	n := s.worldLen()
-	_ = n
-	slog.Printf("mammonCoolPush: world=%d", n)
+// decompile-verified: mammonCoolPush @ extract/pseudo-text/server/__*Server.mammonCoolPush.c
+// （e152f965）: 0xBD/sub46 order_cool_down，order 鍵 4（與返回神石鍵 1／土地公公
+// 鍵 3 共用 TW2_ORDER_CD 線、槽位不撞，orig-kobold-evidence.md R241）；只發本人。
+// 早退：entry nil／無 conn／cool<=0。ORIG 的 carrier(g_19d73a0)==0 早退不移植：
+// go-re orderCoolDownWire() 是常數 0x50（config_impl.go），分支恆死。
+func (s *Server) mammonCoolPush(e *aoiEntry) {
+	if e == nil || e.Sess == nil {
+		return
+	}
+	cool := config.MammonCoolSec()
+	if cool <= 0 {
+		return
+	}
+	body := append(u32le(4), u32le(uint32(cool))...)
+	pkt := protocol.BuildEntityClientMethodSub(uint32(config.AvatarOrderCoolDownMsgID), uint32(e.WireEID), uint8(config.AvatarOrderCoolDownSubIdx), body, 0, 0, 0)
+	s.rawSend(e.Sess, s.chanWrap(pkt))
+	slog.Printf("★[斂財鬼] order_cool_down(msgID=0x%02X sub=%d) id=4(mammon) cd=%d 秒（⚠ 与返回神石/土地公公共用 TW2_ORDER_CD）", config.AvatarOrderCoolDownMsgID, config.AvatarOrderCoolDownSubIdx, cool)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).markLoadDirty
