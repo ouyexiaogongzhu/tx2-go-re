@@ -1113,40 +1113,12 @@ func questDoneBit(e *aoiEntry, qid int) bool {
 	return qid>>5 < len(e.QuestFlags) && e.QuestFlags[qid>>5]&(1<<(uint(qid)&31)) != 0
 }
 
-// sig-inferred: tx2/internal/server.(*Server).pushQiXingReliveQuest
-func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	// a5 key slot — key0 would be gate-dropped (see questAccept).
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
-	// f2 pair (lane ㉓): real captures pair f1→f2 (same ms, seq+1,
-	// families.csv 5+1 pairs). No completed quests → no send (⑰ c1 rule).
-	if flags := questFlagsForPush(e); len(flags) > 0 {
-		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
-	}
-	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
-}
-
-// sig-inferred: tx2/internal/server.(*Server).pushQuestList
-func (s *Server) pushQuestList(e *aoiEntry) {
-	if e == nil {
-		return
-	}
-	if e.Sess == nil {
-		return
-	}
-	// a5 key slot — key0 would be gate-dropped (see questAccept).
-	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
-	// f2 pair (lane ㉓): same rule as pushQiXingReliveQuest above.
-	if flags := questFlagsForPush(e); len(flags) > 0 {
-		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
-	}
-	slog.Printf("pushQuestList: eid=%d pushed", e.EID)
-}
+// G6 (quest-supply-g5g7): the sig-inferred pushQiXingReliveQuest /
+// pushQuestList stubs are deleted — they forked ORIG's single pushQuestList
+// entry (0xa75540) by pushing nil ids + an f2 pair (ORIG pushQuestList.c:43-45
+// pushes the real Quests slice and no flag frame; the teleport-path f2 pair
+// belongs to portalTeleport.func3.c:56-58, now ported in server_space.go).
+// Quest paths call pushQuestListReal (server_quest.go).
 
 // decompile-verified: tx2/internal/server.(*Server).pushReviveVital @ 0xae71a0.
 // Binary: BuildAvatarPropUpdate(e.WireEID, propType, data, len); caller
@@ -1415,9 +1387,12 @@ func (s *Server) pushVital(e *aoiEntry) {
 // Per active quest: questProgressPayload(e, qid) -> BuildQuestDataUpdate
 // state=0, only when the payload map is non-empty. ORIG's kill targets
 // come from quest-data slot 3 (questItems(qid,3), line 31); Go loads only
-// slots 0/1/2, so a quest with no need rows repushes nothing — the
-// journal list itself is rebuilt by pushQuestListReal at aoiEnter (D2).
-// D2 FIX 2026-12-28: replaces the log-only stub.
+// slots 0/1/2, so a quest with no need rows repushes nothing —
+// exactly as ORIG (questProgressPayload @0x9a2500 returns 0 -> no
+// frame). aoiEnter itself stays otherwise quest-silent on the list:
+// ORIG pushQuestList has no enterWorld/login caller (its call sites are
+// accept/complete/abandon/portalTeleport.func3), so the journal list is
+// repushed at the teleport path, not here (G6, quest-supply-g5g7).
 func (s *Server) repushQuestProgress(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return

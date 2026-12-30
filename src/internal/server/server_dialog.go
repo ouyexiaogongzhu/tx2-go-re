@@ -241,14 +241,27 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 			}
 			opts = append(opts, protocol.NpcOption{Value: q, Text: fmt.Sprintf("完成任務:%s", questNameOrID(q)), Flag: 1})
 		}
-		// Offers: chain quests at/under level not yet taken or done
-		// (done = persisted flag bitmap, questDoneBit).
+		// Offers: G7 per-NPC supply — ORIG guideNpcPushEx rides the NPC's
+		// own quest rows (guideNpcPushEx.c:212: QuestNpc entity types →
+		// BuildQuestNpcTaggedPropsEx(field_60/68 per-NPC rows)); the Go
+		// equivalent is the cdata quest_npc accept links (dialog.sqlite,
+		// join key npcdata Spawn.PlaceID). NPCs without links keep the
+		// global chain list, and every offer additionally requires its
+		// chain premises stamped done (questdata.PremisesInChain — the
+		// ORIG supply order 1→2→3…; 76's done-bit filter still applies).
+		supply := npcSupplyIDs(placeID, row)
+		if len(supply) == 0 {
+			supply = questdata.AllChainIDs()
+		}
 		n := 0
-		for _, q := range questdata.AllChainIDs() {
+		for _, q := range supply {
 			if have[q] || (e != nil && questDoneBit(e, q)) || n >= 8 {
 				continue
 			}
 			if rl := questdata.ReqLv(q); rl > 0 && rl > level+2 {
+				continue
+			}
+			if !questPremisesDone(e, q) {
 				continue
 			}
 			opts = append(opts, protocol.NpcOption{Value: q, Text: fmt.Sprintf("接受任務:%s", questNameOrID(q)), Flag: 0})
@@ -314,6 +327,45 @@ func sortQuestIDs(e *aoiEntry) []int {
 	out := append([]int(nil), e.Quests...)
 	sort.Ints(out)
 	return out
+}
+
+// npcSupplyIDs returns the quest ids this NPC supplies (接任務 links from
+// dialog.sqlite quest_npc, join key npcdata Spawn.PlaceID with the client
+// spawn id as fallback — same join order as dialogGreeting). Sorted; empty
+// when the cdata has no links for the NPC (caller falls back to the chain
+// list).
+func npcSupplyIDs(placeID int, row npcdata.Spawn) []int {
+	out := dialogdbSupplyIDs(placeID)
+	if len(out) == 0 && row.PlaceID != placeID {
+		out = dialogdbSupplyIDs(row.PlaceID)
+	}
+	return out
+}
+
+func dialogdbSupplyIDs(placeID int) []int {
+	seen := map[int]bool{}
+	var out []int
+	for _, l := range dialogdb.Quests(placeID) {
+		if l.Role != "接任務" || l.RawQuest <= 0 || seen[l.RawQuest] {
+			continue
+		}
+		seen[l.RawQuest] = true
+		out = append(out, l.RawQuest)
+	}
+	sort.Ints(out)
+	return out
+}
+
+// questPremisesDone reports whether every chain prerequisite of qid is
+// stamped in the done bitmap (questdata.PremisesInChain + questDoneBit).
+// Premise-free quests supply freely.
+func questPremisesDone(e *aoiEntry, qid int) bool {
+	for _, p := range questdata.PremisesInChain(qid) {
+		if e == nil || !questDoneBit(e, p) {
+			return false
+		}
+	}
+	return true
 }
 
 func questNameOrID(q int) string {

@@ -150,30 +150,33 @@ func TestQuestKillProgressKeyedDownlinkReachesLoopback(t *testing.T) {
 	key0AssertNoZeroKey(t, frames, "creditSceneKill")
 }
 
-// TestSyncQuestPushesKeyedDownlinkReachesLoopback — pushQiXingReliveQuest /
-// pushQuestList (server_sync.go) only run for in-world entries (e.Sess set),
-// so their pushes must carry the session key too.
+// TestSyncQuestPushesKeyedDownlinkReachesLoopback — pushQuestListReal (the
+// single quest-list entry since G6 removed the nil-id stubs) only runs for
+// in-world entries (e.Sess set), so its push must carry the session key and
+// the avatar's real quest ids (ORIG pushQuestList.c:43-45).
 func TestSyncQuestPushesKeyedDownlinkReachesLoopback(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	e := d20WorldEntry(s, sess)
+	e.Quests = []int{1301}
 
-	s.pushQiXingReliveQuest(e)
-	s.pushQuestList(e)
+	s.pushQuestListReal(e)
 
 	frames := key0Capture(t, rx)
-	want := protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(key0TestKey), 0)
-	if len(frames) != 2 {
-		t.Fatalf("want exactly 2 keyed pushes, captured %d:%s", len(frames), key0Hexes(frames))
+	want := protocol.BuildQuestsPropUpdate(uint32(e.WireEID), []uint64{1301}, uint64(key0TestKey), 0)
+	if len(frames) != 1 {
+		t.Fatalf("want exactly 1 keyed push, captured %d:%s", len(frames), key0Hexes(frames))
 	}
-	// fix/chanwrap：兩個 push 內容相同但 seq 各自遞增 — 以真線形逐幀比對。
-	if n := chanWrapMatchCount(frames, want, key0TestKey); n != 2 {
-		t.Fatalf("want 2 wrapped keyed pushes, matched %d:%s", n, key0Hexes(frames))
+	// fix/chanwrap：以真線形逐幀比對（nil-id 舊形不得再現）。
+	if n := chanWrapMatchCount(frames, want, key0TestKey); n != 1 {
+		t.Fatalf("want 1 wrapped keyed push with real ids, matched %d:%s", n, key0Hexes(frames))
 	}
 }
 
-// TestQuestAcceptReqLvGate — pins the questdata.ReqLv gate in questAccept
-// (audit: the gate body had no test). Test only — no behavior change.
-func TestQuestAcceptReqLvGate(t *testing.T) {
+// TestQuestAcceptNoLevelGate — G5 (ORIG onAcceptQuestIE__96ba40.c L200-249):
+// the accept path has no req_lv check and no rejection frame, so a
+// below-level accept must be answered like any other (frames out, quest
+// held) — the old Go-only gate silently dropped it with zero downlink.
+func TestQuestAcceptNoLevelGate(t *testing.T) {
 	qid, rl := 0, 0
 	for _, q := range questdata.AllChainIDs() {
 		if v := questdata.ReqLv(q); v > 3 {
@@ -187,25 +190,14 @@ func TestQuestAcceptReqLvGate(t *testing.T) {
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
 	e := d20WorldEntry(s, sess)
 
-	e.Level = 1 // rl > 1+2: gate must close
+	e.Level = 1 // rl > 1+2: ORIG has no gate here — accept succeeds
 	s.questAccept(e, qid)
 	frames := key0Capture(t, rx)
-	if len(e.Quests) != 0 {
-		t.Fatalf("ReqLv gate let q=%d through (rl=%d lv=1): held %v", qid, rl, e.Quests)
-	}
-	if n := len(frames); n != 0 {
-		t.Fatalf("gated accept still pushed %d frames:%s", n, key0Hexes(frames))
-	}
-
-	e.Level = rl - 2 // rl > lv+2 is false: gate must open
-	s.questAccept(e, qid)
-	frames = key0Capture(t, rx)
 	want := protocol.BuildAcceptQuest(uint32(e.WireEID), uint16(qid), 0, uint64(key0TestKey))
-	found := chanWrapMatchCount(frames, want, key0TestKey) >= 1
-	if !found {
-		t.Fatalf("accept frame missing at lv=%d rl=%d (captured %d):\n want %s%s",
-			e.Level, rl, len(frames), want, key0Hexes(frames))
+	if n := chanWrapMatchCount(frames, want, key0TestKey); n < 1 {
+		t.Fatalf("accept frame missing at lv=%d rl=%d (captured %d):", e.Level, rl, len(frames))
 	}
+	key0AssertNoZeroKey(t, frames, "questAccept")
 	held := false
 	for _, q := range e.Quests {
 		if q == qid {

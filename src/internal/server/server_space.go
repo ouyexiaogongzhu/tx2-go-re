@@ -811,6 +811,15 @@ func (s *Server) portalTeleport(e *aoiEntry) {
 		s.aoiForgetWatchersOf(e)
 		s.repushStateIconsAfterSceneRebuild()
 		s.stopSwing(uint32(e.EID))
+		// G6 (ORIG portalTeleport.func3.c:56-58): after the entry burst the
+		// teleport path repushes the quest list (real ids) + the done bitmap.
+		// Without it a cross-space teleport left the client journal stale
+		// until the next accept/complete/abandon. f2 keeps the no-bits →
+		// no-send rule (⑰ c1: ORIG only carries f2 once a bit is stamped).
+		s.pushQuestListReal(e)
+		if flags := questFlagsForPush(e); len(flags) > 0 {
+			s.rawSend(sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(sess.ChannelKey), 0))
+		}
 	})
 	slog.Printf("portalTeleport: eid=%d space=%d", e.EID, e.SpaceID)
 }

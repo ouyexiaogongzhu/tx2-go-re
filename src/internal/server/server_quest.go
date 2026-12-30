@@ -94,12 +94,12 @@ func (s *Server) questAccept(e *aoiEntry, qid int) {
 			break
 		}
 	}
-	// Level gate (questdata chain req_lv) — first accept only.
 	if !already {
-		if rl := questdata.ReqLv(qid); rl > 0 && e.Level > 0 && rl > e.Level+2 {
-			slog.Printf("quest accept: level gate q=%d req=%d char=%q lv=%d", qid, rl, e.Name, e.Level)
-			return
-		}
+		// G5 (ORIG onAcceptQuestIE__96ba40.c L200-249): the accept path has
+		// NO req_lv check and no rejection frame — its only early returns
+		// (short body / no world entry, L106-137) are log-only. The Go-only
+		// level gate silently dropped the accept with zero downlink (the
+		// 2026-12-27 "already have 靜默" bug class); removed for ORIG parity.
 		e.Quests = append(e.Quests, qid)
 	}
 	s.spawnQuestFixed(e, qid)
@@ -363,8 +363,12 @@ func (s *Server) onAbandonQuestReal(sess *session.Session, body []byte) {
 	slog.Printf("quest abandon: char=%q q=%d (%s)", e.Name, qid, questName(qid, wire))
 }
 
-// pushQuestListReal is the id-carrying variant (the server_sync.go stub
-// pushes nil ids); quest paths call this one.
+// pushQuestListReal is the single quest-list push entry (the ORIG shape is
+// one entry 0xa75540: guard, BuildQuestsPropUpdate with the avatar's real
+// Quests slice, rawSend — no f2 pair; pseudo pushQuestList.c:43-45). The
+// sig-inferred nil-id stubs that used to fork it (server_sync.go) are gone;
+// the teleport-path f2 pair lives at its ORIG call site (portalTeleport.
+// func3.c:56-58), and questComplete pushes f2 itself (ORIG :375-377).
 func (s *Server) pushQuestListReal(e *aoiEntry) {
 	if e == nil || e.Sess == nil {
 		return
