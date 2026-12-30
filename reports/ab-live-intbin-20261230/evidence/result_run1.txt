@@ -1,0 +1,15 @@
+run => "1"
+variant => "canonical"
+launched => true
+phaseA => [["menu"], ["enter"], ["acc"], ["ok"], ["ok"], ["ok"], ["enter"]]
+stateA => "world"
+world_direct => true
+at_charlist => true
+waiting_go => true
+entered_world => true
+obs => [{"t_s": 472, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "江南·深雲渡", "地图"]}, {"t_s": 480, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "江南·深雲渡", "地图"]}, {"t_s": 492, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "江南·深雲渡", "地图"]}, {"t_s": 524, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图"]}, {"t_s": 550, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图"]}, {"t_s": 583, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图", "不统"]}, {"t_s": 613, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图", "不统"]}, {"t_s": 643, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图", "不统"]}, {"t_s": 674, "words": ["美天下贰[凤求凰，江南·流雲渡]", "口", "×", "东：1582南：302", "金", "江南·深雲渡", "地图", "不统"]}]
+moved => true
+done => true
+markers => [{"action": "boost_start_clicked", "t_ms": 11612}, {"action": "launch", "t_ms": 56624}, {"action": "console_minimized", "t_ms": 56631}, {"action": "game_focused", "t_ms": 60668}, {"action": "login_typed", "t_ms": 215890}, {"action": "login_screen", "t_ms": 250085}, {"action": "charlist", "t_ms": 255844}, {"action": "go", "t_ms": 388969}, {"action": "charlist_enter", "t_ms": 391087}, {"action": "world", "t_ms": 397884}, {"action": "move_done", "t_ms": 464197}, {"action": "observe_done", "t_ms": 698258}]
+t=703.0s
+RUN1-DONE

@@ -1,0 +1,1 @@
+[gate] [server] 2026/12/30 07:56:20.868483 c0LogoutTick "江南·流雲渡" eid=2 idle=1s
