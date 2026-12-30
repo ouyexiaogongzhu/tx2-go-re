@@ -89,12 +89,8 @@ func TestSpawnedSeedLedgerPushT3(t *testing.T) {
 	}
 	spawnedLiveMu.Unlock()
 
-	// bind the seen book the way ORIG's push-time binder would; spawnedTick
-	// pushes only when the monster's seen snapshot is non-empty.
-	if m != nil {
-		spawnedSeenBookBindIfAbsent(fmt.Sprintf("%d:%d", m.SpaceOf(), m.EID), m.EID)
-	}
-
+	// lane #52: the tick's push-time binder (spawnedSeenBookBindIfAbsent)
+	// now has its production caller — no manual seed needed.
 	s.spawnedTick()
 
 	if m == nil {
@@ -121,4 +117,35 @@ func TestSpawnedSeedLedgerPushT3(t *testing.T) {
 	if !strings.Contains(ls, "spawnedPushTo eid=") || !strings.Contains(ls, "pushed=1") {
 		t.Fatalf("no spawnedPushTo/pushed=1; logs=%q", ls)
 	}
+
+	// bound tick: fresh==false -> no re-push, no extra frames.
+	key := fmt.Sprintf("%d:%d", m.SpaceOf(), m.EID)
+	n1 := countFrames(rx, buf)
+	s.spawnedTick()
+	if got := countFrames(rx, buf); got != n1 {
+		t.Fatalf("bound tick re-pushed: frames %d -> %d", n1, got)
+	}
+	// viewer leaves AoI: zero delivery rolls the binding back (ORIG :324),
+	// so a later approach re-binds; no frames on the out-of-range tick.
+	e.Pos = [3]float64{100000, 0, 100000}
+	s.spawnedTick()
+	if snap := spawnedSeenBookSnapshotOf(key); len(snap) != 0 {
+		t.Fatalf("zero-delivery binding must roll back, snap=%v", snap)
+	}
+	if got := countFrames(rx, buf); got != n1 {
+		t.Fatalf("out-of-range tick sent frames: %d -> %d", n1, got)
+	}
+}
+
+func countFrames(rx *net.UDPConn, buf []byte) int {
+	n := 0
+	rx.SetReadDeadline(time.Now().Add(60 * time.Millisecond))
+	for {
+		if _, _, err := rx.ReadFromUDP(buf); err != nil {
+			break
+		}
+		n++
+		rx.SetReadDeadline(time.Now().Add(20 * time.Millisecond))
+	}
+	return n
 }
