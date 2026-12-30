@@ -1199,13 +1199,19 @@ func gmWriteJSON(w http.ResponseWriter, v any) {
 // The old Go flat /gm/* namespace was wrong; /diag kept as go-re addition.
 func (s *Server) gmMux() *http.ServeMux {
 	m := http.NewServeMux()
-	page := func(w http.ResponseWriter, r *http.Request) {
+	// ORIG parity (gmMux.func2 + GMUIHTML embed): /gm and /gm/ serve the
+	// byte-exact ORIG gm_ui.html embed (Content-Type text/html;
+	// charset=utf-8 + Cache-Control no-store). The Go console stays
+	// reachable at /gm/console (go-re addition, kept — ORIG has no such
+	// route; the ORIG "/" catch-all does not exist either, "/" serves the
+	// restored page as before).
+	m.HandleFunc("/", gmOrigPageHandler)
+	m.HandleFunc("/gm", gmOrigPageHandler)
+	m.HandleFunc("/gm/", gmOrigPageHandler)
+	m.HandleFunc("/gm/console", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, GMConsoleHTML())
-	}
-	m.HandleFunc("/", page)
-	m.HandleFunc("/gm", page)
-	m.HandleFunc("/gm/", page)
+	})
 	m.HandleFunc("/gm/mapimg/", s.gmMapImgHandler)
 	m.HandleFunc("/gm/api/catalog", s.gmMonsterCatalogHandler)
 	m.HandleFunc("/gm/api/online", s.gmOnlineCharsHandler)

@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"math/rand"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"tx2/internal/session"
 	"tx2/internal/skilldata"
 	"tx2/internal/store"
+	"tx2/internal/textenc"
 )
 
 // sig-inferred: tx2/internal/server.(*Server).gmKickHandler
@@ -103,7 +105,8 @@ func (s *Server) gmOnlineCharsHandler(w http.ResponseWriter, r *http.Request) {
 			AttribLeft: e.AttribPoint, Space: e.SpaceID, X: e.Pos[0], Y: e.Pos[1], Z: e.Pos[2],
 			Yaw: e.Yaw, HasYaw: e.HasDir})
 	}
-	gmWriteJSON(w, map[string]any{"ok": true, "chars": rows})
+	// ORIG gmMux.func4 parity: the name list rides as "online".
+	gmWriteJSON(w, map[string]any{"ok": true, "online": s.gmOnlineNames(), "chars": rows})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmGiveHandler
 func (s *Server) gmGiveHandler(w http.ResponseWriter, r *http.Request) {
@@ -122,7 +125,10 @@ func (s *Server) gmGiveHandler(w http.ResponseWriter, r *http.Request) {
 // gm-mon server slice: the console form sends no/lv/space/x/y/z/persist;
 // all of them land on the real spawn path (gmSpawnMonsterEx).
 func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
+	// ORIG gmMux.func14 parity: POST JSON body accepted (GET query stays);
+	// ORIG adds restWindowCheck/restWindowDesc + gmSetSpawnedRest + note —
+	// not ported (lane report #14 residual).
+	q := gmOverlayBody(r)
 	no, _ := strconv.Atoi(q.Get("no"))
 	lv, _ := strconv.Atoi(q.Get("lv"))
 	if lv == 0 {
@@ -632,7 +638,21 @@ func dirExists(p string) bool {
 // ---- round-4B gmMux route handlers (binary route table @ 0xa029a0) ----
 
 func (s *Server) gmMonsterCatalogHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "monsters": gmMonsterCatalogRows()})
+	// ORIG gmMux.func3 parity: /gm/api/catalog is the ITEM catalog
+	// (itemdata.Equipments + Props + totals), not the monster table —
+	// monsters live at /gm/api/monsters (func12). visualTotal is omitted:
+	// ORIG reads it from a visuals table with no go-re itemdata equivalent
+	// (lane report #3).
+	eq := itemdata.Equipments()
+	pr := itemdata.Props()
+	gmWriteJSON(w, map[string]any{
+		"ok":         true,
+		"equipTotal": len(eq),
+		"propTotal":  len(pr),
+		"itemTotal":  len(itemdata.All()),
+		"equip":      eq,
+		"prop":       pr,
+	})
 }
 
 func (s *Server) gmCharsHandler(w http.ResponseWriter, r *http.Request) {
@@ -644,12 +664,29 @@ func (s *Server) gmSetCharacterHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSkillCatalogHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "skills": gmSkillCatalogRows()})
+	rows := gmSkillCatalogRows()
+	// ORIG gmMux.func7 parity: total + powerMax (static 10) + realms
+	// [壹贰叁] ride along with the skills list.
+	gmWriteJSON(w, map[string]any{"ok": true, "total": len(rows), "skills": rows,
+		"powerMax": gmXiuweiMax,
+		"realms":   []string{gmRealmLabel(0), gmRealmLabel(1), gmRealmLabel(2)}})
 }
 
 func (s *Server) gmSkillsHandler(w http.ResponseWriter, r *http.Request) {
-	name := r.URL.Query().Get("name")
-	gmWriteJSON(w, map[string]any{"ok": true, "name": name, "skills": []any{}})
+	// ORIG gmMux.func8 parity: the reply key is "target" (not "name"); an
+	// unknown char is a 400 {ok:false,msg,online:[names]}. The per-skill
+	// state rows are still empty (gmOnlineSkills row port pending — lane
+	// report #8 residual).
+	name := gmOverlayBody(r).Get("name")
+	names := s.gmOnlineNames()
+	for _, n := range names {
+		if n == name {
+			gmWriteJSON(w, map[string]any{"ok": true, "target": name, "skills": []any{}})
+			return
+		}
+	}
+	w.WriteHeader(http.StatusBadRequest)
+	gmWriteJSON(w, map[string]any{"ok": false, "msg": "no online char " + name, "online": names})
 }
 
 func (s *Server) gmSetSkillStateHandler(w http.ResponseWriter, r *http.Request) {
@@ -661,11 +698,19 @@ func (s *Server) gmScenesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmMonstersHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "monsters": gmMonsterCatalogRows()})
+	rows := gmMonsterCatalogRows()
+	// ORIG gmMux.func12 parity: row count rides as "total".
+	gmWriteJSON(w, map[string]any{"ok": true, "total": len(rows), "monsters": rows})
 }
 
 func (s *Server) gmSpawnedHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "spawned": s.gmSpawnedRowsJSON()})
+	rows := s.gmSpawnedRowsJSON()
+	// ORIG gmMux.func13 parity: count + persist metadata ride along.
+	// persistPattern stays the go-re "spawned_<space>.json" naming (ORIG
+	// uses spawned_monsters_<图号>.json — documented deviation: go-re boot
+	// data files already use this naming); persistFile is per-space here.
+	gmWriteJSON(w, map[string]any{"ok": true, "count": len(rows), "spawned": rows,
+		"persistDir": spawnedPersistDir(), "persistPattern": "spawned_%d.json"})
 }
 
 func (s *Server) gmSpawnedDeleteHandler(w http.ResponseWriter, r *http.Request) {
@@ -697,7 +742,18 @@ func (s *Server) gmSpawnedSnapYHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSceneMapHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "scenes": s.gmScenes()})
+	// ORIG gmMux.func22 parity: ?space=<id>; a bad id is a 400 with the
+	// ORIG message; ok replies {ok,map}. The map payload core
+	// (sceneMapWithPlayers) is still a sig-inferred stub in go-re —
+	// validation+shape parity only (lane report #22).
+	raw := gmOverlayBody(r).Get("space")
+	if _, err := strconv.Atoi(raw); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": fmt.Sprintf("space 参数非法：%q", raw)})
+		return
+	}
+	s.sceneMapWithPlayers()
+	gmWriteJSON(w, map[string]any{"ok": true, "map": nil})
 }
 
 func (s *Server) gmSpawnAreaHandler(w http.ResponseWriter, r *http.Request) {
@@ -710,9 +766,11 @@ func (s *Server) gmSpawnAreaHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmBotSpawnHandler(w http.ResponseWriter, r *http.Request) {
-	lv, _ := strconv.Atoi(r.URL.Query().Get("lv"))
-	school, _ := strconv.Atoi(r.URL.Query().Get("school"))
-	gmWriteJSON(w, s.gmBotSpawn(r.URL.Query().Get("name"), lv, school))
+	// ORIG gmMux.func25 parity: POST JSON body accepted (GET query stays).
+	q := gmOverlayBody(r)
+	lv, _ := strconv.Atoi(q.Get("lv"))
+	school, _ := strconv.Atoi(q.Get("school"))
+	gmWriteJSON(w, s.gmBotSpawn(q.Get("name"), lv, school))
 }
 
 func (s *Server) gmBotClearHandler(w http.ResponseWriter, r *http.Request) {
@@ -728,7 +786,11 @@ func (s *Server) gmStacksHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmActCodeHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, map[string]any{"ok": true, "actcodes": s.gmActCodesJSON()})
+	// ORIG gmMux.func29 parity: the reply key is "codes" and rows carry
+	// code/used/usedBy/batch. Data source stays FreeActCodes (ORIG lists
+	// via store Db.ListActCodes, so used/usedBy are always empty here —
+	// lane report #33 residual).
+	gmWriteJSON(w, map[string]any{"ok": true, "codes": s.gmActCodesJSON()})
 }
 
 func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
@@ -736,7 +798,30 @@ func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmNoticeHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteJSON(w, s.gmNoticeQuery(r))
+	// ORIG gmMux.func28 parity: POST JSON {text} (GET ?msg= stays as the
+	// console fallback); reply {ok,text,sent,bytes,skipped} with bytes =
+	// GBK length. ORIG also reports maxBytes/truncated — go-re has no GBK
+	// cap yet (lane report #35 residual).
+	msg := gmOverlayBody(r).Get("text")
+	if msg == "" {
+		msg = gmOverlayBody(r).Get("msg")
+	}
+	if msg == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "missing msg"})
+		return
+	}
+	sent, skipped := 0, 0
+	for _, e := range s.worldValues() {
+		if e == nil || e.Sess == nil {
+			skipped++
+			continue
+		}
+		s.rawSend(e.Sess, mailNoticeFrame("【公告】", msg))
+		sent++
+	}
+	gb, _ := textenc.EncodeGBK(msg)
+	gmWriteJSON(w, map[string]any{"ok": true, "text": msg, "sent": sent, "bytes": len(gb), "skipped": skipped})
 }
 // sig-inferred free function
 func gmNameMatch() string {
@@ -1337,6 +1422,37 @@ func gmWriteResult(w http.ResponseWriter, res gmSpawnResult) {
 	gmWriteJSON(w, res)
 }
 
+// gmOverlayBody — ORIG gmMux POST handlers take a JSON body; the go-re
+// console api() uses GET query params (kick precedent, gm-orig-parity
+// report §4.1). When the request is a JSON POST, the body fields overlay
+// the query string so both transports feed the same validation ladder.
+func gmOverlayBody(r *http.Request) url.Values {
+	q := r.URL.Query()
+	if r.Method != http.MethodPost {
+		return q
+	}
+	var m map[string]any
+	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<16))
+	if err := dec.Decode(&m); err != nil {
+		return q
+	}
+	for k, v := range m {
+		switch t := v.(type) {
+		case string:
+			q.Set(k, t)
+		case float64:
+			q.Set(k, strconv.FormatFloat(t, 'f', -1, 64))
+		case bool:
+			q.Set(k, strconv.FormatBool(t))
+		default:
+			if b, err := json.Marshal(v); err == nil {
+				q.Set(k, string(b))
+			}
+		}
+	}
+	return q
+}
+
 // gmSpaceParam — ?space= (console sends it on every monster op); 0 = default.
 func gmSpaceParam(q url.Values) uint32 {
 	sp, _ := strconv.ParseUint(q.Get("space"), 10, 32)
@@ -1437,7 +1553,7 @@ func (s *Server) removeSpawnedMonster(m *monsterRec) {
 }
 
 func (s *Server) gmDeleteSpawnedQuery(r *http.Request) gmSpawnResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
 	m := monsterByEID(int32(eid))
 	if m == nil {
@@ -1558,7 +1674,7 @@ func gmSpawnedPersistRowRemove(m *monsterRec) {
 }
 
 func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
 	m := monsterByEID(int32(eid))
 	if m == nil {
@@ -1580,7 +1696,7 @@ func (s *Server) gmSetSpawnedPersistQuery(r *http.Request) gmSpawnResult {
 }
 
 func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
 	m := monsterByEID(int32(eid))
 	if m == nil {
@@ -1605,7 +1721,7 @@ func (s *Server) gmSetSpawnedPatrolQuery(r *http.Request) gmSpawnResult {
 }
 
 func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
 	m := monsterByEID(int32(eid))
 	if m == nil {
@@ -1632,7 +1748,7 @@ func (s *Server) gmSetSpawnedRestQuery(r *http.Request) gmSpawnResult {
 func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
 	// gm-mon server slice: the console sends action=persist_on|persist_off|del
 	// plus items=[{eid,space},...]; apply per item, report real done count.
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	action := q.Get("action")
 	switch action {
 	case "del", "persist_on", "persist_off":
@@ -1674,7 +1790,7 @@ func (s *Server) gmBatchSpawnedQuery(r *http.Request) gmSpawnResult {
 }
 
 func (s *Server) gmSetSpawnRouteQuery(r *http.Request) gmSpawnResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	eid, _ := strconv.ParseInt(q.Get("eid"), 10, 32)
 	m := monsterByEID(int32(eid))
 	if m == nil {
@@ -1743,7 +1859,7 @@ func (s *Server) gmSnapSpawnedYQuery(r *http.Request) gmSpawnResult {
 func (s *Server) gmSpawnAreaQuery(r *http.Request) gmAreaSpawnResult {
 	// gm-mon server slice: place count monsters inside the x1/z1..x2/z2 rect
 	// (min gap apart); spawned only counts real spawns, never the request.
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	no, _ := strconv.Atoi(q.Get("no"))
 	if no <= 0 {
 		return gmAreaSpawnResult{OK: false, Msg: "missing monster no", Failed: 0}
@@ -1806,7 +1922,7 @@ func (s *Server) gmActCodesJSON() []any {
 	rows := s.FreeActCodes(200)
 	out := make([]any, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, map[string]any{"code": r.Code, "batch": r.Batch, "free": r.UsedAt == 0})
+		out = append(out, map[string]any{"code": r.Code, "used": false, "usedBy": "", "batch": r.Batch})
 	}
 	return out
 }
@@ -1876,7 +1992,7 @@ type gmItemAttrResult struct {
 }
 
 func (s *Server) gmItemAttrQuery(r *http.Request) gmItemAttrResult {
-	q := r.URL.Query()
+	q := gmOverlayBody(r)
 	name := q.Get("name")
 	if name == "" {
 		return gmItemAttrResult{OK: false, Msg: "missing name"}

@@ -81,14 +81,17 @@ func TestGMThirdTabAPIs(t *testing.T) {
 		t.Errorf("give unknown char: want ok=false, got %v", r)
 	}
 
-	// notice: missing msg -> transparent failure; real broadcast path on empty
-	// world reports 0 chars, not a fake OK.
-	if r := gmThirdCall(t, s, s.gmNoticeHandler, "/gm/api/notice"); r["ok"] != false {
-		t.Errorf("notice missing msg: want ok=false, got %v", r)
+	// notice: missing msg -> ORIG gmMux.func28 normalize failure = 400
+	// (gm-orig-fullreplica); real broadcast path on empty world reports
+	// sent=0 (ORIG reply keys text/sent/bytes/skipped), not a fake OK.
+	rec := httptest.NewRecorder()
+	s.gmNoticeHandler(rec, httptest.NewRequest("GET", "/gm/api/notice", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("notice missing msg: want http 400, got %d body=%s", rec.Code, rec.Body.String())
 	}
 	r := gmThirdCall(t, s, s.gmNoticeHandler, "/gm/api/notice?msg=hi")
-	if r["ok"] != true || r["total"] != float64(0) {
-		t.Errorf("notice empty world: want ok=true total=0, got %v", r)
+	if r["ok"] != true || r["sent"] != float64(0) || r["text"] != "hi" {
+		t.Errorf("notice empty world: want ok=true sent=0 text=hi, got %v", r)
 	}
 
 	// rate: read returns current multipliers; set changes the exp getter;
@@ -127,8 +130,8 @@ func TestGMThirdTabAPIs(t *testing.T) {
 	}
 
 	// act: list ok; grant without name -> transparent failure.
-	if r := gmThirdCall(t, s, s.gmActCodeHandler, "/gm/api/actcode"); r["ok"] != true || r["actcodes"] == nil {
-		t.Errorf("actcode list: want ok=true actcodes set, got %v", r)
+	if r := gmThirdCall(t, s, s.gmActCodeHandler, "/gm/api/actcode"); r["ok"] != true || r["codes"] == nil {
+		t.Errorf("actcode list: want ok=true codes set (ORIG func29 key), got %v", r)
 	}
 	if r := gmThirdCall(t, s, s.gmActCodeGrantHandler, "/gm/api/actcode/grant"); r["ok"] != false {
 		t.Errorf("actcode grant missing name: want ok=false, got %v", r)
