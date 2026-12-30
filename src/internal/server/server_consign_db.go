@@ -148,9 +148,10 @@ func (s *Server) consignReconsign(sess *session.Session, e *aoiEntry, body []byt
 
 // consignSettleDue: ORIG lazy settle (@0x9ade20), called at UI-open time
 // from consignRefresh. Expired (state 0 past endT) -> state 2; buyback
-// reclaimable (state 2 past endT+interval, 7d window, 200 cap) -> state 3.
-// Returns the expired count. The ORIG buyback cash credit (dakCreditCash
-// @L226) is UNKNOWN in amount — log-only here, no economy invention.
+// reclaimable (state 2 past endT+interval, 7d window, 200 cap) -> state 3,
+// credited a FIXED 1 coin per row via dakCreditCash (ORIG 0x9ae2b8
+// `mov $0x1,%edi` before call 0x9ae2d3 — not the listing price).
+// Returns the expired count.
 func (s *Server) consignSettleDue(e *aoiEntry) int {
 	if s.Store == nil || e == nil {
 		return 0
@@ -179,7 +180,11 @@ func (s *Server) consignSettleDue(e *aoiEntry) int {
 			slog.Printf("consignSettleDue: state3 dbid=%s: %v", r.DbID, err)
 			continue
 		}
-		slog.Printf("consignSettleDue: owner=%q dbid=%s -> state 3 (buyback; cash credit UNKNOWN, log-only)", e.Name, r.DbID)
+		// ORIG credits a fixed 1 coin per reclaimed row (0x9ae2b8
+		// `mov $0x1,%edi` → dakCreditCash@0x9d17e0), not the listing
+		// price; notice fmt @0xd3b4e8. dakCreditCash pushes the 0x58
+		// cash prop and persists role cash (DB write-back 0x778960).
+		s.dakCreditCash(e, 1, fmt.Sprintf("★[寄售] %s 到期未取回 ⇒ 系统按 %d 币回收 dbId=%s（物品已消失，钱已入袋）", e.Name, 1, r.DbID))
 	}
 	return settled
 }
