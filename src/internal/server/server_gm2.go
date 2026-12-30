@@ -132,7 +132,7 @@ func (s *Server) gmBanHandler(w http.ResponseWriter, r *http.Request) {
 	// Kick the live session.
 	if e := s.findEntryByName(name); e != nil && e.Sess != nil {
 		s.onDisconnect(e.Sess)
-		s.dropSessionLocked(e.Sess.Tag)
+		s.dropSessionLocked(e.Sess.Tag, "closed")
 	}
 	gmWriteJSON(w, map[string]any{"ok": true, "msg": fmt.Sprintf("banned %s until %s", name, until.Format(time.RFC3339)), "ban": ban})
 }

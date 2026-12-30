@@ -1925,7 +1925,7 @@ func (s *Server) leaveStaleAccountEntry(sess *session.Session) {
 		// ORIG aoiLeave.c:110 deletes the world entry inside aoiLeave; Go's
 		// teardown point is freeEntry.
 		s.freeEntry(old)
-		s.dropSessionLocked(old.Sess.Tag)
+		s.dropSessionLocked(old.Sess.Tag, "closed")
 	}
 }
 

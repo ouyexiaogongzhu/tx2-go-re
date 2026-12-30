@@ -700,7 +700,7 @@ func (s *Server) sessionsSnapshot() []*session.Session {
 	return out
 }
 
-func (s *Server) dropSessionLocked(key string) {
+func (s *Server) dropSessionLocked(key, reason string) {
 	s.mu.Lock()
 	ss := s.sessions[key]
 	delete(s.sessions, key)
@@ -727,6 +727,18 @@ func (s *Server) dropSessionLocked(key string) {
 		// with zero call sites the ring only died via the idleTTL sweep.
 		blackbox.Release(bbID(ss))
 	}
+	// udp-session-drop-log (20261230): 統一斷線欄位供監控按原因歸類——
+	// 舊輸出只有 `斷線 frameSummary`／`session dropped`，掃 disconnect/
+	// 掉线/斷開/close 全零命中（T01 session 盲區）。
+	idleSec := 0
+	if ss != nil && !ss.LastSeen.IsZero() {
+		idleSec = int(time.Since(ss.LastSeen).Seconds())
+	}
+	char := ""
+	if ss != nil {
+		char = ss.Selected
+	}
+	s.Log.Infof("session-drop conn=%s char=%s reason=%s idle_s=%d", key, char, reason, idleSec)
 	// frame-fields: disconnect line, same shape as the 5s summary loop.
 	s.Log.Infof("斷線 frameSummary %s", frameSummaryLine(ss))
 	for _, k := range keys {
@@ -761,7 +773,7 @@ func (s *Server) ReapIdleSessions(maxIdle time.Duration) {
 		}
 		reaped[ss] = true
 		s.onDisconnect(ss)
-		s.dropSessionLocked(ss.Tag)
+		s.dropSessionLocked(ss.Tag, "timeout")
 	}
 }
 
@@ -876,7 +888,7 @@ func (s *Server) claimSessionForBaseAppLocked(key string, basePeer *net.UDPAddr)
 	return sess
 }
 
-func (s *Server) releaseSessionStateLocked(key string) { s.dropSessionLocked(key) }
+func (s *Server) releaseSessionStateLocked(key string) { s.dropSessionLocked(key, "closed") }
 
 func (s *Server) sendAccountDisconnectLocked(key string) {
 	if ss := s.getSession(key); ss != nil {
@@ -932,7 +944,7 @@ func (s *Server) kickCharsLocked(pred func(*session.Session) bool, reason string
 			// and double-persisted the role.
 			s.freeEntry(e)
 		}
-		s.dropSessionLocked(ss.Tag)
+		s.dropSessionLocked(ss.Tag, "closed")
 		n++
 	}
 	slog.Printf("kickChars: %d (%s)", n, reason)
