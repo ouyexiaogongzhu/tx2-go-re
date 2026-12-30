@@ -43,7 +43,6 @@ func loadChainsLocked() {
 	if chainLoaded {
 		return
 	}
-	chainLoaded = true
 	root := dataRoot()
 	var doc chainGraphDoc
 	found := false
@@ -65,6 +64,9 @@ func loadChainsLocked() {
 	if !found {
 		return
 	}
+	// Mark loaded only after a successful read: an early miss (e.g. before
+	// TW2_ROOT is set in tests) must stay retryable.
+	chainLoaded = true
 	// quest:* rows own the shared local_id namespace: ring:/school: rows
 	// with the same local_id (school:1301 req_lv=10 shadowed quest:1301
 	// req_lv=1) used to overwrite them, gating lv-1 quest accepts. Load
