@@ -25,6 +25,7 @@ import (
 	"tx2/internal/cellmap"
 	"tx2/internal/cluster"
 	"tx2/internal/config"
+	"tx2/internal/itemdata"
 	"tx2/internal/logg"
 	"tx2/internal/obs"
 	"tx2/internal/protocol"
@@ -2207,8 +2208,30 @@ func (s *Server) logStaticCapacity() {
 	slog.Printf("static capacity: spaces=%d aliases=%d", len(s.ownSpaces), len(s.npcAliases))
 }
 
-func (s *Server) logUnimplementedConsumable(itemID int) {
-	slog.Printf("unimplemented consumable item=%d", itemID)
+// logUnimplementedConsumable — decompile-verified (tw2server 0xae6180): ORIG
+// caller onUseCommonItem (0xb01a60) routes every non-skillbook / non-mount /
+// non-restorative 0x95 use here — pure logging, no state change, item not
+// consumed. Three ORIG format variants keyed on the item row: cure-disease
+// (Dst != 0), food (Hp > 0 || Sp > 0), default. A nil row keeps the default
+// format with zeros (ORIG dereferences the row unconditionally there —
+// call-site invariant; decompiler ambiguity, nil-guarded here).
+func (s *Server) logUnimplementedConsumable(e *aoiEntry, it *itemdata.Item, page, pos, id int) {
+	name := itemdata.NameCN(id)
+	switch {
+	case it != nil && it.Dst != 0:
+		slog.Printf("★[使用道具] %s 使用 page=%d pos=%d 物品 %d(%s) **解状态药**（dst=%d）—— 本轮未实现（需要状态系统的逆操作），不扣道具",
+			e.Name, page, pos, id, name, it.Dst)
+	case it != nil && (it.Hp > 0 || it.Sp > 0):
+		slog.Printf("★[使用道具] %s 使用 page=%d pos=%d 物品 %d(%s) **食物**（hp=%d/秒 sp=%d/秒 × %d 秒）—— TW2_FOOD=0 ⇒ 进食分支已关（R328 之前的行为），不扣道具",
+			e.Name, page, pos, id, name, it.Hp, it.Sp, it.FoodTime)
+	default:
+		ty, st := 0, 0
+		if it != nil {
+			ty, st = it.Type, it.Stype
+		}
+		slog.Printf("★[使用道具] %s 使用 page=%d pos=%d 物品 %d(%s) type=%d stype=%d —— **非技能书/非坐骑/非恢复药，本轮未实现**这类小的使用效果（已登记 0x95，不静默丢包）",
+			e.Name, page, pos, id, name, ty, st)
+	}
 }
 
 func (s *Server) idleForR508() time.Duration { return 0 }
