@@ -2688,8 +2688,11 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 		attribute.Int("tx2.space_id", int(e.SpaceID)))
 	slog.Printf("select %q eid=%d space=%d", c.Name, eid, c.SpaceID)
 	// bind2 (0x491533 crash, VM 76b31ae4): ORIG sends a 0x82 characterDetail
-	// row on EVERY select/create completion (golden-1222 create: frames.json
-	// #1205 C2 -> #1218 row). The client LoginReplyHandler (0x48eb90)
+	// row on CREATE completion only (golden-1222 create: frames.json #1205 C2
+	// -> #1218 row; NOT on a C3 select — orig_fresh_20261218.log:55-58,
+	// golden-1222 sniff.log +361.338; the cold select keeps C3DetailRowSent
+	// set so this branch stays on the create path). The client
+	// LoginReplyHandler (0x48eb90)
 	// stores the row first byte - entityID u32 LE, must be 1 - into the
 	// bind record at [0x21]; on timeout it writes 2 (0x48c0f0) and bind
 	// 0x490b90 skips the copy path, leaving [esi+0x1ddc] null so the first
@@ -4865,13 +4868,16 @@ func onSelectCharWrapped(s *Server, sess *session.Session, body []byte) {
 	// paced bundle-end flag6 = double 0080 flag6 -> client loading FSM reset
 	// mid-entry -> 0x460CB3 crash 0.34s after the 2nd flag6 (session 35459,
 	// 06.648 + 09.394). D12r1 (2026-12-22).
-	// H3 (crash 0x491533, live C3 11.068 -> 0005 11.073 -> 0x82 11.079): the
-	// client consumes its pending bind record at the 0005 RESET on the
-	// select-entry path, so a 0x82 after the RESET leaves [0x21]!=1 and bind
-	// stays 0. Golden order is 0x82 first (frames.json #1218 / #1305-1313):
-	// send the characterDetail row BEFORE the immediate RESET below;
-	// selectCharacterImpl skips its duplicate via C3DetailRowSent.
-	s.rawSend(sess, mercFrame(0x82, charlistDetailRowFinal(found, byte(found.Birthplace))))
+	// CHARDUP (phantom dup, session :56565 2026-12-30): ORIG sends NO 0x82 on
+	// a C3 select — orig_fresh_20261218.log:55-58 (C3 "ProbeChar" -> 9c01 ack
+	// + bare 000500 only) and golden-1222 sniff.log (the create-completion
+	// 0x82 at +360.655 is the session's LAST 0x82; the C3 at +361.338 draws
+	// ack only). The old bind2/H3 select-time row appended a second same-name
+	// card to the client's already-built charlist -> phantom duplicate at
+	// world entry (DB has no dup row). Bind record [0x21] is satisfied by the
+	// charlist-phase eid=1 rows (G13); the 0x491533 crash root cause was the
+	// leaveAoI 6B short form (Lane 86, 53008242), not a missing select row.
+	// Keep C3DetailRowSent=true so selectCharacterImpl skips its row too.
 	sess.C3DetailRowSent = true
 	s.sendClientInterfaceFixed(sess, 0x05, []byte{0})
 	// B9 (audit/b9-2122): mark the immediate 0005 as already sent so
