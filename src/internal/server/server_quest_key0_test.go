@@ -87,9 +87,11 @@ func key0ChainPair(t *testing.T) (qid, next int) {
 	return fallback, questdata.NextInChain(fallback)
 }
 
-// TestQuestCompleteKeyedDownlinkReachesLoopback — completion path: finish,
-// progress state=2 and the chain-next dialog must land with the session key
-// in the b801 header slot, and nothing key0-shaped may escape.
+// TestQuestCompleteKeyedDownlinkReachesLoopback — completion path: the f2
+// flag push and finish must land with the session key in the b801 header
+// slot, and nothing key0-shaped may escape. ORIG's complete path
+// (onQuestCompleteIE.c:341/506) sends no 0x59 state=2 and no chain-next
+// dialog — lane 76 G3/G4 pins their absence.
 func TestQuestCompleteKeyedDownlinkReachesLoopback(t *testing.T) {
 	qid, next := key0ChainPair(t)
 	s, sess, rx := c2c3AckHarness(t, "v", nil, key0TestKey, 7)
@@ -100,17 +102,26 @@ func TestQuestCompleteKeyedDownlinkReachesLoopback(t *testing.T) {
 
 	frames := key0Capture(t, rx)
 	want := [][]byte{
+		protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), e.QuestFlags, uint64(key0TestKey), 0),
 		protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, uint64(key0TestKey)),
-		protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2, map[uint64]int64{1: 1}, 0, uint64(key0TestKey)),
-		protocol.BuildNpcDialog(uint32(e.WireEID), npcDialogParam1222, "", 2,
-			[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}},
-			0, uint64(key0TestKey)),
 	}
 	// fix/chanwrap：以真線形（9c01 封裝）比對，seq/echo 不 pin。
 	for i, w := range want {
 		if n := chanWrapMatchCount(frames, w, key0TestKey); n < 1 {
 			t.Fatalf("completion frame %d missing on loopback (captured %d):\n want inner %x%s",
 				i, len(frames), w[6:len(w)-4], key0Hexes(frames))
+		}
+	}
+	removed := [][]byte{
+		protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2, map[uint64]int64{1: 1}, 0, uint64(key0TestKey)),
+		protocol.BuildNpcDialog(uint32(e.WireEID), npcDialogParam1222, "", 2,
+			[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}},
+			0, uint64(key0TestKey)),
+	}
+	for i, w := range removed {
+		if n := chanWrapMatchCount(frames, w, key0TestKey); n != 0 {
+			t.Fatalf("removed completion frame %d still sent (ORIG onQuestCompleteIE has none):%s",
+				i, key0Hexes(frames))
 		}
 	}
 	key0AssertNoZeroKey(t, frames, "questComplete")

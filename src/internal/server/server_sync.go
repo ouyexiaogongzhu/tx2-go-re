@@ -1094,27 +1094,23 @@ func (s *Server) pushPP(e *aoiEntry) {
 	slog.Printf("pushPP: eid=%d pushed", e.EID)
 }
 
-// questFlagSlots — ORIG packs completed quest ids into a u32 bit array:
-// slot = qid>>5, bit = qid&31 (server--__*Server.onQuestCompleteIE.c:
-// v92 = questID>>5 grows the avatar +0xf8 slice, v100 = 1<<(questID&0x1f)
-// ORs the bit). Cross-checked against families.csv real f2 frames:
-// 1301→slot40 bit21 (0x200000), 1301+1302→0x600000; array length =
-// max slot+1 (41 slots for the captured session).
-func questFlagSlots(done []int) []uint32 {
-	if len(done) == 0 {
-		return nil
-	}
-	maxSlot := 0
-	for _, q := range done {
-		if sl := q >> 5; sl > maxSlot {
-			maxSlot = sl
+// questFlagsForPush — the done bitmap (e.QuestFlags) is pushed verbatim;
+// nil when no bit is set (legacy rows carry all-zero questFlags=[0,0], and
+// ORIG only sends f2 once a completion has stamped a bit).
+func questFlagsForPush(e *aoiEntry) []uint32 {
+	for _, w := range e.QuestFlags {
+		if w != 0 {
+			return e.QuestFlags
 		}
 	}
-	slots := make([]uint32, maxSlot+1)
-	for _, q := range done {
-		slots[q>>5] |= 1 << (uint(q) & 31)
-	}
-	return slots
+	return nil
+}
+
+// questDoneBit — done bitmap read: slot=qid>>5, bit=1<<(qid&31)
+// (ORIG onQuestCompleteIE.c:288/317). Replaces the session-scoped QuestDone
+// list; the bitmap persists in the questFlags column across relogin.
+func questDoneBit(e *aoiEntry, qid int) bool {
+	return qid>>5 < len(e.QuestFlags) && e.QuestFlags[qid>>5]&(1<<(uint(qid)&31)) != 0
 }
 
 // sig-inferred: tx2/internal/server.(*Server).pushQiXingReliveQuest
@@ -1129,7 +1125,7 @@ func (s *Server) pushQiXingReliveQuest(e *aoiEntry) {
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	// f2 pair (lane ㉓): real captures pair f1→f2 (same ms, seq+1,
 	// families.csv 5+1 pairs). No completed quests → no send (⑰ c1 rule).
-	if flags := questFlagSlots(e.QuestDone); len(flags) > 0 {
+	if flags := questFlagsForPush(e); len(flags) > 0 {
 		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
 	}
 	slog.Printf("pushQiXingReliveQuest: eid=%d pushed", e.EID)
@@ -1146,7 +1142,7 @@ func (s *Server) pushQuestList(e *aoiEntry) {
 	// a5 key slot — key0 would be gate-dropped (see questAccept).
 	s.rawSend(e.Sess, protocol.BuildQuestsPropUpdate(uint32(e.WireEID), nil, uint64(e.Sess.ChannelKey), 0))
 	// f2 pair (lane ㉓): same rule as pushQiXingReliveQuest above.
-	if flags := questFlagSlots(e.QuestDone); len(flags) > 0 {
+	if flags := questFlagsForPush(e); len(flags) > 0 {
 		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), flags, uint64(e.Sess.ChannelKey), 0))
 	}
 	slog.Printf("pushQuestList: eid=%d pushed", e.EID)

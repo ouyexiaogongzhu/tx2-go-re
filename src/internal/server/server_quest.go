@@ -237,7 +237,7 @@ func (s *Server) onQuestCompleteReal(sess *session.Session, body []byte) {
 }
 
 // questComplete: turn-in — verify the quest is held, pay out money/exp/items,
-// drop it from the active list, push the updated list, offer the chain next.
+// drop it from the active list, stamp the done bitmap, push the updated list.
 func (s *Server) questComplete(e *aoiEntry, qid int) {
 	if e == nil || qid <= 0 {
 		return
@@ -303,22 +303,30 @@ func (s *Server) questComplete(e *aoiEntry, qid int) {
 		e.Level = lv
 	}
 	s.grantQuestItems(e, qid)
-	// Remove from active list; remember completion so NPC offers skip it
-	// (user report 2026-12-29: completed 1301 was re-offered unchanged).
+	// Remove from active list; stamp the ORIG done bitmap so NPC offers skip
+	// the quest and relogin keeps it (user report 2026-12-29: completed 1301
+	// was re-offered unchanged).
 	e.Quests = append(e.Quests[:idx], e.Quests[idx+1:]...)
-	e.QuestDone = append(e.QuestDone, qid)
+	// G1 (ORIG onQuestCompleteIE.c:283-336): done bitmap slot=qid>>5,
+	// bit=1<<(qid&31); the avatar +0xf8 word slice grows to slot+1, zero fill.
+	if slot := qid >> 5; slot >= len(e.QuestFlags) {
+		grown := make([]uint32, slot+1)
+		copy(grown, e.QuestFlags)
+		e.QuestFlags = grown
+	}
+	e.QuestFlags[qid>>5] |= 1 << (uint(qid) & 31)
 	s.pushQuestListReal(e)
 	if e.Sess != nil {
 		// Same gate rule as questAccept: entity-method frames take the a6
 		// key slot — key0 would be gate-dropped.
+		// G1 continued (ORIG :341-392): the fresh bitmap goes out as f2
+		// before BuildFinishQuest (:506).
+		s.rawSend(e.Sess, protocol.BuildQuestFlagPropUpdate(uint32(e.WireEID), e.QuestFlags, uint64(e.Sess.ChannelKey), 0))
 		s.rawSend(e.Sess, protocol.BuildFinishQuest(uint32(e.WireEID), uint16(qid), 0, uint64(e.Sess.ChannelKey)))
-		s.rawSend(e.Sess, protocol.BuildQuestDataUpdate(uint32(e.WireEID), uint16(qid), 2,
-			map[uint64]int64{1: 1}, 0, uint64(e.Sess.ChannelKey)))
-		// Chain next offer.
-		if next := questdata.NextInChain(qid); next > 0 {
-			s.rawSend(e.Sess, protocol.BuildNpcDialog(uint32(e.WireEID), npcDialogParam1222, "", 2,
-				[]protocol.NpcOption{{Value: next, Text: fmt.Sprintf("継続任務:%s", questNameOrID(next)), Flag: 0}}, 0, uint64(e.Sess.ChannelKey)))
-		}
+		// G3/G4: no 0x59 QuestDataUpdate state=2 and no chain-next auto-offer
+		// here — ORIG's complete path (pseudo onQuestCompleteIE.c
+		// :267/282/341/392/400/434/506/572/593) ends at grantItems; both
+		// frames had no ORIG counterpart (72 report §5).
 	}
 	s.saveQuestsNow(e)
 	slog.Printf("quest complete: char=%q q=%d (%s) money+=%d exp+=%d remaining=%d",

@@ -226,13 +226,9 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 		level = e.Level
 	}
 	have := map[int]bool{}
-	done := map[int]bool{}
 	if e != nil {
 		for _, q := range e.Quests {
 			have[q] = true
-		}
-		for _, q := range e.QuestDone {
-			done[q] = true
 		}
 	}
 	var opts []protocol.NpcOption
@@ -245,10 +241,11 @@ func (s *Server) npcDialogOptions(e *aoiEntry, placeID int, row npcdata.Spawn) [
 			}
 			opts = append(opts, protocol.NpcOption{Value: q, Text: fmt.Sprintf("完成任務:%s", questNameOrID(q)), Flag: 1})
 		}
-		// Offers: chain quests at/under level not yet taken.
+		// Offers: chain quests at/under level not yet taken or done
+		// (done = persisted flag bitmap, questDoneBit).
 		n := 0
 		for _, q := range questdata.AllChainIDs() {
-			if have[q] || done[q] || n >= 8 {
+			if have[q] || (e != nil && questDoneBit(e, q)) || n >= 8 {
 				continue
 			}
 			if rl := questdata.ReqLv(q); rl > 0 && rl > level+2 {
