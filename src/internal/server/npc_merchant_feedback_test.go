@@ -119,3 +119,45 @@ func TestMerchantUseNonShopKeepsDialog(t *testing.T) {
 		t.Fatal("no log buffer")
 	}
 }
+
+
+// TestBatch7CustosBankUseOpensDialogNotShop — batch7 #33 major regression:
+// ORIG guideShopOf (guideShopOf.c:24) admits only EntityType=="SystemTrader".
+// 齊祿 placeId 75 (02-中原.json spaceNo=2) is a 钱庄 row with EntityType
+// Custos — the 0x80 use must open the b3 dialog, never the stall window
+// (0x80 stall_open / 0xd8 cash push).
+func TestBatch7CustosBankUseOpensDialogNotShop(t *testing.T) {
+	guideTestRoot(t)
+	s, sess, rx := c2c3AckHarness(t, "v", nil, 0x32850cc3, 7)
+	e := d20WorldEntry(s, sess)
+	e.SpaceID = 2 // 齊祿 lives in 中原 (spaceNo=2)
+
+	s.dispatchIE(sess, &protocol.IE{ID: 0x80, Body: merchantGuideUseBody(0x210000|75), Len: 4})
+	frames := key0Capture(t, rx)
+
+	// mid reads the CI msgID: frames arrive either raw (f[0]) or under the
+	// 9c01 key wrap (f[6], after 9c01 + eid u32).
+	mid := func(f []byte) byte {
+		if len(f) > 6 && f[0] == 0x9c && f[1] == 0x01 {
+			return f[6]
+		}
+		if len(f) > 2 {
+			return f[0]
+		}
+		return 0
+	}
+	dialog := false
+	for _, f := range frames {
+		switch mid(f) {
+		case 0x80:
+			t.Fatalf("Custos 钱庄 use must not open the stall window (0x80):%s", key0Hexes(frames))
+		case 0xd8:
+			t.Fatalf("Custos 钱庄 use must not push cash 0xd8:%s", key0Hexes(frames))
+		case 0xb3:
+			dialog = true
+		}
+	}
+	if !dialog {
+		t.Fatalf("Custos 钱庄 use must open the b3 dialog:%s", key0Hexes(frames))
+	}
+}

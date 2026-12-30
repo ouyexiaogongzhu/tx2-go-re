@@ -512,7 +512,13 @@ func (s *Server) onGuideUse(sess *session.Session, body []byte) {
 			// answer ever followed). stall_open echoes the clicked guide eid
 			// so the follow-up 0x81/0x82/0x83-0x85 frames re-resolve
 			// stallShopByEid.
-			if guidenpc.FunctionFamily(row.Function, row.EntityType) == "shop" {
+			// BATCH7-MINFIXES 2026-12-30 (#33 major): ORIG guideShopOf
+			// (guideShopOf.c:24) admits only EntityType=="SystemTrader"
+			// (len 0xc + "SystemTr"/"ader"); Function=="钱庄" rows are
+			// EntityType Custos (19 rows) and must fall through to the
+			// dialog, never open a shop. FunctionFamily("钱庄")=="shop"
+			// was too wide.
+			if row.EntityType == "SystemTrader" {
 				eid := uint32(eidOfBody(body))
 				s.registerStallShop(eid, placeID, row.RoleName, guidenpc.ShopItemsOf(placeID))
 				if sh := stallShopByEid(eid); sh != nil {
