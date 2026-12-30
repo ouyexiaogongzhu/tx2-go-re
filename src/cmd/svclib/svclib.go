@@ -463,6 +463,29 @@ func PidsByName(name string) []int {
 	return pids
 }
 
+// PidExe resolves /proc/<pid>/exe to the binary path. ok=false for dead,
+// zombie (the exe link is already gone) or pid==self. A " (deleted)" suffix
+// is trimmed so a binary overwritten on disk still matches by path.
+func PidExe(pid int) (string, bool) {
+	if pid <= 0 || pid == os.Getpid() {
+		return "", false
+	}
+	dst, err := os.Readlink("/proc/" + strconv.Itoa(pid) + "/exe")
+	if err != nil {
+		return "", false
+	}
+	return strings.TrimSuffix(dst, " (deleted)"), true
+}
+
+// IsExe reports whether pid is a live (non-zombie) process running exactly
+// exePath. Bounds stop sweeps to this conf's own children (#28: the old
+// machine-wide pgrep -x killed same-named services of other confs; a stale
+// pid file reused by an unrelated pid also matched).
+func IsExe(pid int, exePath string) bool {
+	dst, ok := PidExe(pid)
+	return ok && dst == exePath
+}
+
 // SignalPid sends sig to an explicit pid, refusing to signal ourselves or
 // non-positive pids (pgrep output may include garbage on a busy host).
 func SignalPid(pid int, sig syscall.Signal) error {
