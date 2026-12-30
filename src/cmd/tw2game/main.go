@@ -5,12 +5,14 @@ package main
 import "tx2/internal/console"
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
 
 	"tx2/cmd/svclib"
 	"tx2/internal/cluster"
+	"tx2/internal/obstrace"
 	"tx2/internal/worldclock"
 )
 
@@ -23,6 +25,11 @@ func main() {
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2game starting (%s)", svclib.Version)
 	svclib.EmitManifest(lg, *name, "none", "")
+
+	// svc.boot（chat/team 前例）：game 進程級 span，令進程喺本地 file sink
+	// 可見；此進程只擁有 worldclock，session/persist span 喺 server 包。
+	_, span := obstrace.StartSpan(context.Background(), "svc.boot")
+	span.End()
 
 	worldclock.SetAuthoritative(true)
 	lg.Infof("worldclock authoritative: %s", worldclock.Describe())

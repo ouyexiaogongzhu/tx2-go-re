@@ -5,6 +5,7 @@ package main
 import "tx2/internal/console"
 
 import (
+	"context"
 	"database/sql"
 	"flag"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"tx2/internal/cluster"
 	"tx2/internal/config"
 	"tx2/internal/logg"
+	"tx2/internal/obstrace"
 	"tx2/internal/remotedb"
 	"tx2/internal/server"
 	"tx2/internal/store"
@@ -32,6 +34,11 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2map starting (%s)", svclib.Version)
+
+	// svc.boot（chat/team 前例）：tw2map 進程級 span，令進程喺本地 file sink
+	// 可見；map 活躍路徑 span（map.spawned_tick）喺 server 包，唔重複 hook。
+	_, span := obstrace.StartSpan(context.Background(), "svc.boot")
+	span.End()
 
 	// Bind the space's UDP port from ports.xml unless overridden.
 	mapPort := 0

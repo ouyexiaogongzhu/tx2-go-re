@@ -5,6 +5,7 @@ package main
 import "tx2/internal/console"
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"tx2/cmd/svclib"
 	"tx2/internal/cluster"
 	"tx2/internal/config"
+	"tx2/internal/obstrace"
 	"tx2/internal/remotedb"
 	"tx2/internal/store"
 )
@@ -25,6 +27,11 @@ func main() {
 
 	lg := svclib.NewLogger(*name, "")
 	lg.Infof("tw2dbmgr starting (%s)", svclib.Version)
+
+	// svc.boot（chat/team 前例）：dbmgr 進程級 span，令進程喺本地 file sink
+	// 可見；存檔路徑 span（db.query/db.exec）已喺 remotedb wire.go，唔重複 hook。
+	_, span := obstrace.StartSpan(context.Background(), "svc.boot")
+	span.End()
 
 	// SQLite owner.
 	schema := ""
