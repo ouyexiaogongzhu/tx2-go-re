@@ -48,6 +48,9 @@ func TestGMTokenAuth(t *testing.T) {
 			if gotOK != tc.wantOK {
 				t.Fatalf("wantOK=%v got code=%d body=%s", tc.wantOK, rec.Code, rec.Body.String())
 			}
+			if !tc.wantOK && rec.Code != http.StatusUnauthorized {
+				t.Fatalf("deny code = %d, want 401", rec.Code)
+			}
 		})
 	}
 }

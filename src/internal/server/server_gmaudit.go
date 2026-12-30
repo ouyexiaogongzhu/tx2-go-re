@@ -43,8 +43,13 @@ func gmTokenAuth(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		gmWriteJSON(w, map[string]any{"ok": false, "msg": "gm token required (?token=*** or Authorization: Bearer)"})
+		// 401 (not 200): monitoring keys off the status line; and the
+		// challenge header must precede the body write or it is dropped.
+		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("WWW-Authenticate", "Bearer realm=tx2gm")
+		w.WriteHeader(http.StatusUnauthorized)
+		b, _ := json.Marshal(map[string]any{"ok": false, "msg": "gm token required (?token=*** or Authorization: Bearer)"})
+		_, _ = w.Write(b)
 	})
 }
 

@@ -28,6 +28,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"tx2/cmd/svclib"
@@ -41,6 +42,10 @@ type gmServer struct {
 	targets []string
 	client  *http.Client
 	access  *log.Logger
+	// task #19 monitoring: total requests, token-denied requests, and
+	// forwarded command (POST) requests.
+	reqs, denied, cmds atomic.Int64
+	started            time.Time
 }
 
 func newGmServer(targets []string) *gmServer {
@@ -48,6 +53,7 @@ func newGmServer(targets []string) *gmServer {
 		targets: targets,
 		client:  &http.Client{Timeout: 8 * time.Second},
 		access:  log.New(os.Stdout, "[gm-access] ", log.LstdFlags|log.Lmicroseconds),
+		started: time.Now(),
 	}
 }
 
@@ -82,6 +88,17 @@ func main() {
 	go func() {
 		if err := http.Serve(ln, gms.accessLog(mux)); err != nil && err != http.ErrServerClosed {
 			lg.Errorf("gm http: %v", err)
+		}
+	}()
+
+	// task #19: 60s heartbeat with the request/command/deny counters.
+	go func() {
+		t := time.NewTicker(60 * time.Second)
+		defer t.Stop()
+		for range t.C {
+			lg.Infof("gm hb uptime=%s reqs=%d denied=%d cmds=%d targets=%d",
+				time.Since(gms.started).Round(time.Second),
+				gms.reqs.Load(), gms.denied.Load(), gms.cmds.Load(), len(gms.targets))
 		}
 	}()
 
@@ -352,14 +369,33 @@ func (g *gmServer) writeJSON(w http.ResponseWriter, v any) {
 }
 
 // accessLog mirrors gmServer.accessLog.c + statusRecorder.c: one line per
-// request with method, path, status, duration.
+// request with method, path, status, duration, client ip. The shared token
+// is redacted from the logged URI (secret must not land in logs).
 func (g *gmServer) accessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sr := &statusRecorder{ResponseWriter: w, status: 200}
 		t0 := time.Now()
 		next.ServeHTTP(sr, r)
-		g.access.Printf("%s %s -> %d (%s) targets=%d", r.Method, r.URL.RequestURI(), sr.status,
-			time.Since(t0).Round(time.Millisecond), len(g.targets))
+		g.reqs.Add(1)
+		switch {
+		case sr.status == http.StatusUnauthorized:
+			g.denied.Add(1)
+		case r.Method == http.MethodPost:
+			g.cmds.Add(1)
+		}
+		uri := r.URL.RequestURI()
+		if r.URL.Query().Get("token") != "" {
+			q := r.URL.Query()
+			q.Del("token")
+			if rest := q.Encode(); rest != "" {
+				uri = r.URL.Path + "?" + rest + "&token=***"
+			} else {
+				uri = r.URL.Path + "?token=***"
+			}
+		}
+		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+		g.access.Printf("%s %s -> %d (%s) ip=%s targets=%d", r.Method, uri, sr.status,
+			time.Since(t0).Round(time.Millisecond), ip, len(g.targets))
 	})
 }
 
@@ -392,4 +428,3 @@ func rowSig(row any) string {
 func gmQueryEscape(s string) string { return url.QueryEscape(s) }
 
 var _ = gmQueryEscape
-var _ = net.SplitHostPort
