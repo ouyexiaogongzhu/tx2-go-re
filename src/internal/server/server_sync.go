@@ -3,6 +3,8 @@ package server
 import (
 	"encoding/hex"
 	"math"
+	"os"
+	"strings"
 	"time"
 	"tx2/internal/config"
 	"tx2/internal/itemdata"
@@ -492,7 +494,10 @@ func (s *Server) onDiscardEquipment(sess *session.Session, body []byte) {
 	}
 }
 
-// sig-inferred: tx2/internal/server.(*Server).onDoEmote
+// decompile-grounded: tx2/internal/server.(*Server).onDoEmote
+// (ORIG 0xa7bec0 + ParseDoEmote 0xa7b800: body[0]=count, then count pickle
+// ints; (id,target)=(ints[0],ints[1]). Parse failure = ORIG error path
+// (log only, no push).
 func (s *Server) onDoEmote(sess *session.Session, body []byte) {
 	e := s.entryOfSession(sess)
 	slog.Printf("onDoEmote: tag=%q len=%d", sessTag(sess), len(body))
@@ -1011,7 +1016,16 @@ func (s *Server) pushCurveOnly(e *aoiEntry) {
 	slog.Printf("pushCurveOnly: eid=%d pushed", e.EID)
 }
 
-// sig-inferred: tx2/internal/server.(*Server).pushEmote
+// decompile-grounded: tx2/internal/server.(*Server).pushEmote
+// (ORIG 0xa7c480: emoteID/target passed through from the caller. (0,0)
+// reset/heartbeat does zero pushes under deploy defaults (TW2_EMOTE_* unset:
+// self-echo skipped at 0xd5487f, broadcast skipped at 0xd5690b; R469 client
+// UAF suspicion). Named emote = 0xF0 proper form (lane ㊱ golden) to self +
+// AOI broadcast via broadcastToViewersOfPlayer (ORIG func_0x00978500
+// per-viewer loop, same family as HP-after-hit/chat). Dedup gate
+// TW2_EMOTE_ALWAYS=='0' mirrors entry+0x448/+0x450 at 0xa7bec0; unset env
+// (deploy default) leaves it off. BuildEmoteProperty (0xEF) stays untouched
+// as the regression reference.)
 func (s *Server) pushEmote(e *aoiEntry, id, target int64) {
 	if e == nil {
 		return
@@ -1019,20 +1033,20 @@ func (s *Server) pushEmote(e *aoiEntry, id, target int64) {
 	if e.Sess == nil {
 		return
 	}
-	// (0,0) reset/heartbeat packet: ORIG pushEmote 0xa7c480 under deploy
-	// defaults (TW2_EMOTE_RESET_SELF/TW2_EMOTE_RESET unset) does zero pushes —
-	// skips the self-echo (0xd5487f) and the broadcast (0xd5690b). R469: the
-	// client stopActions on receiving it during normal running (high-frequency
-	// heartbeat) -> client UAF crash suspicion, hence never push.
 	if id == 0 && target == 0 {
 		return
 	}
-	// ㉟/㊱: 0xF0 proper form (propType 0x30, lead u32 2, pickle
-	// PROTO+STOP wrapped). BuildEmoteProperty (0xEF) stays untouched as the
-	// regression reference (golden169 pin green). No dedup - ORIG default
-	// (TW2_EMOTE_ALWAYS env semantics not ported).
-	s.rawSend(e.Sess, protocol.BuildEmotePropertyF0(uint32(e.WireEID), 1, 0, 0, 0))
-	slog.Printf("pushEmote: eid=%d pushed (f0)", e.EID)
+	if strings.TrimSpace(os.Getenv("TW2_EMOTE_ALWAYS")) == "0" &&
+		e.lastEmoteID == id && e.lastEmoteParam == target {
+		slog.Printf("pushEmote: eid=%d duplicate (id=%d target=%d) suppressed",
+			e.EID, id, target)
+		return
+	}
+	e.lastEmoteID, e.lastEmoteParam = id, target
+	frame := protocol.BuildEmotePropertyF0(uint32(e.WireEID), uint32(id), uint32(target), 0, 0)
+	s.rawSend(e.Sess, frame)
+	s.broadcastToViewersOfPlayer(e, frame)
+	slog.Printf("pushEmote: eid=%d id=%d target=%d pushed", e.EID, id, target)
 }
 
 // sig-inferred: tx2/internal/server.(*Server).pushEquipDurAt
