@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<server>
+  <public ip="127.0.0.1"/>
+  <ports login="18700" baseapp="18701" update="0" gm="18792"/>
+  <registry host="127.0.0.1" port="18710"/>
+  <db host="127.0.0.1" port="18720"/>
+  <maps>
+    <map space="1" name="jiangnan" port="18801"/>
+  </maps>
+</server>
