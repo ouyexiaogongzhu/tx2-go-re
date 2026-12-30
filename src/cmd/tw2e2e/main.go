@@ -89,6 +89,7 @@ func main() {
 	schema := flag.String("schema", "", "schema.sql for the inprocess store")
 	outdir := flag.String("outdir", "", "log dir (default logs/e2e-<ts>)")
 	timeout := flag.Duration("timeout", 20*time.Second, "per-wait deadline")
+	linger := flag.Duration("linger", 0, "keep capturing frames this long after the flow checks end (paced post-entry steps)")
 	flag.Parse()
 	origMode = *orig
 
@@ -100,12 +101,12 @@ func main() {
 	}
 
 	if *inprocess {
-		if err := runInProcess(*host, *loginPort, *basePort, *account, *password, *charName, *newChar, *db, *schema, *outdir, *timeout); err != nil {
+		if err := runInProcess(*host, *loginPort, *basePort, *account, *password, *charName, *newChar, *db, *schema, *outdir, *timeout, *linger); err != nil {
 			fmt.Fprintf(os.Stderr, "tw2e2e: %v\n", err)
 			os.Exit(1)
 		}
 	} else {
-		if err := runRemote(*host, *loginPort, *basePort, *account, *password, *charName, *newChar, *outdir, *timeout); err != nil {
+		if err := runRemote(*host, *loginPort, *basePort, *account, *password, *charName, *newChar, *outdir, *timeout, *linger); err != nil {
 			fmt.Fprintf(os.Stderr, "tw2e2e: %v\n", err)
 			os.Exit(1)
 		}
@@ -114,7 +115,7 @@ func main() {
 
 // ---------------------------------------------------------------- in-process
 
-func runInProcess(host string, loginPort, basePort int, account, password, charName, newChar, db, schema, outdir string, timeout time.Duration) error {
+func runInProcess(host string, loginPort, basePort int, account, password, charName, newChar, db, schema, outdir string, timeout time.Duration, linger time.Duration) error {
 	if db == "" {
 		db = filepath.Join(outdir, "tw2.db")
 	}
@@ -188,7 +189,7 @@ func runInProcess(host string, loginPort, basePort int, account, password, charN
 	defer srv.Stop()
 	time.Sleep(150 * time.Millisecond) // let readLoops settle
 
-	return runFlow(host, loginPort, basePort, account, password, charName, newChar, outdir, timeout)
+	return runFlow(host, loginPort, basePort, account, password, charName, newChar, outdir, timeout, linger)
 }
 
 func loopback(host string) string {
@@ -198,13 +199,13 @@ func loopback(host string) string {
 	return host
 }
 
-func runRemote(host string, loginPort, basePort int, account, password, charName, newChar, outdir string, timeout time.Duration) error {
-	return runFlow(host, loginPort, basePort, account, password, charName, newChar, outdir, timeout)
+func runRemote(host string, loginPort, basePort int, account, password, charName, newChar, outdir string, timeout time.Duration, linger time.Duration) error {
+	return runFlow(host, loginPort, basePort, account, password, charName, newChar, outdir, timeout, linger)
 }
 
 // ---------------------------------------------------------------- client flow
 
-func runFlow(host string, loginPort, basePort int, account, password, charName, newChar, outdir string, timeout time.Duration) error {
+func runFlow(host string, loginPort, basePort int, account, password, charName, newChar, outdir string, timeout time.Duration, linger time.Duration) error {
 	d := &driver{
 		login:    &net.UDPAddr{IP: net.ParseIP(host), Port: loginPort},
 		base:     &net.UDPAddr{IP: net.ParseIP(host), Port: basePort},
@@ -670,6 +671,11 @@ func runFlow(host string, loginPort, basePort int, account, password, charName, 
 	}
 	d.record("poseUpdate 0x0B accepted (session alive)", ack3 != nil, "")
 
+	// linger: paced post-entry steps (quest book +2.2s, exp/cash +2.3s)
+	// land after the flow's checks — keep the readLoop capturing.
+	if linger > 0 {
+		time.Sleep(linger)
+	}
 	return d.finish("")
 }
 

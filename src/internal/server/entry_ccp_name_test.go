@@ -71,10 +71,12 @@ func TestEntryReplay0007CarriesLiveName(t *testing.T) {
 	if !bytes.Equal(out[nameAt+1:nameAt+1+nl], liveName) {
 		t.Fatalf("name bytes=% x want % x", out[nameAt+1:nameAt+1+nl], liveName)
 	}
-	// head: envelope + 32B header unchanged; the 155B attr blob now follows
-	// the live char (fix/replay-0007, locked by entry_ccp_blob_test.go)
-	if !bytes.Equal(out[:36], doc[:36]) {
-		t.Fatal("envelope+32B header was modified")
+	// head: envelope + vehicle/space + orientation unchanged; header pos
+	// x/y/z now follows the live e.Pos (relogin-state-restore 2026-12-30,
+	// live-value assertion in entry_ccp_blob_test.go); the 155B attr blob
+	// follows the live char (fix/replay-0007, locked by entry_ccp_blob_test.go)
+	if !bytes.Equal(out[:12], doc[:12]) || !bytes.Equal(out[24:36], doc[24:36]) {
+		t.Fatal("envelope+32B header was modified outside the live pos")
 	}
 	nl0 := int(doc[nameAt])
 	tailOld := doc[nameAt+1+nl0:]

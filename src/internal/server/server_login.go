@@ -2715,11 +2715,15 @@ func (s *Server) selectCharacterImpl(sess *session.Session, name string, tryDedu
 	}
 	// world entry bundle (pk-9aade2be): synthesize coherent frame set
 	s.autoEnterAfterCreate(e)
-	// quest-book entry push (ORIG AdoptMigratedSession :415 ->
-	// portalTeleport.func3.c:56-77): the journal list + flag bitmap ride the
-	// entry burst; without it a relogin renders an empty quest book
-	// (tw2cluster-20261230.log repushQuestProgress quests=1 sent=0).
-	s.pushQuestBookEntry(e)
+	// quest-book entry push moved INTO autoEnterAfterCreate's paced schedule
+	// (relogin-state-restore 2026-12-30): at end-of-select the f1/f2 landed
+	// BEFORE the 0005 RESET + entry head (isolated probe1: f1 @#9, f2 @#10,
+	// RESET @#11) and the client's journal state was wiped — completed-chain
+	// quests re-offered (tw2cluster-20261230.log: T002 re-did 1301 at
+	// 13:39:54 after its 13:39:24 relogin). ORIG pushes after portalTeleport
+	// (AdoptMigratedSession :415 -> portalTeleport.func3.c:56-77), i.e.
+	// post-entry; the empty-journal fix (400b1ac2) is preserved, only its
+	// timing moved behind the RESET.
 }
 
 // autoEnterAfterCreate synthesizes the four world-entry frame classes the
@@ -2792,12 +2796,23 @@ func replayCCPNameRewrite(doc []byte, e *aoiEntry) []byte {
 	// fix/replay-0007: rebuild the whole orig155 body from the live char via
 	// the synth path's builder (protocol.buildCCPOrig155) — the golden-value
 	// build reproduces the doc byte-for-byte (entry_ccp_blob_test.go parity
-	// test), so header space/pos ride the doc (position-consistent with the
-	// replayed 9c33/ed storm) while blob lv/vitals/str/skills and tail
-	// load/str-run/cur-hp/sp/physique9 follow the live char.
+	// test), so the header space rides the doc while blob lv/vitals/str/
+	// skills and tail load/str-run/cur-hp/sp/physique9 follow the live char.
+	// relogin-state-restore (2026-12-30): the header POS rode the doc too
+	// (capture birthplace 1576.75,1,-302), so a relogged char's 0007
+	// createCellPlayer anchored it at spawn even though the D3 rewrite
+	// re-points the own 0x33s to e.Pos — the client honors the 0007 header
+	// (isolated probe1 frame #17 pos=doc while frame #19 0x33 pos=live;
+	// tw2cluster-20261230.log chars back at 出生點 with walked DB pos).
+	// ORIG createCellPlayer carries the cell's real pos and the synth path
+	// already does ([6]float32{e.Pos...}, server_login.go ccpCh): x/y/z go
+	// live; pitch/yaw/roll stay capture (cosmetic orientation).
 	var pos [6]float32
 	for i := range pos {
 		pos[i] = math.Float32frombits(binary.LittleEndian.Uint32(doc[12+4*i:]))
+	}
+	for i := 0; i < 3; i++ {
+		pos[i] = float32(e.Pos[i])
 	}
 	attrs := config.AttrBaseForLevelSchool(e.Level, e.School)
 	ch := protocol.CCPChar{
@@ -3552,6 +3567,33 @@ func (s *Server) autoEnterAfterCreate(e *aoiEntry) {
 			sess.B801ChanCtr++
 		}
 	}
+
+	// relogin-state-restore (2026-12-30): ORIG AdoptMigratedSession runs
+	// aoiEnter (:314) then portalTeleport (:415) and portalTeleport.func3
+	// pushes the quest journal AFTER the entry head — Go ran it pre-RESET
+	// (probe1 f1/f2 @#9/#10, 0005 RESET @#11) and the client journal reset.
+	// 2200ms = the func3 window on the golden anchors (storm 645..2156,
+	// own 33s 1161/1772/2369). The paced goroutine's world-membership and
+	// dead-client guards apply to these steps like every other one.
+	emitFn(2200, func() { s.pushQuestBookEntry(e) })
+	// exp/cash: the D6 attr block that carried them was D12-subtracted
+	// (ORIG live probe: zero attr blocks post-entry — its char had exp=0,
+	// consistent with the push-when->0 rule), so a relogin left the client
+	// exp bar at 0 while the DB held exp=80/140 (user report 2026-12-29,
+	// tw2cluster-20261230.log). Same cumulative-exp/cash builders
+	// questComplete uses mid-game (client-proven display; a5 key slot —
+	// key0 would be gate-dropped).
+	emitFn(2300, func() {
+		if e.Sess == nil {
+			return
+		}
+		if e.Exp > 0 {
+			s.rawSend(sess, protocol.BuildExpPropUpdate(uint32(e.WireEID), uint32(e.Exp), uint64(sess.ChannelKey), 0))
+		}
+		if e.Cash > 0 {
+			s.rawSend(sess, protocol.BuildCashPropUpdate(uint32(e.Cash), 0, uint64(sess.ChannelKey), 0))
+		}
+	})
 
 	sess.PreEntryDone = true
 	entFact("pre_entry_done", sess, e.Name, map[string]any{"value": true})

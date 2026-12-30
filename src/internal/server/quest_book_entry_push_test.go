@@ -52,14 +52,18 @@ func TestQuestBookEntryPushOnC3Select(t *testing.T) {
 
 	var frames [][]byte
 	buf := make([]byte, 65535)
-	deadline := time.Now().Add(1500 * time.Millisecond)
+	// relogin-state-restore (2026-12-30): the push is a paced post-entry
+	// step (+2.2s, after the 0005 RESET) — capture past it.
+	deadline := time.Now().Add(3800 * time.Millisecond)
 	for {
 		rx.SetReadDeadline(deadline)
 		n, _, err := rx.ReadFromUDP(buf)
 		if err != nil {
 			break
 		}
-		deadline = time.Now().Add(80 * time.Millisecond)
+		// paced entry delivery has >1s gaps between steps — a short idle
+		// timeout truncates the capture before the +2.2s push lands.
+		deadline = time.Now().Add(1200 * time.Millisecond)
 		frames = append(frames, append([]byte(nil), buf[:n]...))
 	}
 
