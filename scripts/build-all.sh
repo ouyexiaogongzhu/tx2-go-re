@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GO="${GO:-/home/vincent/go/bin/go}"
-SERVICES="tw2cluster tw2gate tw2map tw2dbmgr tw2game tw2chat tw2team"
+SERVICES="tw2cluster tw2gate tw2map tw2dbmgr tw2game tw2chat tw2team tw2actcode tw2gm"
 
 COMMIT="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
 DIRTY=false
