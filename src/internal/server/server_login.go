@@ -876,6 +876,25 @@ func (s *Server) onB8Channel(sess *session.Session, body []byte) {
 	if len(inner) >= 4 {
 		copy(sess.B8EchoTail[:], inner[len(inner)-4:])
 	}
+	// R2 (orig-spec-uplink-ack-20261231): a seq-only bundle [b8 01][key]
+	// [seq] carries no IEs — ORIG just echoes the 15B ack (pcap: reply in
+	// 1-3ms; 29,750 up b801 frames, tail u32 monotonic). 0x8D/0xF9/0xFA in
+	// the low byte are seq-counter artefacts, no op dispatch exists in any
+	// ORIG pseudo file. Early-return so the switch can't read the seq low
+	// byte as an IE id (the :989 'seq bytes as IE id' bug class).
+	if len(inner) == 4 {
+		ackId := sess.B801ChanCtr
+		s.chanSeqSend(sess, b8AckFrame(key, ackId, seq))
+		// ORIG live: the session's first b801 (the 10B empty bundle) draws
+		// 9c01 ack THEN the 0006 account entity. Mirror the flag side
+		// effects of the first-frame block below (first is declared there).
+		if !sess.SentAccountEntity {
+			sess.SentAccountEntity = true
+			sess.B801First = true
+			s.sendAccountEntityProvision(sess)
+		}
+		return
+	}
 	// Account cell methods ride the wrapper directly. IE framing is
 	// [id][len u8][body]; re-prepend the len byte so the existing
 	// [nameLen][name][rest] handlers parse the frame verbatim.
