@@ -1,0 +1,71 @@
+# fix-log 2026-12-31：wire type 修正＋0x9a/0x83/0xbd carrier 落地
+
+## 邏輯（根因/修法）
+
+### 1. 6cdab843 — wire type ids 修正（修復①）
+- 根因：怪物 client type 用 87，ORIG wire 實證 90（npcdata clientIndex 首位；
+  pk-8bd95898 846 createEntity 樣本＋pk-c022ef39 1.0.106 二進制交叉核）。
+  SystemTrader 119→122（pk-93061e89 CORRECTION）、boat fallback 44→42。
+- 修法：npcWireTypeOf 改 clientIndex 真值表；golden 測試期望值按 ORIG 實測改寫。
+
+### 2. 974fa8b6 — 0x9a funnel＋0x83 builders（修復③首段）
+- 根因：戰鬥通知/攻擊結果用舊 chat op／錯 mercury 封套。ORIG 實證：
+  系統文字全走 0x9a kind=1（142/142 幀 len≡5+textLen）；AttackResult 係
+  varlen [op][BE16][27B]（80/80 幀），非 mercury。
+- 修法：pushCombatNoticeText 改 BuildStallLedger funnel；新建 BuildAttackResult83/
+  BuildMonsterShowItem83（golden 3 條原樣 hex）；landHitMonster/killMonsterBy 接線；
+  擊殺幀 dmg=100 常量＋kill-byte=1（killMonsterBy.func3 偽代碼）。
+
+### 3. e0de2ae5 — R2 seq-only 早退（修復④首段）
+- 根因：up 0xb8 四字節空束 [b8 01][key][seq] 落入 IE switch，seq 低字節
+  （0x8D/0xF9/0xFA 偽影，29,750 幀實證）可能被誤讀為 IE id（:989 bug 類）。
+- 修法：switch 前 len(inner)==4 早退，無條件 ack 回顯（ORIG 15B 1-3ms）；
+  首幀 account entity 推送保留（golden b801_10B_poll_path_unchanged 綠）。
+
+### 4. 91c82b1b — 0xbd 家族 builders（修復③二段）
+- 依據：orig-spec-0xbd-20261231（pk-d07bad48 鏈）三條 golden 原樣 hex。
+- 修法：BuildAvatarIE1D（57B pickle-pair，語義 UNKNOWN 唔接線）、
+  BuildKillNotify20（27B，killMonsterBy 接線：殺怪後推 0x20 notify 畀擊殺者）、
+  BuildEntityDetail0B（150B detail 流 caller 供應，禁猜欄位）。
+- PVP/寵物 AttackResult 接線唔做（無 pcap 實樣，等 Q-PVP lane 裁決）。
+
+## 數據（證據）
+
+| commit | 測試 | 退出碼 |
+|---|---|---|
+| 6cdab843 | go test ./internal/server ok 125.091s | 0 |
+| 974fa8b6 | server ok 125.329s / protocol ok 9.463s | 0 |
+| e0de2ae5 | server ok 132.225s / protocol ok 14.656s | 0 |
+| 91c82b1b | server ok 129.739s / protocol ok 10.985s | 0 |
+
+- L1 規格：reports/orig-spec-0x9a-20261231/report.md（142/142）
+- L2 規格：reports/orig-spec-0x83-20261231/report.md（116 幀）
+- L3 規格：reports/orig-spec-0xbd-20261231/report.md（77B×3＋57B＋150B＋27B）
+- L5 規格：reports/orig-spec-uplink-ack-20261231/report.md（R1-R3）
+- 證據原件：captures/orig-play-20261230/loopcap2.pcap（83,344 包）
+
+## 回滾
+git revert <sha> 逐條可逆；golden 測試隨 revert 一併回退。
+
+## 886d8fde monsterAttackPlayer 0x83 接線（fix3 part 3）
+
+### 邏輯
+根因：monsterAttackPlayer hit/miss 分支均未推 0x83 AttackResult——玩家只見 pushCombatDodged 文本／扣血，無攻擊幀。
+依據：Q-PVP（pk-39be35c0）——pcap 0x83 plen=27 共 80 幀，怪→玩家 28 幀（18 命中 dmg 1..16＋10 落空 flag=0 dmg=0）；ORIG monsterAttackPlayer.func1(@0xa3e3a0)/func2(@0xa3e300) 與全部 caller 同參序 (atk,def,flag,pad,dmg,kill)，27B 同形。
+修法：dodge 分支補 miss 幀（flag=0,dmg=0）、hit 分支扣血前補 hit 幀；目標玩家 rawSend。PVP/寵物方向零實樣不接（NOT_RUN）。
+
+### 數據
+- go build ./... ok；go test ./internal/server -count=1 ok 130.119s
+- 規格：reports/orig-combat-pvp-pet-20261231/report.md
+
+## 6a0662bb shops ORIG 內嵌 shopDoc＋0x82 cwrap=1（fix3 part 4）
+
+### 邏輯
+根因（G1）：Go 商店貨表只有測試殘料，實機商店空貨——真源是 ORIG binary 內嵌 shopDoc（0x10838a0），259 商店／2724 物，8/8 pcap 商店逐條吻合。
+根因（G2）：stallPageRows 把 mwrap 填進 0x82 semi 行 cwrap 欄——pcap 8/8 商店（含 mwrap=30 物）cwrap 恆 1，與 0x83 detail 同規則；舊「疊放規則只屬 0x82」讀法被證偽。
+修法：G1＝提取 JSON 原樣落 data/shops.json（零轉換，loadShops() 探測路徑 2 命中）；G2＝cwrap 恆 1＋註解寫明證偽依據。
+
+### 數據
+- go test ./internal/{guidenpc,server,protocol} -count=1 全綠（0.019s／129.6s／11.8s）
+- probe：259 商店載入、罗三(136)=[2233,2236]、方玄(170) 18 物
+- 規格：reports/orig-shop-goods-20261231/report.md＋orig-embedded-shops-tw2server-v1.0.json；CF pk-ff8b9b47（lane 寫）＋主線覆核收口
