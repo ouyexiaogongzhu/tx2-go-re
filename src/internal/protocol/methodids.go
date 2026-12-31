@@ -79,10 +79,10 @@ var (
 	mthNpcDialog2     = uint32(0xb4) // g_17255fe; golden-1222 幀 A wire 實測
 	mthNpcDialog      = uint32(0xb3) // g_17255ff; golden-1222 幀 B/C wire 實測
 	mthAcceptQuest    = uint32(0xbd) // g_17255fc - runtime value 0xbd, not the catalog-order 0x52 guess: golden-1222 idx 4687 wire [6]=bd (accept-quest 55B)
-	mthDispatchClient = uint32(0x53) // g_1725603 (non-avatar family; ⑱ table 未知 slot，維持)
-	mthServerTime     = uint32(0x5b) // g_1725615
+	mthDispatchClient = uint32(0x8d) // g_19d6b43 (checkTeam.c:1213 selfcheck; wire 4/4, pk L4B orig-downlink-l4-20261231)
+	mthServerTime     = uint32(0x8c) // g_1725615 (wire 5 samples, pushServerTime→BuildServerTime@0x7f2048)
 	mthSightAlterPos  = uint32(0x5c) // g_1725619 (g_1725619 read direct)
-	mthSkillsUpdate   = uint32(0x5d) // g_172561e
+	mthSkillsUpdate   = uint32(0xec) // g_172561e (wire 4/4, pushSkill→BuildSkillsUpdate@0x7f2f28)
 	mthBoatStationMap = uint32(0x61) // g_1725623
 	mthDakStationCorpus = uint32(0x62) // g_1725648
 	mthDakStationIncome = uint32(0x63) // g_1725649

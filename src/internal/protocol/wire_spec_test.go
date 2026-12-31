@@ -840,7 +840,7 @@ var buildSpecCases = []buildSpecCase{
 	}},
 	{"build_space_data_tod.json", 0, "body", "client_interface", func() []byte { return BuildSpaceDataTod(9, 0, 100, 200, 0.5, 1.5, 0, 0) }},
 	{"build_space_data_remove_entry.json", 0, "body", "client_interface", func() []byte { return BuildSpaceDataRemoveEntry(9, 42, 0, 0) }},
-	{"build_server_time.json", 0, "body", "client_interface", func() []byte { return BuildServerTime(7, 1000, 2000, 0, 0) }},
+	{"build_server_time.json", 0, "body", "client_interface", func() []byte { return BuildServerTime(3, 0x6b3404cb, 0x6b341016, 0, 0) }},
 	{"build_cell_player_header_v.json", 0, "body", "client_interface", func() []byte {
 		return BuildCellPlayerHeaderV(0x11223344, 0x55667788, [6]float32{1, 2, 3, 4, 5, 6}, []byte{0xDE, 0xAD}, 0, 0)
 	}},

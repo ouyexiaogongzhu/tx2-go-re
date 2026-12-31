@@ -19,7 +19,7 @@
 //   - attr push: 0xE0 BuildAvatarPropUpdate w/ BuildAttrBlockPayload (Wave 1 G16).
 //   - speed push: BuildSpeedPropUpdate(eid, speed, maxSpeed, regen) u16 each
 //     (server_sync.go pushSpeed).
-//   - skills push: BuildSkillsUpdate(eid, count, flags, nil, 0, 0).
+//   - skills push: BuildSkillsUpdate(eid, 0, nil, 0, 0, 0).
 //   - forcedPosition: BuildForcedPosition(eid, x*100, z*100, y f32, ...) with
 //     method from s.forcedPosID knob (server_space.go sendForcedPositionSelfID).
 //   - notice broadcast: mailNoticeFrame 0x0c chat-shape (server_gm2.go).
@@ -1243,7 +1243,7 @@ func (s *Server) gmSkillT1Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		e.SkillData.States[id] = store.SkillState{Level: lv}
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+			s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 		}
 		s.saveSkills(e)
 		s.saveSkillData(e)
@@ -1288,7 +1288,7 @@ func (s *Server) gmSkillT1Handler(w http.ResponseWriter, r *http.Request) {
 			e.SkillData.States[sk.ID] = store.SkillState{Level: lv}
 		}
 		if e.Sess != nil {
-			s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+			s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 		}
 		s.saveSkills(e)
 		s.saveSkillData(e)
@@ -1528,7 +1528,7 @@ func (s *Server) gmTier1Chat(e *aoiEntry, cmd string, args []string) (bool, bool
 			e.SkillData.States = map[int]store.SkillState{}
 		}
 		e.SkillData.States[id] = store.SkillState{Level: lv}
-		s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+		s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 		s.saveSkills(e)
 		s.saveSkillData(e)
 		return true, true, fmt.Sprintf("skill %d → lv %d (total %d)", id, lv, len(e.Skills))

@@ -176,18 +176,19 @@ func TestGolden169DetailedPosition(t *testing.T) {
 
 func TestGolden169ChatByID(t *testing.T) {
 	// zword 0x7e32d8: kind!=1 → [textLen][text][nameLen][name][chanLen]
-	// [chan], entity client method 0x8c, body prefixed [eid u32].
+	// [chan], channel-routed msgID (pk L4B: world=0xa3, fallback 0xa4),
+	// body prefixed [eid u32].
 	got := BuildChatByID(2, 7, "hello", "劍俠", "", 0, 0)
-	goldenHex(t, got, "b801000000008c0010070000000568656c6c6f0484a682620000000000", "ChatByID kind2")
+	goldenHex(t, got, "b80100000000a40010070000000568656c6c6f0484a682620000000000", "ChatByID kind2")
 	got = BuildChatByID(0, 7, "world line", "劍俠", "world", 0, 0)
-	goldenHex(t, got, "b801000000008c001a070000000a776f726c64206c696e650484a6826205776f726c6400000000", "ChatByID kind0")
+	goldenHex(t, got, "b80100000000a3001a070000000a776f726c64206c696e650484a6826205776f726c6400000000", "ChatByID kind0")
 }
 
 func TestGolden169ChatToView(t *testing.T) {
 	// zword 0x7e2fa8: [type u8][targetID u32][textLen][text][nameLen]
-	// [name]. channel "space"→type 4; type∉{1,2} → msgID 0x8c.
+	// [name]. channel "space"→type 4; msgID = channel global (pk L4B).
 	got := BuildChatToView("space", 7, "hi there", "劍俠", 0, 0)
-	goldenHex(t, got, "b801000000008c00170700000004070000000868692074686572650484a6826200000000", "ChatToView space")
+	goldenHex(t, got, "b80100000000a400170700000004070000000868692074686572650484a6826200000000", "ChatToView space")
 }
 
 func TestGolden169ChatDirect(t *testing.T) {
@@ -369,11 +370,13 @@ func TestGolden169ItemDurUpdate(t *testing.T) {
 }
 
 func TestGolden169SkillsUpdate(t *testing.T) {
-	// zword 0x7f2f28: entity method sub 0x5d, body [skillCount u16]
-	// [flags u8][packedShort PyPickleIntList]. pickle 8002 5d71 28 4b21
-	// 4b22 652e.
-	got := BuildSkillsUpdate(7, 2, 0, []uint32{0x21, 0x22}, 0, 0)
-	goldenHex(t, got, "b801000000005d001407000000000200000b80025d71284b214b22652e00000000", "SkillsUpdate")
+	// Wire-verified 4/4 (pk L4B orig-downlink-l4-20261231 §0xEC, pkt37432,
+	// ilen=41): [u32 count][u8 1][u8 1][u16 3002][u8 pct][u16 0][ps p1]
+	// [ps p2][f32 ts][1e][2c][01]; NO subID byte. p1 = int list [1747],
+	// p2 = empty list.
+	got := BuildSkillsUpdate(2, 100, []uint32{1747}, 0, 0, 0)
+	goldenHex(t, got, "b80100000000ec002902000000010000000101ba0b640000"+
+		"0b80025d7100284dd306652e0680025d71002e000000001e2c0100000000", "SkillsUpdate pkt37432")
 }
 
 func TestGolden169AvatarStateAdd(t *testing.T) {
@@ -408,16 +411,37 @@ func TestGolden169AvatarUpdateRel(t *testing.T) {
 }
 
 func TestGolden169ServerTime(t *testing.T) {
-	// zword 0x7f2048: entity method 0x5b, body [sec u32][frac u32].
-	got := BuildServerTime(7, 1000, 2000, 0, 0)
-	goldenHex(t, got, "b801000000005b000c07000000e8030000d007000000000000", "ServerTime")
+	// Wire-verified (pk L4B orig-downlink-l4-20261231 §0x8C, pkt81944):
+	// [eid=3][u32 base=0x6b3404cb][u32 now=0x6b341016], method 0x8C.
+	got := BuildServerTime(3, 0x6b3404cb, 0x6b341016, 0, 0)
+	goldenHex(t, got, "b801000000008c000c03000000cb04346b1610346b00000000", "ServerTime pkt81944")
 }
 
 func TestGolden169DispatchClient(t *testing.T) {
-	// zword 0x7f2xxx: entity method 0x53, body [dispatchID u16]
-	// [packedShort payload].
+	// Wire op 0x8D (g_19d6b43, pk L4B orig-downlink-l4-20261231 §0x8D):
+	// [u16 funcID][ps payload]; empty payload omits ps entirely.
 	got := BuildDispatchClient(7, 0x77, []byte{1, 2, 3}, 0, 0)
-	goldenHex(t, got, "b8010000000053000a0700000077000301020300000000", "DispatchClient")
+	goldenHex(t, got, "b801000000008d000a0700000077000301020300000000", "DispatchClient")
+	if empty := BuildDispatchClient(7, 0x77, nil, 0, 0); binary.BigEndian.Uint16(empty[7:9]) != 6 ||
+		binary.LittleEndian.Uint32(empty[9:13]) != 7 || empty[13] != 0x77 || empty[14] != 0 {
+		t.Fatalf("DispatchClient empty payload=%x", empty)
+	}
+}
+
+func TestGolden169ChatChannelMsgID(t *testing.T) {
+	// Wire op 0xA4 (pk L4B orig-downlink-l4-20261231 §0xA4): kind=2
+	// fallback channel g_19d6b7c=0xA4; sysme=0x99; world=0xA3.
+	for _, tc := range []struct {
+		ch string
+		id   byte
+	}{
+		{"", 0xa4}, {"world", 0xa3}, {"sysme", 0x99},
+	} {
+		got := BuildChatByID(2, 7, "hi", "gm", tc.ch, 0, 0)
+		if got[6] != tc.id {
+			t.Fatalf("chat chan=%q msgID=0x%02x want 0x%02x", tc.ch, got[6], tc.id)
+		}
+	}
 }
 
 func TestGolden169IntonateStart(t *testing.T) {

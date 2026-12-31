@@ -40,7 +40,9 @@ func pickleIntListBody(vals []uint32) []byte {
 // PyPickleIntList encodes a full proto-2 list: \x80\x02]q + body.
 // Empty list: \x80\x02]q. Recovered at 0x7f31d6.
 func PyPickleIntList(vals []uint32) []byte {
-	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	// BINPUT 00 on wire: 0x8C-family samples show 71 00 28 … 65 2e
+	// (pk L4B orig-downlink-l4-20261231 §0xEC p1/p2).
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x00}
 	if len(vals) == 0 {
 		return append(out, 0x2e)
 	}

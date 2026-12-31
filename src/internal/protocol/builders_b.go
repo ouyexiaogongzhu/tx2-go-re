@@ -113,8 +113,22 @@ func BuildChatByID(kind uint8, targetID uint32, text, name, chanName string, a5,
 		body = append(body, byte(len(cb)))
 		body = append(body, cb...)
 	}
-	msgID := uint32(0x8c)
-	return BuildEntityClientMethod(msgID, targetID, body, a5, a6, 0)
+	return BuildEntityClientMethod(chatChannelMsgID(chanName), targetID, body, a5, a6, 0)
+}
+
+// chatChannelMsgID: per-channel msgID globals (pk L4B
+// orig-downlink-l4-20261231 §0xA4): g_19d6b7c=0xA4 kind=2 fallback
+// channel (checkFixedLenTable.c:4434), sysme=0x99, world=0xA3. The old
+// hardcoded 0x8c collided with server time push.
+func chatChannelMsgID(chanName string) uint32 {
+	switch chanName {
+	case "world":
+		return 0xa3
+	case "sysme":
+		return 0x99
+	default:
+		return 0xa4
+	}
 }
 
 // BuildChatToView: broadcast chat with channel-type byte derived from the
@@ -152,11 +166,7 @@ func BuildChatToView(channel string, targetID uint32, text, name string, a5, a6 
 	body = append(body, tb...)
 	body = append(body, byte(len(nb)))
 	body = append(body, nb...)
-	msgID := uint32(0x8c)
-	if typeByte == 1 || typeByte == 2 {
-		msgID = 1
-	}
-	return BuildEntityClientMethod(msgID, targetID, body, a5, a6, 0)
+	return BuildEntityClientMethod(chatChannelMsgID(channel), targetID, body, a5, a6, 0)
 }
 
 // BuildSpaceData: [u32 LE spaceID][u32 LE flags][u16 LE w][u16 LE h]

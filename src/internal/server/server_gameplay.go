@@ -1958,7 +1958,7 @@ func (s *Server) pushCombatSkillSlip(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 	slog.Printf("pushCombatSkillSlip: eid=%d pushed", e.EID)
 }
 
@@ -1970,7 +1970,7 @@ func (s *Server) pushSkill(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 	slog.Printf("pushSkill: eid=%d pushed", e.EID)
 }
 
@@ -1983,7 +1983,7 @@ func (s *Server) pushSkillMemoryHint(e *aoiEntry) {
 	if e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(e.Skills)), 0, nil, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, nil, 0, 0, 0))
 	slog.Printf("pushSkillMemoryHint: eid=%d pushed", e.EID)
 }
 

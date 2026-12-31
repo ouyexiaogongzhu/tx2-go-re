@@ -279,32 +279,54 @@ func BuildQuestDataUpdate(entityID uint32, questID, state uint16, dataMap map[ui
 	return BuildEntityClientMethodSub(mthAvatarChannel, entityID, bdSubQuestDataUpdate, body, a5, a6, 0)
 }
 
-// BuildServerTime: [u32 LE sec][u32 LE frac] (8 bytes) via entity client
-// method. Recovered at 0x7f2048.
-func BuildServerTime(entityID uint32, sec, frac uint32, a5, a6 uint64) []byte {
-	body := append(le32(sec), le32(frac)...)
+// BuildServerTime: [u32 LE baseSec][u32 LE nowUnix] via entity client
+// method. Recovered at 0x7f2048; wire 5 samples (pk L4B
+// orig-downlink-l4-20261231): tA fixed per-session (g_19d7730
+// 基準ts), tB increments with wall clock. Old [sec][frac] naming
+// falsified. One extra ilen=5 sample ([eid][u8 0]) shape unresolved —
+// not emitted here.
+func BuildServerTime(entityID uint32, baseSec, nowUnix uint32, a5, a6 uint64) []byte {
+	body := append(le32(baseSec), le32(nowUnix)...)
 	return BuildEntityClientMethod(mthServerTime, entityID, body, a5, a6, 0)
 }
 
-// BuildSkillsUpdate: [u16 LE skillCount][u8 flags][pickle int list blob].
-// Recovered at 0x7f2f28.
-func BuildSkillsUpdate(entityID uint32, skillCount uint16, flags uint8, skills []uint32, a5, a6 uint64) []byte {
-	blob := PyPickleIntList(skills)
-	seg := packedShort(blob)
-	body := make([]byte, 0, len(seg)+3)
-	body = append(body, le16(skillCount)...)
-	body = append(body, flags)
-	body = append(body, seg...)
-	return BuildEntityClientMethodSub(mthSkillsUpdate, entityID, 0, body, a5, a6, 0)
+// BuildSkillsUpdate: wire-verified 4/4 frames (pk L4B
+// orig-downlink-l4-20261231 §0xEC, 41B, subID-less Sub variant — wire
+// shows NO subID byte, body starts directly with v6 u16):
+// [u32 LE count][u8 1][u8 1][u16 LE 3002][u8 pct][u16 LE 0]
+// [ps PyPickleIntList(skills)][ps PyPickleIntList(nil)][f32 tsBits]
+// [0x1e][0x2c][0x01]. 3002/pct/ts semantics 推論 (sample-pinned
+// constants); NO subID byte on wire (old Go subID=0 emitted a phantom
+// byte — bypass Sub wrapper via BuildClientInterface, ORIG
+// BuildEntityClientMethodSub family has no subID here).
+func BuildSkillsUpdate(entityID uint32, pct uint8, skills []uint32, tsBits uint32, a5, a6 uint64) []byte {
+	body := make([]byte, 0, 128)
+	body = append(body, le32(uint32(len(skills)))...)
+	body = append(body, 0x01, 0x01)
+	body = append(body, le16(3002)...)
+	body = append(body, pct)
+	body = append(body, le16(0)...)
+	seg1 := packedShort(PyPickleIntList(skills))
+	body = append(body, seg1...)
+	seg2 := packedShort(PyPickleIntList(nil))
+	body = append(body, seg2...)
+	body = append(body, le32(tsBits)...)
+	body = append(body, 0x1e, 0x2c, 0x01)
+	var e [4]byte
+	binary.LittleEndian.PutUint32(e[:], entityID)
+	out := append(e[:], body...)
+	return BuildClientInterface(mthSkillsUpdate, out, len(out), len(out), a5, a6)
 }
 
-// BuildDispatchClient: [u16 LE dispatchID][packedShort payload]. Recovered
-// at 0x7f2xxx (g_1725603 method).
+// BuildDispatchClient: [u16 LE funcID][packedShort pickle args]; empty
+// payload omits the packedShort entirely (wire 4/4, pk L4B
+// orig-downlink-l4-20261231 §0x8D — pushTeamFunc/pushFriendFunc/
+// pushShortcut→PicklePy2Tuple→BuildDispatchClient).
 func BuildDispatchClient(entityID uint32, dispatchID uint16, payload []byte, a5, a6 uint64) []byte {
-	seg := packedShort(payload)
-	body := make([]byte, 0, len(seg)+2)
-	body = append(body, le16(dispatchID)...)
-	body = append(body, seg...)
+	body := le16(dispatchID)
+	if len(payload) > 0 {
+		body = append(body, packedShort(payload)...)
+	}
 	return BuildEntityClientMethod(mthDispatchClient, entityID, body, a5, a6, 0)
 }
 

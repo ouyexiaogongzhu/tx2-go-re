@@ -166,7 +166,7 @@ func (s *Server) pushSkillForget(e *aoiEntry) {
 	for _, id := range e.Skills {
 		ids = append(ids, uint32(id))
 	}
-	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), uint16(len(ids)), 0, ids, 0, 0))
+	s.rawSend(e.Sess, protocol.BuildSkillsUpdate(uint32(e.WireEID), 0, ids, 0, 0, 0))
 	slog.Printf("pushSkillForget: eid=%d n=%d ids=%v", e.EID, len(ids), ids)
 }
 

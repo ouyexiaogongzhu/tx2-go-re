@@ -83,3 +83,20 @@ git revert <sha> 逐條可逆；golden 測試隨 revert 一併回退。
 - 測試：go build ./... 零錯、go vet 乾淨、protocol 11.6s／server 126.6s 全綠 -count=1。
 - NOT_RUN：實機上怪技能畫面驗收（Vincent 上機）；flag2 非空路徑；0x84 與 0x83 同窗幀序（settle→0x84→HP 廣播，標 inferred）。
 - 回滾：git revert 本 commit。
+
+## fix3 part 8｜L4 四條 msgID 修正＋0x8C/0xEC wire 形重寫（Q-L4B）
+
+### 邏輯
+- pk L4B（orig-downlink-l4-20261231，7/8 條實證＋0x0E NOT_RUN）：
+  ① mthSkillsUpdate 0x5d→**0xEC**（g_172561e，wire 4/4），body 重寫為 41B 形 [u32 count][01][01][u16 3002][pct][0000][ps p1][ps p2][f32 ts][1e][2c][01]——wire 無 subID 字節，bypass Sub wrapper；3002/pct/ts 語義推論（樣本釘值）。PyPickleIntList 補 BINPUT 00（wire p1=71 00 28…65 2e）。
+  ② mthServerTime 0x5b→**0x8C**（g_1725615），參數語義改 (baseSec=g_19d7730, nowUnix)——舊 sec/frac 讀法證偽；wire spec json 同步（orig_sample 改 pkt81944，provenance tx2-runtime）。
+  ③ mthDispatchClient 0x53→**0x8D**（g_19d6b43，checkTeam.c:1213），空 payload 整段省略 packedShort。
+  ④ Chat msgID 去硬編 0x8c→頻道全域：world=0xa3／sysme=0x99／fallback=0xa4（g_19d6b7c）——BuildChatByID 與 BuildChatToView 同改（msgID=1 hack 移除）。
+- 0xDB/0xDC（prop 0x1b/0x1c 帶規則）與 0x8B（config 值）Go 現形相容✓；0x0E 已係 0xBD/sub 0x0e 零改碼。
+- reverse gate 白名單擴 0xec/0x8c/0x8d/0xa4（0x8c 舊 BuildChatDirect 歸屬證偽改 BuildServerTime；0xa4 併 AvatarPropUpdate propType 0xE4）。
+
+### 數據
+- 源碼引註：internal/protocol/methodids.go、builders_a.go（BuildSkillsUpdate/BuildServerTime/BuildDispatchClient）、builders_b.go（chatChannelMsgID）、pickle.go（PyPickleIntList）、reverse_gate_test.go、data/wire/build_server_time.json。
+- 測試：protocol 12.3s／server 127.7s 全綠 -count=1；golden 新釘 pkt37432（0xEC 41B 逐 byte）、pkt81944（0x8C）、DispatchClient 空載形、chat 頻道 msgID 三值。
+- NOT_RUN：0x0E bdSubStoneWhere 幀（0 樣本）；0x8C ilen=5 異形（[eid][u8 0]）未解；0xEC 樣本 3002/pct/ts 語義。
+- 回滾：git revert 本 commit。
