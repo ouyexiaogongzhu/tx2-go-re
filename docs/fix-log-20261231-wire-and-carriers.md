@@ -69,3 +69,17 @@ git revert <sha> 逐條可逆；golden 測試隨 revert 一併回退。
 - go test ./internal/{guidenpc,server,protocol} -count=1 全綠（0.019s／129.6s／11.8s）
 - probe：259 商店載入、罗三(136)=[2233,2236]、方玄(170) 18 物
 - 規格：reports/orig-shop-goods-20261231/report.md＋orig-embedded-shops-tw2server-v1.0.json；CF pk-ff8b9b47（lane 寫）＋主線覆核收口
+
+## fix3 part 7｜0x84 怪物技能 skillResult 接線（qmonskill）
+
+### 邏輯
+- monsterCastSkill settlement 後接 0x84 hits 幀：怪鏈形 wire 驗證 7/7（pk-c1e71a70）——headID=被擊玩家 wire eid、tail=1（monsterCastSkill.func1:72 呼叫端常量）、flag1=目標死亡旗標（HP<=0）、單 pair（target, [dealt], 0, die, 0, [], false）。
+- list2/DOT 槽建構時清零（skillResolveDamage.c:517-518）、flag2 路徑 12 幀未覆蓋→固定 false，均依 pcap 實樣。
+- broadcastSkillResult84 走 spawnedBroadcastRaw（同 broadcastMonsterSp 廣播面）。
+- reverse gate 白名單擴 0x84：BuildSkillResultHits@0x7f48d1／BuildSkillResult@0x7f3a44＋pcap 12/12 roundtrip（pk-e980436e＋pk-c1e71a70）＋24B 無 hits 形位元級（R276SmokeForTest.c:204-226）。
+
+### 數據
+- 源碼引註：internal/server/server_monsterai.go（monsterCastSkill/broadcastSkillResult84）、internal/protocol/builders_b.go（b21622ba＋67192eb8）。
+- 測試：go build ./... 零錯、go vet 乾淨、protocol 11.6s／server 126.6s 全綠 -count=1。
+- NOT_RUN：實機上怪技能畫面驗收（Vincent 上機）；flag2 非空路徑；0x84 與 0x83 同窗幀序（settle→0x84→HP 廣播，標 inferred）。
+- 回滾：git revert 本 commit。

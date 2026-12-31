@@ -818,6 +818,16 @@ func (s *Server) monsterReleaseHunters(m *monsterRec) int {
 }
 
 // broadcastMonsterSp @0xa43740 — SP prop frame through spawnedBroadcastRaw.
+
+// broadcastSkillResult84 sends the 0x84 skillResult hits frame to every
+// viewer of the monster (pk-e980436e/pk-c1e71a70: single pair, list2/DOT
+// slot empty at construction, flag2 false — pcap 12/12).
+func (s *Server) broadcastSkillResult84(casterEID, headID uint32, skillID uint16, f1 uint8, direct []int) {
+	pairs := []protocol.SkillHitPair{{TargetEID: int32(headID), Direct: direct}}
+	pkt := protocol.BuildSkillResultHits(casterEID, headID, skillID, f1, 0, pairs, 1, 0, 0)
+	s.spawnedBroadcastRaw(pkt)
+}
+
 func (s *Server) broadcastMonsterSp(m *monsterRec) {
 	if m == nil {
 		return
@@ -970,6 +980,19 @@ func (s *Server) monsterCastSkill(m *monsterRec, targetEID int32, skillID int) b
 	dmg := s.monsterAttackRoll(m, targetEID)
 	if e := s.entryByPlayerEID(int(targetEID)); e != nil {
 		dealt := s.monsterSkillSettle(m, e, dmg)
+		// skillResult 0x84 hits frame, monster-chain shape wire-verified
+		// 7/7 (pk-c1e71a70): headID = hit player wire eid, tail=1
+		// (caster-label constant for monsterCastSkill.func1:72), flag1 =
+		// target-died. Damage list empty when settle dealt nothing.
+		direct := []int{}
+		if dealt > 0 {
+			direct = []int{dealt}
+		}
+		f1 := uint8(0)
+		if e.HP <= 0 {
+			f1 = 1
+		}
+		s.broadcastSkillResult84(uint32(m.EID), uint32(e.WireEID), uint16(skillID), f1, direct)
 		s.broadcastPlayerHpAfterHit(e, e.HP, max1(e.Level*100, 1))
 		slog.Printf("monsterCastSkill eid=%d skill=%d target=%d dealt=%d", m.EID, skillID, targetEID, dealt)
 	}

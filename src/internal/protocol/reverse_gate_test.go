@@ -68,6 +68,7 @@ var decompCitedIDs = map[byte]string{
 	0x51: "BuildNpcDialog 舊 0x51 形已廢 — 2026-12-27 改 ORIG wire 0xb3（golden-1222 idx 44574/44692；decomp 0x80b4e0）",
 	0xb3: "BuildNpcDialog@0x80b4e0 (tagged.go; golden-1222 b3 幀 2 形 byte-exact)",
 	0xb4: "BuildNpcDialog2@0x80b820 (tagged.go; golden-1222 idx 37801 byte-exact)",
+	0x84: "BuildSkillResultHits@0x7f48d1 / BuildSkillResult@0x7f3a44 (builders_b.go; pcap 12/12 roundtrip pk-e980436e+pk-c1e71a70, zero-hits 24B form bit-pinned R276SmokeForTest.c:204-226)",
 	0xbd: "BuildAcceptQuest@0x7eef10 - g_17255fc runtime 0xbd, sub g_1725ac0=0x5d (golden-1222 idx 4687; catalog-order 0x52 guess retired) — ⑱ 2026-12-30: whole avatar family shares this op (subID selector)",
 	0x54: "BuildFinishQuest@0x7ef050 — ⑱ 2026-12-30 RETIRED as wire op: finish_quest is 0xBD/sub 0x5e (catalog-order guess)",
 	0x56: "BuildItemDurUpdate@0x7ebd2a — ⑱ 2026-12-30 RETIRED as wire op: item_dur_update is 0xBD/sub 0x06 (catalog-order guess)",
