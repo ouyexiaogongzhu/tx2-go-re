@@ -208,11 +208,11 @@ func TestGolden169AttackResult(t *testing.T) {
 }
 
 func TestGolden169SkillResult(t *testing.T) {
-	// Zero-hits blob = ORIG 6B constant 80 02 5d 71 00 2e (0x715d0280,
-	// 0x2e00). Column order [u32 headID][u16 skillID][f1][f2][N][blob]
-	// [tail] is wire-verified via the Hits frames; the zero-hits frame
-	// itself has no pcap sample (inference, orig-skillresult-0x84-20261231
-	// SS4 NOT_RUN) — body-level check only, no full-frame pin.
+	// Zero-hits form is a different layout, pinned bit-level by ORIG
+	// self-test R276SmokeForTest.c:204-226 (residual q84res-20261231):
+	// body = [u32 targetID][u16 arg3][arg4][arg5][06 80 02 5d 71 00 2e]
+	// [tail], 16B. No pcap sample (12/12 are hits frames) — body-level
+	// check only, no full-frame pin; leading [00] is send-layer (NOT_RUN).
 	got := BuildSkillResult(7, 2, 185, 1, 0, 0, 0, 0)
 	body := got[13:13+16] // skip b8 01 00000000 84 len u16
 	want := "02000000b90001000680025d71002e00"

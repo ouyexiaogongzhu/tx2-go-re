@@ -269,13 +269,21 @@ func BuildAttackResult(attackerID, targetID uint32, result uint8, skillID uint16
 // pcap has no zero-hits 0x84 frame, wire shape is inference (NOT_RUN,
 // orig-skillresult-0x84-20261231 SS4). Old [skillID u32][level u16]
 // [result][flags] reading is falsified by the 12-frame capture.
-func BuildSkillResult(casterEID, headID uint32, skillID uint16, f1, f2 uint8, tail uint8, a5, a6 uint64) []byte {
+func BuildSkillResult(casterEID, targetID uint32, arg3 uint16, arg4, arg5, tail uint8, a5, a6 uint64) []byte {
+	// Zero-hits form is a DIFFERENT layout from the hits form, pinned
+	// bit-level by ORIG self-test R276SmokeForTest.c:204-226 (residual
+	// q84res-20261231): 24B out = [00][84][len BE 0x14][u32 eid][16B body],
+	// body = [u32 targetID][u16 arg3][arg4][arg5][06 80 02 5d 71 00 2e
+	// (packedShort empty-list pickle)][tail]. No pcap sample (12/12 are
+	// hits frames); real caller scheduleQiXieIntonateEnd.func1.2 routes
+	// wireTargetIDFor output as targetID. The leading [00] is added at
+	// the send layer (assembly point NOT_RUN) — not emitted here.
 	blob := []byte{0x80, 0x02, 0x5d, 0x71, 0x00, 0x2e}
 	seg := packedShort(blob)
 	body := make([]byte, 0, len(seg)+9)
-	body = append(body, le32(headID)...)
-	body = append(body, le16(skillID)...)
-	body = append(body, f1, f2)
+	body = append(body, le32(targetID)...)
+	body = append(body, le16(arg3)...)
+	body = append(body, arg4, arg5)
 	body = append(body, seg...)
 	body = append(body, tail)
 	return BuildEntityClientMethod(0xffffff84, casterEID, body, a5, a6, 0)
