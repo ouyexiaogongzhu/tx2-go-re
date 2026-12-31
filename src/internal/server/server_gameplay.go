@@ -506,6 +506,11 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 		killPkt := protocol.BuildAttackResult83(uint32(e.WireEID), uint32(m.EID), true, 100, true)
 		s.rawSend(e.Sess, killPkt)
 		s.broadcastToViewersOfPlayer(e, killPkt)
+		// ORIG killMonsterBy.func3 also pushes the avatar-channel sub 0x20
+		// killMonster notify to the killer (27B golden, orig-spec-0xbd-20261231
+		// §②: 9c01..bd 0009 [receiver eid][0x20][monster eid]; log-paired
+		// be8c7450@0x9a9300). Receiver eid field carries the killer's wire eid.
+		s.rawSend(e.Sess, protocol.BuildKillNotify20(uint32(e.WireEID), uint32(m.EID)))
 		s.applyExpGain(e, exp)
 	}
 	// builder-wiring #22 0xd5 (ORIG killMonsterBy @pseudo killMonsterBy.c:514-523):
