@@ -2048,7 +2048,12 @@ func (s *Server) loadSpawnedOnce() {
 			eid := int(s.nextGeoEntry())
 			m := &monsterRec{
 				EID: int32(eid), Space: sp, Name: row.Name, Lv: max1(row.Lv, 1),
-				MonsterNo: row.MonsterNo, Prototype: uint16(row.MonsterNo),
+				MonsterNo: row.MonsterNo,
+				// k14 prototype (model family) ≠ k13 monsterNo — golden
+				// 蜜蜂 corpse: k13=10021, k14=3178. Sending the monsterNo as
+				// the prototype gives the client an unresolvable model id and
+				// the entity renders invisible (inworld test 2026-12-31).
+				Prototype: uint16(row.Prototype),
 				Star: 0, Expf: 1.0, Dropf: 1.0,
 				Hp: monHpBase(row.Lv), Mhp: monHpBase(row.Lv), HpBase: monHpBase(row.Lv),
 				Sp: 100, Msp: 100, Spawned: true, CombatOn: false,
@@ -2058,6 +2063,9 @@ func (s *Server) loadSpawnedOnce() {
 				HomeX: row.AnchorX, HomeZ: row.AnchorZ, LeashM: row.Patrol,
 				RestWindow: row.RestWindow, RestFrom: row.RestFrom, RestTo: row.RestTo,
 				Route: row.Route, Persist: true,
+			}
+			if row.Prototype == 0 {
+				m.Prototype = uint16(row.MonsterNo)
 			}
 			m.Pos = [3]float64{row.X, row.Y, row.Z}
 			// auditgmstub: restore createdAt/creator so boot-loaded rows stay
