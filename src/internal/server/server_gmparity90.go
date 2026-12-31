@@ -19,13 +19,13 @@ import (
 
 // ---- #28 actcode/grant：解鎖，唔係發碼（ORIG gmMux.func30）----
 
-// gmActCodeGrantResult — func30 reply {ok, msg?, account?, code?, mark?}
-// 帶明確 HTTP status（405/400/503/200）。
+// gmActCodeGrantResult — ORIG func30 reply 鍵序 {account, mark=GRANT-ts,
+// msg=長文案}（g_cd3be8/g_cd1626/g_cd0d42 PE 實解；無 code 鍵；
+// gm-batch8-respec §2.1）＋明確 HTTP status（405/400/503/200）。
 type gmActCodeGrantResult struct {
 	OK      bool   `json:"ok"`
 	Msg     string `json:"msg,omitempty"`
 	Account string `json:"account,omitempty"`
-	Code    string `json:"code,omitempty"`
 	Mark    string `json:"mark,omitempty"`
 
 	status int
@@ -34,13 +34,17 @@ type gmActCodeGrantResult struct {
 // gmActCodeGrantUnlock — ORIG func30：POST JSON {account}；normalize 帳號後
 // Manager.Bind(account, "GRANT-"+時間戳)＝手動認定該帳號已通過，即刻可以登入
 // （PE 字串：note「解锁账号（账号=%q）」、log「★[激活码] GM 手动解锁：账号
-// %q ⇒ actCode=%q（自救通道，非发码）」、mark「已认定该账号通过（actCode=…），
-// 现在可以正常登录了」）。Bind 失敗係 200 {ok:false, msg:"写库失败："+err}。
+// %q ⇒ actCode=%q（自救通道，非发码）」、msg「已认定该账号通过（actCode=…），
+// 现在可以正常登录了」）。Bind 失敗係 500 {ok:false, msg:"写库失败："+err}
+//（ORIG func30.c:211 = 0x1f4；gm-batch8-respec §2.1）。
 func (s *Server) gmActCodeGrantUnlock(r *http.Request) gmActCodeGrantResult {
 	if r.Method != http.MethodPost {
 		return gmActCodeGrantResult{Msg: "只接受 POST", status: http.StatusMethodNotAllowed}
 	}
 	account := gmOverlayBody(r).Get("account")
+	// ORIG func30.c:120 gmNoteWrite before normalize (raw input):
+	// 「★[GM] 执行 解锁账号（账号=%q）」.
+	s.gmLogf("★[GM] 执行 解锁账号（账号=%q）", account)
 	if actcode.Normalize(account) == "" {
 		return gmActCodeGrantResult{Msg: "账号不能为空（填的是账号，不是角色名）", status: http.StatusBadRequest}
 	}
@@ -54,11 +58,14 @@ func (s *Server) gmActCodeGrantUnlock(r *http.Request) gmActCodeGrantResult {
 	// 未由偽碼 recover，取等價 Go 時間戳（碼字面只作辨識用）。
 	code := "GRANT-" + time.Now().Format("20060102.150405.000")
 	if err := s.actCode.Bind(account, code); err != nil {
-		return gmActCodeGrantResult{Msg: "写库失败：" + err.Error(), status: http.StatusOK}
+		// ORIG func30.c:199/211: Bind err → 0x1f4(500), not 200
+		// (gmparity90 舊註解「Bind 失敗係 200」實錯).
+		return gmActCodeGrantResult{Msg: "写库失败：" + err.Error(), status: http.StatusInternalServerError}
 	}
 	s.Log.Infof("★[激活码] GM 手动解锁：账号 %q ⇒ actCode=%q（自救通道，非发码）", account, code)
-	return gmActCodeGrantResult{OK: true, Account: account, Code: code,
-		Mark:   "已认定该账号通过（actCode=" + code + "），现在可以正常登录了",
+	// ORIG reply keys: account=帳號, mark=GRANT-ts, msg=長文案.
+	return gmActCodeGrantResult{OK: true, Account: account, Mark: code,
+		Msg:    "已认定该账号通过（actCode=" + code + "），现在可以正常登录了",
 		status: http.StatusOK}
 }
 

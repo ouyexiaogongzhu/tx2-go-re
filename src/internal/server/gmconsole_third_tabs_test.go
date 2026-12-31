@@ -149,9 +149,16 @@ func TestGMThirdTabAPIs(t *testing.T) {
 		}
 	}
 
-	// act: list ok; grant without account -> transparent failure (POST only).
-	if r := gmThirdCall(t, s, s.gmActCodeHandler, "/gm/api/actcode"); r["ok"] != true || r["codes"] == nil {
-		t.Errorf("actcode list: want ok=true codes set (ORIG func29 key), got %v", r)
+	// act: list — mgr nil in this harness (TW2_ACTCODE off) → ORIG func29
+	// 503 shape; with a manager it would be ok=true codes set.
+	rec = httptest.NewRecorder()
+	s.gmActCodeHandler(rec, httptest.NewRequest("GET", "/gm/api/actcode", nil))
+	if s.actCode == nil {
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("actcode list nil mgr: want 503, got %d body=%s", rec.Code, rec.Body.String())
+		}
+	} else if rec.Code != http.StatusOK {
+		t.Errorf("actcode list: want 200, got %d body=%s", rec.Code, rec.Body.String())
 	}
 	if r := gmThirdPost(t, s, s.gmActCodeGrantHandler, `{}`); r["ok"] != false {
 		t.Errorf("actcode grant missing account: want ok=false, got %v", r)

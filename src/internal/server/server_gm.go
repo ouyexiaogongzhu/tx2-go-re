@@ -89,12 +89,31 @@ func (s *Server) gmKickHandler(w http.ResponseWriter, r *http.Request) {
 	default:
 		notice = fmt.Sprintf("强制下线（char=%d）", charID)
 	}
-	rows, n := s.kickCharsLocked(pred, "gm-kick "+name)
+	// ORIG gmKickHandler.c:250 kick reason = 「GM 面板：…（R604）」
+	// (g_d059e4/g_cfe344; gm-batch8-respec §4.1, pk-4b1da582) — not
+	// "gm-kick <name>".
+	reason := "GM 面板：强制下线（R604）"
+	if all {
+		reason = "GM 面板：全员强制下线（R604）"
+	}
+	rows, n := s.kickCharsLocked(pred, reason)
+	// ORIG :223 gmNoteWrite(notice) → 「★[GM] 执行 <notice>」.
+	s.gmLogf("★[GM] 执行 %s", notice)
 	msg := "本图没有匹配的在线角色（他在别的图 / 已经下线 / 名字打错了）"
 	if n > 0 {
 		msg = fmt.Sprintf("本图已踢下线 %d 人", n)
 	}
-	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows, "notice": notice, "msg": msg})
+	// ORIG ★[R604] logg 2 lines (:267 zero-hit 80B; :299 hit 81B with
+	// gmKickRowsBrief).
+	if n == 0 {
+		s.gmLogf("★[R604] GM %s ⇒ 本图没有匹配的在线角色（可能不在这张图）", notice)
+	} else {
+		brief := gmKickRowsBrief(rows)
+		s.gmLogf("★★★★★[R604] GM %s ⇒ 本图摘掉 %d 条会话（明细 %d 行：%s）",
+			notice, n, len(brief), strings.Join(brief, "；"))
+	}
+	// ORIG reply key is "detail" (= notice text); there is no "notice" key.
+	gmWriteJSON(w, map[string]any{"ok": true, "kicked": n, "rows": rows, "detail": notice, "msg": msg})
 }
 // sig-inferred: tx2/internal/server.(*Server).gmOnlineCharsHandler
 func (s *Server) gmOnlineCharsHandler(w http.ResponseWriter, r *http.Request) {
@@ -598,9 +617,15 @@ func (s *Server) gmSpawnMonsterExYaw() gmSpawnResult {
 func gmBotSchools() {
 	slog.Printf("gmBotSchools: called")
 }
-// sig-inferred free function
-func gmKickRowsBrief() []string {
-	return nil
+// gmKickRowsBrief — ORIG gmKickHandler.c:271 passes gmKickRowsBrief(rows)
+// into the ★[R604] logg line; per-row brief format not machine-read
+// (sig-inferred), rendered as name(charId).
+func gmKickRowsBrief(rows []GmKickRow) []string {
+	out := make([]string, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, fmt.Sprintf("%s(char=%d)", r.Name, r.CharDB))
+	}
+	return out
 }
 // decompile-verified: tx2/internal/server.gmMapImgHandler (tw2gm binary also
 // links it; route /gm/mapimg/). Serves map tile images from the terrain res dir.
@@ -899,11 +924,49 @@ func (s *Server) gmStacksHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmActCodeHandler(w http.ResponseWriter, r *http.Request) {
-	// ORIG gmMux.func29 parity: the reply key is "codes" and rows carry
-	// code/used/usedBy/batch. Data source stays FreeActCodes (ORIG lists
-	// via store Db.ListActCodes, so used/usedBy are always empty here —
-	// lane report #33 residual).
-	gmWriteJSON(w, map[string]any{"ok": true, "codes": s.gmActCodesJSON()})
+	// ORIG gmMux.func29 @0xa049a0 (gm-batch8-respec §1, pk-4b1da582):
+	// GET-only (405「激活码列表只接受 GET」28B); mgr nil → 503 85B;
+	// data = store.Db.ListActCodes("",0) full list incl. used (used =
+	// row value); top keys ok/enabled/source/daily/hour/length/free/
+	// codes/logFile/msg.
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "激活码列表只接受 GET"})
+		return
+	}
+	if s.actCode == nil {
+		s.InitActCodeGate()
+	}
+	if s.actCode == nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "本进程没接库（Store 为空或管理器建失败）⇒ 看不到激活码库存"})
+		return
+	}
+	rows, err := s.actCode.ListActCodes()
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "读库存失败：" + err.Error()})
+		return
+	}
+	codes := make([]map[string]any, 0, len(rows))
+	for _, row := range rows {
+		codes = append(codes, map[string]any{
+			"code": row.Code, "used": row.UsedAt > 0, "usedBy": row.UsedBy, "batch": row.Batch})
+	}
+	enabled := config.EnvNotOff("TW2_ACTCODE")
+	source := ""
+	if !enabled {
+		// ORIG forceoff branch (0xcede30 23B); non-forceoff global source
+		// g_1964f30/f38 content not recovered = inferred, empty string.
+		source = "急停(TW2_ACTCODE=off)"
+	}
+	m := s.actCode
+	gmWriteJSON(w, map[string]any{"ok": true,
+		"enabled": enabled, "source": source,
+		"daily": m.Daily(), "hour": m.Hour(), "length": m.Length(),
+		"free":   m.CountFree(), "codes": codes,
+		"logFile": m.LogFile(),
+		"msg":     "一个码只能用一次；全码清单也写在服务端 log/actcode.log"})
 }
 
 func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
@@ -916,30 +979,88 @@ func (s *Server) gmActCodeGrantHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmNoticeHandler(w http.ResponseWriter, r *http.Request) {
-	// ORIG gmMux.func28 parity: POST JSON {text} (GET ?msg= stays as the
-	// console fallback); reply {ok,text,sent,bytes,skipped} with bytes =
-	// GBK length. ORIG also reports maxBytes/truncated — go-re has no GBK
-	// cap yet (lane report #35 residual).
+	// ORIG gmMux.func28 @0xa05560 + NormalizeNotice (gm-batch8-respec §3,
+	// pk-4b1da582): POST-only 405 65B「公告只接受 POST（它是个动作，没有
+	// 可读的状态）」; normalize (TrimSpace/GBK check/whitespace fold/
+	// 240-byte GBK truncation); reply {ok,text,sent,skipped,bytes,
+	// maxBytes:240,truncated,msg?}; note + ★[公告] logg.
+	// GET ?msg= console fallback kept (documented deviation).
+	if m := r.Method; m != http.MethodPost && m != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "公告只接受 POST（它是个动作，没有可读的状态）"})
+		return
+	}
 	msg := gmOverlayBody(r).Get("text")
 	if msg == "" {
 		msg = gmOverlayBody(r).Get("msg")
 	}
-	if msg == "" {
+	normalized, truncMsg, err := gmNormalizeNotice(msg)
+	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		gmWriteJSON(w, map[string]any{"ok": false, "msg": "missing msg"})
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": err.Error()})
 		return
 	}
+	s.gmLogf("★[GM] 执行 广播公告（%s）", normalized)
 	sent, skipped := 0, 0
 	for _, e := range s.worldValues() {
 		if e == nil || e.Sess == nil {
 			skipped++
 			continue
 		}
-		s.rawSend(e.Sess, mailNoticeFrame("【公告】", msg))
+		s.rawSend(e.Sess, mailNoticeFrame("【公告】", normalized))
 		sent++
 	}
-	gb, _ := textenc.EncodeGBK(msg)
-	gmWriteJSON(w, map[string]any{"ok": true, "text": msg, "sent": sent, "bytes": len(gb), "skipped": skipped})
+	gb, _ := textenc.EncodeGBK(normalized)
+	s.gmLogf("★[公告] 广播 %q（%d 字节）⇒ 本图发出 %d 人（在场但无连接 %d 人，多为模拟玩家机器人）",
+		normalized, len(gb), sent, skipped)
+	reply := map[string]any{"ok": true, "text": normalized, "sent": sent,
+		"bytes": len(gb), "skipped": skipped, "maxBytes": 240, "truncated": truncMsg != ""}
+	if truncMsg != "" {
+		reply["msg"] = truncMsg
+	}
+	gmWriteJSON(w, reply)
+}
+
+// gmNormalizeNotice — ORIG NormalizeNotice.c (gm-batch8-respec §3.1):
+// TrimSpace → empty 57B err; GBK-encodable → 132B err; whitespace fold
+// (\r\n\t / double space / space+nbsp → Fields+Join) → folded empty 18B
+// err; GBK > 240 → char-boundary truncate ≤240 + 201B truncation notice.
+func gmNormalizeNotice(s string) (string, string, error) {
+	t := strings.TrimSpace(s)
+	if t == "" {
+		return "", "", fmt.Errorf("公告内容为空（只填了空格 / 换行也算空）")
+	}
+	if !textenc.CanEncodeGBK(t) {
+		return "", "", fmt.Errorf("公告里有客户端显示不了的字符（GBK 编不了，会自动变成 ?）：请只用中文 / 英文 / 数字 / 常用标点")
+	}
+	out := t
+	if strings.ContainsAny(out, "\r\n\t") || strings.Contains(out, "  ") || strings.Contains(out, " \xa0") {
+		out = strings.Join(strings.Fields(out), " ")
+	}
+	if out == "" {
+		return "", "", fmt.Errorf("公告内容为空")
+	}
+	gb, _ := textenc.EncodeGBK(out)
+	if len(gb) > 240 {
+		orig := len(gb)
+		// GBK: lead byte 0x81..0xFE + 1 trail byte; cut without splitting.
+		b, i := 0, 0
+		for i < len(gb) {
+			n := 1
+			if gb[i] >= 0x81 && gb[i] <= 0xFE {
+				n = 2
+			}
+			if b+n > 240 {
+				break
+			}
+			b += n
+			i += n
+		}
+		return textenc.DecodeGBK(gb[:i]),
+			fmt.Sprintf("公告过长，已按客户端上限截断：%d 字节 → %d 字节（客户端单条消息只有 1 字节长度前缀，超了会被静默切在半个汉字中间，所以由服务端主动夹）", orig, b),
+			nil
+	}
+	return out, "", nil
 }
 // sig-inferred free function
 func gmNameMatch() string {
@@ -2276,4 +2397,11 @@ func (s *Server) gmItemAttrQuery(r *http.Request) gmItemAttrResult {
 		slot, es.ID, es.Star, es.Dur, es.MaxDur)
 	slog.Printf("GM item-attr %q slot=%d item=%d star=%d dur=%d offline", name, slot, es.ID, es.Star, es.Dur)
 	return res
+}
+
+// gmLogf — nil-safe logg (minimal test harnesses leave Server.Log nil).
+func (s *Server) gmLogf(format string, args ...any) {
+	if s.Log != nil {
+		s.Log.Infof(format, args...)
+	}
 }

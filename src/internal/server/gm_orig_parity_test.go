@@ -62,8 +62,8 @@ func TestGMKickOrigParity(t *testing.T) {
 	if r["ok"] != true || r["kicked"] != float64(0) {
 		t.Fatalf("kick by name: %+v", r)
 	}
-	if r["notice"] != "强制下线（角色 \"hero\"）" {
-		t.Fatalf("kick notice: %+v", r["notice"])
+	if r["detail"] != "强制下线（角色 \"hero\"）" {
+		t.Fatalf("kick detail: %+v", r["detail"])
 	}
 	if msg, _ := r["msg"].(string); msg == "" {
 		t.Fatalf("kick msg missing: %+v", r)

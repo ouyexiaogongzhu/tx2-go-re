@@ -205,3 +205,17 @@ func Mask(s string) string {
 	}
 	return n[:4] + "…" + n[len(n)-4:]
 }
+// ListActCodes returns every code incl. used rows (ORIG func29 calls
+// store.Db.ListActCodes(db, 0, 0) = batch "", limit 0 = full list;
+// gm-batch8-respec §1.3, pk-4b1da582).
+func (s *Manager) ListActCodes() ([]store.ActCodeRow, error) {
+	return s.db.ListActCodes("", 0)
+}
+
+
+// Config getters for the GM actcode list (ORIG mgr+0x20/0x28/0x30/0x38;
+// gm-batch8-respec §1.1 top keys daily/hour/length/logFile).
+func (s *Manager) Daily() int    { return s.daily }
+func (s *Manager) Hour() int     { return s.hour }
+func (s *Manager) Length() int   { return s.length }
+func (s *Manager) LogFile() string { return s.logFile }
