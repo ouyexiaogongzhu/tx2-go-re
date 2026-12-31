@@ -24,6 +24,8 @@
 package protocol
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"strings"
 	"testing"
@@ -206,21 +208,69 @@ func TestGolden169AttackResult(t *testing.T) {
 }
 
 func TestGolden169SkillResult(t *testing.T) {
-	// zword 0x7f3a44: [skillID u32][level u16][result u8][flags u8]
-	// [packedShort blob][tail u8], entity method 0x84.
-	got := BuildSkillResult(0x21, 5, 1, 0, []byte{0x0a, 0x0b}, 0, 0, 0)
-	goldenHex(t, got, "b80100000000840010210000002100000005000100020a0b0000000000", "SkillResult")
+	// Zero-hits blob = ORIG 6B constant 80 02 5d 71 00 2e (0x715d0280,
+	// 0x2e00). Column order [u32 headID][u16 skillID][f1][f2][N][blob]
+	// [tail] is wire-verified via the Hits frames; the zero-hits frame
+	// itself has no pcap sample (inference, orig-skillresult-0x84-20261231
+	// SS4 NOT_RUN) — body-level check only, no full-frame pin.
+	got := BuildSkillResult(7, 2, 185, 1, 0, 0, 0, 0)
+	body := got[13:13+16] // skip b8 01 00000000 84 len u16
+	want := "02000000b90001000680025d71002e00"
+	if hex.EncodeToString(body) != want {
+		t.Fatalf("SkillResult body=%s want %s", hex.EncodeToString(body), want)
+	}
 }
 
-func TestGolden169SkillResultHits(t *testing.T) {
-	// zword 0x7f48d1: [skillID u32][hitCount u16][flags u8][extra u8]
-	// [packedShort PyPickleSkillPairs][tail u8], entity method 0x84.
-	// pickle: 8002 5d71 28 4b08 4b64 4b00 4b00 | 4b09 4bfa 4b01 4b00 652e
-	got := BuildSkillResultHits(0x21, 2, 0, 0, []SkillHitPair{
-		{TargetEID: 8, Direct: []int{100}},
-		{TargetEID: 9, Direct: []int{250}, Die: true},
+// Wire-verified 12/12 pcap roundtrip (orig-skillresult-0x84-20261231
+// SS1.2/1.3, pk-e980436e): [u32 headID][u16 skillID][f1][f2][N][pairs]
+// [tail], eid = caster. Player 52B sample: eid=0x2 headID=0 skill 185
+// f1=1 tail=0, single empty-damage pair (2,[],0,False,0,[],False).
+func TestSkillResultHitsPlayer52BGolden(t *testing.T) {
+	got := BuildSkillResultHits(0x2, 0, 185, 1, 0, []SkillHitPair{
+		{TargetEID: 2},
 	}, 0, 0, 0)
-	goldenHex(t, got, "b801000000008400252100000021000000020000001780025d71284b084b644b004b004b094bfa4b014b00652e0000000000", "SkillResultHits")
+	// body = 00000000 b900 01 00 14 + pairs20B + 00
+	wantBody := "00000000b900010014" +
+		"80025d710028" + "284b025d4b00894b005d8974" + "652e" + "00"
+	if hex.EncodeToString(got[13:13+30]) != wantBody {
+		t.Fatalf("player 52B body=%s want %s", hex.EncodeToString(got[13:13+30]), wantBody)
+	}
+	if !bytes.HasPrefix(got, []byte{0xb8, 0x01}) ||
+		got[6] != 0x84 || binary.BigEndian.Uint16(got[7:9]) != 0x22 ||
+		binary.LittleEndian.Uint32(got[9:13]) != 0x2 {
+		t.Fatalf("player 52B wrapper=%x", got[:16])
+	}
+}
+
+// Monster 56B body (skill 1716, dmg=15, tail=1): eid not pinned
+// per-frame in the report, so body-level only.
+func TestSkillResultHitsMonster56BGolden(t *testing.T) {
+	got := BuildSkillResultHits(0x00500cd1, 2, 1716, 0, 0, []SkillHitPair{
+		{TargetEID: 2, Direct: []int{15}},
+	}, 1, 0, 0)
+	wantBody := "02000000b4060000" + "18" +
+		"80025d710028" + "284b025d284b0f654b00894b005d8974" + "652e" + "01"
+	if hex.EncodeToString(got[13:13+34]) != wantBody {
+		t.Fatalf("monster 56B body=%s want %s", hex.EncodeToString(got[13:13+30]), wantBody)
+	}
+	if binary.BigEndian.Uint16(got[7:9]) != 0x26 {
+		t.Fatalf("monster 56B len=%x want 26", got[7:9])
+	}
+}
+
+// Pairs blob goldens straight from report SS1.3.
+func TestPyPickleSkillPairsGoldenHex(t *testing.T) {
+	player := PyPickleSkillPairs([]SkillHitPair{{TargetEID: 2}})
+	if hex.EncodeToString(player) != "80025d710028284b025d4b00894b005d8974652e" {
+		t.Fatalf("player pairs=%x", player)
+	}
+	monster := PyPickleSkillPairs([]SkillHitPair{{TargetEID: 2, Direct: []int{15}}})
+	if hex.EncodeToString(monster) != "80025d710028284b025d284b0f654b00894b005d8974652e" {
+		t.Fatalf("monster pairs=%x", monster)
+	}
+	if empty := PyPickleSkillPairs(nil); hex.EncodeToString(empty) != "80025d71002e" {
+		t.Fatalf("empty pairs=%x", empty)
+	}
 }
 
 func TestGolden169MonsterSay(t *testing.T) {

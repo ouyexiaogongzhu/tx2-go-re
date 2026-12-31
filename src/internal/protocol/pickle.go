@@ -47,15 +47,21 @@ func PyPickleIntList(vals []uint32) []byte {
 	return append(out, pickleIntListBody(vals)...)
 }
 
-// pickleIntListProto2 encodes ]q( ints e. without the proto header.
-// Recovered at 0x7f3cf6.
+// pickleIntListProto2 encodes a bare proto-2 list used as a skill-pair
+// tuple field (ORIG @0x7f3a80): empty = [0x5d]; non-empty =
+// [0x5d, 0x28] + ints + [0x65] (MARK..APPENDS, no BINPUT, no STOP).
+// The old "]q( ints e." reading (0x71/0x2e) is falsified by the 0x84
+// pcap 12/12 roundtrip (orig-skillresult-0x84-20261231 SS1.3).
 func pickleIntListProto2(vals []uint32) []byte {
 	out := []byte{0x5d}
 	if len(vals) == 0 {
-		return append(out, 0x2e)
+		return out
 	}
-	out = append(out, 0x71)
-	return append(out, pickleIntListBody(vals)...)
+	out = append(out, 0x28)
+	for _, v := range vals {
+		out = append(out, pickleIntBytes(v)...)
+	}
+	return append(out, 0x65)
 }
 
 // PyPickleIntMap encodes map[uint64]int64 as \x80\x02}q(X K..u.
@@ -266,30 +272,43 @@ func pickleSkillPair(skillID, realm uint32) []byte {
 // 0x7f4320: per row a tuple of (targetEID, directList, broodList, die, fx)
 // flattened to ints, terminated 'e' '.'.
 func PyPickleSkillPairs(pairs []SkillHitPair) []byte {
-	out := []byte{0x80, 0x02, 0x5d, 0x71}
+	// ORIG @0x7f4320 wire form (orig-skillresult-0x84-20261231 SS1.3,
+	// 12/12 pcap roundtrip): header 80 02 5d 71 00 28, tail 65 2e; empty
+	// pairs = 80 02 5d 71 00 2e. Each pair = one 7-field tuple:
+	// (targetID, list1, 0, flag1, 0, list2, flag2) with a per-pair MARK.
+	// list1=Direct (damage), flag1=Die, list2=Brood, flag2=Fx.
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x00}
 	if len(pairs) == 0 {
 		return append(out, 0x2e)
 	}
 	out = append(out, 0x28)
 	for _, p := range pairs {
+		out = append(out, 0x28)
 		out = append(out, pickleIntBytes(uint32(p.TargetEID))...)
-		for _, d := range p.Direct {
-			out = append(out, pickleIntBytes(uint32(d))...)
-		}
-		for _, b := range p.Brood {
-			out = append(out, pickleIntBytes(uint32(b))...)
-		}
-		var dieByte, fxB byte
-		if p.Die {
-			dieByte = 1
-		}
-		if p.Fx {
-			fxB = 1
-		}
-		out = append(out, pickleIntBytes(uint32(dieByte))...)
-		out = append(out, pickleIntBytes(uint32(fxB))...)
+		out = append(out, pickleIntListProto2(uint32s(p.Direct))...)
+		out = append(out, pickleIntBytes(0)...)
+		out = append(out, pbool(p.Die))
+		out = append(out, pickleIntBytes(0)...)
+		out = append(out, pickleIntListProto2(uint32s(p.Brood))...)
+		out = append(out, pbool(p.Fx))
+		out = append(out, 0x74)
 	}
 	out = append(out, 0x65, 0x2e)
+	return out
+}
+
+func pbool(b bool) byte {
+	if b {
+		return 0x88
+	}
+	return 0x89
+}
+
+func uint32s(vals []int) []uint32 {
+	out := make([]uint32, len(vals))
+	for i, v := range vals {
+		out[i] = uint32(v)
+	}
 	return out
 }
 

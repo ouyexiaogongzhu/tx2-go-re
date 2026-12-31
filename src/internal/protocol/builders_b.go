@@ -262,41 +262,45 @@ func BuildAttackResult(attackerID, targetID uint32, result uint8, skillID uint16
 	return BuildEntityClientMethod(0xffffff83, attackerID, body, a5, a6, 0)
 }
 
-// BuildSkillResult: [u32 LE skillID][u16 LE level][u8 result][u8 flags]
-// [packedShort blob][u8 tail]. Via entity client method 0xffffff84.
-// Recovered at 0x7f3a44.
-func BuildSkillResult(skillID uint32, level uint16, result, flags uint8, blob []byte, tail uint8, a5, a6 uint64) []byte {
+// BuildSkillResult: zero-hits skill result. body = [u32 LE headID]
+// [u16 LE skillID][u8 f1][u8 f2][packedShort blob][u8 tail], routed via
+// entity client method 0xffffff84 to casterEID. blob fixed to ORIG's
+// 6B no-pairs constant 80 02 5d 71 00 2e (0x715d0280,0x2e00 LE pair) —
+// pcap has no zero-hits 0x84 frame, wire shape is inference (NOT_RUN,
+// orig-skillresult-0x84-20261231 SS4). Old [skillID u32][level u16]
+// [result][flags] reading is falsified by the 12-frame capture.
+func BuildSkillResult(casterEID, headID uint32, skillID uint16, f1, f2 uint8, tail uint8, a5, a6 uint64) []byte {
+	blob := []byte{0x80, 0x02, 0x5d, 0x71, 0x00, 0x2e}
 	seg := packedShort(blob)
-	if seg == nil {
-		seg = []byte{0}
-	}
 	body := make([]byte, 0, len(seg)+9)
-	body = append(body, le32(skillID)...)
-	body = append(body, le16(level)...)
-	body = append(body, result)
-	body = append(body, flags)
+	body = append(body, le32(headID)...)
+	body = append(body, le16(skillID)...)
+	body = append(body, f1, f2)
 	body = append(body, seg...)
 	body = append(body, tail)
-	return BuildEntityClientMethod(0xffffff84, skillID, body, a5, a6, 0)
+	return BuildEntityClientMethod(0xffffff84, casterEID, body, a5, a6, 0)
 }
 
-// BuildSkillResultHits: [u32 LE skillID][u16 LE hitCount][u8 flags]
-// [u8 extra][PyPickleSkillPairs blob][u8 tail]. Via entity client method
-// 0xffffff84. Recovered at 0x7f48d1.
-func BuildSkillResultHits(skillID uint32, hitCount uint16, flags uint8, extra uint8, pairs []SkillHitPair, tail uint8, a5, a6 uint64) []byte {
+// BuildSkillResultHits: body = [u32 LE headID][u16 LE skillID][u8 f1]
+// [u8 f2][packedShort PyPickleSkillPairs][u8 tail], routed via entity
+// client method 0xffffff84 to casterEID. Column order and routing eid
+// wire-verified 12/12 frames (orig-skillresult-0x84-20261231 SS1.2:
+// player eid=0x2 headID=0 skill 184/185; monster eid=0x500cb7.. headID=0x2
+// skill 1701/1703/1716, tail=1). Old [skillID u32][hitCount u16] reading
+// and skillID-as-routing-eid are falsified.
+func BuildSkillResultHits(casterEID, headID uint32, skillID uint16, f1, f2 uint8, pairs []SkillHitPair, tail uint8, a5, a6 uint64) []byte {
 	blob := PyPickleSkillPairs(pairs)
 	seg := packedShort(blob)
 	if seg == nil {
 		seg = []byte{0}
 	}
-	body := make([]byte, 0, len(seg)+8)
-	body = append(body, le32(skillID)...)
-	body = append(body, le16(hitCount)...)
-	body = append(body, flags)
-	body = append(body, extra)
+	body := make([]byte, 0, len(seg)+9)
+	body = append(body, le32(headID)...)
+	body = append(body, le16(skillID)...)
+	body = append(body, f1, f2)
 	body = append(body, seg...)
 	body = append(body, tail)
-	return BuildEntityClientMethod(0xffffff84, skillID, body, a5, a6, 0)
+	return BuildEntityClientMethod(0xffffff84, casterEID, body, a5, a6, 0)
 }
 
 // BuildQuestFlagPropUpdate: [u32 LE entityID][u8 flagCount][00 00 00 pad]
