@@ -501,6 +501,11 @@ func (s *Server) killMonsterBy(e *aoiEntry, m *monsterRec) {
 	exp := KillMonsterExp(m.Lv, m.Expf)
 	if e.Sess != nil {
 		s.rawSend(e.Sess, protocol.BuildOnMonsterKill(uint32(e.WireEID), uint32(m.EID), uint32(m.EID), 0, 0))
+		// ORIG killMonsterBy.func3 sends the kill AttackResult with constant
+		// dmg=100 (pseudo killMonsterBy.c: BuildAttackResult(x,monID,1,0,0x64,1,0,0)).
+		killPkt := protocol.BuildAttackResult83(uint32(e.WireEID), uint32(m.EID), true, 100, true)
+		s.rawSend(e.Sess, killPkt)
+		s.broadcastToViewersOfPlayer(e, killPkt)
 		s.applyExpGain(e, exp)
 	}
 	// builder-wiring #22 0xd5 (ORIG killMonsterBy @pseudo killMonsterBy.c:514-523):

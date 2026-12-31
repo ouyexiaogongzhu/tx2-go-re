@@ -194,6 +194,7 @@ var builderRegistry = map[string]interface{}{
 	"BuildCreateEntity":                 BuildCreateEntity,
 	"BuildUpdateEntity":                 BuildUpdateEntity,
 	"BuildAttackResult":                 BuildAttackResult,
+	"BuildAttackResult83":               BuildAttackResult83,
 	"BuildSkillResult":                  BuildSkillResult,
 	"BuildSkillResultHits":              BuildSkillResultHits,
 	"BuildQuestFlagPropUpdate":          BuildQuestFlagPropUpdate,

@@ -26,6 +26,7 @@ import (
 	"fmt"
 
 	"tx2/internal/protocol"
+	"tx2/internal/textenc"
 	"tx2/internal/session"
 )
 
@@ -251,11 +252,28 @@ func checkForgetOne(e *aoiEntry, slot, col int) (int, string) {
 // pushCombatNoticeText — combat notice with real text (the zword forget
 // paths push 「你沒有學會任何技能」-style GBK notices via pushCombatNotice
 // with an inline string constant).
+// combatNoticeFrame builds the s2c system-text 0x9a frame. ORIG funnels ALL
+// system text (combat notice + vendor/ledger feedback) through entity-method
+// msgID slot 0xf = 0x9a, kind=1, no name/channel tail
+// (orig-spec-0x9a-20261231 §4: pcap 142/142 len ≡ 5+textLen, eid = receiver
+// wireEID). BuildStallLedger already emits exactly that shape.
+func combatNoticeFrame(e *aoiEntry, text string) ([]byte, bool) {
+	gbk, err := textenc.EncodeGBK(text)
+	if err != nil || len(gbk) > 255 {
+		return nil, false
+	}
+	return protocol.BuildStallLedger(uint32(e.WireEID), gbk), true
+}
+
 func (s *Server) pushCombatNoticeText(e *aoiEntry, text string) {
 	if e == nil || e.Sess == nil {
 		return
 	}
-	s.rawSend(e.Sess, protocol.BuildChatByID(2, uint32(e.WireEID), text, e.Name, "", 0, 0))
+	if pkt, ok := combatNoticeFrame(e, text); ok {
+		s.rawSend(e.Sess, pkt)
+	} else {
+		s.rawSend(e.Sess, protocol.BuildChatByID(2, uint32(e.WireEID), text, e.Name, "", 0, 0))
+	}
 	s.pushCombatNotice(e, text)
 	slog.Printf("pushCombatNoticeText: eid=%d text=%q", e.EID, truncateForLog(text, 40))
 }

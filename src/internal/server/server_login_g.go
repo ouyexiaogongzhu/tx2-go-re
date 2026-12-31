@@ -252,17 +252,14 @@ func (s *Server) landHitMonster(atk *aoiEntry, m *monsterRec, dmg int) {
 	} else {
 		m.Hp -= uint32(d)
 	}
-	result := uint8(1)
-	if m.Hp == 0 {
-		result = 2
-	}
-	blob := u32le(uint32(d))
-	pkt := protocol.BuildAttackResult(uint32(atk.WireEID), uint32(m.EID), result, 0, uint32(m.EID), 0, blob, 0, 0, 0)
+	// ORIG landHit sends the 27B damage AttackResult (flag=1, real dmg,
+	// kill-byte=0); the kill frame (dmg=100 const) comes from killMonsterBy.
+	pkt := protocol.BuildAttackResult83(uint32(atk.WireEID), uint32(m.EID), d > 0, uint32(d), false)
 	if atk.Sess != nil {
 		s.rawSend(atk.Sess, pkt)
 	}
 	s.broadcastToViewersOfPlayer(atk, pkt)
-	slog.Printf("landHitMonster atk=%d mon=%d dmg=%d hp=%d result=%d", atk.EID, m.EID, d, m.Hp, result)
+	slog.Printf("landHitMonster atk=%d mon=%d dmg=%d hp=%d", atk.EID, m.EID, d, m.Hp)
 	if m.Hp == 0 {
 		s.killMonsterBy(atk, m)
 	}
