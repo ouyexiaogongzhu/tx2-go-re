@@ -153,7 +153,7 @@ func (s *Server) registerStallShop(eid uint32, placeID int, name string, goods [
 		}
 	}
 	sh := &stallShop{
-		EID: eid, ShopType: uint16(placeID & 0xffff), PlaceID: placeID,
+		EID: eid, ShopType: uint16(eid & 0xffff), PlaceID: placeID,
 		Name: name, Goods: goods, Buy: buy, Sell: sell,
 		Stamps: map[int]uint64{}, LastSold: map[uint32]stallLastSold{},
 	}

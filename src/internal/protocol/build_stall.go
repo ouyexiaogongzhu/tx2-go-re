@@ -11,7 +11,7 @@
 //	       destPage,destPos)=0x84 (玩家向 NPC 買) retrieve()=0x85
 //	  s2c  stall_open(NPC_NO u16, page u8, RATIO f32, ITEM_INFO)=0x80
 //	       stall_send_keep(NPC_NO, page, STAMP u64)=0x81
-//	       stall_send_semi(NPC_NO, page, STAMP, PYTHON marshal rows)=0x82
+//	       stall_send_semi(NPC_NO, page, STAMP, cPickle proto2 rows)=0x82
 //	       stall_send_full(NPC_NO, page, pos, ITEM_INFO)=0x83
 //	       stall_retrieve(ITEM_INFO)=0x84
 //	  Avatar: npc_dialog(OBJECT_ID, string, QLAYER, PYTHON)=0xA6;
@@ -99,31 +99,35 @@ func stallVarlen(mid byte, body []byte) []byte {
 	return append(out, body...)
 }
 
-// MarshalPyV2Int encodes a Python marshal protocol-2 int ('i' + i32le).
-func MarshalPyV2Int(v int) []byte {
-	out := []byte{0x69}
-	var s [4]byte
-	binary.LittleEndian.PutUint32(s[:], uint32(int32(v)))
-	return append(out, s[:]...)
+// pyPickleInt encodes a cPickle proto2 non-negative int:
+// BININT1 (<256), BININT2 (<65536), BININT (i32le). Negative never occurs in rows.
+func pyPickleInt(v int) []byte {
+	switch {
+	case v >= 0 && v < 256:
+		return []byte{0x4b, byte(v)} // 'K' BININT1
+	case v < 65536:
+		return []byte{0x4d, byte(v), byte(v >> 8)} // 'M' BININT2
+	default:
+		out := []byte{0x4a} // 'J' BININT
+		var s [4]byte
+		binary.LittleEndian.PutUint32(s[:], uint32(int32(v)))
+		return append(out, s[:]...)
+	}
 }
 
-// MarshalPyV2SemiRows encodes [(pos,item_id,cwrap),...] as a marshal v2
-// list of 3-int tuples (stall_send_semi PYTHON payload).
-func MarshalPyV2SemiRows(rows []StallSemiRow) []byte {
-	out := []byte{'[', 0, 0, 0, 0}
-	var l [4]byte
-	binary.LittleEndian.PutUint32(l[:], uint32(len(rows)))
-	out[1] = l[0]
-	out[2] = l[1]
-	out[3] = l[2]
-	for _, r := range rows {
-		out = append(out, '(')
-		binary.LittleEndian.PutUint32(l[:], 3)
-		out = append(out, l[0], l[1], l[2], l[3])
-		out = append(out, MarshalPyV2Int(r.Pos)...)
-		out = append(out, MarshalPyV2Int(r.ItemID)...)
-		out = append(out, MarshalPyV2Int(r.Cwrap)...)
+// MarshalCPickleSemiRows encodes [(pos,item_id,cwrap),...] as a cPickle
+// protocol-2 stream (stall_send_semi PYTHON payload). Byte-form matched to
+// ORIG sample #8158: PROTO2, EMPTY_LIST, BINPUT 0, single MARK, per row
+// <3 ints> TUPLE3 BINPUT n (memo idx from 1), APPENDS, STOP.
+func MarshalCPickleSemiRows(rows []StallSemiRow) []byte {
+	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x00, 0x28} // PROTO 2, EMPTY_LIST, BINPUT 0, MARK
+	for i, r := range rows {
+		out = append(out, pyPickleInt(r.Pos)...)
+		out = append(out, pyPickleInt(r.ItemID)...)
+		out = append(out, pyPickleInt(r.Cwrap)...)
+		out = append(out, 0x87, 0x71, byte(i+1)) // TUPLE3, BINPUT memo idx
 	}
+	out = append(out, 0x65, 0x2e) // APPENDS, STOP
 	return out
 }
 
@@ -166,7 +170,14 @@ func BuildStallSemi(eid uint32, npcNo uint16, page uint8, stamp uint64, rows []S
 	var s [8]byte
 	binary.LittleEndian.PutUint64(s[:], stamp)
 	body = append(body, s[:]...)
-	body = append(body, MarshalPyV2SemiRows(rows)...)
+	pickle := MarshalCPickleSemiRows(rows)
+	// ORIG prepends a u8 pickle length (max observed 0xbc=188); a >255-byte
+	// pickle would truncate the prefix, so rows are capped at what fits.
+	if len(pickle) > 255 {
+		return nil
+	}
+	body = append(body, byte(len(pickle)))
+	body = append(body, pickle...)
 	return stallVarlen(0x82, body)
 }
 

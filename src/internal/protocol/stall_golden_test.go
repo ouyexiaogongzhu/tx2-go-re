@@ -55,13 +55,13 @@ func TestStallKeepGolden(t *testing.T) {
 }
 
 func TestStallSemiGolden(t *testing.T) {
-	// python: 82 003c | 05100000 0100 00 3930000000000000
-	//         5b02000000 2803000000 6900000000 69a10f0000 6907000000
-	//         2803000000 6901000000 69e9030000 6901000000
+	// python: 82 002c | 05100000 0100 00 3930000000000000
+	//         1c 80025d710028 4b00 4da10f 4b07 87 7101 4b01 4de903 4b01 87 7102 65 2e
+	// (cPickle proto2, ORIG form per orig-gap-shop-20261231 D1; loopcap2 #8158)
 	got := BuildStallSemi(0x1005, 1, 0, 12345, []StallSemiRow{
 		{Pos: 0, ItemID: 4001, Cwrap: 7}, {Pos: 1, ItemID: 1001, Cwrap: 1},
 	})
-	want := mustHex(t, "82003c0510000001000039300000000000005b020000002803000000690000000069a10f000069070000002803000000690100000069e90300006901000000")
+	want := mustHex(t, "82002c0510000001000039300000000000001c80025d7100284b004da10f4b078771014b014de9034b01877102652e")
 	if hex.EncodeToString(got) != hex.EncodeToString(want) {
 		t.Fatalf("stall_semi mismatch:\n got %s\nwant %s", hex.EncodeToString(got), hex.EncodeToString(want))
 	}

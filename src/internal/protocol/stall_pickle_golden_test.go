@@ -1,0 +1,31 @@
+package protocol
+
+import "testing"
+
+// Luo San ORIG frame #8158 exact bytes (orig-play-20261230 loopcap2.pcap):
+// 0x82 len=0x2c eid=0x210088 NPC_NO=0x0088 page=0 stamp=0x96bf88752a6fad9c
+// pickle 28B: PROTO2 EMPTY_LIST BINPUT0 MARK rows(0,2233,1)(1,2236,1) APPENDS STOP.
+func TestBuildStallSemiGoldenLuoSan(t *testing.T) {
+	rows := []StallSemiRow{{Pos: 0, ItemID: 2233, Cwrap: 1}, {Pos: 1, ItemID: 2236, Cwrap: 1}}
+	want := []byte{
+		0x82, 0x00, 0x2c,
+		0x88, 0x00, 0x21, 0x00, // eid 0x210088
+		0x88, 0x00, // NPC_NO = eid&0xffff = 136
+		0x00, // page
+		0x9c, 0xad, 0x6f, 0x2a, 0x75, 0x88, 0xbf, 0x96, // stamp u64 LE
+		0x1c, // pickle len 28
+		0x80, 0x02, 0x5d, 0x71, 0x00, 0x28,
+		0x4b, 0x00, 0x4d, 0xb9, 0x08, 0x4b, 0x01, 0x87, 0x71, 0x01,
+		0x4b, 0x01, 0x4d, 0xbc, 0x08, 0x4b, 0x01, 0x87, 0x71, 0x02,
+		0x65, 0x2e,
+	}
+	got := BuildStallSemi(0x210088, 0x0088, 0, 0x96bf88752a6fad9c, rows)
+	if len(got) != len(want) {
+		t.Fatalf("len got=%d want=%d\ngot=% x", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("byte %d: got %02x want %02x\ngot=% x", i, got[i], want[i], got)
+		}
+	}
+}
