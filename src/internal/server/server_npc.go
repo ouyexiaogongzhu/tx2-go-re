@@ -62,6 +62,15 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 // npcWireTypeOf: createEntity typeID for an NPC row = its typeNo
 // (e.g. 145 = SkillMaster); falls back to 0 for untyped rows.
 func npcWireTypeOf(row npcdata.Spawn) int {
+	// SystemTrader rows carry a per-row npcdata index in typeNo (1,2,3...),
+	// not a client type id. The client class for traders is 119
+	// (exports/entity_types.json SystemTrader def 5bd69b56; live-validated
+	// by the server-emu bot PROBE_SHOP). Wrong type => wrong client class =>
+	// stall_open dispatched on garbage slot (tw2 0x491533 C0000005, live
+	// test 2026-12-31 on 罗三 typeNo=2).
+	if row.EntityType == "SystemTrader" {
+		return 119
+	}
 	if row.TypeNo > 0 {
 		return row.TypeNo
 	}
