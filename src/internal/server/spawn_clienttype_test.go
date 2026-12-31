@@ -7,12 +7,14 @@ import (
 )
 
 // Crash 0x43e12f regression: monster world entries must carry the client
-// entity-type index (Monster=87) into BuildCreateEntity if they are ever
+// entity-type index (Monster=90) into BuildCreateEntity if they are ever
 // delivered — the data-layer monsterNo (e.g. 10021) makes the client
-// EntityType::find abort.
+// EntityType::find abort. 90 is ORIG wire ground truth (pk-8bd95898, 846
+// createEntity samples; pk-c022ef39 binary cross-check); exports
+// entity_types.json 87 was the alphabetical-guess band, +3 off.
 func TestMonsterClientTypeValue(t *testing.T) {
-	if got := protocol.MonsterClientType(); got != 87 {
-		t.Fatalf("MonsterClientType=%d, want 87 (entity_types.json Monster row)", got)
+	if got := protocol.MonsterClientType(); got != 90 {
+		t.Fatalf("MonsterClientType=%d, want 90 (ORIG loopcap2 wire pk-8bd95898)", got)
 	}
 }
 

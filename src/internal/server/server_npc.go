@@ -59,18 +59,21 @@ func (s *Server) ensureNPCsSpawned(space uint32) {
 	s.applySpaceStatics(space)
 }
 
-// npcWireTypeOf: createEntity typeID for an NPC row = its typeNo
-// (e.g. 145 = SkillMaster); falls back to 0 for untyped rows.
+// npcWireTypeOf: createEntity typeID for an NPC row = the def stream's
+// clientIndex (exports/client-106/entity_types_106.json: SystemTrader 122,
+// SkillMaster 111, SpanWare 115, Mentor 88, SecondSkillMaster 107, Custos 59
+// — all verified against ORIG loopcap2 wire captures pk-8bd95898 (846
+// createEntity samples) and cross-checked in the 1.0.106 binary pk-c022ef39:
+// type ids ride the def stream u16, table 0xa75f80 is a pure index).
+// exports/entity_types.json band 84..124 is an alphabetical guess table, +3
+// off (SystemTrader 119 vs ORIG 122, Monster 87 vs 90). Wrong type => wrong
+// client class => stall_open dispatched on garbage slot (tw2 0x491533
+// C0000005, live test 2026-12-31 on 罗三 typeNo=2).
 func npcWireTypeOf(row npcdata.Spawn) int {
-	// SystemTrader rows carry a per-row npcdata index in typeNo (1,2,3...),
-	// not a client type id. The client class for traders is 119
-	// (exports/entity_types.json SystemTrader def 5bd69b56; live-validated
-	// by the server-emu bot PROBE_SHOP). Wrong type => wrong client class =>
-	// stall_open dispatched on garbage slot (tw2 0x491533 C0000005, live
-	// test 2026-12-31 on 罗三 typeNo=2).
-	if row.EntityType == "SystemTrader" {
-		return 119
+	if row.ClientIndex > 0 {
+		return row.ClientIndex
 	}
+	// clientIndex absent (def stream hole): keep the legacy typeNo path.
 	if row.TypeNo > 0 {
 		return row.TypeNo
 	}

@@ -170,7 +170,7 @@ func (s *Server) spawnStallsAndTraders(space uint32) int {
 		if typ == 0 {
 			switch fam {
 			case "shop":
-				typ = 0x2C // SystemTrader family fallback
+				typ = 42 // Boatyard/shop family fallback, ORIG wire pk-8bd95898 (0x2C=44 was off-by-2)
 			case "stall":
 				typ = 0x2D // Stall family fallback
 			default:

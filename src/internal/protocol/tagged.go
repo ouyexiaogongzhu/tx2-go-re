@@ -348,11 +348,12 @@ func BoatTaggedTags(tags []uint16) []byte {
 // wire: client EntityType::find aborts on unknown index — crash 0x43e12f,
 // "No such type index 10021", 10021=蜜蜂 monsters.json). Value from
 // tx2/exports/entity_types.json (entities.xml order); wire accuracy of
-// that table confirmed by golden createEntity Custos=59 == npcdata
-// clientIndex 59 and ORIG selfcheck--checkDefsTables.c asserting the same
-// table ("Avatar"==4).
+// that table. ORIG ground truth (pk-8bd95898, 846 createEntity samples;
+// pk-c022ef39 binary cross-check): Monster wire type is 90 — the exports
+// 84..124 band is an alphabetical guess, +3 off (Custos=59 outside the band
+// was the one row that matched, which is how 87 slipped through).
 func MonsterClientType() uint16 {
-	return 87
+	return 90
 }
 
 // CICarrierHint: carrier hint for client-interface method resolution.
