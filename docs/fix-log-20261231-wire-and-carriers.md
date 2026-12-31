@@ -100,3 +100,16 @@ git revert <sha> 逐條可逆；golden 測試隨 revert 一併回退。
 - 測試：protocol 12.3s／server 127.7s 全綠 -count=1；golden 新釘 pkt37432（0xEC 41B 逐 byte）、pkt81944（0x8C）、DispatchClient 空載形、chat 頻道 msgID 三值。
 - NOT_RUN：0x0E bdSubStoneWhere 幀（0 樣本）；0x8C ilen=5 異形（[eid][u8 0]）未解；0xEC 樣本 3002/pct/ts 語義。
 - 回滾：git revert 本 commit。
+
+## fix3 part 9｜0x34 forcedPosition 覆核（106 proximity gate 移除，零改碼）
+
+### 邏輯
+- client-106 handler 全掃（client-106-handler-full-20261231）唯一行為變更條目：1.0.106 客戶端 0x34 handler（0x4917c0，69 指令）移除 1.0.103 版的 FPU proximity gate（fld/fmul/fcomp vs 10000.0）＋效果/通知呼叫鏈；保留 eid 查找自我過濾、旗標 set/check、核心 vtable+0x24 呼叫（參序 [esi+0x00/04/08/0c/18/1c/20]+0 逐位一致）、fallback 直呼與 NULL-write 斷言。
+- 對 Go 服務端的影響：packet 欄位消費不變（[esi+0x00..0x20]）、size 36→36 不變——BuildForcedPosition（builders_a.go:577）body 36B＝[eid u32][x u32][y u32][7×f32] 與 106 消費面逐欄吻合，server 送包路徑零改碼。
+- 結論：零改碼。106 移除的只是 client 端距離閘與本地效果觸發（表現為遠處強制位置也生效），服務端 builder 無需變動。
+
+### 數據
+- CF gate: forced-position-106 count=0 opposing=false（無前例，屬新問題；183 cfgate 2026-12-31）
+- 引據：reports/client-106-handler-full-20261231/report.md（fn 61/62 exact、0x34 行為變更條目）；internal/protocol/builders_a.go:577-592；呼叫點 server_core.go:1781、server_gm3.go:766。
+- 驗證：欄序逐位對照（文件核對）；無測試新增（零改碼無回歸面）；NOT_RUN：實機 0x34 遠距離場景目視驗收。
+- 回滾：無（零改碼）。
