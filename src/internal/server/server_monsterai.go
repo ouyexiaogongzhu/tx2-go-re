@@ -562,9 +562,20 @@ func (s *Server) monsterAttackPlayer(m *monsterRec, e *aoiEntry, now time.Time) 
 	if dm := DodgeMultiplierOf(); dm > 0 && rand.Float64() < dm {
 		// signature glue for the 0x9ac3c0 port (attacker name added)
 		s.pushCombatDodged(e, m.Name)
+		// ORIG monsterAttackPlayer.func1/2 also emit the 0x83 AttackResult
+		// miss frame (flag=0, dmg=0) — pcap 10/28 monster→player frames
+		// (orig-combat-pvp-pet-20261231, pk-39be35c0).
+		if e.Sess != nil {
+			s.rawSend(e.Sess, protocol.BuildAttackResult83(uint32(m.EID), uint32(e.WireEID), false, 0, false))
+		}
 		return
 	}
 	dmg := s.monsterAttackDamageOf(m)
+	// ORIG sends the 0x83 monster→player hit frame (same 27B form as
+	// player→monster, atk/def order swapped; pcap 18 hit frames dmg 1..16).
+	if e.Sess != nil {
+		s.rawSend(e.Sess, protocol.BuildAttackResult83(uint32(m.EID), uint32(e.WireEID), true, uint32(dmg), false))
+	}
 	if e.HP > 0 {
 		e.HP -= dmg
 	}
