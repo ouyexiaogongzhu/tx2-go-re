@@ -10,7 +10,7 @@ import (
 // 00/01/02, APPENDS x3, STOP. The old TUPLE form is falsified.
 func TestSkillMemRow2x2GoldenHex(t *testing.T) {
 	got := hex.EncodeToString(pyList2x2(185, 1, 185, 2))
-	want := "80025d7100285d71014bb94b01655d71024bb94b0265652e"
+	want := "80025d7100285d7101284bb94b01655d7102284bb94b0265652e"
 	if got != want {
 		t.Fatalf("skillMem row hex=%s want %s", got, want)
 	}

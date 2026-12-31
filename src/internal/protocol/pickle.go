@@ -490,11 +490,11 @@ func pyList2x2(a, b, c, d uint32) []byte {
 	// memo frames - the old TUPLE reading (5d 71 28 a b 28 c d 74 2e) is
 	// falsified byte-for-byte by the capture.
 	out := []byte{0x80, 0x02, 0x5d, 0x71, 0x00, 0x28} // PROTO2 EMPTY_LIST q0 MARK
-	out = append(out, 0x5d, 0x71, 0x01)               // EMPTY_LIST q1 (inner 1)
+	out = append(out, 0x5d, 0x71, 0x01, 0x28)         // EMPTY_LIST q1 MARK (inner 1)
 	out = append(out, pickleIntBytes(a)...)
 	out = append(out, pickleIntBytes(b)...)
-	out = append(out, 0x65)             // APPENDS -> inner1
-	out = append(out, 0x5d, 0x71, 0x02) // EMPTY_LIST q2 (inner 2)
+	out = append(out, 0x65)                 // APPENDS -> inner1
+	out = append(out, 0x5d, 0x71, 0x02, 0x28) // EMPTY_LIST q2 MARK (inner 2)
 	out = append(out, pickleIntBytes(c)...)
 	out = append(out, pickleIntBytes(d)...)
 	out = append(out, 0x65) // APPENDS -> inner2
