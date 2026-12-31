@@ -202,6 +202,9 @@ func (sh *stallShop) stallStamp(page int) uint64 {
 }
 
 // stallPageRows lays goods out on the client 8x6 grid → [(pos,item,cwrap)].
+// ORIG 0x82 semi rows carry cwrap=1 unconditionally — pcap 8/8 shops
+// (罗三/方玄 mwrap=30 items included) send 1, same as the 0x83 detail rows
+// (orig-shop-goods-20261231 §2; the old mwrap-carrying reading is falsified).
 func stallPageRows(goods []int, page int) []protocol.StallSemiRow {
 	start := page * stallGridPage
 	var rows []protocol.StallSemiRow
@@ -209,11 +212,7 @@ func stallPageRows(goods []int, page int) []protocol.StallSemiRow {
 		if i >= stallGridPage {
 			break
 		}
-		cwrap := 1
-		if it, ok := itemdata.Get(id); ok && it.Mwrap > 0 {
-			cwrap = it.Mwrap
-		}
-		rows = append(rows, protocol.StallSemiRow{Pos: i, ItemID: id, Cwrap: cwrap})
+		rows = append(rows, protocol.StallSemiRow{Pos: i, ItemID: id, Cwrap: 1})
 	}
 	return rows
 }
