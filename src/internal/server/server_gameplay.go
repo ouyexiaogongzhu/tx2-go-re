@@ -551,7 +551,13 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 	// soul ball: SoulRateBps(star) per export_r4 rate model (1000/800/600/400/200/50 bps)
 	if soulRate := dropdata.SoulRateBps(m.Star); soulRate > 0 {
 		if rand.Float64() < dropChanceBpsWithDropf(soulRate, dropf) {
-			m.Loot = append(m.Loot, &corpseLoot{Item: 6000 + m.MonsterNo, Count: 1, Star: m.Star, Route: "soul"})
+			// soul-ball itemID from the drop table (blob soul column); most
+			// are 6000+no but a few diverge (e.g. 3834->6179) — prefer table.
+			soulItem := 6000 + m.MonsterNo
+			if dm, ok := dropdata.Get(m.MonsterNo); ok && dm.Soul > 0 {
+				soulItem = dm.Soul
+			}
+			m.Loot = append(m.Loot, &corpseLoot{Item: soulItem, Count: 1, Star: m.Star, Route: "soul"})
 		}
 	}
 	// misc: MiscRateBps(tier) (4000/7000/10000 bps)
@@ -566,10 +572,9 @@ func (s *Server) grantKillDrop(e *aoiEntry, m *monsterRec) {
 			continue
 		}
 		if rand.Float64() < dropChanceBpsWithDropf(q.Rate, dropf) {
-			cnt := q.Quest
-			if cnt <= 0 {
-				cnt = 1
-			}
+			// blob quest column is the quest ID, not a count (q7-a114
+			// spec: mid 5213 quest rows {item,rate,quest=2672}) — count 1.
+			cnt := 1
 			m.Loot = append(m.Loot, &corpseLoot{Item: q.Item, Count: cnt, Star: m.Star, Route: "quest"})
 		}
 	}

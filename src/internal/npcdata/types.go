@@ -23,3 +23,19 @@ type Spawn struct {
 	// ID is the stable map key (clientIndex, or synthesized when absent).
 	ID int `json:"-"`
 }
+
+// QuestSpawn = one row of data/npc_quest.json (ORIG quest_npc_data.o blob
+// g_19667D0 + dawdler space14 blob g_19667F0; q7-a114-fixspec 2.1).
+type QuestSpawn struct {
+	ID      int        `json:"id"`
+	NID     int        `json:"nid"`
+	Name    string     `json:"name"`
+	NameHex string     `json:"nameHex"`
+	Pos     [3]float64 `json:"pos"`
+	Entity  string     `json:"entity"`
+	TypeNo  int        `json:"typeNo"`
+	Pet     string     `json:"pet"`
+	PetHex  string     `json:"petHex"`
+	Yaw     float64    `json:"yaw"`
+	Where   string     `json:"where"`
+}

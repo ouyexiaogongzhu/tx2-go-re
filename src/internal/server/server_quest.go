@@ -38,6 +38,11 @@ func questName(qid int, npcWire uint32) string {
 	if n := questdata.Name(qid); n != "" {
 		return n
 	}
+	// ORIG quest-NPC table (q7-a114-fixspec 2.3): quest table first, guide
+	// export fallback below.
+	if n, ok := npcdata.QuestName(wireNPCIDToSpawn(npcWire)); ok && n != "" {
+		return n
+	}
 	if row, ok := npcdata.BySpawnID(wireNPCIDToSpawn(npcWire)); ok && row.RoleName != "" {
 		return row.RoleName
 	}

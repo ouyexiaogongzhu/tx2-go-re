@@ -48,6 +48,28 @@ func load() {
 		if err != nil {
 			continue
 		}
+		// Blob form (ORIG dropdata--load.c @0x818960 unmarshals g_16b84d0
+		// directly): {"rate_model":{...},"data":{"<mid>":{soul,misc,quest}}}.
+		// soul is the soul-ball itemID (6001..6183), NOT a probability
+		// (q7-a114-fixspec 1.1/1.4, pk-b3ba9a79). Old row form stays as
+		// fallback for backward compatibility.
+		var blob struct {
+			RateModel RateModel          `json:"rate_model"`
+			Data      map[string]Monster `json:"data"`
+		}
+		if json.Unmarshal(b, &blob) == nil && len(blob.Data) > 0 {
+			for k, m := range blob.Data {
+				if id := parseID(k); id > 0 {
+					mm := m
+					drops[id] = &mm
+				}
+			}
+			if blob.RateModel.SoulByStar != nil || blob.RateModel.MiscNormal > 0 {
+				model = blob.RateModel
+			}
+			ok = true
+			break
+		}
 		if json.Unmarshal(b, &loot) == nil {
 			ok = true
 			break
@@ -71,7 +93,9 @@ func load() {
 			for _, r := range rows {
 				switch r.Source {
 				case "soul":
-					m.Soul += r.Prob
+					// soul row carries the soul-ball itemID in item_id (prob=0
+					// in the golden export); folding prob lost the id entirely.
+					m.Soul = r.ItemID
 				case "quest":
 					m.Quest = append(m.Quest, QuestItem{Item: r.ItemID, Rate: r.Prob, Quest: r.Count, Src: r.Source})
 				default:
@@ -186,11 +210,31 @@ func Total() int {
 }
 
 // QuestPool returns quest-gated drop items for a monster.
+// ORIG dropdata--QuestPool.c @0x8199a0: questNeed map first, miss falls back
+// to the row's own quest slice (q7-a114-fixspec 1.3).
 func QuestPool(id int) []QuestItem {
 	load()
 	mu.RLock()
 	defer mu.RUnlock()
-	return append([]QuestItem(nil), questReq[id]...)
+	if q := questReq[id]; len(q) > 0 {
+		return append([]QuestItem(nil), q...)
+	}
+	if m := drops[id]; m != nil && len(m.Quest) > 0 {
+		return append([]QuestItem(nil), m.Quest...)
+	}
+	return nil
+}
+
+// parseID parses a decimal string key; -1 when it contains non-digits.
+func parseID(k string) int {
+	var id int
+	for _, c := range k {
+		if c < '0' || c > '9' {
+			return -1
+		}
+		id = id*10 + int(c-'0')
+	}
+	return id
 }
 
 // EquipRateBps returns the equip drop rate in basis points for a monster star.

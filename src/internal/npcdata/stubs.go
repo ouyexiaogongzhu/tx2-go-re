@@ -15,7 +15,9 @@ var (
 	spaces  = map[uint32][]int{}
 	baseTot int
 	hellTot int
-	loaded  bool
+	questBySpawn = map[int]QuestSpawn{}
+	questTot     int
+	loaded       bool
 )
 
 func load() {
@@ -57,6 +59,60 @@ func load() {
 			break
 		}
 	}
+	// ORIG npcdata--load.c @0x7ed2a0 merges two loadInto sources into one
+	// map: the quest-NPC table (quest_npc_data.o + dawdler space14) is a
+	// distinct source from the client guide export (q7-a114-fixspec 2.3).
+	for _, p := range []string{
+		filepath.Join(root, "npc_quest.json"),
+		filepath.Join(root, "data", "npc_quest.json"),
+		"../data/npc_quest.json",
+		"data/npc_quest.json",
+	} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var doc struct {
+			Spaces map[string][]QuestSpawn `json:"spaces"`
+		}
+		if json.Unmarshal(b, &doc) != nil || len(doc.Spaces) == 0 {
+			continue
+		}
+		for space, rows := range doc.Spaces {
+			sn := 0
+			for _, c := range space {
+				if c >= '0' && c <= '9' {
+					sn = sn*10 + int(c-'0')
+				}
+			}
+			for i := range rows {
+				q := rows[i]
+				if q.ID == 0 {
+					continue
+				}
+				if _, dup := questBySpawn[q.ID]; dup {
+					continue
+				}
+				questBySpawn[q.ID] = q
+				questTot++
+				spaces[uint32(sn)] = append(spaces[uint32(sn)], q.ID)
+			}
+		}
+		break
+	}
+}
+
+// QuestName returns the quest-NPC display name for a spawn id (quest table
+// first; guide export remains the fallback via BySpawnID).
+func QuestName(id int) (string, bool) {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	q, ok := questBySpawn[id]
+	if !ok {
+		return "", false
+	}
+	return q.Name, true
 }
 
 var spawnSeq int
