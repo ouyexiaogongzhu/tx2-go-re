@@ -75,7 +75,7 @@ func TestGMMonsterCatalogRowsShape(t *testing.T) {
 func TestGMSpawnFormCoordinates(t *testing.T) {
 	s := gmStubServer()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/gm/api/spawn?no=1001&lv=5&space=3&x=12.5&z=-4.25", nil)
+	req := httptest.NewRequest("POST", "/gm/api/spawn?no=1001&lv=5&space=3&x=12.5&z=-4.25", nil)
 	s.gmSpawnHandler(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("spawn: http %d body=%s", rec.Code, rec.Body.String())
@@ -108,7 +108,7 @@ func TestGMSpawnFormCoordinates(t *testing.T) {
 func TestGMSpawnRejectsMissingNo(t *testing.T) {
 	s := gmStubServer()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/gm/api/spawn?x=1&z=2", nil)
+	req := httptest.NewRequest("POST", "/gm/api/spawn?x=1&z=2", nil)
 	s.gmSpawnHandler(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("spawn without no: http %d want 400 body=%s", rec.Code, rec.Body.String())
@@ -265,7 +265,7 @@ func TestGMBatchRealAndUnsupported(t *testing.T) {
 	}
 	// handler level: unsupported must be a 4xx, not a silent 200
 	rec := httptest.NewRecorder()
-	s.gmSpawnedBatchHandler(rec, httptest.NewRequest("GET", "/gm/api/spawned/batch?action=nuke&items=[]", nil))
+	s.gmSpawnedBatchHandler(rec, httptest.NewRequest("POST", "/gm/api/spawned/batch?action=nuke&items=[]", nil))
 	if rec.Code < 400 || rec.Code >= 500 {
 		t.Fatalf("unsupported batch: http %d want 4xx body=%s", rec.Code, rec.Body.String())
 	}
@@ -303,7 +303,7 @@ func TestGMSpawnAreaHandlerFailureIs400(t *testing.T) {
 	// F1: a failed spawn_area must be 400 + ok:false, not a silent 200.
 	s := gmStubServer()
 	rec := httptest.NewRecorder()
-	s.gmSpawnAreaHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn_area?x1=0&z1=0&x2=1&z2=1&count=3", nil))
+	s.gmSpawnAreaHandler(rec, httptest.NewRequest("POST", "/gm/api/spawn_area?x1=0&z1=0&x2=1&z2=1&count=3", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("spawn_area without no: http %d want 400 body=%s", rec.Code, rec.Body.String())
 	}
@@ -419,7 +419,7 @@ func TestGMSpawnExplicitYHonored(t *testing.T) {
 	}
 	// handler level: the console form sending y=0 explicitly keeps 0
 	rec := httptest.NewRecorder()
-	s.gmSpawnHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn?no=1013&space=7&x=3&z=4&y=0", nil))
+	s.gmSpawnHandler(rec, httptest.NewRequest("POST", "/gm/api/spawn?no=1013&space=7&x=3&z=4&y=0", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("spawn y=0: http %d body=%s", rec.Code, rec.Body.String())
 	}
@@ -543,7 +543,7 @@ func TestGMLoadSpawnedRestoresFields(t *testing.T) {
 func TestGMSpawnBadYRejected(t *testing.T) {
 	s := gmStubServer()
 	rec := httptest.NewRecorder()
-	s.gmSpawnHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn?no=200104&space=7&x=3&z=4&y=abc", nil))
+	s.gmSpawnHandler(rec, httptest.NewRequest("POST", "/gm/api/spawn?no=200104&space=7&x=3&z=4&y=abc", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad y: http %d body=%s", rec.Code, rec.Body.String())
 	}

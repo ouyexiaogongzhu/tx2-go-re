@@ -113,3 +113,19 @@ git revert <sha> 逐條可逆；golden 測試隨 revert 一併回退。
 - 引據：reports/client-106-handler-full-20261231/report.md（fn 61/62 exact、0x34 行為變更條目）；internal/protocol/builders_a.go:577-592；呼叫點 server_core.go:1781、server_gm3.go:766。
 - 驗證：欄序逐位對照（文件核對）；無測試新增（零改碼無回歸面）；NOT_RUN：實機 0x34 遠距離場景目視驗收。
 - 回滾：無（零改碼）。
+
+## fix3 part 10｜GM 通道閘 405/400＋func14 rest 續鏈（Q-GM3 規格落地）
+
+### 邏輯
+- Q-GM3（gm-33-slice3，pk-79e8150e）第三次復核確認：ORIG gmMux func14-19 六條全部強制 POST（405 g_cdc200）＋JSON 壞→400＋gmNoteWrite 審計；Go @74aad00f 經 gmOverlayBody 收斂通道但三項閘缺（Go :129-131 註解自證 residual）。
+- 新增 gmGateBody（server_gm.go）：405「只接受 POST」＋400 bad json（json.Valid 閘）＋body 緩衝回填，接線 spawn/spawned-delete/persist/patrol/rest/route 六 handler；console cmd/tw2gm 全走 handlePost（main.go:153-159），嚴格閘不破自家工具。gmSetCharacter 前例 405 語義沿用。
+- func14 rest 續鏈補上：restWindowCheck 前置 400（rest=1 需 from/to>0，精確視窗語義仍 inferred）→ spawn 成功後對新 eid 寫 RestWindow/RestFrom/RestTo＋persist＋slog 審計 note（ORIG gmNoteWrite≈slog 慣例）。
+- 五個 spawned handler 成功路徑補 slog 審計 note（res.Msg）。
+- 測試同步：直接打 handler 的 GET spawn 測試改 POST（server_gm_stubs_test.go 6 處、server_gm_createdat_test.go 2 處）——ORIG 嚴格 POST 為 ground truth，console 代理本身已 POST（proxy_routes_test.go:25）。
+- 範圍註記：400 閘為 valid-JSON 層（ORIG 逐欄 struct 型別錯誤仍會落 query 階梯＝inferred residual）；func20-25 通道殘留（Q-GM4）同法待後續批次。
+
+### 數據
+- 引據：reports/gm-33-slice3-20261231/report.md（md5 6cc9cebe）＋pk-79e8150e；internal/server/server_gm.go（gmGateBody＋7 handler）。
+- 驗證：go build ./... exit 0；go vet ./... exit 0；go test ./... -count=1 全 ok（server 126.9s、protocol 12.3s）。
+- NOT_RUN：live GM API 405/400 實打驗收（歸上機批次）；ORIG g_cdc200 405 msg 14 字未逐字解（沿用「只接受 POST」語義）。
+- 回滾：revert 本 commit（無 data/遷移）。

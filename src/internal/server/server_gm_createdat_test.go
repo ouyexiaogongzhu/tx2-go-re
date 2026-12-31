@@ -35,9 +35,9 @@ func TestGMSpawnPersistCreatedAtCreator(t *testing.T) {
 
 	// creator param lands on the persist row; missing creator stays "gm".
 	rec := httptest.NewRecorder()
-	s.gmSpawnHandler(rec, httptest.NewRequest("GET", "/gm/api/spawn?no=1020&lv=1&space=7&x=8&z=9&persist=1&creator=alice", nil))
+	s.gmSpawnHandler(rec, httptest.NewRequest("POST", "/gm/api/spawn?no=1020&lv=1&space=7&x=8&z=9&persist=1&creator=alice", nil))
 	rec2 := httptest.NewRecorder()
-	s.gmSpawnHandler(rec2, httptest.NewRequest("GET", "/gm/api/spawn?no=1021&lv=1&space=7&x=9&z=10&persist=1", nil))
+	s.gmSpawnHandler(rec2, httptest.NewRequest("POST", "/gm/api/spawn?no=1021&lv=1&space=7&x=9&z=10&persist=1", nil))
 	if rec.Code != http.StatusOK || rec2.Code != http.StatusOK {
 		t.Fatalf("spawn http: %d %d", rec.Code, rec2.Code)
 	}

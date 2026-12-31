@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -126,10 +127,22 @@ func (s *Server) gmGiveHandler(w http.ResponseWriter, r *http.Request) {
 // gm-mon server slice: the console form sends no/lv/space/x/y/z/persist;
 // all of them land on the real spawn path (gmSpawnMonsterEx).
 func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
-	// ORIG gmMux.func14 parity: POST JSON body accepted (GET query stays);
-	// ORIG adds restWindowCheck/restWindowDesc + gmSetSpawnedRest + note —
-	// not ported (lane report #14 residual).
+	// ORIG gmMux.func14 parity: strict channel gates (gm-33-slice3) +
+	// POST JSON body accepted (GET query stays); restWindowCheck pre-gate
+	// and gmSetSpawnedRest chain ported below (lane report #14 residual).
+	if !gmGateBody(w, r) {
+		return
+	}
 	q := gmOverlayBody(r)
+	// ORIG restWindowCheck runs before the spawn: rest=1 needs from/to.
+	if q.Get("rest") == "1" {
+		from, _ := strconv.Atoi(q.Get("from"))
+		to, _ := strconv.Atoi(q.Get("to"))
+		if from <= 0 || to <= 0 {
+			gmWriteResult(w, gmSpawnResult{OK: false, Msg: "bad rest window", Error: "bad_request"})
+			return
+		}
+	}
 	no, _ := strconv.Atoi(q.Get("no"))
 	lv, _ := strconv.Atoi(q.Get("lv"))
 	if lv == 0 {
@@ -154,6 +167,25 @@ func (s *Server) gmSpawnHandler(w http.ResponseWriter, r *http.Request) {
 		creator = "gm"
 	}
 	res := s.gmSpawnMonsterEx(no, lv, gmSpaceParam(q), x, y, z, hasPos, hasY, q.Get("persist") == "1", creator)
+	// ORIG func14: success + body rest -> gmSetSpawnedRest chain on the
+	// freshly spawned eid (window values pre-validated above).
+	if res.OK && res.EID != 0 && q.Get("rest") == "1" {
+		from, _ := strconv.Atoi(q.Get("from"))
+		to, _ := strconv.Atoi(q.Get("to"))
+		if m := monsterByEID(res.EID); m != nil {
+			monstersMu.Lock()
+			m.RestWindow = true
+			m.RestFrom, m.RestTo = from, to
+			persistErr := gmPersistSpawnedRow(m)
+			monstersMu.Unlock()
+			res.RestWindow, res.RestFrom, res.RestTo, res.Count = true, from, to, 1
+			res.Msg += " +rest"
+			if persistErr != nil {
+				res.Msg += " (rest persist failed)"
+			}
+			slog.Printf("★[GM] spawn rest window eid=%d from=%d to=%d", res.EID, from, to)
+		}
+	}
 	gmWriteResult(w, res)
 }
 // sig-inferred: tx2/internal/server.(*Server).gmNpcListHandler
@@ -655,6 +687,30 @@ func (s *Server) gmMonsterCatalogHandler(w http.ResponseWriter, r *http.Request)
 	})
 }
 
+
+// gmGateBody — ORIG gmMux POST entries run a strict channel ladder before
+// any handler logic (gm-33-slice3/slice4: non-POST is 405「只接受 POST」, a
+// malformed JSON body is 400). The go console sends POST on every gated
+// route (cmd/tw2gm handlePost), so the strict gate matches both sides.
+// Buffers the body so the downstream gmOverlayBody still sees it.
+func gmGateBody(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		gmWriteJSON(w, map[string]any{"ok": false, "msg": "只接受 POST"})
+		return false
+	}
+	if r.Body != nil {
+		buf, err := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+		if err != nil || (len(bytes.TrimSpace(buf)) > 0 && !json.Valid(buf)) {
+			w.WriteHeader(http.StatusBadRequest)
+			gmWriteJSON(w, map[string]any{"ok": false, "msg": "bad json"})
+			return false
+		}
+		r.Body = io.NopCloser(bytes.NewReader(buf))
+	}
+	return true
+}
+
 func (s *Server) gmCharsHandler(w http.ResponseWriter, r *http.Request) {
 	s.gmOnlineCharsHandler(w, r)
 }
@@ -723,19 +779,51 @@ func (s *Server) gmSpawnedHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSpawnedDeleteHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteResult(w, s.gmDeleteSpawnedQuery(r))
+	// ORIG gmMux channel gates (gm-33-slice3): 405/400 ladder + audit note.
+	if !gmGateBody(w, r) {
+		return
+	}
+	res := s.gmDeleteSpawnedQuery(r)
+	if res.OK {
+		slog.Printf("★[GM] spawned delete: %s", res.Msg)
+	}
+	gmWriteResult(w, res)
 }
 
 func (s *Server) gmSpawnedPersistHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteResult(w, s.gmSetSpawnedPersistQuery(r))
+	// ORIG gmMux channel gates (gm-33-slice3): 405/400 ladder + audit note.
+	if !gmGateBody(w, r) {
+		return
+	}
+	res := s.gmSetSpawnedPersistQuery(r)
+	if res.OK {
+		slog.Printf("★[GM] spawned persist: %s", res.Msg)
+	}
+	gmWriteResult(w, res)
 }
 
 func (s *Server) gmSpawnedPatrolHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteResult(w, s.gmSetSpawnedPatrolQuery(r))
+	// ORIG gmMux channel gates (gm-33-slice3): 405/400 ladder + audit note.
+	if !gmGateBody(w, r) {
+		return
+	}
+	res := s.gmSetSpawnedPatrolQuery(r)
+	if res.OK {
+		slog.Printf("★[GM] spawned patrol: %s", res.Msg)
+	}
+	gmWriteResult(w, res)
 }
 
 func (s *Server) gmSpawnedRestHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteResult(w, s.gmSetSpawnedRestQuery(r))
+	// ORIG gmMux channel gates (gm-33-slice3): 405/400 ladder + audit note.
+	if !gmGateBody(w, r) {
+		return
+	}
+	res := s.gmSetSpawnedRestQuery(r)
+	if res.OK {
+		slog.Printf("★[GM] spawned rest: %s", res.Msg)
+	}
+	gmWriteResult(w, res)
 }
 
 func (s *Server) gmSpawnedBatchHandler(w http.ResponseWriter, r *http.Request) {
@@ -743,7 +831,15 @@ func (s *Server) gmSpawnedBatchHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) gmSpawnedRouteHandler(w http.ResponseWriter, r *http.Request) {
-	gmWriteResult(w, s.gmSetSpawnRouteQuery(r))
+	// ORIG gmMux channel gates (gm-33-slice3): 405/400 ladder + audit note.
+	if !gmGateBody(w, r) {
+		return
+	}
+	res := s.gmSetSpawnRouteQuery(r)
+	if res.OK {
+		slog.Printf("★[GM] spawned route: %s", res.Msg)
+	}
+	gmWriteResult(w, res)
 }
 
 func (s *Server) gmSpawnedSnapYHandler(w http.ResponseWriter, r *http.Request) {
